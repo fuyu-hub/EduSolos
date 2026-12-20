@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** Auditoria da migração antiga; superada pelo plano de implementação do redesign. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 # 🔍 Relatório Completo de Auditoria e Plano de Migração — EduSolos
 
 ---

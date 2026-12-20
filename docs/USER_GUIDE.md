@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** Descreve telas, exportação em PDF/Excel e recursos do app antigo, que saem ou mudam no redesign. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 # Guia do Usuário - EduSolos
 
 Este documento fornece orientações básicas para a utilização das ferramentas integradas na plataforma **EduSolos**.

@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** Hoje são 16 ensaios e 13 tópicos no Aprender (este texto traz 18 e 11).
+
 # EduSolos: módulos de Calcular, Aprender e Ensaiar
 
 Registro de 17/12/2026. Continua `decisoes-redesign-edusolos.md` e `notas-implementacao-edusolos.md`.

@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** A descrição técnica abaixo é do app antigo e será reescrita ao fim da Fase 1. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 <p align="center">
   <img src="./public/favicon.svg" alt="EduSolos Logo" width="100" />
 </p>
