@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import React,{ createContext,useCallback,useEffect,useMemo,useState } from "react";
 
 export type UnitSystem = "SI" | "CGS" | "Imperial";
 export type InterfaceDensity = "compact" | "normal" | "comfortable";
@@ -152,7 +152,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           } else {
             reject(new Error("Arquivo de configuração inválido"));
           }
-        } catch (error) {
+        } catch {
           reject(new Error("Erro ao ler arquivo de configuração"));
         }
       };

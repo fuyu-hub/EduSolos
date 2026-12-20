@@ -6,7 +6,6 @@
  */
 import React from "react";
 import { cn } from "@/lib/utils";
-import { Info } from "lucide-react";
 import { DefinicaoTooltip } from "@/components/ui/DefinicaoTooltip";
 import { getDefinicao } from "./definicoes";
 

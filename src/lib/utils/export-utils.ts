@@ -985,7 +985,6 @@ export async function exportToPDF(data: ExportData, returnBlob: boolean = false)
             margin: { left: margin, right: margin },
           });
 
-          // @ts-ignore - lastAutoTable é adicionado pelo plugin
           yPosition = doc.lastAutoTable.finalY + 8;
           console.log(`Tabela ${table.title} adicionada com sucesso`);
         } catch (tableError) {
@@ -1033,7 +1032,7 @@ export async function exportToPDF(data: ExportData, returnBlob: boolean = false)
     }
 
     // Rodapé em todas as páginas
-    // @ts-ignore - método existe em runtime
+    // @ts-expect-error - método existe em runtime
     const totalPages = doc.internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
@@ -1142,7 +1141,7 @@ export async function captureChartAsImage(elementId: string): Promise<string | n
     });
 
     return canvas.toDataURL('image/png');
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -1155,8 +1154,8 @@ export async function exportToExcel(data: ExcelExportData): Promise<boolean> {
     const workbook = XLSX.utils.book_new();
 
     // Adicionar sheets de dados
-    data.sheets.forEach((sheet, index) => {
-      const wsData: any[][] = [];
+    data.sheets.forEach((sheet) => {
+      const wsData: unknown[][] = [];
 
       // Cabeçalho
       wsData.push([data.moduleTitle]);
@@ -1180,8 +1179,8 @@ export async function exportToExcel(data: ExcelExportData): Promise<boolean> {
 
     // Adicionar tabelas se existirem
     if (data.tables && data.tables.length > 0) {
-      data.tables.forEach((table, index) => {
-        const wsData: any[][] = [];
+      data.tables.forEach((table) => {
+        const wsData: unknown[][] = [];
 
         // Título da tabela
         wsData.push([table.title]);
@@ -1214,7 +1213,7 @@ export async function exportToExcel(data: ExcelExportData): Promise<boolean> {
     XLSX.writeFile(workbook, fileName);
 
     return true;
-  } catch (error) {
+  } catch {
     return false;
   }
 }

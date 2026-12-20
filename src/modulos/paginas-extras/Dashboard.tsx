@@ -1,14 +1,15 @@
-import { Beaker, Droplet, Database, Mountain, Target, MoveDown, Scissors, ArrowRight, BookOpen } from "lucide-react";
+import { Beaker,Database,Mountain,Target,MoveDown,Scissors,ArrowRight,BookOpen } from "lucide-react";
 import { Helmet } from 'react-helmet-async';
 import { CompactacaoIcon } from "@/componentes/icones/IconeCompactacao";
-import React, { memo } from "react";
+import React,{ memo } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { Link, LinkProps } from "react-router-dom";
+import { Link,LinkProps } from "react-router-dom";
 import { usePreloadOnHover } from "@/hooks/use-route-preload";
 
 interface PreloaderLinkProps extends LinkProps {
-  preload: () => Promise<any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  preload: () => Promise<{ default: React.ComponentType<any> }>;
 }
 
 export const PreloaderLink = ({ preload, children, ...props }: PreloaderLinkProps) => {

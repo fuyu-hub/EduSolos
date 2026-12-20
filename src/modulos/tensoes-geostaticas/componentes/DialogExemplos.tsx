@@ -5,8 +5,8 @@
  * Wrapper sobre o BaseDialogExemplos compartilhado, adaptando os exemplos
  * de tensões geostáticas para a interface padronizada.
  */
-import { BaseDialogExemplos, BaseExample } from "@/componentes/compartilhados/exemplos/BaseDialogoExemplos";
-import { exemplosTensoes, ExemploTensoes } from "../exemplos";
+import { BaseDialogExemplos,BaseExample } from "@/componentes/compartilhados/exemplos/BaseDialogoExemplos";
+import { exemplosTensoes } from "../exemplos";
 
 interface DialogExemplosProps {
   onSelecionarExemplo: (exemploId: string) => void;

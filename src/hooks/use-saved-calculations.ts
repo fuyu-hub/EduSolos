@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState,useEffect } from 'react';
 
 export interface SavedCalculation {
   id: string;
   moduleName: string;
   name: string;
   timestamp: string;
-  formData: any;
-  results: any;
+  formData: unknown;
+  results: unknown;
 }
 
 interface SavedCalculationsStore {
@@ -30,12 +30,12 @@ export function useSavedCalculations(moduleName: string) {
         const allCalculations: SavedCalculationsStore = JSON.parse(stored);
         setCalculations(allCalculations[moduleName] || []);
       }
-    } catch (error) {
+    } catch {
       setCalculations([]);
     }
   };
 
-  const saveCalculation = (name: string, formData: any, results: any): boolean => {
+  const saveCalculation = (name: string, formData: unknown, results: unknown): boolean => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       const allCalculations: SavedCalculationsStore = stored ? JSON.parse(stored) : {};
@@ -57,7 +57,7 @@ export function useSavedCalculations(moduleName: string) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(allCalculations));
       loadCalculations();
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   };
@@ -78,7 +78,7 @@ export function useSavedCalculations(moduleName: string) {
         return true;
       }
       return false;
-    } catch (error) {
+    } catch {
       return false;
     }
   };
@@ -100,7 +100,7 @@ export function useSavedCalculations(moduleName: string) {
         }
       }
       return false;
-    } catch (error) {
+    } catch {
       return false;
     }
   };
@@ -119,7 +119,7 @@ export function useSavedCalculations(moduleName: string) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(allCalculations));
       loadCalculations();
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   };

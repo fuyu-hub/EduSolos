@@ -1,18 +1,14 @@
 // Adiciona React à importação
-import React, { useState, useEffect, Suspense } from "react";
-import { Menu, Beaker, Droplet, Filter, Database, Mountain, Target, MoveDown, BookOpen, ArrowLeft, Sun, Moon, Info, FileText, LayoutGrid, ChevronDown, HelpCircle, Search, Scissors } from "lucide-react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import React,{ useState,useEffect,Suspense } from "react";
+import { Menu,Beaker,Database,Mountain,Target,MoveDown,BookOpen,ArrowLeft,Sun,Moon,Info,LayoutGrid,ChevronDown,Scissors } from "lucide-react";
+import { Link,Outlet,useLocation,useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/loading-spinner";
 import { useTheme } from "@/hooks/use-theme";
 import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetClose,
+SheetClose
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const menuStructure = [
   {

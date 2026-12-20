@@ -317,11 +317,11 @@ export function calcularTensoesGeostaticas(dados: TensoesGeostaticasInput): Tens
 
     return { pontosCalculo: pontosUnicos, avisos };
 
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       pontosCalculo: [],
       avisos: [],
-      erro: err.message || "Erro desconhecido durante o cálculo."
+      erro: (err instanceof Error && err.message) || "Erro desconhecido durante o cálculo."
     };
   }
 }

@@ -5,32 +5,32 @@
  * Contém toda a lógica de estado, cálculos, formulários de entrada
  * e visualização de resultados em um componente unificado.
  */
-import { useState, useRef } from "react";
+import { useState,useRef } from "react";
 import { Helmet } from 'react-helmet-async';
 import {
-    Beaker, Trash2, Plus, Droplet,
-    BarChart3, Pencil
+Beaker,Trash2,Plus,Droplet,
+BarChart3,Pencil
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle,CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip,TooltipContent,TooltipProvider,TooltipTrigger } from "@/components/ui/tooltip";
 import { DefinicaoTooltip } from "@/components/ui/DefinicaoTooltip";
 import { cn } from "@/lib/utils";
 
 import {
-    parseOptional, parseOrZero, generateId,
-    calcularUmidade, calcularMBSInverso, parseDecimal
+parseOptional,parseOrZero,generateId,
+calcularUmidade,calcularMBSInverso,parseDecimal
 } from "@/lib/shared";
 import PrintHeader from "@/componentes/base/CabecalhoImpressao";
 import { UI_STANDARDS } from "@/lib/ui-standards";
 import { handleArrowNavigation } from "@/lib/navigation";
 
 import { useIndicesLimitesStore } from "./store";
-import { calcularIndicesFisicos, calcularLimitesConsistencia } from "./calculos";
-import { CaracterizacaoOutput } from "./types";
+import { calcularIndicesFisicos,calcularLimitesConsistencia } from "./calculos";
+import { CaracterizacaoOutput, CaracterizacaoSettings, IndicesFisicosInput, LimitesInput } from "./types";
 import DialogExemplos from "./componentes/DialogExemplos";
 import { ExemploCaracterizacao } from "./exemplos";
 import { BotaoLimpar } from "@/componentes/compartilhados/BotaoLimpar";
@@ -81,7 +81,7 @@ export default function IndicesLimitesPage() {
 
             const resIndices = calcularIndicesFisicos(inputIndices);
 
-            let resLimites: any = {};
+            let resLimites: Partial<ReturnType<typeof calcularLimitesConsistencia>> = {};
             const pontosLL = globalLimites.pontosLL
                 .map(p => ({ num_golpes: parseInt(p.numGolpes), massa_umida_recipiente: parseOptional(p.massaUmidaRecipiente)!, massa_seca_recipiente: parseOptional(p.massaSecaRecipiente)!, massa_recipiente: parseOptional(p.massaRecipiente)! }))
                 .filter(p => !isNaN(p.num_golpes) && !isNaN(p.massa_umida_recipiente) && !isNaN(p.massa_seca_recipiente) && !isNaN(p.massa_recipiente));
@@ -121,7 +121,7 @@ export default function IndicesLimitesPage() {
                 ll: resLimites.ll, lp: resLimites.lp, ip: resLimites.ip, ic: resLimites.ic,
                 classificacao_plasticidade: resLimites.classificacao_plasticidade,
                 classificacao_consistencia: resLimites.classificacao_consistencia,
-                pontos_grafico_ll: resLimites.pontos_grafico_ll,
+                pontos_grafico_ll: resLimites.pontos_grafico_ll as { x: number; y: number }[] | undefined,
                 compacidade_relativa, classificacao_compacidade,
                 erro: resIndices.erro || resLimites.erro
             };
@@ -198,7 +198,7 @@ export default function IndicesLimitesPage() {
 
             {/* Step Selection (Alternador Estilo Segmented Control) */}
             <div className="bg-muted/20 p-1.5 rounded-xl grid grid-cols-4 w-full mb-8 border border-border/40 relative">
-                {steps.map((step, i) => (
+                {steps.map((step) => (
                     <div key={step.key} className="flex items-center justify-center">
                         <button
                             onClick={() => setCurrentStep(step.key)}
@@ -495,14 +495,14 @@ export default function IndicesLimitesPage() {
 // ═══════════════════════════════════════════════════════════
 
 function StepDadosBasicos({ indices, updateIndices, settings, updateSettings, limites }: {
-    indices: any; updateIndices: (d: any) => void;
-    settings: any; updateSettings: (d: any) => void;
-    limites: any;
+    indices: IndicesFisicosInput; updateIndices: (d: Partial<IndicesFisicosInput>) => void;
+    settings: CaracterizacaoSettings; updateSettings: (d: Partial<CaracterizacaoSettings>) => void;
+    limites: LimitesInput;
 }) {
 
 
     const conflitoCompacidade = (settings.indice_vazios_min || settings.indice_vazios_max) &&
-        limites.pontosLP.some((p: any) => p.massaUmidaRecipiente || p.massaSecaRecipiente || p.massaRecipiente);
+        limites.pontosLP.some((p) => p.massaUmidaRecipiente || p.massaSecaRecipiente || p.massaRecipiente);
 
     return (
         <Card className={cn(UI_STANDARDS.card.root, "min-h-[350px] h-full flex flex-col")}>
@@ -557,8 +557,8 @@ function StepDadosBasicos({ indices, updateIndices, settings, updateSettings, li
 // Step: Limite de Liquidez (LL)
 // ═══════════════════════════════════════════════════════════
 
-function StepLimiteLL({ limites, updateLimites, pontosLLPreenchidos, resultadoCombinado }: {
-    limites: any; updateLimites: (d: any) => void;
+function StepLimiteLL({ limites, updateLimites }: {
+    limites: LimitesInput; updateLimites: (d: Partial<LimitesInput>) => void;
     pontosLLPreenchidos: number;
     resultadoCombinado: CaracterizacaoOutput | null;
 }) {
@@ -638,7 +638,7 @@ function StepLimiteLL({ limites, updateLimites, pontosLLPreenchidos, resultadoCo
 
                 {/* Linhas da tabela */}
                 <div className="space-y-0.5">
-                    {limites.pontosLL.map((ponto: any, i: number) => {
+                    {limites.pontosLL.map((ponto, i: number) => {
                         const validacao = validarPontoLL(i);
                         return (
                             <PontoRow key={ponto.id} validacao={validacao}
@@ -680,8 +680,8 @@ function StepLimiteLL({ limites, updateLimites, pontosLLPreenchidos, resultadoCo
 // Step: Limite de Plasticidade (LP)
 // ═══════════════════════════════════════════════════════════
 
-function StepLimiteLP({ limites, updateLimites, pontosLPPreenchidos }: {
-    limites: any; updateLimites: (d: any) => void;
+function StepLimiteLP({ limites, updateLimites }: {
+    limites: LimitesInput; updateLimites: (d: Partial<LimitesInput>) => void;
     pontosLPPreenchidos: number;
 }) {
     const handleUpdateLP = (idx: number, field: string, value: string) => {
@@ -719,7 +719,7 @@ function StepLimiteLP({ limites, updateLimites, pontosLPPreenchidos }: {
         updateLimites({ pontosLP: newPontos });
     };
 
-    const umidadesLP = limites.pontosLP.map((p: any) => {
+    const umidadesLP = limites.pontosLP.map((p) => {
         const w = parseDecimal(p.umidade?.toString() || "");
         return isNaN(w) ? null : w;
     });
@@ -770,7 +770,7 @@ function StepLimiteLP({ limites, updateLimites, pontosLPPreenchidos }: {
                     <div></div>
                 </div>
                 <div className="space-y-0.5">
-                    {limites.pontosLP.map((ponto: any, i: number) => {
+                    {limites.pontosLP.map((ponto, i: number) => {
                         const validacao = validarVariacaoLP(i);
                         const desvio = calcularDesvioLP(i);
                         return (

@@ -5,6 +5,7 @@
 
 import { useEffect, useCallback } from 'react';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type PreloadableComponent = () => Promise<{ default: React.ComponentType<any> }>;
 
 interface PreloadConfig {

@@ -5,7 +5,7 @@ interface PrintHeaderProps {
   moduleName: string;
 }
 
-export default function PrintHeader({ moduleTitle, moduleName }: PrintHeaderProps) {
+export default function PrintHeader({ moduleTitle }: PrintHeaderProps) {
   const currentDate = new Date().toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',

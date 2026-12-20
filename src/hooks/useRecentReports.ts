@@ -8,7 +8,7 @@ export interface RecentReport {
   moduleName: string; // Nome legível do módulo
   createdAt: string; // ISO date string
   pdfUrl: string; // URL local ou blob do PDF
-  calculationData: Record<string, any>; // Dados do ensaio
+  calculationData: Record<string, unknown>; // Dados do ensaio
   pdfData?: string; // Base64 do PDF para persistência em mobile
 }
 

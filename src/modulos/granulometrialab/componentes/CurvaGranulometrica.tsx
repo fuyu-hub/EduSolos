@@ -1,9 +1,8 @@
-import { memo, useState, useMemo, useCallback } from "react";
+import { memo,useState,useMemo,useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Maximize2, Download } from "lucide-react";
-import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ComposedChart, ReferenceLine, ReferenceArea } from "recharts";
-import { toast } from "@/components/ui/sonner";
+import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogTrigger } from "@/components/ui/dialog";
+import { Maximize2,Download } from "lucide-react";
+import { Line,XAxis,YAxis,CartesianGrid,Tooltip,ComposedChart,ReferenceLine,ReferenceArea } from "recharts";
 import { exportChartAsImage } from "@/componentes/compartilhados/exportacao-grafico";
 
 import { PontoGranulometrico } from "../types";
