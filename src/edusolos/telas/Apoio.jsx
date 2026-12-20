@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ASSUNTOS } from '../logica/aprenderCenas.js';
-import { lembraTema } from '../logica/comum.js';
 import { ASSUNTOS_PRONTOS, DESCRICAO_PADRAO, ROTAS } from '../rotas.js';
 import { AvisoDeUso, VERSAO_APP } from '../componentes/AvisoDeUso.jsx';
-import '../estilo/ferramentas.css';
 import '../estilo/apoio.css';
 
 function Pagina({ titulo, descricao, children }) {
@@ -13,15 +11,8 @@ function Pagina({ titulo, descricao, children }) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', descricao || DESCRICAO_PADRAO);
   }, [titulo, descricao]);
   return (
-    <div className="edusolos edusolos-app">
-      <div className={'es apoio ' + (lembraTema() === 'escuro' ? 'esc' : '')}>
-        <header>
-          <Link className="marca" to={ROTAS.inicio} aria-label="EduSolos, início">
-            <span>Edu</span>Solos
-          </Link>
-        </header>
-        <main>{children}</main>
-      </div>
+    <div className="apoio">
+      <main>{children}</main>
     </div>
   );
 }

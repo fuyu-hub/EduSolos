@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { lerJson, gravarJson } from '../logica/armazenamento.ts';
-import { lembraTema } from '../logica/comum.js';
+import { useCasca } from './ContextoCasca.jsx';
 import { AvisoDeUso, VERSAO_APP } from './AvisoDeUso.jsx';
 import '../estilo/ferramentas.css';
 import '../estilo/apoio.css';
@@ -16,6 +16,7 @@ const vista = () => {
 
 /** Janela da primeira visita. "Não exibir novamente" vem marcado; "Entendido" fecha. Esc fecha. */
 export function BoasVindas() {
+  const { escuro } = useCasca();
   const [aberta, setAberta] = useState(() => !lerJson(CH, false) && !vista());
   const [naoMais, setNaoMais] = useState(true);
   const botao = useRef(null);
@@ -48,7 +49,7 @@ export function BoasVindas() {
   };
   return (
     <div className="edusolos edusolos-app">
-      <div className={'es bv ' + (lembraTema() === 'escuro' ? 'esc' : '')} onKeyDown={prende}>
+      <div className={'es bv ' + (escuro ? 'esc' : '')} onKeyDown={prende}>
         <div className="janela" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
           <h2 id="bv-titulo">Bem-vindo ao EduSolos</h2>
           <p className="sub">Plataforma educacional para Mecânica dos Solos</p>

@@ -1,14 +1,11 @@
 import { Component, Fragment } from 'react';
 import { exemplosCols } from '../logica/comum.js';
-import { BarraTopo } from '../componentes/BarraTopo.jsx';
-import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { CAM, CASO, EXR, VAZR, camadas, caminho, cm, inicio, lg, noTempo, tTxt, tempoEm, terreno } from '../logica/recalque.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, fm, num, tem } from '../logica/comum.js';
 import { PERFIS, fx } from '../logica/carga.js';
-import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
 class RecalqueBase extends Component {
@@ -300,28 +297,10 @@ class RecalqueBase extends Component {
   render() {
     const tela = this.renderVals();
     return (
-      <div className="edusolos edusolos-app">
-        <div
-          className={`es ${tela.tc}`}
-          style={{
-            position: 'relative',
-            overflow: 'clip',
-            minHeight: 'var(--vh100, 100vh)',
-            background: 'var(--fu)',
-            color: 'var(--tx)',
-            fontFamily: "'Outfit', 'Segoe UI', sans-serif",
-            fontSize: '17px',
-            lineHeight: '1.4',
-          }}
-        >
-          <div className="ot" style={{ display: 'flex', minHeight: 'inherit' }}>
-            <BarraLateral tela={tela} atual={ROTAS.recalque} />
-            <main
-              style={{ flex: '1 1 0', minWidth: '0', boxSizing: 'border-box', padding: 'clamp(16px, 2.2vw, 30px) clamp(14px, 2.2vw, 30px) 36px' }}
-            >
-<BarraTopo />
+      <>
+        <main className="ferr-main">
               <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px 24px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div style={{ minWidth: '0' }}>
                     <h1 style={{ margin: '0', fontSize: 'clamp(32px, 7vw, 42px)', lineHeight: '1.05', fontWeight: '800' }}>Recalque</h1>
                   </div>
@@ -1855,9 +1834,8 @@ class RecalqueBase extends Component {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 </div>
               </div>
-            </main>
-          </div>
-          {tela.exAberto ? (
+        </main>
+        {tela.exAberto ? (
             <div
               style={{
                 position: 'absolute',
@@ -2006,9 +1984,8 @@ class RecalqueBase extends Component {
                 </div>
               </div>
             </div>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </>
     );
   }
 }

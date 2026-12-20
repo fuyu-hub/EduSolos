@@ -1,50 +1,62 @@
-import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { ROTAS } from '../rotas.js';
 import { BarraLateral } from './BarraLateral.jsx';
+import { BarraTopo } from './BarraTopo.jsx';
+import { useCasca } from './ContextoCasca.jsx';
 import '../estilo/ferramentas.css';
+import '../estilo/casca.css';
 
-const lembra = () => {
-  try {
-    return localStorage.getItem('edusolos-menu') !== 'aberto';
-  } catch {
-    return true;
-  }
-};
+const ROTAS_CALCULAR = new Set([
+  ROTAS.calcular,
+  ROTAS.indices,
+  ROTAS.granulometria,
+  ROTAS.compactacao,
+  ROTAS.tensoes,
+  ROTAS.acrescimo,
+  ROTAS.recalque,
+]);
+
+export function modoDaRota(pathname) {
+  if (pathname === ROTAS.inicio) return 'inicio';
+  if (pathname === ROTAS.aprender || pathname.startsWith('/aprender/')) return 'aprender';
+  if (pathname === ROTAS.ensaiar) return 'ensaiar';
+  if (ROTAS_CALCULAR.has(pathname)) return 'calcular';
+  return '';
+}
 
 /**
- * Barra lateral das telas fora do Calcular (Início, Aprender, Ensaiar, Sobre…).
- * Vem recolhida; a escolha é a mesma das ferramentas. No celular não aparece (cada tela tem o seu cabeçalho).
+ * Casca única do EduSolos: barra lateral + barra do topo compartilhadas por todas as telas.
  */
-export function Casca({ children, escuro = false }) {
-  const { pathname } = useLocation();
-  const [rec, setRec] = useState(lembra);
-  const tela = {
-    claro: !escuro,
-    escuro,
-    temaNome: '',
-    trocaTema: () => {},
-    rc: rec ? 'rec' : '',
-    recNome: rec ? 'Abrir menu' : 'Recolher menu',
-    recolhe: () => {
-      try {
-        localStorage.setItem('edusolos-menu', rec ? 'aberto' : 'recolhido');
-      } catch {
-        /* armazenamento bloqueado */
-      }
-      setRec(!rec);
-    },
-    mc: '',
-    aberto: false,
-    abreMenu: () => {},
-    fechaMenu: () => {},
-  };
+export function Casca() {
+  const { pathname, search } = useLocation();
+  const { escuro, fechaMenu } = useCasca();
+
+  useEffect(() => {
+    fechaMenu();
+  }, [pathname, search, fechaMenu]);
+
+  const modoAtual = modoDaRota(pathname);
+  const sobreposta = pathname === ROTAS.aprender;
+  const fixaAltura = pathname === ROTAS.aprender || pathname === ROTAS.ensaiar;
+
   return (
     <div className="edusolos edusolos-app">
-      <div className={'es cg ' + (escuro ? 'esc' : '')} style={{ background: 'var(--fu)', minHeight: 'var(--vh100, 100vh)' }}>
-        <div className="ot" style={{ display: 'flex', minHeight: 'inherit' }}>
-          <BarraLateral tela={tela} atual={pathname.startsWith('/aprender') ? '/aprender' : pathname} semTema />
-          <div className="cgm" style={{ flex: '1 1 0', minWidth: 0 }}>
-            {children}
+      <div
+        className={
+          'es casca' +
+          (escuro ? ' esc' : '') +
+          (sobreposta ? ' casca-aprender' : '') +
+          (fixaAltura ? ' casca-fixa' : '')
+        }
+      >
+        <div className="ot">
+          <BarraLateral pathname={pathname} search={search} modoAtual={modoAtual} />
+          <div className="casca-dir">
+            <BarraTopo atual={modoAtual} sobreposta={sobreposta} />
+            <div className="casca-conteudo">
+              <Outlet />
+            </div>
           </div>
         </div>
       </div>
