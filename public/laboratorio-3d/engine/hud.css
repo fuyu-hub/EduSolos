@@ -265,7 +265,7 @@
 @media (max-width:760px){
   .ens-col{left:10px;top:10px}
   .ens-col .ens-clk,.ens-col .ens-held{width:180px}
-  .ens-hint,.ens-dica{left:200px;right:110px}
+  .ens-hint,.ens-dica{left:200px;right:110px;max-width:none}
   .ens-cad{left:10px;right:10px;top:auto;bottom:84px;width:auto}
 }
 .ens-col .ens-clk-r div{white-space:nowrap;gap:4px}
