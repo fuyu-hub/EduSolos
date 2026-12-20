@@ -931,26 +931,6 @@ class CompactacaoBase extends Component {
                   ) : null}
                   {tela.resSem ? <p style={{ margin: '0', padding: '10px 6px', fontSize: '18px', lineHeight: '1.35' }}>{tela.resTxt}</p> : null}
                 </section>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="cl"
-                    onClick={tela.salvaG}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 18px',
-                      border: '0',
-                      borderRadius: '22px',
-                      background: 'var(--sf2)',
-                      color: 'var(--tx)',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Baixar gráfico
-                  </button>
-                </div>
               </div>
         </main>
         {tela.exAberto ? <JanelaExemplos tela={tela} /> : null}
