@@ -14,6 +14,7 @@ O app novo é o redesign (`EduSolos_projeto/redesign/react/src/edusolos`) virand
 | Exportação | **Só gráficos**, em PNG, no jeito do redesign (`baixarFigura`, html-to-image, escala 2, respeita o tema). Acrescenta a data no nome do arquivo e o aviso "baixado". **Saem:** imprimir, salvar PDF, jsPDF, Excel e o botão "Imprimir". |
 | Configurações | **Só tema claro/escuro e menu recolhido.** Saem: unidades, casas decimais, notação científica, densidade, opções de impressão, dicas educativas e "mostrar fórmulas" (contraria a regra de produto). |
 | Avisos (toast) | **Toast leve só para ações** (salvo, excluído, gráfico baixado, rascunho restaurado). Sem biblioteca pesada. Erro de dado continua dentro da tela. |
+| Escopo do lançamento | **Início, Calcular e Ensaiar entram completos, com as features.** **Aprender entra só com a página inicial** (as 3 cenas e os 13 assuntos), sem os tópicos internos, que o Samuel ainda está produzindo. Os dois tópicos que já existem (Índices e limites) ficam disponíveis. Os outros 11 mostram uma tela "em breve". |
 | Identidade de toasts e janelas | **Toasts, diálogos e janelas usam a identidade nova** (variáveis de tema, Outfit, 44 px, reduced-motion), num kit próprio. Nada do visual shadcn/sonner do app atual. |
 | Telas de apoio | **Ficam:** Sobre/créditos, boas-vindas na primeira visita, página 404. **Saem:** Dashboard, Educacional, bloqueio de celular. |
 | Linguagem | **TypeScript, migrando aos poucos**, começando por `logica/`. |
@@ -75,8 +76,8 @@ Pronto quando: recarregar a página em qualquer ferramenta devolve o que estava 
 ### Fase 4. Gráficos, telas de apoio e publicação
 1. `baixarFigura`: nome com data, aviso de download, teste em tema claro e escuro.
 2. Remover todo botão "Imprimir", o CSS de impressão e o item "imprimir em PDF" das verificações do `CLAUDE.md`.
-3. Páginas Sobre, 404 e boas-vindas (uma vez, com opção de não mostrar de novo).
-4. Rota `/aprender/<id>` inexistente cai na 404 com link de volta (até os tópicos existirem).
+3. Páginas Sobre, 404 e boas-vindas (uma vez, com opção de não mostrar de novo). Boas-vindas e Sobre trazem os créditos: Samuel Sousa Santos e Danilo (sobrenome do Danilo, contato, versão e lista de livros e normas ficam como pendência do Samuel).
+4. Rota `/aprender/<id>` de um dos 11 assuntos sem tela mostra uma tela "em breve" com link de volta ao Aprender. A 404 fica só para endereço que não existe de verdade (ex.: `/aprender/xyz`). `rotas.js` ganha a lista dos 13 assuntos com o campo "pronto".
 5. Título e descrição por rota (`rotas.js` ganha os campos), sitemap e robots reescritos, `index.html` atualizado.
 
 Pronto quando: cada rota tem título próprio, 404 funciona, nenhum botão de impressão sobra.
@@ -89,8 +90,10 @@ Pronto quando: cada rota tem título próprio, 404 funciona, nenhum botão de im
 5. Verificações por tela: 390, 820, 1120 e 1440 px, claro e escuro, teclado, sem rolagem lateral.
 6. Versão para celular da tela inicial do Aprender (hoje 1180 px de largura mínima).
 
-### Fase 6. Conteúdo novo (depende do Samuel)
-1. Os 11 tópicos do Aprender restantes, na ordem do plano.
+### Fase 6. Conteúdo novo (depende do Samuel, fora do caminho crítico do lançamento)
+O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão completos; Aprender vai só com a página inicial. A Fase 6 acontece depois, em lançamentos menores, um tópico por vez.
+
+1. Os 11 tópicos do Aprender restantes, na ordem do plano. Cada tópico pronto vira um item `pronto: true` em `rotas.js` e sai do "em breve".
 2. Ferramenta de Cisalhamento.
 3. Ensaios 3 em diante do laboratório 3D (16 no total; hoje só 2 jogáveis).
 4. Teste com pessoas reais antes de cada lançamento.
