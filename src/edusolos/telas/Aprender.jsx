@@ -83,7 +83,7 @@ export class Aprender extends Component {
           </main>
         </div>
         <div className="ap-cena" style={{ overflowX: 'auto' }}>
-          <div style={{ position: 'relative', minWidth: '1180px', height: '900px', overflow: 'hidden', color: '#1c2733', fontSize: '17px' }}>
+          <div style={{ position: 'relative', minWidth: '1180px', height: 'clamp(600px, var(--vh100, 100vh), 1100px)', overflow: 'hidden', color: '#1c2733', fontSize: '17px' }}>
             <div aria-hidden="true" style={{ position: 'absolute', inset: '0' }} dangerouslySetInnerHTML={{ __html: FUNDO }} />
             <main id="inicio">
               <div key={pag} className={cena} style={{ position: 'absolute', inset: '0' }}>

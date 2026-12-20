@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Route } from 'react-router-dom';
+import { Casca } from './componentes/Casca.jsx';
 import { PelaRota } from './componentes/PelaRota.jsx';
 import { ROTAS } from './rotas.js';
 import { Inicio } from './telas/Inicio.jsx';
@@ -18,7 +19,8 @@ const Acrescimo = lazy(() => import('./telas/Acrescimo.jsx').then((m) => ({ defa
 const Recalque = lazy(() => import('./telas/Recalque.jsx').then((m) => ({ default: m.Recalque })));
 
 const vazia = { exemplo: 'nada' };
-const tela = (path, Tela, aceitas, fixas) => (
+const comCasca = (el) => <Casca>{el}</Casca>;
+const tela = (path, Tela, aceitas, fixas, casca) => (
   <Route
     key={path}
     path={path}
@@ -32,14 +34,14 @@ const tela = (path, Tela, aceitas, fixas) => (
 
 /** Use dentro de <Routes>: {rotasEduSolos} */
 export const rotasEduSolos = [
-  tela(ROTAS.inicio, Inicio, ['modelo']),
-  tela(ROTAS.aprender, Aprender, ['parte']),
-  tela(ROTAS.aprenderIndices, AprenderIndices, ['parte']),
-  <Route key="assunto" path="/aprender/:id" element={<EmBreve />} />,
-  <Route key="sobre" path={ROTAS.sobre} element={<Sobre />} />,
-  <Route key="nada" path="*" element={<NaoEncontrada />} />,
+  tela(ROTAS.inicio, Inicio, ['modelo'], undefined, true),
+  tela(ROTAS.aprender, Aprender, ['parte'], undefined, true),
+  tela(ROTAS.aprenderIndices, AprenderIndices, ['parte'], undefined, true),
+  <Route key="assunto" path="/aprender/:id" element={comCasca(<EmBreve />)} />,
+  <Route key="sobre" path={ROTAS.sobre} element={comCasca(<Sobre />)} />,
+  <Route key="nada" path="*" element={comCasca(<NaoEncontrada />)} />,
   tela(ROTAS.calcular, Calcular),
-  tela(ROTAS.ensaiar, Ensaiar),
+  tela(ROTAS.ensaiar, Ensaiar, undefined, undefined, true),
   tela(ROTAS.indices, IndicesLimites, ['exemplo', 'etapa'], vazia),
   tela(ROTAS.granulometria, Granulometria, ['exemplo', 'modo', 'etapa'], vazia),
   tela(ROTAS.compactacao, Compactacao, ['exemplo'], vazia),
