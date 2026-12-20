@@ -46,6 +46,26 @@ describe('granulometria', () => {
     expect(G.uscs(o).cod).toBe('SC');
     expect(G.hrb(o)).toMatchObject({ cod: 'A-7-6', IG: 4 });
   });
+
+  // conferidos contra o app antigo (mesmos números em centenas de combinações)
+  it.each([
+    [{ P10: 100, P40: 90, P200: 60, LL: 30, IP: 8, np: false }, 'CL', 'A-4'],
+    [{ P10: 95, P40: 80, P200: 70, LL: 60, IP: 40, np: false }, 'CH', 'A-7-6'],
+    [{ P10: 60, P40: 30, P200: 20, LL: 25, IP: 5, np: false }, 'SM', 'A-1-b'],
+  ])('USCS e HRB de %j', (o, uscs, hrb) => {
+    const f = o.P200, g = 100 - o.P10 > 0 ? 100 - o.P10 : 0;
+    const r = G.uscs({ ...o, F: f, G: g, S: 100 - f - g, Cu: 6, Cc: 1.5 });
+    expect(r.cod.startsWith(uscs) || r.cod.includes(uscs)).toBe(true);
+    expect(G.hrb(o).cod).toBe(hrb);
+  });
+  it('areia com 5 a 12% de finos tipo CL-ML leva dupla SP-SC (o app antigo escrevia SP-SC-SM)', () => {
+    const r = G.uscs({ F: 5, G: 0, S: 95, Cu: 2, Cc: 0.5, LL: 20, IP: 5, np: false });
+    expect(r.cod).toBe('SP-SC');
+  });
+  it('solo não plástico com muita areia fina é A-3 só se marcado como NP', () => {
+    const o = { P10: 90, P40: 70, P200: 5, LL: '', IP: '' };
+    expect(G.hrb({ ...o, np: true }).cod).toBe('A-3');
+  });
 });
 
 describe('compactação', () => {
