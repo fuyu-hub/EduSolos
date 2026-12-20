@@ -113,3 +113,16 @@ Este arquivo reúne tudo o que foi pedido, criticado ou decidido ao longo da con
 - Atualizar o artefato "boas-vindas".
 - README e docs ainda descrevem o app antigo.
 - Avisos de lint restantes e migração gradual de `logica/` de JS para TS.
+
+## P. Pontos da rodada seguinte
+
+1. Em tela cheia o encaixe está perfeito, mas fora dela o Aprender fica achatado, a barra lateral fica grande demais e falta espaço.
+2. A visão que o usuário tem com zoom do navegador em 80% deve ser o padrão, com os itens com mais espaço nas laterais, em todas as páginas. O notebook com Windows a 125% já mostra essa vista de 80%; com Windows a 100% ela deveria continuar igual. Ou seja, o tamanho do app deve ser fixo e independente do zoom do navegador e da escala do Windows.
+3. A curva granulométrica bugava com zoom em 100% e ficava perfeita em 80%; a correção é o tamanho de tela fixo independente de zoom.
+4. Animação do Aprender: levemente mais rápida e exibida só na primeira vez.
+5. Remover o ábaco de Newmark do Acréscimo de tensões.
+6. Remover a mensagem de "rascunho restaurado".
+7. O modo escuro não deve afetar os gráficos.
+8. Tensões geostáticas: o perfil vai para a esquerda, com mais largura; "editar solo" abre numa janelinha no lugar de aparecer embaixo, para facilitar o fechamento.
+9. Curva granulométrica: ajustar os rótulos D30/D60 que se sobrepõem aos pontos (visto no print do usuário).
+10. A topbar não parece fixa entre os modos: ainda há variações de tamanho e posição dos botões.

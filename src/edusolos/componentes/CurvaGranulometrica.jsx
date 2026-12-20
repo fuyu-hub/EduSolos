@@ -64,7 +64,8 @@ const formataX = (v) => {
  * - Grade vertical logarítmica fina + linhas de década pretas + limites das frações em vermelho
  * - Curva verde-escura contínua suave com pontos circulares
  */
-export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '', escuro = false }) {
+export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '', escuro: _escuro = false }) {
+  const escuro = false; // gráficos sempre no tema claro
   const validos = (curva || [])
     .filter((q) => q.d > 0 && q.d <= 100 && q.p !== null && q.p !== undefined)
     .slice()
@@ -174,7 +175,7 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
     : 'Curva granulométrica sem pontos ainda';
 
   return (
-    <div style={{ width: '100%' }}>
+    <div className="gf-claro" style={{ width: '100%' }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -287,9 +288,9 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
               const x = X(val);
               const y = Y(p);
               const esq = x > ml + pw * 0.78;
-              const baixo = y < mt + ph - 34;
-              const bx = esq ? x - 118 : x + 8;
-              const by = baixo ? y + 8 : y - 28;
+              const baixo = y < mt + ph - 60;
+              const bx = esq || !baixo ? x - 118 : x + 8;
+              const by = baixo ? y + 26 : y - 34;
               return (
                 <g key={'dt-' + nome}>
                   <rect x={bx} y={by} width="110" height="22" rx="7" fill={pal.dxCor} />

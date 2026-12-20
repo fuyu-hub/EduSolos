@@ -9,6 +9,15 @@ import { BORDA, CINZA, ERRO, RED, casca, copia, f1, f2, num, tem } from '../logi
 import '../estilo/ferramentas.css';
 
 class TensoesBase extends Component {
+  componentDidMount() {
+    this._esc = (e) => {
+      if (e.key === 'Escape' && this.state.form) this.setState({ form: null });
+    };
+    document.addEventListener('keydown', this._esc);
+  }
+  componentWillUnmount() {
+    document.removeEventListener('keydown', this._esc);
+  }
   state = {};
   renderVals() {
     const s = { ...(this._i = this._i || inicio(this.props || {})), ...this.state },
@@ -406,6 +415,85 @@ class TensoesBase extends Component {
                 </div>
                 <div className="en" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
                   <section
+                    className="gc"
+                    style={{
+                      minWidth: '0',
+                      boxSizing: 'border-box',
+                      borderRadius: '22px',
+                      background: 'var(--yp)',
+                      color: 'var(--yptx)',
+                      padding: 'clamp(16px, 2vw, 24px)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '16px',
+                      alignSelf: tela.alP,
+                      position: 'sticky',
+                      top: '16px',
+                      flex: '1.25 1 560px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 12px' }}>
+                      <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700', color: 'var(--ypt)' }}>Perfil do solo</h2>
+                      {tela.temP ? (
+                        <button
+                          type="button"
+                          className="cl"
+                          onClick={tela.salvaP}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0 18px',
+                            border: '0',
+                            borderRadius: '22px',
+                            background: 'var(--sf2)',
+                            color: 'var(--tx)',
+                            fontSize: '16px',
+                            fontWeight: '600',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          Baixar perfil
+                        </button>
+                      ) : null}
+                    </div>
+                    {tela.temP ? (
+                      <div
+                        className="pfs"
+                        style={{ margin: '0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 0 0 2px #14213d' }}
+                      >
+                        <PerfilSolo d={tela.dsv} escolhe={tela.escolhe} />
+                      </div>
+                    ) : null}
+                    {tela.temP ? (
+                      <p style={{ margin: '0', fontSize: '15px', lineHeight: '1.35', color: 'var(--yptx)' }}>
+                        Toque numa camada do desenho para editá-la.
+                      </p>
+                    ) : null}
+                    {tela.semP ? (
+                      <div
+                        className="gx pf vz"
+                        role="img"
+                        aria-label="Perfil do solo vazio"
+                        style={{ position: 'relative', borderRadius: '14px', background: '#fffdf8', boxShadow: '0 0 0 2px #14213d' }}
+                      >
+                        <span
+                          style={{
+                            position: 'absolute',
+                            inset: '0',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textAlign: 'center',
+                            padding: '0 14%',
+                            fontSize: '17px',
+                            color: '#4a5468',
+                          }}
+                        >
+                          O desenho aparece aqui quando você adicionar a primeira camada.
+                        </span>
+                      </div>
+                    ) : null}
+                  </section>
+                  <section
                     style={{
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -413,7 +501,7 @@ class TensoesBase extends Component {
                       border: '2px solid var(--ln)',
                       borderRadius: '22px',
                       padding: 'clamp(16px, 2vw, 24px)',
-                      flex: '1.15 1 540px',
+                      flex: '1 1 460px',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '18px',
@@ -607,300 +695,6 @@ class TensoesBase extends Component {
                         </button>
                       </div>
                     ) : null}
-                    {tela.temF ? (
-                      <div
-                        role="group"
-                        aria-labelledby="tituloF"
-                        className="en"
-                        style={{
-                          borderRadius: '20px',
-                          background: 'var(--sf2)',
-                          padding: 'clamp(14px, 2vw, 20px)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '16px',
-                        }}
-                      >
-                        <h3 id="tituloF" style={{ margin: '0', fontSize: '19px', fontWeight: '700' }}>
-                          {tela.F?.t}
-                        </h3>
-                        <div>
-                          <label htmlFor="f-nome" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '5px' }}>
-                            Nome da camada
-                          </label>
-                          <input
-                            id="f-nome"
-                            autoComplete="off"
-                            value={tela.F?.nome}
-                            placeholder="Ex.: Areia média"
-                            onChange={tela.F?.setNomeC}
-                            style={{
-                              boxSizing: 'border-box',
-                              width: '100%',
-                              minHeight: '48px',
-                              padding: '0 14px',
-                              border: '2px solid var(--bd)',
-                              borderRadius: '12px',
-                              background: 'var(--sf)',
-                              color: 'var(--tx)',
-                              fontSize: '18px',
-                              fontWeight: '600',
-                            }}
-                          />
-                        </div>
-                        <div role="group" aria-labelledby="f-tipo">
-                          <span id="f-tipo" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
-                            Tipo de solo, para o desenho
-                          </span>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            {(tela.F?.tipos || []).map((t, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                aria-pressed={t.on}
-                                onClick={t.ir}
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0 14px 0 8px',
-                                  border: `2px solid ${t.bd}`,
-                                  borderRadius: '22px',
-                                  background: 'var(--sf)',
-                                  color: 'var(--tx)',
-                                  fontSize: '16px',
-                                  fontWeight: '600',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '8px',
-                                }}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  style={{
-                                    width: '26px',
-                                    height: '26px',
-                                    borderRadius: '13px',
-                                    boxShadow: 'inset 0 0 0 2px #14213d',
-                                    background: t.bg,
-                                  }}
-                                />
-                                {t.n}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(190px, 42%), 1fr))', gap: '14px 16px' }}>
-                          {(tela.F?.campos1 || []).map((c, i) => (
-                            <div key={i} style={{ minWidth: '0' }}>
-                              <label
-                                htmlFor={c.id}
-                                style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
-                              >
-                                {c.n}
-                              </label>
-                              <span style={{ position: 'relative', display: 'block' }}>
-                                <input
-                                  id={c.id}
-                                  inputMode={c.im}
-                                  autoComplete="off"
-                                  value={c.v}
-                                  placeholder={c.ph}
-                                  aria-describedby={c.hid}
-                                  aria-invalid={c.ruim}
-                                  onChange={c.set}
-                                  style={{
-                                    boxSizing: 'border-box',
-                                    width: '100%',
-                                    minHeight: '48px',
-                                    border: `2px solid ${c.bd}`,
-                                    borderRadius: '12px',
-                                    background: 'var(--sf)',
-                                    color: 'var(--tx)',
-                                    fontSize: '19px',
-                                    fontWeight: '600',
-                                    fontVariantNumeric: 'tabular-nums',
-                                    padding: `0 ${c.pr} 0 14px`,
-                                  }}
-                                />
-                                <span
-                                  aria-hidden="true"
-                                  style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
-                                >
-                                  {c.u}
-                                </span>
-                              </span>
-                              <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
-                                {c.h}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={tela.F?.impS}
-                          onClick={tela.F?.trocaImp}
-                          style={{
-                            alignSelf: 'flex-start',
-                            minHeight: '44px',
-                            padding: '0',
-                            border: '0',
-                            background: 'transparent',
-                            color: 'var(--tx)',
-                            fontSize: '17px',
-                            fontWeight: '600',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '12px',
-                            textAlign: 'left',
-                          }}
-                        >
-                          <span
-                            aria-hidden="true"
-                            style={{
-                              position: 'relative',
-                              flex: 'none',
-                              width: '48px',
-                              height: '27px',
-                              borderRadius: '14px',
-                              background: tela.F?.kbg,
-                              transition: 'background .2s',
-                            }}
-                          >
-                            <span
-                              style={{
-                                position: 'absolute',
-                                top: '3px',
-                                left: tela.F?.kx,
-                                width: '21px',
-                                height: '21px',
-                                borderRadius: '50%',
-                                background: '#ffffff',
-                                transition: 'left .2s',
-                              }}
-                            />
-                          </span>
-                          <span style={{ lineHeight: '1.3' }}>
-                            Camada impermeável
-                            <span style={{ display: 'block', fontSize: '14px', fontWeight: '400', color: 'var(--tx2)' }}>
-                              Separa a água de cima da água de baixo
-                            </span>
-                          </span>
-                        </button>
-                        {tela.F?.temPz ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.4' }}>
-                              Esta camada fica abaixo de uma camada impermeável, então a água dela pode ter outro nível.
-                            </p>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(190px, 42%), 1fr))', gap: '14px 16px' }}>
-                              {(tela.F?.campos2 || []).map((c, i) => (
-                                <div key={i} style={{ minWidth: '0' }}>
-                                  <label
-                                    htmlFor={c.id}
-                                    style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
-                                  >
-                                    {c.n}
-                                  </label>
-                                  <span style={{ position: 'relative', display: 'block' }}>
-                                    <input
-                                      id={c.id}
-                                      inputMode={c.im}
-                                      autoComplete="off"
-                                      value={c.v}
-                                      placeholder={c.ph}
-                                      aria-describedby={c.hid}
-                                      aria-invalid={c.ruim}
-                                      onChange={c.set}
-                                      style={{
-                                        boxSizing: 'border-box',
-                                        width: '100%',
-                                        minHeight: '48px',
-                                        border: `2px solid ${c.bd}`,
-                                        borderRadius: '12px',
-                                        background: 'var(--sf)',
-                                        color: 'var(--tx)',
-                                        fontSize: '19px',
-                                        fontWeight: '600',
-                                        fontVariantNumeric: 'tabular-nums',
-                                        padding: `0 ${c.pr} 0 14px`,
-                                      }}
-                                    />
-                                    <span
-                                      aria-hidden="true"
-                                      style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
-                                    >
-                                      {c.u}
-                                    </span>
-                                  </span>
-                                  <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
-                                    {c.h}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ) : null}
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          <button
-                            type="button"
-                            onClick={tela.F?.salva}
-                            disabled={tela.F?.trava}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0 18px',
-                              border: '0',
-                              borderRadius: '22px',
-                              fontSize: '16px',
-                              fontWeight: '600',
-                              whiteSpace: 'nowrap',
-                              background: 'var(--pri)',
-                              color: '#ffffff',
-                              opacity: tela.F?.op,
-                            }}
-                          >
-                            {tela.F?.txtSalva}
-                          </button>
-                          <button
-                            type="button"
-                            className="cl"
-                            onClick={tela.F?.cancela}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0 18px',
-                              border: '0',
-                              borderRadius: '22px',
-                              background: 'var(--sf2)',
-                              color: 'var(--tx)',
-                              fontSize: '16px',
-                              fontWeight: '600',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            Cancelar
-                          </button>
-                          {tela.F?.ed ? (
-                            <button
-                              type="button"
-                              onClick={tela.F?.remove}
-                              style={{
-                                minHeight: '44px',
-                                padding: '0 18px',
-                                border: '0',
-                                borderRadius: '22px',
-                                fontSize: '16px',
-                                fontWeight: '600',
-                                whiteSpace: 'nowrap',
-                                marginLeft: 'auto',
-                                background: 'transparent',
-                                color: 'var(--wntx)',
-                                boxShadow: 'inset 0 0 0 2px var(--wntx)',
-                              }}
-                            >
-                              Remover camada
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ) : null}
                     {tela.avisoT ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {(tela.txtT || []).map((aviso, i) => (
@@ -971,85 +765,6 @@ class TensoesBase extends Component {
                         ))}
                       </div>
                     </div>
-                  </section>
-                  <section
-                    className="gc"
-                    style={{
-                      minWidth: '0',
-                      boxSizing: 'border-box',
-                      borderRadius: '22px',
-                      background: 'var(--yp)',
-                      color: 'var(--yptx)',
-                      padding: 'clamp(16px, 2vw, 24px)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '16px',
-                      alignSelf: tela.alP,
-                      position: 'sticky',
-                      top: '16px',
-                      flex: '1 1 420px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 12px' }}>
-                      <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700', color: 'var(--ypt)' }}>Perfil do solo</h2>
-                      {tela.temP ? (
-                        <button
-                          type="button"
-                          className="cl"
-                          onClick={tela.salvaP}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0 18px',
-                            border: '0',
-                            borderRadius: '22px',
-                            background: 'var(--sf2)',
-                            color: 'var(--tx)',
-                            fontSize: '16px',
-                            fontWeight: '600',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Baixar perfil
-                        </button>
-                      ) : null}
-                    </div>
-                    {tela.temP ? (
-                      <div
-                        className="pfs"
-                        style={{ margin: '0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 0 0 2px #14213d' }}
-                      >
-                        <PerfilSolo d={tela.dsv} escolhe={tela.escolhe} />
-                      </div>
-                    ) : null}
-                    {tela.temP ? (
-                      <p style={{ margin: '0', fontSize: '15px', lineHeight: '1.35', color: 'var(--yptx)' }}>
-                        Toque numa camada do desenho para editá-la.
-                      </p>
-                    ) : null}
-                    {tela.semP ? (
-                      <div
-                        className="gx pf vz"
-                        role="img"
-                        aria-label="Perfil do solo vazio"
-                        style={{ position: 'relative', borderRadius: '14px', background: '#fffdf8', boxShadow: '0 0 0 2px #14213d' }}
-                      >
-                        <span
-                          style={{
-                            position: 'absolute',
-                            inset: '0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            textAlign: 'center',
-                            padding: '0 14%',
-                            fontSize: '17px',
-                            color: '#4a5468',
-                          }}
-                        >
-                          O desenho aparece aqui quando você adicionar a primeira camada.
-                        </span>
-                      </div>
-                    ) : null}
                   </section>
                 </div>
                 <section
@@ -1610,6 +1325,314 @@ class TensoesBase extends Component {
                 </div>
               </div>
         </main>
+        {tela.temF ? (
+          <div
+            onClick={tela.F?.cancela}
+            style={{ position: 'fixed', inset: '0', zIndex: '30', animation: 'ef-surge .2s', background: '#14213db8', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '14px' }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tituloF"
+              onClick={(e) => e.stopPropagation()}
+              style={{ boxSizing: 'border-box', width: '100%', maxWidth: '760px', maxHeight: 'calc(var(--vh100, 100vh) - 28px)', overflowY: 'auto', borderRadius: '26px', background: 'var(--sf)', color: 'var(--tx)', padding: '8px' }}
+            >
+                    {tela.temF ? (
+                      <div
+                        className="en"
+                        style={{
+                          borderRadius: '20px',
+                          background: 'var(--sf2)',
+                          padding: 'clamp(14px, 2vw, 20px)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                        }}
+                      >
+                        <h3 id="tituloF" style={{ margin: '0', fontSize: '19px', fontWeight: '700' }}>
+                          {tela.F?.t}
+                        </h3>
+                        <div>
+                          <label htmlFor="f-nome" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '5px' }}>
+                            Nome da camada
+                          </label>
+                          <input
+                            id="f-nome"
+                            autoComplete="off"
+                            value={tela.F?.nome}
+                            placeholder="Ex.: Areia média"
+                            onChange={tela.F?.setNomeC}
+                            style={{
+                              boxSizing: 'border-box',
+                              width: '100%',
+                              minHeight: '48px',
+                              padding: '0 14px',
+                              border: '2px solid var(--bd)',
+                              borderRadius: '12px',
+                              background: 'var(--sf)',
+                              color: 'var(--tx)',
+                              fontSize: '18px',
+                              fontWeight: '600',
+                            }}
+                          />
+                        </div>
+                        <div role="group" aria-labelledby="f-tipo">
+                          <span id="f-tipo" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
+                            Tipo de solo, para o desenho
+                          </span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {(tela.F?.tipos || []).map((t, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                aria-pressed={t.on}
+                                onClick={t.ir}
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0 14px 0 8px',
+                                  border: `2px solid ${t.bd}`,
+                                  borderRadius: '22px',
+                                  background: 'var(--sf)',
+                                  color: 'var(--tx)',
+                                  fontSize: '16px',
+                                  fontWeight: '600',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                }}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  style={{
+                                    width: '26px',
+                                    height: '26px',
+                                    borderRadius: '13px',
+                                    boxShadow: 'inset 0 0 0 2px #14213d',
+                                    background: t.bg,
+                                  }}
+                                />
+                                {t.n}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(190px, 42%), 1fr))', gap: '14px 16px' }}>
+                          {(tela.F?.campos1 || []).map((c, i) => (
+                            <div key={i} style={{ minWidth: '0' }}>
+                              <label
+                                htmlFor={c.id}
+                                style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
+                              >
+                                {c.n}
+                              </label>
+                              <span style={{ position: 'relative', display: 'block' }}>
+                                <input
+                                  id={c.id}
+                                  inputMode={c.im}
+                                  autoComplete="off"
+                                  value={c.v}
+                                  placeholder={c.ph}
+                                  aria-describedby={c.hid}
+                                  aria-invalid={c.ruim}
+                                  onChange={c.set}
+                                  style={{
+                                    boxSizing: 'border-box',
+                                    width: '100%',
+                                    minHeight: '48px',
+                                    border: `2px solid ${c.bd}`,
+                                    borderRadius: '12px',
+                                    background: 'var(--sf)',
+                                    color: 'var(--tx)',
+                                    fontSize: '19px',
+                                    fontWeight: '600',
+                                    fontVariantNumeric: 'tabular-nums',
+                                    padding: `0 ${c.pr} 0 14px`,
+                                  }}
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
+                                >
+                                  {c.u}
+                                </span>
+                              </span>
+                              <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
+                                {c.h}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={tela.F?.impS}
+                          onClick={tela.F?.trocaImp}
+                          style={{
+                            alignSelf: 'flex-start',
+                            minHeight: '44px',
+                            padding: '0',
+                            border: '0',
+                            background: 'transparent',
+                            color: 'var(--tx)',
+                            fontSize: '17px',
+                            fontWeight: '600',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              position: 'relative',
+                              flex: 'none',
+                              width: '48px',
+                              height: '27px',
+                              borderRadius: '14px',
+                              background: tela.F?.kbg,
+                              transition: 'background .2s',
+                            }}
+                          >
+                            <span
+                              style={{
+                                position: 'absolute',
+                                top: '3px',
+                                left: tela.F?.kx,
+                                width: '21px',
+                                height: '21px',
+                                borderRadius: '50%',
+                                background: '#ffffff',
+                                transition: 'left .2s',
+                              }}
+                            />
+                          </span>
+                          <span style={{ lineHeight: '1.3' }}>
+                            Camada impermeável
+                            <span style={{ display: 'block', fontSize: '14px', fontWeight: '400', color: 'var(--tx2)' }}>
+                              Separa a água de cima da água de baixo
+                            </span>
+                          </span>
+                        </button>
+                        {tela.F?.temPz ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.4' }}>
+                              Esta camada fica abaixo de uma camada impermeável, então a água dela pode ter outro nível.
+                            </p>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(190px, 42%), 1fr))', gap: '14px 16px' }}>
+                              {(tela.F?.campos2 || []).map((c, i) => (
+                                <div key={i} style={{ minWidth: '0' }}>
+                                  <label
+                                    htmlFor={c.id}
+                                    style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
+                                  >
+                                    {c.n}
+                                  </label>
+                                  <span style={{ position: 'relative', display: 'block' }}>
+                                    <input
+                                      id={c.id}
+                                      inputMode={c.im}
+                                      autoComplete="off"
+                                      value={c.v}
+                                      placeholder={c.ph}
+                                      aria-describedby={c.hid}
+                                      aria-invalid={c.ruim}
+                                      onChange={c.set}
+                                      style={{
+                                        boxSizing: 'border-box',
+                                        width: '100%',
+                                        minHeight: '48px',
+                                        border: `2px solid ${c.bd}`,
+                                        borderRadius: '12px',
+                                        background: 'var(--sf)',
+                                        color: 'var(--tx)',
+                                        fontSize: '19px',
+                                        fontWeight: '600',
+                                        fontVariantNumeric: 'tabular-nums',
+                                        padding: `0 ${c.pr} 0 14px`,
+                                      }}
+                                    />
+                                    <span
+                                      aria-hidden="true"
+                                      style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
+                                    >
+                                      {c.u}
+                                    </span>
+                                  </span>
+                                  <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
+                                    {c.h}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                          <button
+                            type="button"
+                            onClick={tela.F?.salva}
+                            disabled={tela.F?.trava}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0 18px',
+                              border: '0',
+                              borderRadius: '22px',
+                              fontSize: '16px',
+                              fontWeight: '600',
+                              whiteSpace: 'nowrap',
+                              background: 'var(--pri)',
+                              color: '#ffffff',
+                              opacity: tela.F?.op,
+                            }}
+                          >
+                            {tela.F?.txtSalva}
+                          </button>
+                          <button
+                            type="button"
+                            className="cl"
+                            onClick={tela.F?.cancela}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0 18px',
+                              border: '0',
+                              borderRadius: '22px',
+                              background: 'var(--sf2)',
+                              color: 'var(--tx)',
+                              fontSize: '16px',
+                              fontWeight: '600',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Cancelar
+                          </button>
+                          {tela.F?.ed ? (
+                            <button
+                              type="button"
+                              onClick={tela.F?.remove}
+                              style={{
+                                minHeight: '44px',
+                                padding: '0 18px',
+                                border: '0',
+                                borderRadius: '22px',
+                                fontSize: '16px',
+                                fontWeight: '600',
+                                whiteSpace: 'nowrap',
+                                marginLeft: 'auto',
+                                background: 'transparent',
+                                color: 'var(--wntx)',
+                                boxShadow: 'inset 0 0 0 2px var(--wntx)',
+                              }}
+                            >
+                              Remover camada
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
+
+            </div>
+          </div>
+        ) : null}
         {tela.exAberto ? (
             <div
               style={{

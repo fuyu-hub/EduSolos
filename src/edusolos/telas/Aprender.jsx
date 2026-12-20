@@ -14,12 +14,26 @@ const esticaSvg = (svg) => svg.replace('preserveAspectRatio="xMidYMax slice"', '
 const FUNDO_CHEIO = esticaSvg(FUNDO);
 const CENAS_CHEIAS = CENAS.map(esticaSvg);
 
+let jaAnimou = false;
+
 /**
  * Início do Aprender: 13 assuntos em três partes, com setas e abas embaixo.
  * Prop opcional: parte (1, 2 ou 3), vinda do endereço /aprender?parte=2.
  */
 export class Aprender extends Component {
   state = { pag: null, dir: 'vemD' };
+  quieta = jaAnimou;
+
+  componentDidMount() {
+    // a animação de entrada só toca na primeira vez da visita
+    this._t = setTimeout(() => {
+      jaAnimou = true;
+    }, 4000);
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this._t);
+  }
 
   renderVals() {
     const ini = Math.min(3, Math.max(1, Number(this.props.parte) || 1));
@@ -40,7 +54,7 @@ export class Aprender extends Component {
     const lista = ASSUNTOS.filter((a) => a.parte === pag);
     const parte = PARTES[pag - 1];
     return (
-      <div className="edusolos-aprender">
+      <div className={'edusolos-aprender' + (this.quieta || this.state.pag !== null ? ' ap-quieta' : '')}>
         <div className="ap-lista">
           <main>
             <p className="ap-rotulo">{parte.rotulo}</p>

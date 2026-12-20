@@ -64,7 +64,8 @@ export function zonaPlasticidade(LL, IP, np) {
  * Carta de Plasticidade de Casagrande no estilo do app antigo (regiões coloridas CL, CH, ML/OL, MH/OH, CL-ML)
  * com a identidade visual nova (Outfit, vírgula, tema claro/escuro e exportação em PNG).
  */
-export function CartaPlasticidade({ ll, ip, np = false, escuro = false, falta = '' }) {
+export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false, falta = '' }) {
+  const escuro = false; // gráficos sempre no tema claro
   const temPt = !np && tem(ll) && tem(ip) && ip >= 0;
   const xMax = temPt && ll > 100 ? Math.ceil((ll + 10) / 20) * 20 : 100;
   const yMax = temPt && ip > 60 ? Math.ceil((ip + 10) / 10) * 10 : 60;
@@ -165,7 +166,7 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro = false, falta = 
       : falta || 'Carta de plasticidade sem ponto ainda.';
 
   return (
-    <div style={{ width: '100%' }}>
+    <div className="gf-claro" style={{ width: '100%' }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"

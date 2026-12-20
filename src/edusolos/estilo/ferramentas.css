@@ -2,7 +2,9 @@
   margin: 0;
   font-family: "Outfit", "Segoe UI", sans-serif;
 }
-.edusolos-app .es {
+.edusolos-app .es,
+.edusolos-app .gf-claro,
+.edusolos-app .gc {
   --fu: #ffffff;
   --sf: #ffffff;
   --sf2: #eef2fb;
@@ -734,3 +736,9 @@
 }
 
 
+
+/* cartões de gráfico ficam sempre no tema claro, inclusive o texto herdado */
+.edusolos-app .gc:not([style*="--yp"]),
+.edusolos-app .gf-claro {
+  color: var(--tx);
+}
