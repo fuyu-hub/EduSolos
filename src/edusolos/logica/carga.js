@@ -123,6 +123,40 @@ export const faixa = (q, B, x, z) => {
   const { a, d } = angF(B, x, z);
   return (q / PI) * (a + Math.sin(a) * Math.cos(a + 2 * d));
 };
+// Ábaco de Newmark (tabela completa do app antigo): { n: { m: I } }, com n = a/z e m = b/z
+export const ABACO_NEWMARK_EIXO = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 5.0, 10.0, Infinity];
+const ABACO_NEWMARK_LINHAS = [
+  [0.005, 0.009, 0.013, 0.017, 0.02, 0.022, 0.024, 0.026, 0.027, 0.028, 0.029, 0.03, 0.031, 0.031, 0.032, 0.032, 0.032, 0.032],
+  [0.009, 0.018, 0.026, 0.033, 0.039, 0.043, 0.047, 0.05, 0.053, 0.055, 0.057, 0.059, 0.061, 0.062, 0.062, 0.062, 0.062, 0.062],
+  [0.013, 0.026, 0.037, 0.047, 0.056, 0.063, 0.069, 0.073, 0.077, 0.079, 0.083, 0.086, 0.089, 0.09, 0.09, 0.09, 0.09, 0.09],
+  [0.017, 0.033, 0.047, 0.06, 0.071, 0.08, 0.087, 0.093, 0.098, 0.101, 0.106, 0.11, 0.113, 0.115, 0.115, 0.115, 0.115, 0.115],
+  [0.02, 0.039, 0.056, 0.071, 0.084, 0.095, 0.103, 0.11, 0.116, 0.12, 0.126, 0.131, 0.135, 0.137, 0.137, 0.137, 0.137, 0.137],
+  [0.022, 0.043, 0.063, 0.08, 0.095, 0.107, 0.117, 0.125, 0.131, 0.136, 0.143, 0.149, 0.153, 0.155, 0.156, 0.156, 0.156, 0.156],
+  [0.024, 0.047, 0.069, 0.087, 0.103, 0.117, 0.128, 0.137, 0.144, 0.149, 0.157, 0.164, 0.169, 0.17, 0.171, 0.172, 0.172, 0.172],
+  [0.026, 0.05, 0.073, 0.093, 0.11, 0.125, 0.137, 0.146, 0.154, 0.16, 0.168, 0.176, 0.181, 0.183, 0.184, 0.185, 0.185, 0.185],
+  [0.027, 0.053, 0.077, 0.098, 0.116, 0.131, 0.144, 0.154, 0.162, 0.168, 0.178, 0.186, 0.192, 0.194, 0.195, 0.196, 0.196, 0.196],
+  [0.028, 0.055, 0.079, 0.101, 0.12, 0.136, 0.149, 0.16, 0.168, 0.175, 0.185, 0.193, 0.2, 0.202, 0.203, 0.204, 0.205, 0.205],
+  [0.029, 0.057, 0.083, 0.106, 0.126, 0.143, 0.157, 0.168, 0.178, 0.185, 0.196, 0.205, 0.212, 0.215, 0.216, 0.217, 0.218, 0.218],
+  [0.03, 0.059, 0.086, 0.11, 0.131, 0.149, 0.164, 0.176, 0.186, 0.193, 0.205, 0.215, 0.223, 0.226, 0.228, 0.229, 0.23, 0.23],
+  [0.031, 0.061, 0.089, 0.113, 0.135, 0.153, 0.169, 0.181, 0.192, 0.2, 0.212, 0.223, 0.232, 0.236, 0.238, 0.239, 0.24, 0.24],
+  [0.031, 0.062, 0.09, 0.115, 0.137, 0.155, 0.17, 0.183, 0.194, 0.202, 0.215, 0.226, 0.236, 0.24, 0.242, 0.244, 0.244, 0.244],
+  [0.032, 0.062, 0.09, 0.115, 0.137, 0.156, 0.171, 0.184, 0.195, 0.203, 0.216, 0.228, 0.238, 0.242, 0.244, 0.246, 0.247, 0.247],
+  [0.032, 0.062, 0.09, 0.115, 0.137, 0.156, 0.172, 0.185, 0.196, 0.204, 0.217, 0.229, 0.239, 0.244, 0.246, 0.249, 0.249, 0.249],
+  [0.032, 0.062, 0.09, 0.115, 0.137, 0.156, 0.172, 0.185, 0.196, 0.205, 0.218, 0.23, 0.24, 0.244, 0.247, 0.249, 0.25, 0.25],
+  [0.032, 0.062, 0.09, 0.115, 0.137, 0.156, 0.172, 0.185, 0.196, 0.205, 0.218, 0.23, 0.24, 0.244, 0.247, 0.249, 0.25, 0.25],
+];
+const idxAbaco = (v) => {
+  if (v > 10.0) return ABACO_NEWMARK_EIXO.length - 1;
+  let best = 0;
+  for (let i = 1; i < ABACO_NEWMARK_EIXO.length - 1; i++) {
+    if (Math.abs(ABACO_NEWMARK_EIXO[i] - v) < Math.abs(ABACO_NEWMARK_EIXO[best] - v)) best = i;
+  }
+  return best;
+};
+export const IcAbaco = (a, b, z) => {
+  if (a <= 1e-9 || b <= 1e-9 || z <= 1e-9) return 0;
+  return ABACO_NEWMARK_LINHAS[idxAbaco(a / z)][idxAbaco(b / z)];
+};
 export const Ic = (a, b, z) => {
   if (a <= 0 || b <= 0) return 0;
   const m = a / z,
@@ -132,7 +166,7 @@ export const Ic = (a, b, z) => {
     s = m2 + n2 + 1;
   return ((((2 * m * n * Math.sqrt(s)) / (s + m2 * n2)) * (s + 1)) / s + Math.atan2(2 * m * n * Math.sqrt(s), s - m2 * n2)) / (4 * PI);
 };
-export const quads = (L, C, x, y, z) => {
+export const quads = (L, C, x, y, z, usarAbaco = false) => {
   const X = [
       [L / 2 - x, 'à direita'],
       [L / 2 + x, 'à esquerda'],
@@ -142,16 +176,18 @@ export const quads = (L, C, x, y, z) => {
       [C / 2 + y, 'atrás'],
     ],
     r = [];
+  const fn = usarAbaco ? IcAbaco : Ic;
   X.forEach(([a, na]) =>
     Y.forEach(([b, nb]) => {
       const sg = Math.sign(a) * Math.sign(b),
-        I = Ic(Math.abs(a), Math.abs(b), z);
+        I = fn(Math.abs(a), Math.abs(b), z);
       r.push({ a: Math.abs(a), b: Math.abs(b), na, nb, sg: sg || 1, I, m: Math.abs(a) / z, n: Math.abs(b) / z });
     }),
   );
   return r;
 };
-export const retang = (q, L, C, x, y, z) => q * quads(L, C, x, y, z).reduce((t, k) => t + k.sg * k.I, 0);
+export const retang = (q, L, C, x, y, z, usarAbaco = false) =>
+  Math.max(0, q * quads(L, C, x, y, z, usarAbaco).reduce((t, k) => t + k.sg * k.I, 0));
 // circular: no eixo a fórmula fechada; fora dele, Boussinesq somada sobre o círculo em coordenadas polares centradas no ponto
 export const circ = (q, R, x, z, N = 360) => {
   const d = Math.abs(x),
@@ -186,7 +222,7 @@ export const dois = (t, C, x, y, z) => {
   return null;
 };
 // lê a carga escolhida
-export function carga(t, c0) {
+export function carga(t, c0, abaco = false) {
   const T = TIPOS[t],
     v = {},
     ruim = {};
@@ -197,7 +233,7 @@ export function carga(t, c0) {
     ruim[k] = c0[k] !== '' && !(tem(n) && n > 0);
     if (!(tem(n) && n > 0)) ok = false;
   });
-  return { t, v, ruim, ok };
+  return { t, v, ruim, ok, abaco: t === 'ret' && !!abaco };
 }
 export const delta = (K, x, y, z, N) => {
   const v = K.v;
@@ -207,7 +243,7 @@ export const delta = (K, x, y, z, N) => {
       ? faixa(v.q, v.B, x, z)
       : K.t === 'cir'
         ? circ(v.q, v.R, x, z, N)
-        : retang(v.q, v.L, v.C, x, y, z);
+        : retang(v.q, v.L, v.C, x, y, z, K.abaco);
 };
 export const meia = (K) => (K.t === 'pon' ? 0 : K.t === 'fai' ? K.v.B / 2 : K.t === 'cir' ? K.v.R : K.v.L / 2);
 // lê os pontos

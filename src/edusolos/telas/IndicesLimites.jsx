@@ -1,13 +1,11 @@
 import { Component } from 'react';
 import { exemplosCols } from '../logica/comum.js';
-import { BarraTopo } from '../componentes/BarraTopo.jsx';
-import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
+import { CartaPlasticidade } from '../componentes/CartaPlasticidade.jsx';
 import { BR, EX, GR, VAZIO, calmo, indices, inicio, linhaVazia, liquidez, plasticidade, tem, umid } from '../logica/indicesLimites.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, fm, num } from '../logica/comum.js';
-import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
 class IndicesLimitesBase extends Component {
@@ -642,7 +640,14 @@ class IndicesLimitesBase extends Component {
       faltaR: fR.length > 0,
       txtR: 'Ainda falta completar: ' + fR.join(', ') + '.',
       tabI: lin(['w', 'e', 'n', 'S', 'gn', 'gd', 'gsat']).concat([{ n: 'Peso específico da água usado, γw', v: gw, u: 'kN/m³' }]),
-      tabL: lin(['LL', 'LP', 'IP', 'IC']),
+      tabL: [
+        ...lin(['LL', 'LP']),
+        { n: C.IP[0], v: C.IP[1].v, u: C.IP[1].u + (cP && !s.np ? ' · ' + cP : '') },
+        { n: C.IC[0], v: C.IC[1].v, u: C.IC[1].u + (cC ? (C.IC[1].u ? ' · ' : '· ') + cC : '') },
+      ],
+      caLL: LL,
+      caIP: IP,
+      temCarta: !s.np && LL !== null && IP !== null && IP >= 0,
       vaiDados: () => set({ etapa: 'dados' }),
       vaiLL: () => set({ etapa: 'll' }),
       salvaG: baixarFigura,
@@ -684,28 +689,10 @@ class IndicesLimitesBase extends Component {
   render() {
     const tela = this.renderVals();
     return (
-      <div className="edusolos edusolos-app">
-        <div
-          className={`es ${tela.tc}`}
-          style={{
-            position: 'relative',
-            overflow: 'clip',
-            minHeight: 'var(--vh100, 100vh)',
-            background: 'var(--fu)',
-            color: 'var(--tx)',
-            fontFamily: "'Outfit', 'Segoe UI', sans-serif",
-            fontSize: '17px',
-            lineHeight: '1.4',
-          }}
-        >
-          <div className="ot" style={{ display: 'flex', minHeight: 'inherit' }}>
-            <BarraLateral tela={tela} atual={ROTAS.indices} />
-            <main
-              style={{ flex: '1 1 0', minWidth: '0', boxSizing: 'border-box', padding: 'clamp(16px, 2.2vw, 30px) clamp(14px, 2.2vw, 30px) 36px' }}
-            >
-<BarraTopo />
+      <>
+        <main className="ferr-main">
               <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px 24px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div>
                     <h1 style={{ margin: '0', fontSize: 'clamp(32px, 7vw, 42px)', lineHeight: '1.05', fontWeight: '800' }}>Índices e limites</h1>
                   </div>
@@ -1997,9 +1984,6 @@ class IndicesLimitesBase extends Component {
                             color: 'var(--tx2)',
                           }}
                         >
-                          {tela.gr?.tem ? (
-                            <p style={{ margin: '0', color: 'var(--tx)', fontWeight: '600', fontVariantNumeric: 'tabular-nums' }}>{tela.gr?.eq}</p>
-                          ) : null}
                           {tela.gr?.fora ? (
                             <p style={{ margin: '0', display: 'flex', gap: '8px', alignItems: 'baseline' }}>
                               <span
@@ -3349,11 +3333,6 @@ class IndicesLimitesBase extends Component {
                                   color: 'var(--tx2)',
                                 }}
                               >
-                                {tela.gr?.tem ? (
-                                  <p style={{ margin: '0', color: 'var(--tx)', fontWeight: '600', fontVariantNumeric: 'tabular-nums' }}>
-                                    {tela.gr?.eq}
-                                  </p>
-                                ) : null}
                                 {tela.gr?.fora ? (
                                   <p style={{ margin: '0', display: 'flex', gap: '8px', alignItems: 'baseline' }}>
                                     <span
@@ -3378,6 +3357,59 @@ class IndicesLimitesBase extends Component {
                         </div>
                       </section>
                     </div>
+                    <section
+                      className="gc en3"
+                      style={{
+                        minWidth: '0',
+                        boxSizing: 'border-box',
+                        background: 'var(--sf)',
+                        border: '2px solid var(--ln)',
+                        borderRadius: '22px',
+                        padding: 'clamp(16px, 2vw, 24px)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px 10px',
+                          marginBottom: '10px',
+                        }}
+                      >
+                        <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Carta de plasticidade</h2>
+                        {tela.temCarta ? (
+                          <button
+                            type="button"
+                            className="cl"
+                            onClick={tela.salvaG}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0 18px',
+                              border: '0',
+                              borderRadius: '22px',
+                              background: 'var(--sf2)',
+                              color: 'var(--tx)',
+                              fontSize: '16px',
+                              fontWeight: '600',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Baixar gráfico
+                          </button>
+                        ) : null}
+                      </div>
+                      <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                        <CartaPlasticidade
+                          ll={tela.caLL}
+                          ip={tela.caIP}
+                          np={tela.np}
+                          escuro={tela.escuro}
+                          falta="Complete LL e LP para marcar o solo na carta."
+                        />
+                      </div>
+                    </section>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       <button
                         type="button"
@@ -3401,9 +3433,8 @@ class IndicesLimitesBase extends Component {
                   </>
                 ) : null}
               </div>
-            </main>
-          </div>
-          {tela.exAberto ? (
+        </main>
+        {tela.exAberto ? (
             <div
               style={{
                 position: 'absolute',
@@ -3552,9 +3583,8 @@ class IndicesLimitesBase extends Component {
                 </div>
               </div>
             </div>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </>
     );
   }
 }
