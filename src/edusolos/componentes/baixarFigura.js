@@ -50,6 +50,17 @@ export async function baixarFigura(evento) {
 export async function baixarCartao(cartao) {
   const tema = cores(cartao);
   for (const k in tema) cartao.style.setProperty(k, tema[k]);
+  // fill="var(--x)" e stroke="var(--x)" no SVG não chegam à imagem: troca pela cor já resolvida e devolve depois
+  const trocados = [];
+  cartao.querySelectorAll('svg *').forEach((el) => {
+    for (const at of ['fill', 'stroke', 'stop-color']) {
+      const v = el.getAttribute(at);
+      if (v && v.includes('var(')) {
+        trocados.push([el, at, v]);
+        el.setAttribute(at, getComputedStyle(el).getPropertyValue(at === 'stop-color' ? 'stop-color' : at));
+      }
+    }
+  });
   let url;
   try {
     url = await toPng(cartao, {
@@ -63,6 +74,7 @@ export async function baixarCartao(cartao) {
     return;
   } finally {
     for (const k in tema) cartao.style.removeProperty(k);
+    for (const [el, at, v] of trocados) el.setAttribute(at, v);
   }
   const arquivo = `${nomeDe(cartao.querySelector('h2')?.textContent || 'grafico')}-${hoje()}.png`;
   const a = document.createElement('a');

@@ -1286,44 +1286,6 @@ class TensoesBase extends Component {
                     </div>
                   </section>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="cl"
-                    onClick={tela.salvaG}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 18px',
-                      border: '0',
-                      borderRadius: '22px',
-                      background: 'var(--sf2)',
-                      color: 'var(--tx)',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Baixar gráfico
-                  </button>
-                  <button
-                    type="button"
-                    className="cl"
-                    onClick={tela.salvaP}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 18px',
-                      border: '0',
-                      borderRadius: '22px',
-                      background: 'var(--sf2)',
-                      color: 'var(--tx)',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Baixar perfil
-                  </button>
-                </div>
               </div>
         </main>
         {tela.temF ? (

@@ -9,7 +9,13 @@ export function AlertaErros() {
       if (!(el instanceof HTMLElement) || el.getAttribute('aria-invalid') !== 'true') return;
       const id = el.getAttribute('aria-describedby');
       const txt = (id && document.getElementById(id)?.textContent) || '';
-      const rot = el.id && document.querySelector('label[for="' + el.id + '"]')?.textContent.replace('?', '').trim();
+      const lab = el.id && document.querySelector('label[for="' + el.id + '"]');
+      let rot = '';
+      if (lab) {
+        const c = lab.cloneNode(true);
+        c.querySelectorAll('.dica, button').forEach((n) => n.remove());
+        rot = c.textContent.trim();
+      }
       const msg = (rot ? rot + ': ' : '') + txt.trim();
       if (!txt.trim()) return;
       const agora = Date.now();
