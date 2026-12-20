@@ -1,4 +1,5 @@
 import { Component, Fragment } from 'react';
+import { Dica } from '../componentes/Dica.jsx';
 import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
@@ -525,6 +526,7 @@ class RecalqueBase extends Component {
                                 style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
                               >
                                 {c.n}
+                                <Dica nome={c.n} />
                               </label>
                               <span style={{ position: 'relative', display: 'block' }}>
                                 <input
@@ -620,6 +622,7 @@ class RecalqueBase extends Component {
                             style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
                           >
                             {c.n}
+                            <Dica nome={c.n} />
                           </label>
                           <span style={{ position: 'relative', display: 'block' }}>
                             <input
@@ -667,6 +670,7 @@ class RecalqueBase extends Component {
                               style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
                             >
                               {c.n}
+                              <Dica nome={c.n} />
                             </label>
                             <span style={{ position: 'relative', display: 'block' }}>
                               <input

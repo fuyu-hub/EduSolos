@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ExpandirGraficos } from './ExpandirGraficos.jsx';
+import { AlertaErros } from './AlertaErros.jsx';
 import { ROTAS } from '../rotas.js';
 import { BarraLateral } from './BarraLateral.jsx';
 import { BarraTopo } from './BarraTopo.jsx';
@@ -61,6 +62,7 @@ export function Casca() {
           </div>
         </div>
         <ExpandirGraficos />
+        <AlertaErros />
       </div>
     </div>
   );
