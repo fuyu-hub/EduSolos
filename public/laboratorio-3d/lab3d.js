@@ -371,6 +371,8 @@ function start() {
     const r = stage.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     stage.style.setProperty('--s', (W / 1256).toFixed(3));
+    // as etiquetas acompanham o tamanho da sala na tela (que cabe pela altura ou pela largura), não só a largura do palco
+    stage.style.setProperty('--c', Math.min(1.1, Math.max(0.8, Math.min(W / 1256, H / 780))).toFixed(3));
     renderer.setSize(W, H, false);
     sizes = {};
     view = null;
@@ -558,7 +560,20 @@ function start() {
       }
       const l = last[it.id];
       if (l && best && l.c - best.c < 32 && free(rect(it.x + l.dx, it.y + l.dy, sz))) best = l;
-      if (!best) best = { dx: 0, dy: 0, c: 0 };
+      if (!best) {
+        // nenhum lugar livre: fica onde cobre menos (outras etiquetas e equipamentos), em vez de em cima do ponto
+        let low = 1e9;
+        for (let i = 0; i < cands.length; i += 3) {
+          const o = cands[i], r = rect(it.x + o.dx, it.y + o.dy, sz);
+          if (r.x0 < 6 || r.x1 > W - 6 || r.y0 < top || r.y1 > H - 6) continue;
+          let sc = 0;
+          done.forEach(function (d) { if (r.x1 > d.x0 && r.x0 < d.x1 && r.y1 > d.y0 && r.y0 < d.y1) sc += 3; });
+          const g = { x0: r.x0 - 4, x1: r.x1 + 4, y0: r.y0 - 4, y1: r.y1 + 4 };
+          polys.forEach(function (pl) { if (hitPoly(g, pl)) sc += 1; });
+          if (sc < low) { low = sc; best = o; }
+        }
+        if (!best) best = { dx: 0, dy: 0, c: 0 };
+      }
       last[it.id] = best;
       const r = rect(it.x + best.dx, it.y + best.dy, sz);
       done.push(r);
