@@ -128,3 +128,10 @@ O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão comple
   - Avisos de ação: rascunho restaurado, guardado como "X", nome alterado, exemplo excluído.
   - 6 testes novos do armazenamento (30 no total). Conferido no navegador em Compactação (digitar, recarregar, guardar, renomear); as outras 5 ferramentas abrem sem erro, mas não foram exercitadas uma a uma. Falta olhar o tema escuro e os 4 tamanhos de tela.
   - Pendente: diálogos de boas-vindas e de confirmar "Limpar" ainda usam o visual antigo (Fase 4 troca o primeiro).
+- **Fase 4: feita.**
+  - `baixarFigura`: nome com data (`curva-de-compactacao-2026-12-20.png`), aviso "Gráfico baixado: …" e aviso de erro se a imagem falhar.
+  - Impressão: removidos os 6 botões "Imprimir ou salvar em PDF", as funções `imprime` e o `@media print`.
+  - Telas de apoio em `telas/Apoio.jsx`: Sobre (`/sobre`, com créditos, aviso e versão), "em breve" (`/aprender/<id>` dos 11 assuntos sem tela) e a 404 de verdade (`/aprender/xyz` e qualquer endereço inexistente). Link "Sobre" no menu lateral das ferramentas.
+  - Boas-vindas (`componentes/BoasVindas.jsx`): aviso importante, nomes completos, UFCA, v1.1.0, foco preso, `Esc` fecha. "Não exibir novamente" vem marcado; desmarcado, a janela volta na próxima sessão.
+  - `rotas.js`: `META` com título e descrição de cada rota (aplicados por `PelaRota`), `ASSUNTOS_PRONTOS` (índices e consistência). `sitemap.xml` e `robots.txt` reescritos com as rotas novas (saíram /about, /manual e /planos-futuros); `index.html` com título e descrição novos.
+  - Verificado no navegador: boas-vindas, Sobre, em breve, 404, títulos e download com aviso (tema claro). Faltam: download no tema escuro, tamanhos 390/820/1120/1440, e a página Sobre ainda sem contato e lista de livros e normas (pendência do Samuel).

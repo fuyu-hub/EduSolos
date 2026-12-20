@@ -1,4 +1,11 @@
 import { toPng } from 'html-to-image';
+import { avisar } from '../logica/avisos.ts';
+
+const hoje = () => {
+  const d = new Date(),
+    p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
 
 const nomeDe = (t) =>
   t
@@ -46,11 +53,16 @@ export async function baixarFigura(evento) {
       // os botões de dentro do desenho (camadas, pontos) ficam
       filter: (n) => n.tagName !== 'BUTTON' || !!n.closest('.gx, [role="img"], [data-q]'),
     });
+  } catch {
+    avisar('Não foi possível baixar o gráfico. Tente de novo.');
+    return;
   } finally {
     for (const k in tema) cartao.style.removeProperty(k);
   }
+  const arquivo = `${nomeDe(cartao.querySelector('h2')?.textContent || 'grafico')}-${hoje()}.png`;
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${nomeDe(cartao.querySelector('h2')?.textContent || 'grafico')}.png`;
+  a.download = arquivo;
   a.click();
+  avisar('Gráfico baixado: ' + arquivo);
 }

@@ -116,7 +116,6 @@ class CompactacaoBase extends Component {
       eq,
       txtN: nOk + (nOk === 1 ? ' ponto completo' : ' pontos completos'),
       salvaG: baixarFigura,
-      imprime: () => window.print(),
       limpando: s.limpando,
       normal: !s.limpando,
       txtLimpar: 'Apagar os dados do ensaio?',
@@ -953,23 +952,6 @@ class CompactacaoBase extends Component {
                   {tela.resSem ? <p style={{ margin: '0', padding: '10px 6px', fontSize: '18px', lineHeight: '1.35' }}>{tela.resTxt}</p> : null}
                 </section>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={tela.imprime}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 18px',
-                      border: '0',
-                      borderRadius: '22px',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                      background: 'var(--pri)',
-                      color: '#ffffff',
-                    }}
-                  >
-                    Imprimir ou salvar em PDF
-                  </button>
                   <button
                     type="button"
                     className="cl"
