@@ -1,0 +1,296 @@
+/* Motor dos ensaios do EduSolos: estilos da interface em primeira pessoa (mira, dica, menu, passo a passo,
+   caderno, relógio, lupa, resumo e cortina de carregamento). Um ensaio que precise de mais traz o próprio CSS. */
+.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+.stage:-webkit-full-screen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+.stage.ens-on>.tt,.stage.ens-on>[data-lab="labels"],.stage.ens-on>.nav,.stage.ens-on>.steps{display:none}
+.stage.ens-on canvas{touch-action:none;cursor:default}
+.ens{position:absolute;inset:0;pointer-events:none;color:#14213d;font-family:'Outfit','Segoe UI',sans-serif}
+.ens[hidden]{display:none}
+.ens>*{pointer-events:auto}
+
+/* Barra de título / posto */
+.ens-tl{position:absolute;left:calc(20px*var(--s));top:calc(16px*var(--s));pointer-events:none;padding:6px 12px;border-radius:10px;background:rgba(13,21,25,.6);color:#f1f4fb;font-size:max(12px,calc(14px*var(--s)));font-weight:500}
+
+/* Dica no topo */
+.ens-hint{position:absolute;left:50%;top:calc(14px*var(--s));transform:translateX(-50%);max-width:min(680px,calc(100% - 400px));display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;border-radius:22px;background:rgba(13,21,25,.78);color:#f1f4fb;font-size:15px;line-height:1.35;transition:background .2s,color .2s;pointer-events:auto}
+.ens-hint.warn{background:#ffc83d;color:#14213d}
+.ens-hint.ok{background:#dff3e4;color:#1d4d2a}
+.ens-hint p{margin:0;padding:4px 0}
+.ens-hint button{flex:none;min-width:34px;min-height:34px;border:0;border-radius:17px;background:transparent;color:inherit;font:600 18px 'Outfit',sans-serif;cursor:pointer}
+.ens-hint[hidden],.ens-dica[hidden]{display:none}
+.ens-dica{position:absolute;left:50%;top:calc(14px*var(--s));transform:translateX(-50%);min-height:38px;padding:6px 16px;border:0;border-radius:20px;background:rgba(13,21,25,.65);color:#f1f4fb;font:600 14px 'Outfit',sans-serif;cursor:pointer}
+
+.ens-top{position:absolute;right:calc(20px*var(--s));top:calc(14px*var(--s));display:flex;gap:8px}
+.ens-full{min-height:42px;padding:8px 14px;border-radius:12px;border:0;background:rgba(13,21,25,.7);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;cursor:pointer}
+.ens-exit{min-height:42px;padding:8px 16px;border-radius:12px;border:0;background:#f1f4fb;color:#14213d;font:600 15px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.35)}
+
+/* Mira circular pequena no centro (FPS) */
+.fps-reticle{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid rgba(255,255,255,.88);background:rgba(255,255,255,.15);box-shadow:0 0 0 1px rgba(13,21,25,.55);pointer-events:none;transition:transform .12s ease,border-color .12s ease,background-color .12s ease}
+.fps-reticle.hit{transform:scale(1.55);border-color:#ffc83d;background:rgba(255,200,61,.2)}
+.fps-reticle.ok{transform:scale(1.65);border-color:#3ecf6e;background:rgba(62,207,110,.25)}
+.fps-reticle.no{transform:scale(1.3);border-color:#9aa5ab;background:rgba(154,165,171,.25)}
+.fps-reticle[hidden]{display:none}
+
+/* Rótulo curto logo abaixo da mira: discreto, aparece depois de um instante no mesmo alvo */
+.fps-prompt{position:absolute;left:50%;top:calc(50% + 16px);transform:translateX(-50%);padding:2px 8px;border-radius:6px;background:rgba(13,21,25,.5);color:rgba(241,244,251,.92);font-size:12px;font-weight:500;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.4);animation:ensPr .18s ease-out}
+.fps-prompt.ok{background:rgba(29,77,42,.7);color:#dff3e4}
+.fps-prompt.no{background:rgba(43,58,68,.6);color:#cfd6da}
+.fps-prompt.at{transform:none}
+@keyframes ensPr{from{opacity:0}to{opacity:1}}
+/* cursor desenhado (o mouse continua preso pela página) */
+.ens-cur{position:absolute;left:0;top:0;width:24px;height:24px;margin:-2px 0 0 -3px;pointer-events:none;z-index:9;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.ens-cur[hidden]{display:none}
+.ens-cur svg{display:block}
+.ens .vh{outline:3px solid #ffc83d;outline-offset:1px}
+.fps-prompt[hidden]{display:none}
+
+
+/* Barra discreta de teclas no canto inferior direito */
+.fps-keys{position:absolute;right:calc(16px*var(--s));bottom:calc(14px*var(--s));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none;color:rgba(241,244,251,.82);font-size:12px}
+.fps-keys span{background:rgba(13,21,25,.62);padding:4px 8px;border-radius:6px}
+.fps-keys b{color:#ffc83d;font-weight:600}
+
+/* Visor ampliado das balanças */
+.ens-lcd{position:absolute;left:calc(20px*var(--s));top:calc(16px*var(--s) + 28px);display:grid;gap:8px;pointer-events:none}
+.ens-lcd div{padding:6px 14px 8px;border-radius:12px;background:rgba(13,21,25,.86);color:#f1f4fb;box-shadow:0 3px 0 rgba(13,21,25,.3)}
+.ens-lcd small{display:block;font-size:12px;opacity:.85}
+.ens-lcd b{display:block;font:600 28px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#8ff0b0;font-variant-numeric:tabular-nums}
+.ens-lcd[hidden]{display:none}
+
+/* Ficha do objeto na mão */
+.ens-held{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px*var(--s));width:min(340px,calc(100% - 700px));min-width:240px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.95);color:#14213d;font-size:14px;line-height:1.4;box-shadow:0 4px 0 rgba(13,21,25,.3);pointer-events:none}
+.ens-held b{display:block;font-size:15px;margin-bottom:2px}
+.ens-held p{margin:0 0 4px}
+.ens-held small{color:#4a566e;font-size:12px}
+.ens-held[hidden]{display:none}
+.ens-focus:not([hidden])~.ens-held{bottom:calc(16px*var(--s) + 64px)}
+
+/* Info flutuante */
+.ens-info{position:absolute;left:50%;top:calc(66px*var(--s));transform:translateX(-50%);width:min(360px,calc(100% - 24px));padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.96);color:#14213d;font-size:14px;line-height:1.4;box-shadow:0 4px 0 rgba(13,21,25,.35);pointer-events:none}
+.ens-info b{display:block;font-size:15px;margin-bottom:2px}
+.ens-info p{margin:0}
+.ens-info[hidden],.ens-res[hidden],.ens-focus[hidden]{display:none}
+
+/* Caderno: miniatura no canto inferior esquerdo; C abre o painel por cima, sem soltar a câmera */
+.ens-cadi{position:absolute;left:calc(20px*var(--s));bottom:calc(16px*var(--s));width:84px;height:84px;display:grid;place-items:center;padding:0;border:0;border-radius:16px;background:rgba(255,253,246,.92);box-shadow:0 4px 0 rgba(13,21,25,.28),0 6px 18px rgba(13,21,25,.18);cursor:pointer;transition:transform .15s}
+.ens-cadi:hover,.ens-cadi.on{transform:translateY(-2px)}
+.ens-cadi kbd{position:absolute;right:6px;bottom:6px}
+.ens-cadi .dot{position:absolute;right:8px;top:8px;width:12px;height:12px;border-radius:50%;background:#e2552c;box-shadow:0 0 0 2px #fffdf6}
+.ens-cadi .dot[hidden]{display:none}
+.ens-cad{position:absolute;left:calc(20px*var(--s));bottom:calc(16px*var(--s) + 96px);width:min(340px,calc(100% - 24px));max-height:min(60%,520px);display:flex;flex-direction:column;border-radius:6px 14px 14px 6px;background:#fffdf6;border-left:8px solid #1d4fc4;box-shadow:0 4px 0 rgba(13,21,25,.35);font-size:14px;line-height:1.4;z-index:3;overflow:hidden}
+.ens-cad[hidden]{display:none}
+.ens-cad-hd{display:flex;align-items:center;gap:8px;padding:10px 8px 4px 14px}
+.ens-cad-hd b{font-size:16px;font-weight:600}
+.ens-cad-hd small{color:#4a566e;font-size:12px;flex:1}
+.ens-cad-hd .x{width:36px;height:36px;border:0;border-radius:18px;background:transparent;font:600 20px 'Outfit',sans-serif;color:#14213d;cursor:pointer}
+.ens-cad-b{overflow:auto;padding:0 16px 14px}
+.ens kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:5px;background:#14213d;color:#ffc83d;font:600 12px/18px 'Outfit',sans-serif;text-align:center}
+.ens-cad h3{margin:12px 0 4px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#4a566e}
+.ens-cad table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ens-cad td,.ens-cad th{padding:3px 4px;border-bottom:1px solid #dfe4ef;text-align:right;font-weight:400}
+.ens-cad th{color:#4a566e;font-weight:500}
+.ens-cad td:first-child,.ens-cad th:first-child{text-align:left}
+.ens-cad p{margin:4px 0}
+.ens-cad .vz{color:#8a94a8}
+
+/* Relógio: mostrador, tempo do ensaio e botão que abre a janela de escolher */
+.ens-clk{position:absolute;right:calc(20px*var(--s));bottom:calc(16px*var(--s));display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;width:260px;padding:10px 12px;border-radius:16px;background:rgba(13,21,25,.84);color:#f1f4fb;box-shadow:0 4px 0 rgba(13,21,25,.3);font-size:13px}
+.ens-clk-f{display:block}
+.ens-clk-f line.hh,.ens-clk-f line.mh{transition:transform .12s linear}
+.ens-clk-i b{display:block;font:600 21px/1.15 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.ens-clk-i small{display:block;color:#ffc83d;font-size:12px;min-height:0}
+.ens-clk-r div{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:rgba(241,244,251,.85)}
+.ens-clk-r b{font-weight:600;font-variant-numeric:tabular-nums;color:#f1f4fb}
+.ens-clk-go{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:0;border-radius:10px;background:#ffc83d;color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer}
+.ens-clk-go kbd{background:#14213d}
+
+/* Janela de passar o tempo */
+.ens-tw{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,22,38,.4);z-index:4}
+.ens-tw[hidden]{display:none}
+.ens-tw-b{position:relative;width:min(440px,calc(100% - 32px));padding:18px 20px;border-radius:16px;background:#f1f4fb;box-shadow:0 6px 0 rgba(13,21,25,.35)}
+.ens-tw h2{margin:0 0 4px;font-size:20px}
+.ens-tw .now{margin:0 0 10px;color:#4a566e}
+.ens-tw .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:20px;background:transparent;font:600 20px 'Outfit',sans-serif;cursor:pointer}
+.ens-tw .sug{display:grid;gap:6px;margin-bottom:10px}
+.ens-tw .sug[hidden]{display:none}
+.ens-tw .sug button{min-height:42px;border:0;border-radius:10px;background:#ffc83d;color:#14213d;font:600 15px 'Outfit',sans-serif;cursor:pointer;text-align:left;padding:6px 12px}
+.ens-tw .pre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ens-tw .pre button{min-height:44px;border:1px solid #c9d2e3;border-radius:10px;background:#fff;color:#14213d;font:600 15px 'Outfit',sans-serif;cursor:pointer}
+.ens-tw .cus{display:flex;align-items:flex-end;gap:8px;margin-top:12px}
+.ens-tw .cus label{display:grid;gap:2px;font-size:13px;color:#4a566e}
+.ens-tw .cus input{width:84px;min-height:40px;padding:4px 8px;border:1px solid #c9d2e3;border-radius:8px;font:500 16px 'Outfit',sans-serif}
+.ens-tw .cus button{min-height:42px;padding:6px 16px;border:0;border-radius:10px;background:#14213d;color:#f1f4fb;font:600 15px 'Outfit',sans-serif;cursor:pointer}
+.ens-tw .k{margin:12px 0 0;font-size:12px;color:#4a566e}
+
+/* Barra do olhar de perto e da estufa */
+.ens-focus{position:absolute;left:50%;bottom:calc(16px*var(--s));transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(640px,calc(100% - 620px));min-width:280px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(13,21,25,.84);color:#f1f4fb;font-size:14px;line-height:1.35}
+.ens-focus p{margin:0}
+.ens-focus button{flex:none;min-height:40px;padding:6px 12px;border:0;border-radius:10px;background:#ffc83d;color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer}
+
+/* Resultado final */
+.ens-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,22,38,.55);padding:16px;z-index:4}
+.ens-res>div{background:#f1f4fb;border-radius:16px;padding:20px 22px;max-width:620px;width:100%;max-height:100%;overflow:auto;box-shadow:0 6px 0 rgba(13,21,25,.35)}
+.ens-res h2{margin:0 0 6px;font-size:22px}
+.ens-res p{margin:0 0 10px}
+.ens-res table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.ens-res td,.ens-res th{padding:6px;border-bottom:1px solid #d7deeb;text-align:left}
+.ens-res td.n{text-align:right}
+.ens-res ul{margin:0 0 12px;padding-left:20px}
+.ens-res .bt{display:flex;flex-wrap:wrap;gap:8px}
+.ens-res button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #c9d2e3;background:#ffffff;color:#14213d;font:600 15px 'Outfit',sans-serif;cursor:pointer}
+.ens-res button.pri{background:#ffc83d;border-color:#e0a91c;box-shadow:0 2px 0 rgba(13,21,25,.25)}
+
+/* Tela de carregamento */
+.ens-load{position:absolute;inset:0;z-index:5;display:grid;place-items:center;align-content:center;gap:14px;background:#1b252c;color:#f1f4fb;opacity:0;transition:opacity .25s;font:500 18px 'Outfit',sans-serif}
+.ens-load.on{opacity:1}
+.ens-load[hidden]{display:none}
+.ens-cam{display:grid;width:120px;height:84px;border-radius:10px;overflow:hidden;background:#26333b;align-content:end}
+.ens-cam i{display:block;height:0;transition:none}
+.ens-load.on .ens-cam i{animation:ensCam 1s cubic-bezier(.3,.7,.3,1) forwards}
+.ens-cam i:nth-child(4){background:#7d6f5e;animation-delay:0s!important}
+.ens-cam i:nth-child(3){background:#9b7651;animation-delay:.15s!important}
+.ens-cam i:nth-child(2){background:#b5623a;animation-delay:.3s!important}
+.ens-cam i:nth-child(1){background:#c9875a;animation-delay:.45s!important}
+@keyframes ensCam{to{height:21px}}
+
+@media (max-width:760px){
+  .stage.ens-on{aspect-ratio:auto;height:min(88vh,760px);min-height:560px}
+  .ens-tl,.fps-keys{display:none}
+  .ens-hint,.ens-dica{left:10px;right:150px;transform:none;max-width:none}
+  .ens-cadi{left:10px;bottom:10px;width:64px;height:64px}
+  .ens-cadi svg{width:42px;height:42px}
+  .ens-cad{left:10px;bottom:84px;width:calc(100% - 20px)}
+  .ens-clk{right:10px;bottom:auto;top:64px;width:220px}
+  .ens-full{display:none}
+  .ens-held,.ens-focus{left:10px;right:10px;transform:none;width:auto;max-width:none;min-width:0;bottom:120px}
+  .ens-lcd{left:auto;right:10px;top:64px}
+  .ens-lcd b{font-size:22px}
+}
+@media (prefers-reduced-motion: reduce){
+  .fps-reticle,.ens-load,.ens-hint{transition:none}
+  .ens-load.on .ens-cam i{animation:none;height:21px}
+}
+
+/* ---- coluna do alto à esquerda: nome do ensaio, relógio, objeto na mão e visor da balança */
+.ens-col{position:absolute;left:calc(20px*var(--s));top:calc(16px*var(--s));display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-height:calc(100% - 140px);pointer-events:none;z-index:2}
+.ens-col>*{position:static!important;transform:none!important;left:auto;right:auto;top:auto;bottom:auto}
+.ens-col .ens-clk,.ens-col .ens-clk *{pointer-events:auto}
+.ens-col .ens-clk{width:212px;grid-template-columns:40px 1fr;gap:2px 8px;padding:7px 9px;border-radius:12px;font-size:12px}
+.ens-col .ens-clk-f{width:40px;height:40px}
+.ens-col .ens-clk-i b{font-size:16px}
+.ens-col .ens-clk-i small,.ens-col .ens-clk-r div{font-size:11px}
+.ens-col .ens-clk-go{min-height:32px;font-size:13px;border-radius:8px}
+.ens-col .ens-held{width:212px;min-width:0;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.35}
+.ens-col .ens-held b{font-size:13.5px;margin-bottom:1px}
+.ens-col .ens-held p{margin:0 0 2px}
+.ens-col .ens-held small{font-size:11px}
+.ens-col .ens-lcd{display:grid}
+.ens-col .ens-lcd[hidden]{display:none}
+.ens-col .ens-lcd div{padding:4px 10px 6px;border-radius:10px}
+.ens-col .ens-lcd b{font-size:20px}
+.ens-col .ens-lcd small{font-size:11px}
+.ens-focus:not([hidden])~.ens-held{bottom:auto}
+/* com a coluna à esquerda, a dica do topo começa depois dela */
+.ens-hint,.ens-dica{left:calc(50% + 60px)}
+.ens-hint{max-width:min(620px,calc(100% - 520px))}
+
+/* ---- botão do menu (canto) e o menu no meio da tela */
+.ens-top{align-items:flex-start;z-index:5}
+.ens-menu-b{display:flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;border-radius:12px;border:0;background:rgba(241,244,251,.9);color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.3)}
+.ens-menu-b kbd{background:#14213d;color:#ffc83d}
+.ens-menu-b.on{background:#ffc83d}
+.ens-menu{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(15,22,38,.55)}
+.ens-menu[hidden]{display:none}
+.ens-mn-b{width:min(520px,100%);max-height:100%;overflow:auto;padding:20px 22px 18px;border-radius:18px;background:#f1f4fb;color:#14213d;box-shadow:0 6px 0 rgba(13,21,25,.35);display:grid;gap:16px}
+.ens-mn-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ens-mn-hd h2{margin:0;font-size:26px;font-weight:700;line-height:1.1}
+.ens-mn-hd p{margin:2px 0 0;font-size:14px;color:#4a566e}
+.ens-m-go{min-height:46px;padding:8px 22px;border:0;border-radius:12px;background:#ffc83d;color:#14213d;font:600 17px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(13,21,25,.25)}
+.ens-mn-b h3{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#4a566e}
+.ens-m-list{padding:12px 14px;border-radius:14px;background:#ffffff}
+.ens-m-list .keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:14px;color:#14213d}
+.ens-m-list .keys li{display:flex;align-items:center;gap:6px;line-height:1.25}
+.ens-m-list kbd{flex:none;min-width:26px;text-align:center}
+.ens-m-opts,.ens-m-som{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ens-m-opts h3,.ens-m-som h3{flex-basis:100%}
+.ens-m-opts button,.ens-m-som button,.ens-m-acts button{min-height:40px;padding:6px 14px;border:1px solid #c9d2e3;border-radius:10px;background:#ffffff;color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer}
+.ens-m-opts button[aria-pressed],.ens-m-som button[aria-pressed]{padding-left:34px;position:relative}
+.ens-m-opts button[aria-pressed]::before,.ens-m-som button[aria-pressed]::before{content:'';position:absolute;left:12px;top:50%;width:14px;height:14px;margin-top:-8px;border-radius:4px;border:2px solid #4a566e;background:#ffffff}
+.ens-m-opts button[aria-pressed="true"]::before,.ens-m-som button[aria-pressed="true"]::before{background:#14213d;border-color:#14213d;box-shadow:inset 0 0 0 2px #ffffff}
+.ens-m-opts button:hover,.ens-m-som button:hover,.ens-m-acts button:hover{background:#e3e9f6}
+.ens-m-acts{display:flex;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid #d7deeb}
+.ens-m-acts .ens-m-reset.arm{background:#ffc83d;border-color:#e0a91c}
+.ens-m-acts .ens-exit{background:#14213d;border-color:#14213d;color:#ffffff}
+.ens-m-acts .ens-exit:hover{background:#24345a}
+@media (max-width:760px){.ens-m-list .keys{grid-template-columns:1fr}}
+
+/* ---- passo a passo compacto, no canto de cima à direita (o caderno aberto fica no lugar) */
+.ens-steps{position:absolute;right:calc(20px*var(--s));top:calc(16px*var(--s) + 52px);width:268px;padding:8px 10px 9px;border-radius:12px;background:rgba(13,21,25,.7);color:#f1f4fb;font-size:12px;line-height:1.25;pointer-events:none;box-shadow:0 3px 0 rgba(13,21,25,.25)}
+.ens-steps[hidden]{display:none}
+.ens-steps>b{display:block;margin:0 0 5px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(241,244,251,.7)}
+.ens-steps ol{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:2px}
+.ens-steps li{counter-increment:p;display:flex;align-items:flex-start;gap:6px;padding:2px 4px;border-radius:6px;color:rgba(241,244,251,.78)}
+.ens-steps li::before{content:counter(p);flex:none;width:15px;height:15px;margin-top:1px;border-radius:8px;display:grid;place-items:center;background:rgba(241,244,251,.18);font-size:10px;font-weight:600}
+.ens-steps li span{flex:1}
+.ens-steps li small{flex:none;font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.ens-steps li.ok{color:rgba(241,244,251,.45)}
+.ens-steps li.ok::before{content:'✓';background:#3ecf6e;color:#0d1519}
+.ens-steps li.cur{background:rgba(255,200,61,.16);color:#ffffff;font-weight:600}
+.ens-steps li.cur::before{background:#ffc83d;color:#14213d}
+.ens-steps .av{margin:6px 0 0;padding:5px 8px 5px 20px;border-radius:8px;background:#ffc83d;color:#14213d;font-size:11.5px}
+.ens-steps .av[hidden]{display:none}
+.ens-steps .av li{display:list-item;padding:0;color:inherit}
+.ens-steps .av li::before{content:none}
+@media (max-width:760px){.ens-steps{display:none}}
+
+/* ---- caderno inteiro à vista, sem rolar: do lado direito, abaixo do menu, mais compacto */
+.ens-cad{left:auto;right:calc(20px*var(--s));top:calc(16px*var(--s) + 54px);bottom:auto;width:min(360px,calc(100% - 280px));max-height:none;overflow:visible;font-size:13px;line-height:1.3}
+.ens-cad-hd{padding:8px 8px 2px 12px}
+.ens-cad-b{overflow:visible;padding:0 12px 10px}
+.ens-cad h3{margin:8px 0 2px;font-size:11.5px}
+.ens-cad td,.ens-cad th{padding:2px 3px}
+.ens-cad p{margin:2px 0}
+
+@media (max-width:760px){
+  .ens-col{left:10px;top:10px}
+  .ens-col .ens-clk,.ens-col .ens-held{width:180px}
+  .ens-hint,.ens-dica{left:200px;right:110px}
+  .ens-cad{left:10px;right:10px;top:auto;bottom:84px;width:auto}
+}
+.ens-col .ens-clk-r div{white-space:nowrap;gap:4px}
+.ens-col .ens-clk-r b{display:inline;font:600 11px/1.3 'Outfit',sans-serif}
+
+/* ---- toque: barra com os trechos da bancada (no lugar do WASD) */
+.ens-posts{position:absolute;left:50%;bottom:calc(16px*var(--s));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(13,21,25,.7);max-width:calc(100% - 200px);overflow-x:auto}
+.ens-posts[hidden]{display:none}
+.ens-posts button{flex:none;min-height:44px;padding:6px 12px;border:0;border-radius:10px;background:rgba(241,244,251,.14);color:#f1f4fb;font:600 14px 'Outfit',sans-serif;cursor:pointer;white-space:nowrap}
+.ens-posts button[aria-current="true"]{background:#ffc83d;color:#14213d}
+.ens-posts:not([hidden])~.ens-held{bottom:calc(16px*var(--s) + 70px)}
+@media (max-width:760px){.ens-posts{left:84px;right:10px;transform:none;max-width:none;bottom:10px}}
+/* caderno largo (ensaio 2): matriz de observações e classificação */
+.ens-wide .ens-cad{width:min(640px,calc(100% - 24px));max-height:min(74%,640px)}
+.tat-mx{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.3;margin:4px 0 10px}
+.tat-mx th,.tat-mx td{border-bottom:1px solid #e3ddcc;padding:5px 4px;vertical-align:top;text-align:left}
+.tat-mx thead th{font-size:12px;color:#4a566e;text-align:center}
+.tat-mx tbody th{font-weight:600;width:24%}
+.tat-mx td{width:25%}
+.tat-mx td.nd{color:#a3a9b4;text-align:center}
+.cad-nt{margin:0 0 4px;color:#4a566e;font-size:12.5px}
+.tat-cls{border-top:2px solid #1d4fc4;padding-top:8px}
+.tat-cls>b{display:block;margin-bottom:4px}
+.tat-row{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+.tat-row span{min-width:118px;font-weight:600}
+.tat-row small{display:block;font-weight:400;color:#4a566e;font-size:11.5px}
+.tat-row button,.tat-fim{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1.5px solid #9fb3d9;background:#fff;color:#14213d;cursor:pointer}
+.tat-row button[aria-pressed=true]{background:#1d4fc4;border-color:#1d4fc4;color:#fff}
+.tat-row button:disabled{opacity:.6;cursor:default}
+.tat-row button.vh,.tat-fim.vh{box-shadow:0 0 0 3px rgba(29,79,196,.25)}
+.tat-fim{margin-top:8px;background:#1d4fc4;border-color:#1d4fc4;color:#fff;font-weight:600}
+.tat-ok{color:#1b7a3d;font-weight:600;margin:8px 0 0}
+.tat-log{margin-top:10px;font-size:12.5px}
+.tat-log ol{padding-left:18px;margin:6px 0}
+/* ensaio 2: vista ampliada do punhado esfregado (ensaios/tat/lupa.js) */
+.tat-lupa{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;z-index:6}
+/* a regra .stage.lab3d canvas (lab3d.css) estica todo canvas do palco; esta volta a vista ampliada ao tamanho dela */
+.stage .tat-lupa canvas,.stage.lab3d .tat-lupa canvas{position:static;inset:auto;width:520px;max-width:92vw;height:auto;aspect-ratio:520/300;display:block;cursor:default;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
+.tat-lupa-t{margin:6px auto 0;max-width:520px;font-size:13px;color:#f1f4fb;background:rgba(13,21,25,.72);border-radius:8px;padding:5px 10px}

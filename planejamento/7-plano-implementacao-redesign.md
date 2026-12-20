@@ -76,7 +76,7 @@ Pronto quando: recarregar a página em qualquer ferramenta devolve o que estava 
 ### Fase 4. Gráficos, telas de apoio e publicação
 1. `baixarFigura`: nome com data, aviso de download, teste em tema claro e escuro.
 2. Remover todo botão "Imprimir", o CSS de impressão e o item "imprimir em PDF" das verificações do `CLAUDE.md`.
-3. Páginas Sobre, 404 e boas-vindas (uma vez, com opção de não mostrar de novo). Boas-vindas e Sobre trazem os créditos: Samuel Sousa Santos e Danilo (sobrenome do Danilo, contato, versão e lista de livros e normas ficam como pendência do Samuel).
+3. **Boas-vindas de hoje (referência, imagem enviada pelo Samuel):** título "Bem-vindo ao EduSolos", frase "Plataforma educacional para Mecânica dos Solos", parágrafo de apresentação, caixa **AVISO IMPORTANTE** (ferramenta exclusivamente educacional; resultados não devem ser usados profissionalmente sem verificação e validação por profissional habilitado; o autor não se responsabiliza), créditos com nome completo, curso e universidade (Samuel Sousa Santos e Danilo Ferreira da Silva, alunos de Engenharia Civil, UFCA), caixa "Não exibir novamente", versão v1.1.0 e botão "Entendido". O artefato precisa ganhar o aviso, os nomes completos e a versão. Páginas Sobre, 404 e boas-vindas (uma vez, com opção de não mostrar de novo). Boas-vindas e Sobre trazem os créditos: Samuel Sousa Santos e Danilo (contato e lista de livros e normas ficam como pendência do Samuel).
 4. Rota `/aprender/<id>` de um dos 11 assuntos sem tela mostra uma tela "em breve" com link de volta ao Aprender. A 404 fica só para endereço que não existe de verdade (ex.: `/aprender/xyz`). `rotas.js` ganha a lista dos 13 assuntos com o campo "pronto".
 5. Título e descrição por rota (`rotas.js` ganha os campos), sitemap e robots reescritos, `index.html` atualizado.
 
@@ -110,3 +110,9 @@ O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão comple
 - Branch: criar `redesign` a partir de `dev` depois de commitar a limpeza de lint?
 - O app antigo fica em `legado/` até o fim da Fase 2, ou sai direto na Fase 1?
 - Quem decide a lista de pendências da Fase 2 (Samuel)?
+
+## Andamento
+
+- **Fase 0: feita** (branch `redesign`, docs antigas marcadas como em revisão, build antigo passava antes da troca).
+- **Fase 1: feita.** `src/edusolos`, `src/main.jsx` e `public/laboratorio-3d` vieram do redesign; saíram o código antigo, Tailwind, shadcn, Radix, Recharts, RHF, zod, zustand, KaTeX, jsPDF, html2canvas, xlsx, helmet e lovable-tagger. Build, 19 testes e lint (0 erros, 12 avisos) passam; as 11 rotas e o laboratório 3D abrem sem erro no console. O app antigo continua no histórico do git (commit `5915663`) para a conferência da Fase 2.
+- Pendências da Fase 1 que ficam para as próximas: 404 provisória em `main.jsx` (Fase 4), `README` e `docs/` ainda descrevem o app antigo, e `EduSolos_projeto/redesign/react` segue como cópia de referência até a Fase 2 terminar.
