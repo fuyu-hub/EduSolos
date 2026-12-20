@@ -125,27 +125,23 @@ export function fTalude(b) {
   const xc = Math.min(596, 480 + 26 + .32 * H), ox = xt + .3 * (xc - xt);
   const oy = ((xc - ox) ** 2 + yc * yc - (xt - ox) ** 2 - 360 * 360) / (2 * (yc - 360)) - 0, R = Math.hypot(xt - ox, 360 - oy);
   const f = n => n.toFixed(1), fsT = fs >= 10 ? '> 10' : vg(fs, 2), rompe = fs < 0.995, perto = fs < 1.2;
-  const sev = Math.max(.35, Math.min(1, (1 - fs) / .5)), L = 480 - xt;
-  const aT = Math.atan2(360 - oy, xt - ox), aC = Math.atan2(yc - oy, xc - ox), P = u => { const a = aC + (aT - aC) * u; return [ox + R * Math.cos(a), oy + R * Math.sin(a)]; };
-  const S = P(.09 + .1 * sev), dx = L * .2 * sev + 12, cx2 = 480 - dx, cy2 = S[1] - 6 - 8 * sev;
-  const sp = Math.min(xt - 12, L * .38 * sev + 26), bh = H * .1 * sev + 12, ex = xt - sp;
+  const L = 480 - xt;
   const intacta = 'M' + f(xt) + ' 360L480 ' + f(yc) + 'H' + f(xc) + 'A' + f(R) + ' ' + f(R) + ' 0 0 1 ' + f(xt) + ' 360Z';
-  const topo = 'M' + f(S[0]) + ' ' + f(S[1]) + 'Q' + f((S[0] + cx2) / 2) + ' ' + f(Math.min(S[1], cy2) - 10) + ' ' + f(cx2) + ' ' + f(cy2) +
-    'C' + f(cx2 - L * .35) + ' ' + f(cy2 + (360 - cy2) * .35) + ' ' + f(xt + 10) + ' ' + f(360 - bh * 1.3) + ' ' + f(xt - sp * .35) + ' ' + f(360 - bh) +
-    'Q' + f(ex + sp * .12) + ' ' + f(360 - bh * .6) + ' ' + f(ex) + ' 360';
-  const caida = topo + 'H' + f(xt) + 'A' + f(R) + ' ' + f(R) + ' 0 0 0 ' + f(S[0]) + ' ' + f(S[1]) + 'Z';
   const arcoR = 'M' + f(xt) + ' 360A' + f(R) + ' ' + f(R) + ' 0 0 0 ' + f(xc) + ' ' + f(yc);
   let fend = '';
-  if (perto && !rompe) { const k = 14 + (1.2 - fs) * 90, x0 = xc - 8; fend = 'M' + f(x0 - 7) + ' ' + f(yc - 2) + 'L' + f(x0 - 1) + ' ' + f(yc + k * .5) + 'L' + f(x0 + 1) + ' ' + f(yc + k) + 'L' + f(x0 + 4) + ' ' + f(yc + k * .45) + 'L' + f(x0 + 8) + ' ' + f(yc - 2) + 'Z'; }
+  if (perto) { const k = 14 + (1.2 - fs) * 90, x0 = xc - 8; fend = 'M' + f(x0 - 7) + ' ' + f(yc - 2) + 'L' + f(x0 - 1) + ' ' + f(yc + k * .5) + 'L' + f(x0 + 1) + ' ' + f(yc + k) + 'L' + f(x0 + 4) + ' ' + f(yc + k * .45) + 'L' + f(x0 + 8) + ' ' + f(yc - 2) + 'Z'; }
   const cam = 'M' + f(xt + L * .35) + ' ' + f(360 - H * .35) + 'Q' + f(ox + R * .25) + ' ' + f(oy + R * .78) + ' ' + f(xc - (xc - 480) * .35 - 8) + ' ' + f(yc + 14);
   return { v: b, vt: b + '°',
     solo: 'M0 360H' + f(xt) + 'A' + f(R) + ' ' + f(R) + ' 0 0 0 ' + f(xc) + ' ' + f(yc) + 'H620V420H0Z',
-    grama: 'M0 360H' + f(rompe ? ex : xt) + 'M' + f(xc) + ' ' + f(yc) + 'H620',
-    massa: rompe ? caida : intacta, gramaM: rompe ? topo : 'M' + f(xt) + ' 360L480 ' + f(yc) + 'H' + f(xc),
-    camadas: rompe ? 'M' + f(xt + L * .3 - dx * .7) + ' ' + f(360 - H * .3 + (cy2 - yc) * .5) + 'Q' + f(ox + R * .2 - dx * .5) + ' ' + f(oy + R * .74 + (cy2 - yc) * .2) + ' ' + f(S[0] - 18) + ' ' + f(S[1] + 18) : cam,
-    orig: 'M' + f(xt) + ' 360L480 ' + f(yc) + 'H' + f(xc), arcoR, fend, opO: rompe ? '1' : '0',
-    opA: rompe ? '.9' : perto ? '.7' : '.28',
-    gira: { '--dx': f(dx) + 'px', '--dy': f(yc - cy2) + 'px' }, cls: rompe ? 'rompe' : '',
+    grama: 'M0 360H' + f(xt) + 'M' + f(xc) + ' ' + f(yc) + 'H620',
+    massa: intacta, gramaM: 'M' + f(xt) + ' 360L480 ' + f(yc) + 'H' + f(xc),
+    camadas: cam,
+    orig: 'M' + f(xt) + ' 360L480 ' + f(yc) + 'H' + f(xc), arcoR, fend,
+    // a massa gira como um bloco em torno do centro do arco; o giro cresce junto com 1 - FS (sem salto em FS = 1)
+    th: Math.max(0, Math.min(16, (1 - fs) * 30)), cx: ox, cy: oy, opF: Math.max(0, Math.min(1, (fs - .96) / .04)),
+    opO: Math.max(0, Math.min(1, (1 - fs) * 12)) + '',
+    opA: String(Math.max(.28, Math.min(.9, .28 + (1.2 - fs) * 1.6))),
+    cls: rompe ? 'rompe' : '',
     arco: 'M' + f(xt + 60) + ' 360A60 60 0 0 0 ' + f(xt + 60 * Math.cos(r)) + ' ' + f(360 - 60 * Math.sin(r)), xA: (xt + 70).toFixed(0), bTxt: b + '°',
     fsTxt: 'FS ' + fsT, corFS: rompe ? '#b23410' : '#14213d',
     msg: fs >= 1.5 ? 'Folga grande. O atrito entre os grãos segura a encosta com sobra.' : fs >= 1.2 ? 'Ainda fica de pé, mas a folga diminui a cada grau.' : fs >= 0.995 ? 'Perto do limite. Uma trinca se abre no topo e a superfície de ruptura começa a se formar.' : 'Rompeu. Uma massa de solo gira ao longo de uma superfície curva e se acumula no pé do talude.' };

@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import { MOD, fAgua, fCap, fPeneira, fPeso, fPredio, fTalude, grava, inicio, mm } from '../logica/inicio.js';
+import { TaludeAnimado } from '../componentes/TaludeAnimado.jsx';
 import { ROTAS } from '../rotas.js';
 import '../estilo/inicio.css';
 
@@ -494,38 +495,7 @@ export class Inicio extends Component {
                     </div>
                   </div>
                   <div className="pn" style={{ flex: '1.1 1 420px', minWidth: '0', background: '#e4f4d2', display: 'flex', alignItems: 'flex-end' }}>
-                    <svg
-                      viewBox="0 0 620 420"
-                      role="img"
-                      aria-label="Talude com uma superfície de ruptura curva e a massa de solo que escorrega por ela"
-                      style={{ display: 'block', width: '100%', height: 'auto' }}
-                    >
-                      <g className="hz">
-                        <defs>
-                          <clipPath id="massaT">
-                            <path d={tela.ta?.massa} />
-                          </clipPath>
-                        </defs>
-                        <path d={tela.ta?.solo} fill="#d9a35f" />
-                        <path d={tela.ta?.grama} fill="none" stroke="#4f9a3a" strokeWidth="7" strokeLinejoin="round" />
-                        <g className={tela.ta?.cls} style={tela.ta?.gira}>
-                          <path d={tela.ta?.massa} fill="#e9b872" />
-                          <path d={tela.ta?.camadas} clipPath="url(#massaT)" fill="none" stroke="#d39a5c" strokeWidth="5" strokeLinecap="round" />
-                          <path d={tela.ta?.gramaM} fill="none" stroke="#4f9a3a" strokeWidth="7" strokeLinejoin="round" />
-                        </g>
-                        <path d={tela.ta?.orig} fill="none" stroke="#14213d" strokeWidth="3" strokeDasharray="8 7" opacity={tela.ta?.opO} />
-                        <path d={tela.ta?.arcoR} fill="none" stroke="#b23410" strokeWidth="4" strokeDasharray="12 8" strokeLinecap="round" opacity={tela.ta?.opA} />
-                        <path d={tela.ta?.fend} fill="#6b3f22" />
-                        <path d={tela.ta?.arco} fill="none" stroke="#14213d" strokeWidth="3" />
-                        <text x={tela.ta?.xA} y="350" fontSize="20" fontFamily="Outfit, Segoe UI, sans-serif" fontWeight="700" fill="#14213d">
-                          {tela.ta?.bTxt}
-                        </text>
-                        <rect x="22" y="22" width="150" height="54" rx="14" fill="#ffffff" />
-                        <text x="38" y="58" fontSize="26" fontFamily="Outfit, Segoe UI, sans-serif" fontWeight="700" fill={tela.ta?.corFS}>
-                          {tela.ta?.fsTxt}
-                        </text>
-                      </g>
-                    </svg>
+                    <TaludeAnimado angulo={tela.ta?.v} />
                   </div>
                 </section>
               ) : null}

@@ -71,3 +71,6 @@ export const passo = (amp, alvo) => {
 };
 export const f2 = (v) => fm(v, 2);
 export const f1 = (v) => fm(v, 1);
+
+/** Colunas da lista de exemplos: 4 em linha, pares em 2 colunas, 3 em 3; o resto se ajusta sozinho. */
+export const exemplosCols = (n) => (n === 4 ? 'c4' : n === 3 ? 'c3' : n % 2 === 0 ? 'c2' : 'ca');
