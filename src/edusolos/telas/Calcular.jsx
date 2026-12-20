@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
+import { BarraTopo } from '../componentes/BarraTopo.jsx';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { Q, num } from '../logica/calcular';
 import { casca } from '../logica/comum.js';
@@ -51,6 +52,7 @@ export class Calcular extends Component {
             <main
               style={{ flex: '1 1 0', minWidth: '0', boxSizing: 'border-box', padding: 'clamp(16px, 2.2vw, 30px) clamp(14px, 2.2vw, 30px) 36px' }}
             >
+<BarraTopo />
               <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <section
                   className="en"

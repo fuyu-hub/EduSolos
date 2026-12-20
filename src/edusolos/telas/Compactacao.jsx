@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { exemplosCols } from '../logica/comum.js';
+import { BarraTopo } from '../componentes/BarraTopo.jsx';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
@@ -159,6 +160,7 @@ class CompactacaoBase extends Component {
             <main
               style={{ flex: '1 1 0', minWidth: '0', boxSizing: 'border-box', padding: 'clamp(16px, 2.2vw, 30px) clamp(14px, 2.2vw, 30px) 36px' }}
             >
+<BarraTopo />
               <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div style={{ minWidth: '0' }}>

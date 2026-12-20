@@ -20,7 +20,7 @@ export const lembraTema = () => lembra('tema', 'claro');
 export const casca = (c, p) => {
   const s = {
       tema: p.tema || lembra('tema', 'claro'),
-      rec: p.menu === 'recolhido' || (!p.menu && lembra('menu', '') === 'recolhido'),
+      rec: p.menu === 'recolhido' || (!p.menu && lembra('menu', 'recolhido') === 'recolhido'),
       aberto: p.menu === 'aberto',
       ...c.state,
     },

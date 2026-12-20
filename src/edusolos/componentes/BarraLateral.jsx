@@ -6,7 +6,7 @@ import { ROTAS } from '../rotas.js';
  * tela: o que renderVals() devolve (tema, menu aberto e recolhido vêm de casca()).
  * atual: rota da ferramenta aberta.
  */
-export function BarraLateral({ tela, atual }) {
+export function BarraLateral({ tela, atual, semTema = false }) {
   const item = (classe, rota) => classe + (atual === rota ? ' at' : '');
   return (
     <>
@@ -354,7 +354,8 @@ export function BarraLateral({ tela, atual }) {
             </svg>
             <span className="lb">Sobre</span>
           </Link>
-          <button type="button" className="it" onClick={tela.trocaTema} title={tela.temaNome}>
+          {semTema ? null : (
+            <button type="button" className="it" onClick={tela.trocaTema} title={tela.temaNome}>
             {tela.claro ? (
               <svg
                 width="24"
@@ -388,6 +389,7 @@ export function BarraLateral({ tela, atual }) {
             ) : null}
             <span className="lb">{tela.temaNome}</span>
           </button>
+          )}
           <button type="button" className="it rc" onClick={tela.recolhe} title={tela.recNome} aria-label={tela.recNome}>
             <svg
               width="24"
