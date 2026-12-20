@@ -643,7 +643,6 @@ class IndicesLimitesBase extends Component {
       tabL: lin(['LL', 'LP', 'IP', 'IC']),
       vaiDados: () => set({ etapa: 'dados' }),
       vaiLL: () => set({ etapa: 'll' }),
-      imprime: () => window.print(),
       salvaG: baixarFigura,
       limpando: s.limpando,
       normal: !s.limpando,
@@ -3377,23 +3376,6 @@ class IndicesLimitesBase extends Component {
                       </section>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      <button
-                        type="button"
-                        onClick={tela.imprime}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0 18px',
-                          border: '0',
-                          borderRadius: '22px',
-                          fontSize: '16px',
-                          fontWeight: '600',
-                          whiteSpace: 'nowrap',
-                          background: 'var(--pri)',
-                          color: '#ffffff',
-                        }}
-                      >
-                        Imprimir ou salvar em PDF
-                      </button>
                       <button
                         type="button"
                         className="cl"

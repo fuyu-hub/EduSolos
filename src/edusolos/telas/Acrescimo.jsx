@@ -275,7 +275,6 @@ class AcrescimoBase extends Component {
       },
       salvaG: baixarFigura,
       salvaD: baixarFigura,
-      imprime: () => window.print(),
       limpando: s.limpando,
       normal: !s.limpando,
       txtLimpar: 'Apagar a carga e os pontos?',
@@ -1641,23 +1640,6 @@ class AcrescimoBase extends Component {
                   </section>
                 ) : null}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={tela.imprime}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 18px',
-                      border: '0',
-                      borderRadius: '22px',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                      background: 'var(--pri)',
-                      color: '#ffffff',
-                    }}
-                  >
-                    Imprimir ou salvar em PDF
-                  </button>
                 </div>
               </div>
             </main>

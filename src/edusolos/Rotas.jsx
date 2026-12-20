@@ -3,6 +3,7 @@ import { Route } from 'react-router-dom';
 import { PelaRota } from './componentes/PelaRota.jsx';
 import { ROTAS } from './rotas.js';
 import { Inicio } from './telas/Inicio.jsx';
+import { EmBreve, NaoEncontrada, Sobre } from './telas/Apoio.jsx';
 
 // cada tela é baixada só quando alguém a abre
 const Aprender = lazy(() => import('./telas/Aprender.jsx').then((m) => ({ default: m.Aprender })));
@@ -34,6 +35,9 @@ export const rotasEduSolos = [
   tela(ROTAS.inicio, Inicio, ['modelo']),
   tela(ROTAS.aprender, Aprender, ['parte']),
   tela(ROTAS.aprenderIndices, AprenderIndices, ['parte']),
+  <Route key="assunto" path="/aprender/:id" element={<EmBreve />} />,
+  <Route key="sobre" path={ROTAS.sobre} element={<Sobre />} />,
+  <Route key="nada" path="*" element={<NaoEncontrada />} />,
   tela(ROTAS.calcular, Calcular),
   tela(ROTAS.ensaiar, Ensaiar),
   tela(ROTAS.indices, IndicesLimites, ['exemplo', 'etapa'], vazia),

@@ -501,7 +501,6 @@ class GranulometriaBase extends Component {
       faltaR: fR.length > 0,
       txtR: 'Ainda falta completar: ' + fR.join(', ') + '.',
       vaiPen: () => set({ etapa: 'pen' }),
-      imprime: () => window.print(),
       salvaG: baixarFigura,
       salvaC: baixarFigura,
       limpando: s.limpando,
@@ -4374,23 +4373,6 @@ class GranulometriaBase extends Component {
                           </section>
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          <button
-                            type="button"
-                            onClick={tela.imprime}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0 18px',
-                              border: '0',
-                              borderRadius: '22px',
-                              fontSize: '16px',
-                              fontWeight: '600',
-                              whiteSpace: 'nowrap',
-                              background: 'var(--pri)',
-                              color: '#ffffff',
-                            }}
-                          >
-                            Imprimir ou salvar em PDF
-                          </button>
                         </div>
                       </>
                     ) : null}

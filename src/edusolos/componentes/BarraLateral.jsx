@@ -347,6 +347,13 @@ export function BarraLateral({ tela, atual }) {
           <span className="lb">Cisalhamento</span>
         </span>
         <div style={{ marginTop: 'auto', paddingTop: '18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <Link to={ROTAS.sobre} className="it" title="Sobre o EduSolos">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none', display: 'block' }}>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5M12 8v.01" />
+            </svg>
+            <span className="lb">Sobre</span>
+          </Link>
           <button type="button" className="it" onClick={tela.trocaTema} title={tela.temaNome}>
             {tela.claro ? (
               <svg
