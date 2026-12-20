@@ -1,0 +1,109 @@
+# Plano de implementação do redesign
+
+Rascunho de 20/12/2026. Substitui, onde houver conflito, `docs/ARCHITECTURE.md`, `docs/MODULES.md`, `planejamento/auditoria_migracao_modulos.md` e os números de `EduSolos_projeto/documentos/modulos-edusolos.md` (18 ensaios e 11 tópicos). Valem **16 ensaios** e **13 tópicos do Aprender** (`redesign/planejamento/6-plano-aprender.md`).
+
+O app novo é o redesign (`EduSolos_projeto/redesign/react/src/edusolos`) virando o app inteiro. O app atual não é migrado: é referência de conferência e fonte de algumas peças.
+
+## 1. Decisões da entrevista
+
+| Tema | Decisão |
+|---|---|
+| Não perder o digitado | **Rascunho automático por ferramenta**, no navegador, guardado como texto. Botão "Limpar" em cada ferramenta. Sem passar dados de uma ferramenta para outra por enquanto. |
+| Cálculos salvos | **Manter salvar com nome**, por ferramenta: salvar, carregar, renomear, excluir. Sem arquivo `.json`. |
+| Relatórios recentes e Dashboard | **Saem.** |
+| Exportação | **Só gráficos**, em PNG, no jeito do redesign (`baixarFigura`, html-to-image, escala 2, respeita o tema). Acrescenta a data no nome do arquivo e o aviso "baixado". **Saem:** imprimir, salvar PDF, jsPDF, Excel e o botão "Imprimir". |
+| Configurações | **Só tema claro/escuro e menu recolhido.** Saem: unidades, casas decimais, notação científica, densidade, opções de impressão, dicas educativas e "mostrar fórmulas" (contraria a regra de produto). |
+| Avisos (toast) | **Toast leve só para ações** (salvo, excluído, gráfico baixado, rascunho restaurado). Sem biblioteca pesada. Erro de dado continua dentro da tela. |
+| Identidade de toasts e janelas | **Toasts, diálogos e janelas usam a identidade nova** (variáveis de tema, Outfit, 44 px, reduced-motion), num kit próprio. Nada do visual shadcn/sonner do app atual. |
+| Telas de apoio | **Ficam:** Sobre/créditos, boas-vindas na primeira visita, página 404. **Saem:** Dashboard, Educacional, bloqueio de celular. |
+| Linguagem | **TypeScript, migrando aos poucos**, começando por `logica/`. |
+| Dados antigos no navegador | **Limpar as chaves antigas** (`edusolo-cache-version` e as demais do app antigo). Sem migração. |
+| Funções extras do app atual | **Conferir contra o novo e descartar o antigo.** O que o novo não fizer vira pendência para o Samuel decidir. |
+| Offline/PWA | **Não por enquanto.** Mantém o manifest. |
+| SEO | **Título e descrição por rota, sitemap e robots** atualizados. Sem react-helmet-async. |
+
+Conteúdo do Aprender, livros e normas continuam sendo escolhidos pelo Samuel. Nada é inventado.
+
+## 2. O que sai, o que fica, o que vem do app atual
+
+**Sai com o app atual:** `src/modulos/*`, `src/modules/*`, `src/pages/*`, `src/components/ui` (shadcn/Radix), Tailwind, Recharts, react-hook-form, zod, zustand, KaTeX, jsPDF, jspdf-autotable, html2canvas, xlsx, react-helmet-async, lovable-tagger, contexts de Settings e Theme, hooks de salvos/recentes/notificação, `export-utils.ts`, `reportManager`, `cache-version`.
+
+**Fica (infraestrutura de publicação):** `public/_redirects`, `robots.txt`, `sitemap.xml` (reescrito), `manifest.webmanifest`, favicons, LICENSE, CHANGELOG, configuração de ESLint e TypeScript.
+
+**Vem do redesign:** as 6 ferramentas de Calcular, o Aprender (cenas e 2 tópicos), o Início, o laboratório 3D, o tema por variáveis CSS, `logica/*.js` com 19 testes.
+
+**Conferido numericamente contra o antigo (20/12/2026):** Boussinesq, Carothers, Newmark e Love no eixo batem. Love fora do eixo difere: o antigo usa ábaco e erra cerca de 14% (43,18 contra 37,74, que é o valor exato). Compactação bate (w_ot e γd,máx dos 3 exemplos). **Falta conferir:** índices físicos e limites, USCS/HRB, densímetro e granulometria completa, tensões geostáticas, recalque e tempo.
+
+## 3. Fases e etapas
+
+### Fase 0. Congelar e preparar
+1. Commitar a limpeza de lint em `dev` como está (ponto de volta).
+2. Criar a branch `redesign` a partir de `dev`.
+3. Marcar como superados os documentos antigos (nota no topo) e registrar 16 ensaios e 13 tópicos.
+4. Guardar o conteúdo de `EduSolos_projeto/` no lugar certo (ver Fase 1) sem apagar nada do original até a Fase 2 terminar.
+
+Pronto quando: branch criada, `npm run build` do app antigo ainda passa, docs antigos marcados.
+
+### Fase 1. Base do app novo
+1. Mover `redesign/react/src/edusolos` para `src/` e `redesign/react/public/laboratorio-3d` para `public/`.
+2. `main` passa a usar `rotasEduSolos` fora do layout antigo. Trocar `package.json`: sair as dependências antigas, entrar `html-to-image` e `vitest`.
+3. Remover `src/modulos`, `src/modules`, `src/pages`, `src/components/ui`, contexts e hooks antigos.
+4. Manter `tsconfig` e ESLint; aceitar `.js` e `.jsx` enquanto durar a migração (`allowJs`).
+5. Rodar o CI mínimo: build, lint e `npm test`.
+
+Pronto quando: o app abre as 11 rotas do `rotas.js`, `npm run build` e `npm test` passam, sem dependência do app antigo.
+
+### Fase 2. Paridade de cálculo
+1. Cruzar números antigo × novo para os módulos ainda não conferidos (ver lista na seção 2), com as mesmas entradas, em script de conferência.
+2. Cada divergência: decidir qual está certo (como no Love fora do eixo) e registrar em `contas.test.js`.
+3. Lista de pendências do que o antigo faz e o novo não (Newmark por ábaco, avisos extras de tensões, granulometria lab) para o Samuel decidir.
+4. Decidir as quatro escolhas das tensões geostáticas e a divisão automática de camadas grossas no Recalque (abertas em `decisoes-redesign-edusolos.md`).
+
+Pronto quando: cada módulo tem teste cobrindo os casos conferidos, e a lista de pendências está decidida.
+
+### Fase 3. Rascunho, salvos e avisos
+0. **Kit de sobreposições na identidade nova** (`identidade-visual.md`): toast, diálogo (boas-vindas, salvar com nome, confirmar exclusão) e qualquer janela. Cores só por variáveis do tema (`--tx`, `--sf`, `--pri`), fonte Outfit, classes `.edusolos*`, alvos de 44 px, texto de 14 px ou mais, informação nunca só por cor, foco preso e `Esc` fecha no diálogo, `prefers-reduced-motion` mostra direto o estado final. Sem Radix, sonner nem shadcn. Verificar em claro e escuro, nos 4 tamanhos.
+1. Camada de armazenamento única (`armazenamento.ts`): chaves com prefixo `edusolos-`, versão do esquema, falha silenciosa quando o navegador bloqueia.
+2. Hook `useRascunho(ferramenta)`: grava o texto digitado com atraso curto, restaura ao abrir, "Limpar" apaga. Aviso "rascunho restaurado".
+3. Salvar com nome por ferramenta (lista, carregar, renomear, excluir).
+4. Toast leve acessível (`role="status"`), com `prefers-reduced-motion`.
+5. Limpeza única das chaves do app antigo na primeira abertura.
+6. Testes do armazenamento (incluindo armazenamento bloqueado e dado corrompido).
+
+Pronto quando: recarregar a página em qualquer ferramenta devolve o que estava digitado, e dado corrompido nunca derruba a tela.
+
+### Fase 4. Gráficos, telas de apoio e publicação
+1. `baixarFigura`: nome com data, aviso de download, teste em tema claro e escuro.
+2. Remover todo botão "Imprimir", o CSS de impressão e o item "imprimir em PDF" das verificações do `CLAUDE.md`.
+3. Páginas Sobre, 404 e boas-vindas (uma vez, com opção de não mostrar de novo).
+4. Rota `/aprender/<id>` inexistente cai na 404 com link de volta (até os tópicos existirem).
+5. Título e descrição por rota (`rotas.js` ganha os campos), sitemap e robots reescritos, `index.html` atualizado.
+
+Pronto quando: cada rota tem título próprio, 404 funciona, nenhum botão de impressão sobra.
+
+### Fase 5. Qualidade
+1. Migração para TypeScript por pasta: `logica/` primeiro, depois `componentes/`, depois `telas/`.
+2. Estilo: tirar o estilo escrito na marcação das telas, usar classes `.edusolos*`.
+3. Cenas do Aprender: de `dangerouslySetInnerHTML` para componentes; ids de gradiente únicos.
+4. `.stage` e `.ens-*` do laboratório 3D com prefixo.
+5. Verificações por tela: 390, 820, 1120 e 1440 px, claro e escuro, teclado, sem rolagem lateral.
+6. Versão para celular da tela inicial do Aprender (hoje 1180 px de largura mínima).
+
+### Fase 6. Conteúdo novo (depende do Samuel)
+1. Os 11 tópicos do Aprender restantes, na ordem do plano.
+2. Ferramenta de Cisalhamento.
+3. Ensaios 3 em diante do laboratório 3D (16 no total; hoje só 2 jogáveis).
+4. Teste com pessoas reais antes de cada lançamento.
+
+## 4. Riscos
+
+- **Perder cálculo certo do app antigo ao apagá-lo.** Por isso a Fase 2 vem antes de qualquer remoção definitiva; o app antigo fica no histórico da `dev`.
+- **Rascunho com versão incompatível** depois que o formato das entradas mudar. Mitigação: versão do esquema na chave e descarte seguro.
+- **Erro silencioso do `html-to-image`** com variáveis de tema fora da página (já tratado em `baixarFigura`; testar nos dois temas).
+- **Ordem das fases 1 e 2.** Se a Fase 1 apagar o antigo antes da conferência, perde-se a referência. Alternativa: na Fase 1, mover o antigo para `legado/` fora do build e apagar só no fim da Fase 2.
+
+## 5. Perguntas ainda abertas
+
+- Branch: criar `redesign` a partir de `dev` depois de commitar a limpeza de lint?
+- O app antigo fica em `legado/` até o fim da Fase 2, ou sai direto na Fase 1?
+- Quem decide a lista de pendências da Fase 2 (Samuel)?
