@@ -1,31 +1,27 @@
 // frontend/src/pages/Compactacao.tsx
-import { useState, useEffect, useRef } from "react";
+import { useState,useEffect,useRef } from "react";
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from "react-router-dom";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm,useFieldArray,Controller } from "react-hook-form";
 import { calcularCompactacao } from "./calculos";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { RotateCcw, Database, Info, Calculator as CalcIcon, Plus, Trash2, BarChart3, Save, FolderOpen, GraduationCap, LayoutGrid, RefreshCw } from "lucide-react";
+import { Database,Info,Calculator as CalcIcon,Plus,Trash2,BarChart3,LayoutGrid } from "lucide-react";
 import { CompactacaoIcon } from "@/componentes/icones/IconeCompactacao";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter as UIDialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { toast } from "sonner";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { cn } from "@/lib/utils";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 
 
-import CurvaCompactacao, { type CurvaCompactacaoRef } from "./componentes/CurvaCompactacao";
+import CurvaCompactacao,{ type CurvaCompactacaoRef } from "./componentes/CurvaCompactacao";
 import TabelaResultados from "./componentes/TabelaResultados";
 import DialogExemplos from "./componentes/DialogExemplos";
 import { type ExemploCompactacao } from "./exemplos";
-import { getDefinicao } from "@/componentes/compartilhados/definicoes";
 import { LinhaResultado } from "@/componentes/compartilhados/LinhaResultado";
 import { DefinicaoTooltip } from "@/components/ui/DefinicaoTooltip";
 import { LayoutDividido } from "@/componentes/compartilhados/LayoutDividido";
@@ -62,7 +58,7 @@ const formSchema = z.object({
 type FormInputValues = z.infer<typeof formSchema>;
 
 
-import type { CompactacaoOutput, PontoCurvaCompactacao } from './types';
+import type { CompactacaoOutput } from './types';
 import PrintHeader from "@/componentes/base/CabecalhoImpressao";
 
 // ... (schema formSchema e tudo mais)
@@ -120,7 +116,7 @@ function CompactacaoDesktop() {
     let calcTimer: ReturnType<typeof setTimeout> | undefined;
     const subscription = watch((value) => {
       if (value) {
-        updateFormData(value as any);
+        updateFormData(value as Parameters<typeof updateFormData>[0]);
         // Auto Calculate com debounce
         if (calcTimer !== undefined) {
           clearTimeout(calcTimer);
@@ -401,7 +397,7 @@ function CompactacaoDesktop() {
       };
 
       if (apiInput.Gs === undefined) delete apiInput.Gs;
-    } catch (parseError) {
+    } catch {
       if (!isAuto) {
         setApiError("Erro ao processar os dados.");
         setIsCalculating(false);
@@ -560,17 +556,17 @@ function CompactacaoDesktop() {
                       )} />
                       <Controller name={`pontos.${i}.pesoBrutoUmido`} control={form.control} render={({ field }) => (
                         <Input className="h-8 text-xs px-2 text-center" placeholder="g" {...field} value={field.value ?? ""}
-                          onBlur={(e) => { field.onBlur(); recalcularUmidadePonto(i); }}
+                          onBlur={() => { field.onBlur(); recalcularUmidadePonto(i); }}
                         />
                       )} />
                       <Controller name={`pontos.${i}.pesoBrutoSeco`} control={form.control} render={({ field }) => (
                         <Input className="h-8 text-xs px-2 text-center" placeholder="g" {...field} value={field.value ?? ""}
-                          onBlur={(e) => { field.onBlur(); recalcularUmidadePonto(i); }}
+                          onBlur={() => { field.onBlur(); recalcularUmidadePonto(i); }}
                         />
                       )} />
                       <Controller name={`pontos.${i}.tara`} control={form.control} render={({ field }) => (
                         <Input className="h-8 text-xs px-2 text-center" placeholder="g" {...field} value={field.value ?? ""}
-                          onBlur={(e) => { field.onBlur(); recalcularUmidadePonto(i); }}
+                          onBlur={() => { field.onBlur(); recalcularUmidadePonto(i); }}
                         />
                       )} />
                       <Controller name={`pontos.${i}.umidadeDireta`} control={form.control} render={({ field }) => {

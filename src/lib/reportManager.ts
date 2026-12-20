@@ -9,7 +9,7 @@ export interface CreateReportParams {
   moduleType: string;
   moduleName: string;
   pdfBlob: Blob;
-  calculationData: Record<string, any>;
+  calculationData: Record<string, unknown>;
 }
 
 /**

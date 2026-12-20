@@ -5,9 +5,9 @@
  * Cálculo de tensões totais, efetivas e pressões neutras em perfis
  * de solo estratificados. Orquestra componentes, estado e cálculos.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect,useRef } from "react";
 import { toast } from "sonner";
-import { Mountain, LineChart as LineChartIcon, Table2, Calculator as CalcIcon } from "lucide-react";
+import { Mountain,LineChart as LineChartIcon,Table2,Calculator as CalcIcon } from "lucide-react";
 import { Helmet } from 'react-helmet-async';
 
 import { useTensoesStore } from "./store";
@@ -20,10 +20,9 @@ import { LayoutDividido } from "@/componentes/compartilhados/LayoutDividido";
 import { CabecalhoModulo } from "@/componentes/compartilhados/CabecalhoModulo";
 import { BotaoLimpar } from "@/componentes/compartilhados/BotaoLimpar";
 import { AlertaErro } from "@/componentes/compartilhados/AlertaErro";
-import { LinhaResultado } from "@/componentes/compartilhados/LinhaResultado";
 import { useAutoCalculo } from "@/hooks/useAutoCalculo";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
 
 import DiagramaPerfil from "./componentes/DiagramaPerfil";
 import TabelaResultados from "./componentes/TabelaResultados";
@@ -71,8 +70,8 @@ export default function TensoesGeostaticasPagina() {
     try {
       const res = calcularTensoesGeostaticas({ camadas, configuracoes });
       setResultado(res);
-    } catch (err: any) {
-      setResultado({ pontosCalculo: [], erro: err.message });
+    } catch (err: unknown) {
+      setResultado({ pontosCalculo: [], erro: err instanceof Error ? err.message : "Erro desconhecido" });
     } finally {
       setCalculating(false);
     }
@@ -88,17 +87,6 @@ export default function TensoesGeostaticasPagina() {
         description: resultado.avisos[0]
       });
     }
-  }, [resultado]);
-
-  // M5: Valores resumo derivados do resultado
-  const resumo = useMemo(() => {
-    if (!resultado?.pontosCalculo || resultado.pontosCalculo.length === 0) return null;
-    const pontos = resultado.pontosCalculo;
-    const maxSigmaV = Math.max(...pontos.map(p => p.tensaoEfetivaVertical));
-    const maxU = Math.max(...pontos.map(p => p.pressaoNeutra));
-    const maxSigmaTotalV = Math.max(...pontos.map(p => p.tensaoTotalVertical));
-    const profMax = Math.max(...pontos.map(p => p.profundidade));
-    return { maxSigmaV, maxU, maxSigmaTotalV, profMax };
   }, [resultado]);
 
   return (

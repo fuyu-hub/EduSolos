@@ -21,7 +21,7 @@ export const handleArrowNavigation = (e: React.KeyboardEvent) => {
 
             if (key === "ArrowLeft" && !isAtStart) return;
             if (key === "ArrowRight" && !isAtEnd) return;
-        } catch (err) {
+        } catch {
             // Some input types (like 'number' in some browsers) don't support selectionStart
             // In these cases, we'll just allow navigation anyway as it's the safest fallback
         }

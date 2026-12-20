@@ -5,15 +5,15 @@
  * Renderiza camadas de solo seguindo estilo técnico P&B, colunas litológicas
  * com propriedades organizadas (γnat, γsat, h, K0) e layout limpo.
  */
-import { useState, useRef, useLayoutEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Layers, Plus, Trash2, Download } from "lucide-react";
+import { useState,useRef } from "react";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Layers,Plus,Trash2,Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DialogCamada from "./DialogCamada";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { CamadaSolo } from "../types";
-import { HachurasDefs, RenderHachura, inferirHachura } from "./Hachuras";
+import { HachurasDefs,RenderHachura,inferirHachura } from "./Hachuras";
 
 interface NivelAguaInfo {
   profundidade: number;

@@ -5,10 +5,10 @@
  * Classificação de Solos pelos Sistemas USCS e AASHTO (HRB).
  * Orquestra componentes, estado e cálculos.
  */
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState,useMemo,useRef } from "react";
 import { Helmet } from 'react-helmet-async';
-import { Database, Info, Activity, AlertCircle, Droplet, ChevronDown, Trash2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Database,Activity,AlertCircle,Droplet,ChevronDown } from "lucide-react";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,10 @@ import { parseDecimal } from "@/lib/shared";
 import { useGranulometriaStore } from "./store";
 import { calcularClassificacao } from "./calculos";
 import { FRACOES } from "./types";
-import type { GranulometriaFormData, ClassificacaoOutput } from "./types";
+import type { GranulometriaFormData,ClassificacaoOutput } from "./types";
 import type { ExemploGranulometria } from "./exemplos";
 import DialogExemplos from "./componentes/DialogExemplos";
 import { LinhaResultado } from "@/componentes/compartilhados/LinhaResultado";
-import { getDefinicao } from "@/componentes/compartilhados/definicoes";
 import { DefinicaoTooltip } from "@/components/ui/DefinicaoTooltip";
 import { BotaoLimpar } from "@/componentes/compartilhados/BotaoLimpar";
 import { CabecalhoModulo } from "@/componentes/compartilhados/CabecalhoModulo";

@@ -1,36 +1,30 @@
-import { useState, useEffect } from "react";
+import { useState,useEffect } from "react";
 import { Helmet } from 'react-helmet-async';
-import { Database, Filter, Info, Calculator as CalcIcon, Plus, Trash2, Table as TableIcon, TrendingUp, GraduationCap, Activity, BarChart3, Columns, PanelTop } from "lucide-react";
+import { Database,Info,Table as TableIcon,TrendingUp,Activity,BarChart3,Columns,PanelTop } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { calcularGranulometria } from "./calculos";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs,TabsContent,TabsList,TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip,TooltipContent,TooltipProvider,TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/sonner";
-import { useSettings } from "@/hooks/use-settings";
-import { useTheme } from "@/hooks/use-theme";
 import { useRecentReports } from "@/hooks/useRecentReports";
 
 import PrintHeader from "@/componentes/base/CabecalhoImpressao";
-import { prepareReportForStorage } from "@/lib/reportManager";
 import TabelaDadosGranulometricos from "./componentes/TabelaDadosGranulometricos";
 import CurvaGranulometrica from "./componentes/CurvaGranulometrica";
 import DialogExemplos from "./componentes/DialogExemplos";
 import PlasticityChart from "@/modulos/granulometria/componentes/CartaPlasticidade";
 import { type ExemploGranulometria } from "./exemplos";
 
-import type { GranulometriaOutput, PontoGranulometrico } from "./types";
-import { useGranulometriaLabStore as useGranulometriaStore, type PeneiraDado, type PeneiramentoGrossoData, type PeneiramentoFinoData } from "./store";
+import type { GranulometriaOutput } from "./types";
+import { useGranulometriaLabStore as useGranulometriaStore,type PeneiraDado } from "./store";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { BotaoLimpar } from "@/componentes/compartilhados/BotaoLimpar";
-import { RefreshCw, Save } from "lucide-react";
 
 import { tooltips } from "./tooltips";
 
@@ -215,7 +209,7 @@ function GranulometriaDesktop() {
       } else {
         setResults(resultado);
       }
-    } catch (error) {
+    } catch {
       // Silencioso para cálculo automático
       setResults(null);
     } finally {

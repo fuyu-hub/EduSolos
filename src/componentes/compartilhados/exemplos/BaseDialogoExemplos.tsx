@@ -1,15 +1,15 @@
-import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useState,useEffect } from "react";
+import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle,DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
-  FileText, Plus, BookMarked, Save, X, ChevronLeft, Pencil, Trash2, LucideIcon
+FileText,Plus,BookMarked,Save,X,ChevronLeft,Pencil,Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { IconColorPicker } from "./SeletorIconeCor";
 import { ExampleCard } from "./CartaoExemplo";
-import { getIconComponent, getColorTheme, builtInThemes } from "./utilidades-icones";
+import { getIconComponent,getColorTheme,builtInThemes } from "./utilidades-icones";
 
 export interface BaseExample {
   id?: string;

@@ -1,23 +1,17 @@
 // src/components/visualizations/PlasticityChart.tsx
 import * as React from 'react';
-import { useState, useRef, forwardRef, useImperativeHandle, useMemo, useCallback, memo } from 'react';
+import { useState,useRef,forwardRef,useImperativeHandle,useMemo,useCallback,memo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ScatterChart,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  Label as RechartsLabel,
-  Customized
+ScatterChart,
+XAxis,
+YAxis,Customized
 } from 'recharts';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Maximize2, Download, Activity } from "lucide-react";
-import { toast } from "@/components/ui/sonner";
-import { exportChartAsImage, getChartImage } from "@/componentes/compartilhados/exportacao-grafico";
+import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogTrigger } from "@/components/ui/dialog";
+import { Maximize2,Download } from "lucide-react";
+import { exportChartAsImage,getChartImage } from "@/componentes/compartilhados/exportacao-grafico";
 
 interface PlasticityChartProps {
   ll: number | null;
@@ -133,6 +127,7 @@ const handleZoneMouseLeave = (e: React.MouseEvent<SVGPathElement>) => {
  * recebe acesso aos scales do gráfico via props (xAxisMap, yAxisMap) e desenha SVG polígonos
  * com base no domínio [0..xMax] e [0..yMax], seguindo a Linha A (ip = 0.73*(ll-20)).
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- props injetadas pelo Recharts (sem tipo público)
 const CustomizedPolygonDrawer = memo(function CustomizedPolygonDrawer(props: any) {
   const { width, height, xAxisMap, yAxisMap, xDomain, yDomain, onZoneClick, isDialog } = props;
 
@@ -542,6 +537,7 @@ const CustomizedPolygonDrawer = memo(function CustomizedPolygonDrawer(props: any
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- props injetadas pelo Recharts (sem tipo público)
 const SoilPointOverlay = memo(function SoilPointOverlay(props: any) {
   const { width, height, xAxisMap, yAxisMap, xDomain, yDomain, ll, ip, isDialog } = props;
   if (!xAxisMap || !yAxisMap || !width || !height) return null;
@@ -621,7 +617,8 @@ const ChartContent = memo(function ChartContent({
   onZoneClick,
 }: ChartContentProps) {
   const renderPolygons = useCallback(
-    (chartProps: any) => (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- props injetadas pelo Recharts
+(chartProps: any) => (
       <CustomizedPolygonDrawer
         {...chartProps}
         xDomain={xDomain}
@@ -634,7 +631,8 @@ const ChartContent = memo(function ChartContent({
   );
 
   const renderSoilPoint = useCallback(
-    (chartProps: any) => (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- props injetadas pelo Recharts
+(chartProps: any) => (
       <SoilPointOverlay
         {...chartProps}
         xDomain={xDomain}
