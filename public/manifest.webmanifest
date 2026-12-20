@@ -3,12 +3,12 @@
     "short_name": "EduSolos",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#1e293b",
-    "theme_color": "#1e293b",
+    "background_color": "#ffffff",
+    "theme_color": "#1d4fc4",
     "icons": [
         {
             "src": "/favicon.png",
-            "sizes": "192x192",
+            "sizes": "512x512",
             "type": "image/png"
         }
     ]

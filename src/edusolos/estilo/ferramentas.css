@@ -758,3 +758,6 @@
   background: var(--ypt, #14213d);
   color: var(--yp, #fff);
 }
+
+.edusolos-app .sb .lg .lb { display: inline-flex; align-items: center; gap: 10px; }
+.edusolos-app .sb.rec .lg .lb { display: none; }

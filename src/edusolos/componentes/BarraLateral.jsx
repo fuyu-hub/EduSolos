@@ -1,3 +1,4 @@
+import Marca from './Marca.jsx';
 import { Link } from 'react-router-dom';
 import { ROTAS } from '../rotas.js';
 import { useCasca } from './ContextoCasca.jsx';
@@ -65,10 +66,11 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
         <div className="sb-topo">
           <Link to={ROTAS.inicio} aria-label="EduSolos, início" className="lg" onClick={c.fechaMenu}>
             <span className="lb">
-              <span style={{ color: 'var(--lk)' }}>Edu</span>Solos
+              <Marca tamanho={36} />
+              <span><span style={{ color: 'var(--lk)' }}>Edu</span>Solos</span>
             </span>
             <span className="ls">
-              <span style={{ color: 'var(--lk)' }}>E</span>S
+              <Marca tamanho={40} />
             </span>
           </Link>
         </div>

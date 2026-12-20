@@ -1,3 +1,4 @@
+import Marca from './Marca.jsx';
 import { Link } from 'react-router-dom';
 import { ROTAS } from '../rotas.js';
 import { useCasca } from './ContextoCasca.jsx';
@@ -25,6 +26,7 @@ export function BarraTopo({ atual = '', sobreposta = false }) {
           aria-label="EduSolos, início"
           className={'bto-marca' + (c.rec ? ' vis' : '')}
         >
+          <Marca tamanho={34} style={{ marginRight: '10px' }} />
           <span>Edu</span>Solos
         </Link>
 
