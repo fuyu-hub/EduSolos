@@ -14,6 +14,8 @@ const guarda = (k, v) => {
   }
 };
 
+export const lembraTema = () => lembra('tema', 'claro');
+
 // ---------- tema, barra lateral e menu do celular
 export const casca = (c, p) => {
   const s = {

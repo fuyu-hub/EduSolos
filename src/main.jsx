@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ROTAS, rotasEduSolos } from './edusolos';
+import { Avisos } from './edusolos/componentes/Avisos.jsx';
+import { limparAntigas } from './edusolos/logica/armazenamento.ts';
+
+limparAntigas();
 
 /** Provisória: a página 404 de verdade entra na Fase 4 do plano. */
 function NaoEncontrada() {
@@ -22,6 +26,7 @@ createRoot(document.getElementById('root')).render(
         {rotasEduSolos}
         <Route path="*" element={<NaoEncontrada />} />
       </Routes>
+      <Avisos />
     </BrowserRouter>
   </StrictMode>,
 );

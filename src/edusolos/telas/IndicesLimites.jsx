@@ -1,12 +1,14 @@
 import { Component } from 'react';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
+import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { BR, EX, GR, VAZIO, calmo, indices, inicio, linhaVazia, liquidez, plasticidade, tem, umid } from '../logica/indicesLimites.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, fm, num } from '../logica/comum.js';
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
-export class IndicesLimites extends Component {
+class IndicesLimitesBase extends Component {
   state = {};
   // alterna 0 e 1 quando a chave muda, para repetir uma animação
   vez(nome, chave) {
@@ -3518,6 +3520,7 @@ export class IndicesLimites extends Component {
                     </button>
                   ))}
                 </div>
+                <ListaSalvos itens={tela.salvos} />
                 <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
                   <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
                     Guardar os dados da tela como exemplo
@@ -3570,3 +3573,5 @@ export class IndicesLimites extends Component {
     );
   }
 }
+
+export const IndicesLimites = comRascunho(IndicesLimitesBase, { ferr: 'indices', chaves: ['d','ll','lp','np'], inicio });

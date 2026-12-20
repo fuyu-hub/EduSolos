@@ -1,5 +1,7 @@
 import { Component } from 'react';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
+import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import {
   CLARA,
@@ -23,7 +25,7 @@ import { BORDA, CINZA, ERRO, RED, casca, copia, fd, fm, num, pc, tem } from '../
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
-export class Granulometria extends Component {
+class GranulometriaBase extends Component {
   state = {};
   // colar várias linhas da planilha numa célula preenche a coluna (ou as colunas) dali para baixo
   ouve() {
@@ -4501,6 +4503,7 @@ export class Granulometria extends Component {
                     </button>
                   ))}
                 </div>
+                <ListaSalvos itens={tela.salvos} />
                 <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
                   <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
                     Guardar os dados da tela como exemplo
@@ -4553,3 +4556,5 @@ export class Granulometria extends Component {
     );
   }
 }
+
+export const Granulometria = comRascunho(GranulometriaBase, { ferr: 'granulometria', chaves: ['modo','s','l','c'], inicio });
