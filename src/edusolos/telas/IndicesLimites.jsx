@@ -688,7 +688,7 @@ class IndicesLimitesBase extends Component {
           style={{
             position: 'relative',
             overflow: 'clip',
-            minHeight: 'max(760px, 100vh)',
+            minHeight: 'var(--vh100, 100vh)',
             background: 'var(--fu)',
             color: 'var(--tx)',
             fontFamily: "'Outfit', 'Segoe UI', sans-serif",

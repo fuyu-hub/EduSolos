@@ -493,12 +493,12 @@ export class Inicio extends Component {
                       </Link>
                     </div>
                   </div>
-                  <div className="pn" style={{ flex: '1.1 1 420px', minWidth: '0', background: '#e4f4d2' }}>
+                  <div className="pn" style={{ flex: '1.1 1 420px', minWidth: '0', background: '#e4f4d2', display: 'flex', alignItems: 'flex-end' }}>
                     <svg
                       viewBox="0 0 620 420"
                       role="img"
                       aria-label="Talude com uma superfície de ruptura curva e a massa de solo que escorrega por ela"
-                      style={{ display: 'block', width: '100%', height: '100%', maxHeight: '430px' }}
+                      style={{ display: 'block', width: '100%', height: 'auto' }}
                     >
                       <g className="hz">
                         <defs>

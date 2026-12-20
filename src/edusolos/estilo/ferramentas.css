@@ -156,6 +156,28 @@
     width 0.28s cubic-bezier(0.3, 0.8, 0.3, 1),
     background-color 0.25s;
 }
+/* computador: a barra fica na tela, com rolagem própria; os botões de tema e de recolher ficam sempre à vista */
+@media (min-width: 901px) {
+  .edusolos-app .sb {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: var(--vh100, 100vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .edusolos-app .es .sb {
+    padding-top: 14px;
+    padding-bottom: 12px;
+    gap: 2px;
+  }
+  .edusolos-app .es .sb .it {
+    min-height: 42px;
+  }
+}
 .edusolos-app .sb .it {
   display: flex;
   align-items: center;
