@@ -724,3 +724,11 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/* perfil do solo: camada escolhível com realce ao passar o mouse e ao focar */
+.edusolos-app .pfc:hover .pfv {
+  opacity: 0.1;
+}
+.edusolos-app .pfc:focus-visible .pff {
+  opacity: 1;
+}

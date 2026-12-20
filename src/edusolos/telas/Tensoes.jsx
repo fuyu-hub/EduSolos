@@ -1,9 +1,11 @@
 import { Component, Fragment } from 'react';
+import { exemplosCols } from '../logica/comum.js';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
-import { CAMADA, EX, IMP, SERIES, TIPO, TIPOS, VAZIO, desenho, grafico, inicio, perfil, tensoes } from '../logica/tensoes.js';
+import { PerfilSolo } from '../componentes/PerfilSolo.jsx';
+import { CAMADA, EX, IMP, SERIES, TIPO, TIPOS, VAZIO, desenho, desenhoSvg, grafico, inicio, perfil, tensoes } from '../logica/tensoes.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, f1, f2, num, tem } from '../logica/comum.js';
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
@@ -277,6 +279,8 @@ class TensoesBase extends Component {
         cancela: () => {},
         remove: () => {},
       },
+      dsv: desenhoSvg(P, form && form.modo === 'editar' ? form.i : -1),
+      escolhe: abre,
       ds: ((d) => ({ ...d, faixas: d.faixas.map((f) => ({ ...f, ir: () => abre(f.i) })) }))(desenho(P, form && form.modo === 'editar' ? form.i : -1)),
       temP: P.cam.length > 0,
       semP: P.cam.length === 0,
@@ -1028,139 +1032,26 @@ class TensoesBase extends Component {
                         </button>
                       ) : null}
                     </div>
-                    <div
-                      className={`gx pf ${tela.vzP}`}
-                      role="img"
-                      aria-label={tela.ds?.alt}
-                      style={{
-                        position: 'relative',
-                        flex: '1 1 auto',
-                        minHeight: tela.altP,
-                        margin: '4px 0 0 58px',
-                        borderRadius: '4px',
-                        background: '#fffdf8',
-                        boxShadow: '0 0 0 2px #14213d',
-                      }}
-                    >
-                      {(tela.ds?.faixas || []).map((f, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          className="fx"
-                          aria-label={f.ed}
-                          onClick={f.ir}
-                          style={{
-                            position: 'absolute',
-                            left: '0',
-                            right: '0',
-                            top: f.y,
-                            height: f.h,
-                            boxSizing: 'border-box',
-                            border: '0',
-                            borderBottom: '2px solid #14213d',
-                            background: f.bg,
-                            outline: f.bd,
-                            outlineOffset: '-4px',
-                            padding: '0 12px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'center',
-                            alignItems: 'flex-start',
-                            gap: '3px',
-                            color: '#14213d',
-                            textAlign: 'left',
-                            overflow: 'hidden',
-                            transition: 'top .4s, height .4s',
-                          }}
-                        >
-                          {f.mostra ? (
-                            <>
-                              <span
-                                style={{
-                                  padding: '2px 8px',
-                                  borderRadius: '8px',
-                                  background: '#fffdf8e8',
-                                  fontSize: '17px',
-                                  fontWeight: '700',
-                                  lineHeight: '1.2',
-                                }}
-                              >
-                                {f.nome}
-                              </span>
-                              <span
-                                style={{
-                                  padding: '1px 8px',
-                                  borderRadius: '8px',
-                                  background: '#fffdf8d9',
-                                  fontSize: '14px',
-                                  lineHeight: '1.3',
-                                  fontVariantNumeric: 'tabular-nums',
-                                }}
-                              >
-                                {f.d}
-                              </span>
-                            </>
-                          ) : null}
-                        </button>
-                      ))}
-                      {(tela.ds?.aguas || []).map((a, i) => (
-                        <Fragment key={i}>
-                          {a.temF ? (
-                            <span
-                              aria-hidden="true"
-                              style={{
-                                position: 'absolute',
-                                left: '0',
-                                right: '0',
-                                top: a.fy,
-                                height: a.fh,
-                                background: 'repeating-linear-gradient(90deg, #2f8fd833 0 6px, #2f8fd81a 6px 12px)',
-                                pointerEvents: 'none',
-                              }}
-                            />
-                          ) : null}
-                          <span
-                            aria-hidden="true"
-                            style={{ position: 'absolute', left: '-10px', right: '0', top: a.y, borderTop: a.st, pointerEvents: 'none' }}
-                          />
-                          <span
-                            style={{
-                              position: 'absolute',
-                              right: '8px',
-                              top: a.y,
-                              transform: 'translateY(-50%)',
-                              padding: '2px 9px 3px',
-                              borderRadius: '9px',
-                              background: a.bg,
-                              color: '#ffffff',
-                              fontSize: '14px',
-                              fontWeight: '600',
-                              whiteSpace: 'nowrap',
-                              pointerEvents: 'none',
-                            }}
-                          >
-                            {a.n}
-                          </span>
-                        </Fragment>
-                      ))}
-                      {(tela.ds?.cotas || []).map((z, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            position: 'absolute',
-                            right: 'calc(100% + 8px)',
-                            top: z.y,
-                            transform: 'translateY(-50%)',
-                            fontSize: '14px',
-                            color: 'var(--yptx)',
-                            fontVariantNumeric: 'tabular-nums',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {z.n}
-                        </span>
-                      ))}
-                      {tela.semP ? (
+                    {tela.temP ? (
+                      <div
+                        className="pfs"
+                        style={{ margin: '0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 0 0 2px #14213d' }}
+                      >
+                        <PerfilSolo d={tela.dsv} escolhe={tela.escolhe} />
+                      </div>
+                    ) : null}
+                    {tela.temP ? (
+                      <p style={{ margin: '0', fontSize: '15px', lineHeight: '1.35', color: 'var(--yptx)' }}>
+                        Toque numa camada do desenho para editá-la.
+                      </p>
+                    ) : null}
+                    {tela.semP ? (
+                      <div
+                        className="gx pf vz"
+                        role="img"
+                        aria-label="Perfil do solo vazio"
+                        style={{ position: 'relative', borderRadius: '14px', background: '#fffdf8', boxShadow: '0 0 0 2px #14213d' }}
+                      >
                         <span
                           style={{
                             position: 'absolute',
@@ -1176,8 +1067,8 @@ class TensoesBase extends Component {
                         >
                           O desenho aparece aqui quando você adicionar a primeira camada.
                         </span>
-                      ) : null}
-                    </div>
+                      </div>
+                    ) : null}
                   </section>
                 </div>
                 <section
@@ -1809,7 +1700,7 @@ class TensoesBase extends Component {
                     </svg>
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div className={'exg ' + exemplosCols((tela.exemplos || []).length)}>
                   {(tela.exemplos || []).map((x, i) => (
                     <button
                       key={i}

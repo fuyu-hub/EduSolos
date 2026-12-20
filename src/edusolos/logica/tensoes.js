@@ -356,3 +356,71 @@ export function inicio(p) {
     limpando: false,
   };
 }
+
+// ---------- perfil do solo em desenho técnico (SVG): folha branca, traço escuro, hachuras por tipo
+const VB = { W: 440, x0: 72, x1: 428, y0: 22 };
+export function desenhoSvg(P, sel) {
+  const H = P.H,
+    alt = Math.max(300, Math.min(520, 32 * H + 140)),
+    Y = (z) => VB.y0 + (H > 0 ? (z / H) * alt : 0);
+  const naY = P.ar.na !== null && P.ar.na <= H ? Y(P.ar.na) : null,
+    proibido = [];
+  if (naY !== null) proibido.push([Y(Math.max(0, P.ar.na - P.ar.hc)) - 34, naY + 30]);
+  P.cam.filter((c) => c.conf && c.pz !== null && c.pz <= H).forEach((c) => proibido.push([Y(c.pz) - 34, Y(c.pz) + 12]));
+  const livre = (a, b) => !proibido.some(([u, v]) => a < v && b > u);
+  const cam = P.cam.map((c) => {
+    const ya = Y(c.z0),
+      yb = Y(c.z1),
+      px = yb - ya;
+    return {
+      i: c.i,
+      nome: c.nome,
+      tipo: c.tipo,
+      imp: c.imp,
+      ya,
+      yb,
+      px,
+      gs: f1(c.gs),
+      gn: c.temGn ? f1(c.gn) : null,
+      h: f1(c.h),
+      k0: c.k0 !== null ? f2(c.k0) : null,
+      ...(() => {
+        // bloco de texto: nome + dados (96 px) ou só o nome (34 px), no primeiro trecho sem linha d'água
+        for (const [nivel, alto] of [[2, 96], [1, 34]])
+          for (let t = 6; t + alto <= px - 6; t += 6) if (livre(ya + t, yb - (px - t - alto))) return { nivel, ty: ya + t };
+        // sem trecho livre: o nome fica no topo, com contorno branco para ler por cima da linha
+        return px >= 44 ? { nivel: 1, ty: ya + 6 } : { nivel: 0, ty: ya };
+      })(),
+      sel: sel === c.i,
+      ed: 'Editar a camada ' + c.nome,
+    };
+  });
+  const cotas = [];
+  const vistos = new Set();
+  [0, ...P.cam.map((c) => c.z1)].forEach((z) => {
+    const k = z.toFixed(3);
+    if (!vistos.has(k)) {
+      vistos.add(k);
+      cotas.push({ y: Y(z), n: f1(z) + ' m' });
+    }
+  });
+  const na = P.ar.na !== null && P.ar.na <= H ? { y: Y(P.ar.na), n: f1(P.ar.na) + ' m', fy: Y(Math.max(0, P.ar.na - P.ar.hc)), temF: P.ar.hc > 0 } : null;
+  const piez = P.cam.filter((c) => c.conf && c.pz !== null && c.pz <= H).map((c) => ({ y: Y(c.pz), n: f1(c.pz) + ' m' }));
+  return {
+    ...VB,
+    H: alt + VB.y0 + 22,
+    yf: VB.y0 + alt,
+    cam,
+    cotas,
+    na,
+    piez,
+    alt:
+      'Perfil com ' +
+      P.cam.length +
+      (P.cam.length === 1 ? ' camada' : ' camadas') +
+      ' e ' +
+      f1(H) +
+      ' m de profundidade' +
+      (P.ar.na !== null ? ", nível d'água a " + f1(P.ar.na) + ' m' : ''),
+  };
+}

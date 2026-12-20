@@ -1,4 +1,5 @@
 import { Component, Fragment } from 'react';
+import { exemplosCols } from '../logica/comum.js';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
@@ -1924,7 +1925,7 @@ class RecalqueBase extends Component {
                     </svg>
                   </button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div className={'exg ' + exemplosCols((tela.exemplos || []).length)}>
                   {(tela.exemplos || []).map((x, i) => (
                     <button
                       key={i}

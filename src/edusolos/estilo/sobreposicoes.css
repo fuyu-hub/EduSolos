@@ -121,3 +121,14 @@
   background: var(--er);
   color: var(--ertx);
 }
+
+/* lista de exemplos: sem linha órfã */
+.exg { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) {
+  .exg.c2, .exg.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exg.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exg.ca { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (min-width: 980px) {
+  .exg.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
