@@ -165,3 +165,7 @@ Este arquivo reúne tudo o que foi pedido, criticado ou decidido ao longo da con
 
 ### Ensaiar
 1. As caixinhas de rótulo sobre a bancada (1. Amostragem e preparação, 2. Identificação tátil-visual, 3. Umidade por métodos rápidos) têm problema, mas o usuário arruma no 3D.
+
+### Esclarecimentos do usuário sobre os pontos acima
+1. **Limpar a seção ao sair do site**: apagar só o rascunho; os exemplos salvos permanecem.
+2. **Limites de consistência e plasticidade**: puxar do app antigo as categorias (nomes) e os limites de cada categoria. Referência na tela: os cartões "Plasticidade: Alta, IP de 32%" e "Consistência: Mole, IC de 0,22" do resultado do Índices e limites.
