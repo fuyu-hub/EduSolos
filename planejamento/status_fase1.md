@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** Status da migração antiga; superado pelo plano de implementação do redesign. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 # Detalhamento da Fase 1: Tensões Geostáticas
 
 Este documento detalha as atividades realizadas durante a migração e padronização do módulo de Tensões Geostáticas.

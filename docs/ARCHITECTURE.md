@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** Descreve o app antigo (Tailwind, shadcn, Zustand, Recharts, exportação em PDF/Excel), que está sendo substituído pelo redesign. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 # Arquitetura e Tecnologias
 
 Este documento detalha a arquitetura do **EduSolos**, as tecnologias empregadas no desenvolvimento e a organização do projeto.

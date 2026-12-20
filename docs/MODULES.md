@@ -1,3 +1,5 @@
+> **Documento em revisão (dez/2026).** A teoria e as normas valem; a organização de código e as telas descritas são do app antigo. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
+
 # Módulos e Fundamentos Geotécnicos
 
 Este documento detalha os módulos de cálculo do **EduSolos**, suas fundamentações teóricas e as referências normativas brasileiras (ABNT) seguidas pelo sistema.
