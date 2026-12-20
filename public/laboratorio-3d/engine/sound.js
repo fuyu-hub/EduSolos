@@ -511,7 +511,8 @@
     }
 
     // Marimba / kalimba acolhedora (nota curta e simpática com "cara de jogo")
-    function playMallet(midi, t, vel) {
+    function playMallet(midi, t, vel, dest) {
+      dest = dest || musF;
       const f = mtof(midi);
       const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
       const g1 = ctx.createGain(), g2 = ctx.createGain();
@@ -521,7 +522,7 @@
       env(g1, t, 0.005, vel, 0.58);
       env(g2, t, 0.003, vel * 0.16, 0.09);
       o1.connect(g1); o2.connect(g2);
-      g1.connect(musF); g2.connect(musF);
+      g1.connect(dest); g2.connect(dest);
       o1.start(t); o2.start(t);
       o1.stop(t + 0.7); o2.stop(t + 0.14);
     }
@@ -693,14 +694,14 @@
       },
       ui: function () {
         if (!ok() || !pref.sons) return;
-        playMallet(79, ctx.currentTime, 0.08); // G5 curtinho e agradável
+        playMallet(79, ctx.currentTime, 0.08, bus.sons); // G5 curtinho e agradável
       },
       // Navegação na home do laboratório (entrar numa sala ou escolher ensaio)
       nav: function (up) {
         if (!ok() || !pref.sons) return;
         const t = ctx.currentTime;
         const notes = up === false ? [74, 69] : [69, 74]; // A4 <-> D5
-        notes.forEach(function (m, i) { playMallet(m, t + i * 0.055, 0.07); });
+        notes.forEach(function (m, i) { playMallet(m, t + i * 0.055, 0.07, bus.sons); });
       },
       page: function () {
         noise(pinkBuf, 'bandpass', 2600, 0.7, 0.12, 0.065, 0.015);

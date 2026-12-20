@@ -20,9 +20,11 @@
     // src: objetos a juntar; rel(mesh) devolve a matriz da malha no sistema do destino; skip(objeto) pula um ramo
     const buckets = new Map();
     const tmp = new T.Matrix4();
-    function add(mat, geo, start, count) {
-      let b = buckets.get(mat.uuid);
-      if (!b) { b = { m: mat, p: [], n: [], u: [] }; buckets.set(mat.uuid, b); }
+    function add(mat, geo, start, count, ns) {
+      // ns: o ramo marcado com userData.ns não faz sombra; vai para uma malha à parte
+      const key = mat.uuid + (ns ? '|ns' : '');
+      let b = buckets.get(key);
+      if (!b) { b = { m: mat, p: [], n: [], u: [], ns: !!ns }; buckets.set(key, b); }
       const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
       for (let i = start; i < start + count; i++) {
         b.p.push(P.getX(i), P.getY(i), P.getZ(i));
@@ -30,8 +32,9 @@
         if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
       }
     }
-    function walk(o) {
+    function walk(o, nsUp) {
       if (!o.visible || (skip && skip(o))) return;
+      const ns = nsUp || !!(o.userData && o.userData.ns);
       if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -39,13 +42,13 @@
         geo.applyMatrix4(tmp);
         if (onGeo) onGeo(geo, o);
         if (Array.isArray(o.material) && geo.groups.length) {
-          geo.groups.forEach(function (gr) { const m = mats[gr.materialIndex]; if (m && m.visible !== false) add(m, geo, gr.start, Math.min(gr.count, geo.attributes.position.count - gr.start)); });
-        } else if (mats[0] && mats[0].visible !== false) add(mats[0], geo, 0, geo.attributes.position.count);
+          geo.groups.forEach(function (gr) { const m = mats[gr.materialIndex]; if (m && m.visible !== false) add(m, geo, gr.start, Math.min(gr.count, geo.attributes.position.count - gr.start), ns); });
+        } else if (mats[0] && mats[0].visible !== false) add(mats[0], geo, 0, geo.attributes.position.count, ns);
         geo.dispose();
       }
-      o.children.forEach(walk);
+      o.children.forEach(function (c) { walk(c, ns); });
     }
-    src.forEach(walk);
+    src.forEach(function (o) { walk(o, false); });
     const out = [];
     buckets.forEach(function (b) {
       const g = new T.BufferGeometry();
@@ -55,6 +58,7 @@
       g.computeBoundingSphere();
       const m = new T.Mesh(g, b.m);
       m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false;
+      m.userData.ns = b.ns;
       out.push(m);
     });
     return out;
@@ -470,7 +474,7 @@
     // árvores e, para lá da grade, gramado, uma fileira de árvores e a névoa que fecha a vista.
     const ext = new T.Group(); g.add(ext);
     let spT = null;
-    const far = new T.Group(); g.add(far);     // sem pegada no chão (céu, gramado, árvores distantes)
+    const far = new T.Group(); far.userData.ns = true; g.add(far);     // sem pegada no chão (céu, gramado, árvores distantes)
     const LC = {};
     function lamC(c) { return LC[c] || (LC[c] = MT.lam(c)); }
     let sd2 = 4242;
@@ -635,6 +639,8 @@
     // tudo aqui é parado: a casca, as bancadas e as decorações viram uma malha por material
     g.updateMatrixWorld(true);
     const all = mergeStatic(T, g.children.slice(), function (m) { return m.matrixWorld; }, null);
+    // as geometrias originais já foram copiadas para as malhas mescladas: libera as da GPU antes de tirar os grupos
+    g.traverse(function (q) { if (q.geometry) q.geometry.dispose(); });
     g.children.slice().forEach(function (c) { g.remove(c); });
     lab.scene.traverse(function (q) { if (q.geometry) q.geometry.dispose(); });
     const out = new T.Group();
@@ -643,7 +649,7 @@
       if (m.material === ceu.material) { m.renderOrder = -1; m.frustumCulled = false; return; }
       // faz sombra tudo o que é opaco (o vidro deixa a luz passar; o chão e a grama só recebem)
       const mt = m.material;
-      m.castShadow = !(mt.transparent || mt === GRAMA || mt.isMeshBasicMaterial);
+      m.castShadow = !(m.userData.ns || mt.transparent || mt === GRAMA || mt.isMeshBasicMaterial);
       m.receiveShadow = true;
     });
     g.add(out);

@@ -112,7 +112,7 @@ function start() {
   if (MT) renderer.outputEncoding = T.sRGBEncoding;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.insertBefore(renderer.domElement, stage.firstChild);
-  msg.remove();
+  msg.hidden = true;
   // ensaios jogáveis: os do registro; cada um é criado na primeira entrada e fica guardado até o destroy()
   const REG = window.EduSolosAssays && opt.ensaio !== false ? window.EduSolosAssays : null;
   const SND = window.EduSolosSound ? window.EduSolosSound.get() : null;
@@ -502,8 +502,14 @@ function start() {
   }
   const tt = $('tt');
   const last = {};
+  let placeSig = '';
   function place() {
     pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    // com a câmera, o tamanho, a sala e o destaque iguais ao quadro anterior, as etiquetas já estão no lugar
+    let sig = pv.elements.join(',') + '|' + W + 'x' + H + '|' + st.lv + '|' + st.z + '|' + (intro ? 1 : 0) + '|' + tv + '|' + over;
+    for (const id in fade) sig += '|' + fade[id].k;
+    if (sig === placeSig) return;
+    placeSig = sig;
     const items = [];
     function add(id, a, tip, on) {
       let hide = !on || !!intro || tv < 0.85;

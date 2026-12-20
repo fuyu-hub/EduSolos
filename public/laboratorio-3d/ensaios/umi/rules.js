@@ -115,6 +115,12 @@
         if (S.frig.heatT <= 0) { S.frig.mta = g; cb.onCad(); return; }
         const last = S.frig.dry.length ? S.frig.dry[S.frig.dry.length - 1] : null;
         if (last != null && Math.abs(last - g) < 1e-6) return;
+        if (S.frig.mta == null) {
+          // foi ao fogo sem pesar o solo úmido: sem a massa úmida não há umidade a calcular
+          issue('A frigideira foi ao fogo sem pesar o solo úmido antes.');
+          hud.toast('Sem a pesagem do solo úmido antes do fogo, a umidade não pode ser calculada. Reinicie o ensaio.', 'info');
+          return;
+        }
         S.frig.dry.push(g);
         S.frig.w = (S.frig.mta - g) / (g - S.frig.mt);
         const cte = last != null && Math.abs(last - g) <= 0.2;
@@ -312,7 +318,8 @@
         if (moist) hud.toast('O vidro embaçou: ainda sai vapor. Continue no fogo, mexendo.', 'info');
         else if (!S.fog.lit) hud.toast('Com o fogo apagado o vidro não diz nada. Veja o vapor com a frigideira no fogo.', 'info');
         else { S.frig.glassOk = true; hud.toast('O vidro não embaçou: não sai mais vapor. Apague o fogo e pese.', 'ok'); }
-        an.anim(1.2, function (u) { it.embM.opacity = it.embM.opacity * (1 - u); });
+        const op0 = it.embM.opacity;
+        an.anim(1.2, function (u) { it.embM.opacity = op0 * (1 - u); });
         regrab(it);
         if (done) done();
       });

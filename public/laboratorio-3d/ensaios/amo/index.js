@@ -57,7 +57,7 @@
         holdClockKey = false;
         if (!on) resume();
       },
-      guide: function () { return { now: rules.hintText(), steps: rules.steps(), issues: rules.issues() }; },
+      guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
       onReset: function () { reset(); }
     });
 
