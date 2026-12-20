@@ -41,7 +41,7 @@
       onResultClose: function () { resume(); },
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!open) return; fps.state.paused = on; holdClockKey = false; if (!on) resume(); },
-      guide: function () { return { now: rules.hintText(), steps: rules.steps(), issues: rules.issues() }; },
+      guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
       onReset: function () { reset(); }
     });
 

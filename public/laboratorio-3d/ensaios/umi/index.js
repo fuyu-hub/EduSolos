@@ -17,6 +17,9 @@
 
     let stepN = 0, rubDx = 0, rubLast = 0;
     let back = null, open = false, raf = 0, lastT = 0;
+    // um só relógio para o som de atrito que acaba sozinho: um novo cancela o anterior, e sair do ensaio cancela
+    let rubT = 0;
+    function rubFor(kind, ms) { clearTimeout(rubT); SND.rub(kind); rubT = setTimeout(function () { SND.stopRub(); }, ms); }
     let held = null, hold = null;   // hold: { tg, hk, t, u, inHand } enquanto o clique fica apertado
     let holdClockKey = false, holdClockT = 0, timeQueue = 0, timeSpeed = 0;
     let focusMode = null, focusTarget = null, selfUnlock = false, focusT = 0;
@@ -39,7 +42,7 @@
       onResultClose: function () { resume(); },
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!open) return; fps.state.paused = on; holdClockKey = false; if (!on) resume(); },
-      guide: function () { return { now: rules.hintText(), steps: rules.steps(), issues: rules.issues() }; },
+      guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
       onReset: function () { reset(); }
     });
 
@@ -49,9 +52,9 @@
         if (!SND) return;
         if (k === 'put') SND.put(a); else if (k === 'agua') SND.agua(0.9, a || 'jato');
         else if (k === 'fosforo') SND.hit('madeira', 0.7);
-        else if (k === 'fogo') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 900); }
-        else if (k === 'rosca') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 850); }
-        else if (k === 'agitar') { SND.rub('peneira'); setTimeout(function () { SND.stopRub(); }, 3500); }
+        else if (k === 'fogo') rubFor('suave', 900);
+        else if (k === 'rosca') rubFor('suave', 850);
+        else if (k === 'agitar') rubFor('peneira', 3500);
         else if (k === 'esferas') { SND.hit('aluminio_fino', 0.8); setTimeout(function () { SND.hit('aluminio_fino', 0.6); }, 180); }
       },
       // a vista desce um instante sobre uma estação (o manômetro do speedy depois de sacudir) e volta sozinha
@@ -391,6 +394,7 @@
       });
     }
     function exit() {
+      clearTimeout(rubT);
       hud.curtain('Voltando ao laboratório…', function () {
         open = false;
         if (raf) { cancelAnimationFrame(raf); raf = 0; }

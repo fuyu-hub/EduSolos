@@ -128,11 +128,6 @@
       g.fillStyle = '#b9bdbb';
       for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1, 0, 2, h); g.fillRect(0, i * P - 1, w, 2); }
     });
-    // parede pintada em bege claro
-    tex.wall = draw(256, 256, function (g, w, h) {
-      g.fillStyle = '#ece3d2'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 1800, ['rgba(255,255,255,.18)', 'rgba(160,140,110,.08)'], 0.5, 1.6);
-    });
     // forro de PVC branco em réguas
     tex.forro = draw(256, 256, function (g, w, h) {
       g.fillStyle = '#f4f4f1'; g.fillRect(0, 0, w, h);
@@ -140,24 +135,6 @@
         const y = i * 32;
         g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, y, w, 2);
         g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(0, y + 2, w, 1);
-      }
-    });
-    // aço inox escovado
-    tex.brushed = draw(256, 256, function (g, w, h) {
-      g.fillStyle = '#b8bec2'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 900; i++) {
-        const y = rnd() * h, a = 0.04 + rnd() * 0.12;
-        g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(60,66,70,' + a + ')';
-        g.fillRect(0, y, w, 0.6 + rnd() * 1.2);
-      }
-    });
-    // alumínio, um pouco mais claro e com riscos finos
-    tex.alum = draw(256, 256, function (g, w, h) {
-      g.fillStyle = '#d3d7da'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 700; i++) {
-        const y = rnd() * h, a = 0.03 + rnd() * 0.09;
-        g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(90,96,100,' + a + ')';
-        g.fillRect(rnd() * w * 0.5, y, w * (0.3 + rnd() * 0.7), 0.6 + rnd());
       }
     });
     // madeira das mãos de gral e dos bancos
@@ -171,26 +148,6 @@
         for (let y = 0; y <= h; y += 16) g.lineTo(x + Math.sin(y * 0.03 + i) * 4 + (rnd() - 0.5) * 2, y);
         g.stroke();
       }
-    });
-    // porcelana: branco com leve variação
-    tex.porc = draw(128, 128, function (g, w, h) {
-      g.fillStyle = '#f5f3ee'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 240, ['rgba(200,190,170,.10)', 'rgba(255,255,255,.4)'], 1, 4);
-    });
-    // porcelana fosca do lado de dentro (sem esmalte)
-    tex.porcIn = draw(128, 128, function (g, w, h) {
-      g.fillStyle = '#e6e1d6'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 900, ['rgba(160,140,110,.16)', 'rgba(255,255,255,.3)', 'rgba(150,110,80,.10)'], 0.5, 1.6);
-    });
-    // plástico creme da balança centesimal
-    tex.plastic = draw(128, 128, function (g, w, h) {
-      g.fillStyle = '#ebe6da'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 500, ['rgba(255,255,255,.25)', 'rgba(150,140,120,.08)'], 0.4, 1.2);
-    });
-    // pintura eletrostática branca da estufa
-    tex.paint = draw(128, 128, function (g, w, h) {
-      g.fillStyle = '#f0f0ec'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 700, ['rgba(0,0,0,.035)', 'rgba(255,255,255,.4)'], 0.4, 1.1);
     });
     // grade das prateleiras da estufa (com transparência)
     tex.grid = draw(128, 128, function (g, w, h) {
@@ -208,11 +165,8 @@
       for (let x = 0; x < w; x += 3) { const y = h * 0.74 + Math.sin(x * 0.4) * 6 + Math.sin(x * 1.3) * 3; g.fillRect(x, y, 3, h - y); }
       g.fillStyle = '#9aa894'; g.fillRect(0, h * 0.9, w, h * 0.1);
     });
-    // borracha preta
-    tex.rubber = draw(64, 64, function (g, w, h) {
-      g.fillStyle = '#1d1f21'; g.fillRect(0, 0, w, h);
-      speck(g, w, h, 200, ['rgba(255,255,255,.05)', 'rgba(0,0,0,.3)'], 0.4, 1.2);
-    });
+
+    // (as texturas de aço escovado, alumínio, porcelana, plástico, pintura, borracha e parede lisa saíram: nenhum material as usava)
 
     // ---- materiais
     function std(o) {

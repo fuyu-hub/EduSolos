@@ -235,6 +235,9 @@
 
     doc.addEventListener('pointerlockchange', onLockChange);
     doc.addEventListener('mousemove', onMouseMove);
+    // no toque, arrastar o dedo gira a câmera (o toque não gera mousemove durante o arrasto)
+    function onPointerMoveTouch(e) { if (e.pointerType === 'touch') onMouseMove(e); }
+    doc.addEventListener('pointermove', onPointerMoveTouch);
     cv.addEventListener('pointerdown', onPointerDownFallback);
     doc.addEventListener('pointerup', onPointerUpFallback);
     doc.addEventListener('keydown', onKeyDown);
@@ -252,6 +255,7 @@
     function destroy() {
       doc.removeEventListener('pointerlockchange', onLockChange);
       doc.removeEventListener('mousemove', onMouseMove);
+      doc.removeEventListener('pointermove', onPointerMoveTouch);
       cv.removeEventListener('pointerdown', onPointerDownFallback);
       doc.removeEventListener('pointerup', onPointerUpFallback);
       doc.removeEventListener('keydown', onKeyDown);
