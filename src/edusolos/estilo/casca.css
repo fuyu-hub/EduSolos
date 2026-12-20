@@ -171,11 +171,9 @@
   z-index: 12;
 }
 .edusolos-app .bto-in {
-  max-width: 1320px;
-  margin: 0 auto;
   box-sizing: border-box;
-  padding: 10px clamp(14px, 2.2vw, 30px);
-  min-height: 64px;
+  padding: 0 30px;
+  height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -230,7 +228,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
     width: auto;
     max-width: none;
@@ -272,10 +270,6 @@
     border-bottom: 0;
     z-index: 15;
   }
-  .edusolos-app .bto-bar.bto-sobreposta .bto-in {
-    max-width: none;
-    padding: 10px clamp(24px, 3.6vw, 68px);
-  }
   .edusolos-app .bto-bar.bto-sobreposta .bto-marca {
     color: #14213d;
   }
@@ -294,4 +288,9 @@
     background: #14213d;
     color: #ffffff;
   }
+}
+
+/* a barra de rolagem ocupa sempre o mesmo espaço: a topbar não muda de posição entre as telas */
+html {
+  scrollbar-gutter: stable;
 }

@@ -14,7 +14,7 @@ class RecalqueBase extends Component {
     const s = { ...(this._i = this._i || inicio(this.props || {})), ...this.state },
       set = (o) => this.setState(o),
       tema = casca(this, this.props || {}),
-      esc = tema.escuro;
+      esc = false;
     const tra = s.modo === 'tra',
       R = camadas(s),
       sel = Math.min(s.sel, s.L.length - 1),
