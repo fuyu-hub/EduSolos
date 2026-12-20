@@ -141,3 +141,27 @@ Este arquivo reúne tudo o que foi pedido, criticado ou decidido ao longo da con
 1. A cena está perfeita; só a barra lateral precisa de correções.
 2. As páginas "ativas" da barra lateral não deveriam estar ativas, porque o usuário ainda vai refazer as telas do Aprender. Isso vale para a seção "Tópicos prontos" (Índices físicos e Consistência) e para os itens da "Trilha do Aprender".
 3. Itens da trilha cortados na barra lateral: "Formação e caracteriz…" e "Comportamento do so…" não cabem na largura.
+
+### Geral (todas as telas)
+1. **Aviso "rascunho restaurado"**: deve ter uma barrinha contadora de tempo e sumir mais rápido. (O aviso foi removido na rodada anterior; o usuário o quer de volta, com barra de tempo e duração menor.)
+2. **Exemplos** (janela "Comece por um exemplo"): duas colunas e distribuição melhor dos cartões (hoje 4 cartões lado a lado, com o texto espremido e quebrado a cada palavra); os exemplos devem poder ser **editados**.
+3. **Criar exemplo**: inspirar-se em como é na branch `dev`. O usuário escolhe a cor do solo, o nome e a descrição, e pode inserir os dados na ficha.
+4. **Todos os diagramas e gráficos**: expansíveis (ampliar) e com download. O diagrama de fases baixa direto o cartão. Todos os arquivos baixados têm cantos quadrados.
+5. **Diagrama de fases**: a distribuição de água, ar e sólidos deve se parecer mais com a referência (slide "Composição volumétrica dos solos minerais": círculos com grãos, água nos vazios, poros), com alternância entre essa visão e a atual, na qual tudo fica separado em vez de misturado.
+6. **Trazer do EduSolos antigo**: todos os itens tinham tooltip dizendo o que eram, com a referência normativa (ex.: "Densidade dos Grãos: relação entre a massa do sólido e a massa de igual volume de água destilada a 4 °C. ABNT NBR 6502:2022, Terminologia"). Os erros também eram indicados e marcados em vermelho (ex.: "38 golpes, fora do intervalo 15–35 (NBR 6459/2025)", com a linha da tabela e o campo marcados em vermelho e um aviso vermelho no topo).
+7. **Gráfico do limite de liquidez** não está em escala logarítmica no novo: ajustar.
+8. **Limites de consistência e plasticidade**: os nomes usados devem ser puxados do antigo. Há dois botões "Baixar gráfico" na carta de plasticidade (um dentro do cartão e outro fora): deixar um só.
+9. **Limpar a seção ao sair do site** (os dados da sessão não devem ficar guardados depois que o usuário sai).
+
+### Granulometria completa
+1. Na aba de sedimentação, o gráfico aparece embaixo, como no peneiramento.
+2. Dividir as leituras do densímetro e os demais campos em duas colunas de alturas iguais.
+
+### Tensões geostáticas
+1. Reduzir a altura do perfil, aproveitando a largura extra (tudo será esticado).
+2. Reduzir o tamanho dos textos do perfil.
+3. O texto tem prioridade mais alta: a franja capilar está sendo desenhada por cima dele.
+4. Arrumar as caixas desordenadas do bloco "Água e sobrecarga" (Nível d'água, Franja capilar, Peso específico da água, Sobrecarga na superfície, Pontos a cada): alturas e alinhamentos diferentes entre os campos.
+
+### Ensaiar
+1. As caixinhas de rótulo sobre a bancada (1. Amostragem e preparação, 2. Identificação tátil-visual, 3. Umidade por métodos rápidos) têm problema, mas o usuário arruma no 3D.
