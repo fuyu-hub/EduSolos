@@ -1,5 +1,7 @@
 import { Component, Fragment } from 'react';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
+import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { CAM, CASO, EXR, VAZR, camadas, caminho, cm, inicio, lg, noTempo, tTxt, tempoEm, terreno } from '../logica/recalque.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, fm, num, tem } from '../logica/comum.js';
@@ -7,7 +9,7 @@ import { PERFIS, fx } from '../logica/carga.js';
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
-export class Recalque extends Component {
+class RecalqueBase extends Component {
   state = {};
   renderVals() {
     const s = { ...(this._i = this._i || inicio(this.props || {})), ...this.state },
@@ -1972,6 +1974,7 @@ export class Recalque extends Component {
                     </button>
                   ))}
                 </div>
+                <ListaSalvos itens={tela.salvos} />
                 <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
                   <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
                     Guardar os dados da tela como exemplo
@@ -2024,3 +2027,5 @@ export class Recalque extends Component {
     );
   }
 }
+
+export const Recalque = comRascunho(RecalqueBase, { ferr: 'recalque', chaves: ['modo','pf','cg','zt','L'], inicio });

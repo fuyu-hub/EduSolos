@@ -1,0 +1,123 @@
+/* Avisos, janelas e listas sobre a tela. Só variáveis do tema. */
+.edusolos-app .es.avisos {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  background: transparent;
+  min-height: 0;
+  transition: none;
+}
+.edusolos-app .aviso {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 520px;
+  padding: 8px 8px 8px 20px;
+  border: 2px solid var(--tx);
+  border-radius: 26px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 6px 0 var(--ln);
+  animation: aviso-entra 0.2s ease-out;
+}
+.edusolos-app .aviso button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edusolos-app .aviso {
+    animation: none;
+  }
+}
+
+/* Lista de exemplos guardados com nome */
+.edusolos-app .salvos {
+  border-radius: 18px;
+  background: var(--sf2);
+  padding: 14px 16px 16px;
+}
+.edusolos-app .salvos h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.edusolos-app .salvos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.edusolos-app .salvos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border: 2px solid var(--ln);
+  border-radius: 16px;
+  background: var(--sf);
+}
+.edusolos-app .salvos .nome {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.edusolos-app .salvos input {
+  box-sizing: border-box;
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--bd);
+  border-radius: 12px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 17px;
+}
+.edusolos-app .salvos button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ln);
+  border-radius: 22px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.edusolos-app .salvos button.pri {
+  border-color: var(--pri);
+  background: var(--pri);
+  color: #ffffff;
+}
+.edusolos-app .salvos button.perigo {
+  border-color: var(--er);
+  background: var(--er);
+  color: var(--ertx);
+}

@@ -1,5 +1,7 @@
 import { Component, Fragment } from 'react';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
+import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { CARGAS, EX, LETRAS, ORDEM, PERFIS, TIPOS, carga, delta, fk, fx, numS, pontos } from '../logica/carga.js';
 import { CLARA, LUGAR, desenho, grafico, inicio, janPlanta, janela, planta, somado } from '../logica/acrescimo.js';
@@ -7,7 +9,7 @@ import { BORDA, CINZA, ERRO, RED, casca, copia, f2, fm, lim, tem } from '../logi
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
-export class Acrescimo extends Component {
+class AcrescimoBase extends Component {
   state = {};
   // arrastar os pontos no corte e na vista de cima, com mouse, toque ou setas do teclado
   ouve() {
@@ -1764,6 +1766,7 @@ export class Acrescimo extends Component {
                     </button>
                   ))}
                 </div>
+                <ListaSalvos itens={tela.salvos} />
                 <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
                   <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
                     Guardar os dados da tela como exemplo
@@ -1816,3 +1819,5 @@ export class Acrescimo extends Component {
     );
   }
 }
+
+export const Acrescimo = comRascunho(AcrescimoBase, { ferr: 'acrescimo', chaves: ['t','c','P'], inicio });
