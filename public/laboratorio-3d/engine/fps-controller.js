@@ -209,9 +209,13 @@
         const dy = (-cy * fwd - sy * str) * SPEED * run * dt;
         // opt.blocked(x, y): a sala diz onde não se pode pisar (bancadas, móveis); cada eixo anda sozinho, para a
         // pessoa deslizar rente à bancada em vez de parar
-        const nx = clamp(state.x + dx, BOUNDS.x0, BOUNDS.x1), ny = clamp(state.y + dy, BOUNDS.y0, BOUNDS.y1);
-        if (!opt.blocked || !opt.blocked(nx, state.y)) state.x = nx;
-        if (!opt.blocked || !opt.blocked(state.x, ny)) state.y = ny;
+        // em passos de no máximo 4 cm: com poucos quadros por segundo, um passo grande atravessaria a grade (8 cm)
+        const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+        for (let i = 0; i < n; i++) {
+          const nx = clamp(state.x + dx / n, BOUNDS.x0, BOUNDS.x1), ny = clamp(state.y + dy / n, BOUNDS.y0, BOUNDS.y1);
+          if (!opt.blocked || !opt.blocked(nx, state.y)) state.x = nx;
+          if (!opt.blocked || !opt.blocked(state.x, ny)) state.y = ny;
+        }
         state.bobPhase += dt * 9.5 * (state.running ? 1.45 : 1);
         state.bobAmt = Math.min(1, state.bobAmt + dt * 6);
       } else {
