@@ -11,4 +11,4 @@ export function AvisoDeUso() {
   );
 }
 
-export const VERSAO_APP = '1.1.0';
+export const VERSAO_APP = '2.0.0';

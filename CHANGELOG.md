@@ -4,6 +4,15 @@ Abaixo você encontra as principais melhorias feitas para tornar sua experiênci
 
 ---
 
+## [v2.0.0] - Dezembro 2026
+
+### O que há de novo?
+- **Novo visual e nova identidade**: interface refeita, com nova logo, tema claro e escuro e menu lateral recolhível.
+- **Calcular**: Índices e limites, Granulometria, Compactação, Tensões geostáticas, Acréscimo de tensões e Recalque, com exemplos, dicas com a norma e gráficos que podem ser baixados em PNG.
+- **Ensaiar** e **Aprender**: telas novas de entrada.
+
+---
+
 ## [v1.1.0] - Março 2026
 
 ### O que há de novo?
