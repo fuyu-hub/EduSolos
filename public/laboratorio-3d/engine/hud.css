@@ -196,7 +196,7 @@
 
 /* ---- botão do menu (canto) e o menu no meio da tela */
 .ens-top{align-items:flex-start;z-index:5}
-.ens-menu-b{display:flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;border-radius:12px;border:0;background:rgba(241,244,251,.9);color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.3)}
+.ens-menu-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;border:0;background:rgba(241,244,251,.9);color:#14213d;font:600 14px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.3)}
 .ens-menu-b kbd{background:#14213d;color:#ffc83d}
 .ens-menu-b.on{background:#ffc83d}
 .ens-menu{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(15,22,38,.55)}

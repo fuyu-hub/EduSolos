@@ -135,3 +135,9 @@ O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão comple
   - Boas-vindas (`componentes/BoasVindas.jsx`): aviso importante, nomes completos, UFCA, v1.1.0, foco preso, `Esc` fecha. "Não exibir novamente" vem marcado; desmarcado, a janela volta na próxima sessão.
   - `rotas.js`: `META` com título e descrição de cada rota (aplicados por `PelaRota`), `ASSUNTOS_PRONTOS` (índices e consistência). `sitemap.xml` e `robots.txt` reescritos com as rotas novas (saíram /about, /manual e /planos-futuros); `index.html` com título e descrição novos.
   - Verificado no navegador: boas-vindas, Sobre, em breve, 404, títulos e download com aviso (tema claro). Faltam: download no tema escuro, tamanhos 390/820/1120/1440, e a página Sobre ainda sem contato e lista de livros e normas (pendência do Samuel).
+- **Fase 5: feita em parte.**
+  - Verificado (12 rotas × 390/820/1120/1440 px × claro/escuro): nenhuma estoura a largura e nenhum botão ou link de ferramenta tem menos de 44 px de altura.
+  - Corrigido: Aprender no celular (era uma paisagem de 1180 px com rolagem lateral) agora é uma lista de assuntos até 999 px; logo com alvo de 44 px; botão de menu do laboratório 3D com 44 px.
+  - TypeScript: `logica/calcular` migrado (junto com `armazenamento` e `avisos`). As demais ficam para ir aos poucos, junto das mudanças em cada tela.
+  - Não feito, de propósito: o `dangerouslySetInnerHTML` do Aprender (2 usos, só textos SVG fixos do próprio projeto, sem entrada de usuário) fica até as cenas serem refeitas na Fase 6. O prefixo `.stage`/`.ens-*` já está contido em `.lab3d`/`.ep-lab`.
+  - Pendente para a Fase 6 (laboratório 3D): HUD com textos de 11 a 13 px e vários botões de 30 a 38 px (`public/laboratorio-3d/engine/hud.css`).

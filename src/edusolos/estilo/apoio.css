@@ -175,3 +175,6 @@
   font-size: 15px;
   color: var(--tx2);
 }
+
+/* alvo de toque do logo: 44 px de altura em qualquer tela */
+a[aria-label="EduSolos, início"] { display: inline-flex; align-items: center; min-height: 44px; }
