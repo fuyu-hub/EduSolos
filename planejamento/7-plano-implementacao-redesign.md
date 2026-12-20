@@ -160,11 +160,13 @@ O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão comple
 - A Fase 2 conferiu só os cálculos. Falta uma **auditoria tela a tela, antigo contra novo** (fluxo, textos, gráficos, o que cada tela mostra e liga), porque o redesign veio do design sem conexão contínua com o app anterior.
 
 **Feito nesta rodada**
-- `componentes/Escala.jsx`: zoom automático (piso 0,85) em telas ≥ 1000 px de largura, exceto Ensaiar e Aprender (cenas próprias). Telas usam `var(--vh100)` no lugar de `100vh`.
-- Barra lateral fixa na tela, com rolagem própria; Tema e Recolher ficam sempre à vista (antes ficavam no fim da página e não apareciam).
-- Talude do Início: desenho ancorado no fundo do painel (sumiu a faixa clara embaixo do solo).
+- **Casca única compartilhada (`ContextoCasca.jsx`, `Casca.jsx`, `BarraLateral.jsx`, `BarraTopo.jsx`, `estilo/casca.css`):** uma única barra lateral (recolhida por padrão, fixa com rodapé sempre visível e adaptada ao contexto de Aprender × Ferramentas) e uma única barra do topo em todas as rotas, sincronizando tema claro/escuro e gaveta mobile (com rótulos completos no celular). Removidos cabeçalhos duplicados e alinhados título + `Exemplos`/`Limpar` numa única linha.
+- **Encaixe em tela (`1536×690`, `1920×875`, `390×844`):** `Escala.jsx` sem CSS zoom forçado; `Aprender` em tela cheia com esticamento horizontal, cabeçalho sobreposto alinhado ao título, zero sobreposição sobre potes/árvores/solo e zero rolagem; `Ensaiar` encaixado na altura útil sem rolagem; `Início` adaptado a tema claro/escuro.
+- **Granulometria e Índices (`CartaPlasticidade.jsx`, `CurvaGranulometrica.jsx`):** carta de plasticidade refeita com regiões coloridas (CL, CH, ML/OL, MH/OH, CL-ML) na Granulometria e em Resultados de Índices e Limites; curva granulométrica refeita no modelo do app antigo (faixas creme, nomes em vermelho no topo, subdivisões da areia, grade log fina, curva verde-escura suave com pontos circulares e selos D10/D30/D60 livres de sobreposição).
+- **Tensões, Acréscimo, Compactação e regra sem fórmulas:** aviso extra `K0 > 1` em Tensões (junto com `γnat > γsat`); alternador Exato × **Ábaco de Newmark** em Acréscimo de tensões (tabela exata do app antigo); auditoria da Compactação concluída; equações de ajuste removidas de Índices e Compactação.
+- **Verificação:** 31 testes passando, 0 erros de lint, build limpo e verificação visual no navegador em `1536×690`, `1920×875` e `390×844` (claro e escuro).
 
 **Aberto**
-- Barra lateral só existe nas ferramentas de Calcular (Início, Aprender e Ensaiar têm layout próprio): decidir se ela vai para todas.
-- Talude: o Samuel ainda vai dizer o que mais ajustar.
-- HUD do laboratório 3D (textos e botões pequenos) e Ensaiar a 125%.
+- **Recalque (Passado / Presente / Futuro):** plano detalhado pronto em `planejamento/10-plano-correcao-recalque.md`.
+- **Talude (`TaludeAnimado.jsx`):** mantida a edição local do usuário para refino final posterior.
+- HUD do laboratório 3D (textos e botões pequenos) e pendências de longo prazo (conteúdo dos 11 assuntos do Aprender, Cisalhamento, contatos/livros/normas da página Sobre, README/docs).
