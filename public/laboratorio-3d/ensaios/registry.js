@@ -29,14 +29,17 @@
     loading[id] = [cb];
     const files = (d.files || []).slice();
     function done(ok) { const q = loading[id] || []; delete loading[id]; q.forEach(function (f) { f(ok); }); }
-    (function next() {
-      if (!files.length) { done(ready(id)); return; }
+    // todos de uma vez: o navegador baixa em paralelo e executa na ordem (async=false)
+    if (!files.length) { done(ready(id)); return; }
+    let left = files.length, failed = false;
+    files.forEach(function (f) {
       const sEl = document.createElement('script');
-      sEl.src = files.shift();
-      sEl.onload = next;
-      sEl.onerror = function () { done(false); };
+      sEl.src = f;
+      sEl.async = false;
+      sEl.onload = function () { if (--left === 0 && !failed) done(ready(id)); };
+      sEl.onerror = function () { if (!failed) { failed = true; done(false); } };
       document.head.appendChild(sEl);
-    })();
+    });
   }
   // carrega antes de alguém clicar, para a entrada acontecer no mesmo clique (tela cheia e mouse preso)
   function preload(id) { if (REG[id] && !ready(id)) load(id, function () {}); }

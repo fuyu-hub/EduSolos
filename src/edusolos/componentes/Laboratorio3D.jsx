@@ -42,21 +42,19 @@ function carregar(base) {
     document.head.appendChild(l);
   });
   // os scripts dependem um do outro, então vão em ordem
-  carregando = ARQUIVOS.reduce(
-    (p, f) =>
-      p.then(
-        () =>
-          new Promise((ok, erro) => {
-            if (f === 'three.min.js' && window.THREE) return ok();
-            const s = document.createElement('script');
-            s.src = base + f;
-            s.async = false;
-            s.onload = ok;
-            s.onerror = () => erro(new Error('Não carregou ' + f));
-            document.body.appendChild(s);
-          }),
-      ),
-    Promise.resolve(),
+  // todos de uma vez: o navegador baixa em paralelo e executa na ordem (async = false)
+  carregando = Promise.all(
+    ARQUIVOS.filter((f) => !(f === 'three.min.js' && window.THREE)).map(
+      (f) =>
+        new Promise((ok, erro) => {
+          const s = document.createElement('script');
+          s.src = base + f;
+          s.async = false;
+          s.onload = ok;
+          s.onerror = () => erro(new Error('Não carregou ' + f));
+          document.body.appendChild(s);
+        }),
+    ),
   ).then(() => {
     // o registro carrega os arquivos de cada ensaio pelo endereço da página; aqui eles ficam na pasta do laboratório
     window.EduSolosAssays.list().forEach((d) => {

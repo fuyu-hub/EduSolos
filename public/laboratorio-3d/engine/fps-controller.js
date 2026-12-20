@@ -102,7 +102,11 @@
     function requestLock() {
       if (!state.enabled) return;
       if (cv.requestPointerLock) {
-        try { cv.requestPointerLock(); } catch (e) { /* fallback sem lock */ }
+        try {
+          // em moldura ou navegador sem suporte a promessa, o lock pode falhar: o ensaio segue sem mouse preso
+          const p = cv.requestPointerLock();
+          if (p && p.catch) p.catch(function () { /* fallback sem lock */ });
+        } catch (e) { /* fallback sem lock */ }
       }
     }
 
