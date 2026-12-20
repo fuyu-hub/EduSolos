@@ -108,7 +108,6 @@ export function inicio(p) {
     nomeEx: '',
     ex: p.janela === 'exemplos',
     limpando: false,
-    faseVista: 'misto',
   };
   const b = copia(e === 'nada' ? VAZIO : EX[e] || EX.areia);
   if (e === 'erro') {

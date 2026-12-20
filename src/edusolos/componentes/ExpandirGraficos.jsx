@@ -28,7 +28,8 @@ export function ExpandirGraficos() {
         amplia.innerHTML = SVG_AMPLIA + '<span>Ampliar</span>';
         amplia.setAttribute('aria-label', 'Ampliar gráfico');
         amplia.addEventListener('click', () => setAberto((a) => (a === card ? null : card)));
-        if (baixar) {
+        if (card.classList.contains('gc-ext')) amplia.remove();
+        if (baixar && !card.classList.contains('gc-ext')) {
           baixar.parentNode.insertBefore(amplia, baixar);
           return;
         }
@@ -40,7 +41,8 @@ export function ExpandirGraficos() {
         baixa.addEventListener('click', () => baixarCartao(card));
         const grupo = document.createElement('div');
         grupo.className = 'gc-grupo';
-        grupo.append(amplia, baixa);
+        if (card.classList.contains('gc-ext')) grupo.append(baixa);
+        else grupo.append(amplia, baixa);
         card.prepend(grupo);
       });
     };

@@ -48,7 +48,7 @@ export function PerfilSolo({ d, escolhe }) {
   const { x0, x1 } = d;
   const meio = (x0 + x1) / 2;
   return (
-    <svg viewBox={`0 0 ${d.W} ${d.H}`} role="group" aria-label={d.alt} style={{ display: 'block', width: '100%', height: 'auto', background: '#ffffff' }}>
+    <svg viewBox={`0 0 ${d.W} ${d.H}`} role="group" aria-label={d.alt} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px', background: '#ffffff' }}>
       <Padrao />
       <rect x="0" y="0" width={d.W} height={d.H} fill="#ffffff" />
       {d.cam.map((c) => (
