@@ -1,14 +1,11 @@
 import { Component, Fragment } from 'react';
 import { exemplosCols } from '../logica/comum.js';
-import { BarraTopo } from '../componentes/BarraTopo.jsx';
-import { BarraLateral } from '../componentes/BarraLateral.jsx';
 import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { CARGAS, EX, LETRAS, ORDEM, PERFIS, TIPOS, carga, delta, fk, fx, numS, pontos } from '../logica/carga.js';
 import { CLARA, LUGAR, desenho, grafico, inicio, janPlanta, janela, planta, somado } from '../logica/acrescimo.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, f2, fm, lim, tem } from '../logica/comum.js';
-import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';
 
 class AcrescimoBase extends Component {
@@ -74,7 +71,7 @@ class AcrescimoBase extends Component {
   renderVals() {
     const s = (this._s = { ...(this._i = this._i || inicio(this.props || {})), ...this.state }),
       set = (o) => this.setState(o);
-    const K = carga(s.t, s.c[s.t]),
+    const K = carga(s.t, s.c[s.t], s.abaco),
       T = TIPOS[s.t],
       P = (this._P = pontos(K, s.P)),
       temY = s.t === 'ret';
@@ -248,6 +245,17 @@ class AcrescimoBase extends Component {
       metodo: 'Método de ' + T.m,
       campos,
       linhas,
+      modosNewmark: [
+        [false, 'Exato (contínuo)'],
+        [true, 'Ábaco de Newmark'],
+      ].map(([v, n]) => ({
+        n,
+        on: !!s.abaco === v ? 'true' : 'false',
+        bg: !!s.abaco === v ? 'var(--on)' : 'transparent',
+        fg: !!s.abaco === v ? '#ffffff' : 'var(--tx)',
+        ir: () => set({ abaco: v }),
+      })),
+      usaAbaco: !!s.abaco,
       temY,
       clY: temY ? 'y' : '',
       temP: nP > 0,
@@ -316,28 +324,10 @@ class AcrescimoBase extends Component {
   render() {
     const tela = this.renderVals();
     return (
-      <div className="edusolos edusolos-app">
-        <div
-          className={`es ${tela.tc}`}
-          style={{
-            position: 'relative',
-            overflow: 'clip',
-            minHeight: 'var(--vh100, 100vh)',
-            background: 'var(--fu)',
-            color: 'var(--tx)',
-            fontFamily: "'Outfit', 'Segoe UI', sans-serif",
-            fontSize: '17px',
-            lineHeight: '1.4',
-          }}
-        >
-          <div className="ot" style={{ display: 'flex', minHeight: 'inherit' }}>
-            <BarraLateral tela={tela} atual={ROTAS.acrescimo} />
-            <main
-              style={{ flex: '1 1 0', minWidth: '0', boxSizing: 'border-box', padding: 'clamp(16px, 2.2vw, 30px) clamp(14px, 2.2vw, 30px) 36px' }}
-            >
-<BarraTopo />
+      <>
+        <main className="ferr-main">
               <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px 24px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div style={{ minWidth: '0' }}>
                     <h1 style={{ margin: '0', fontSize: 'clamp(32px, 7vw, 42px)', lineHeight: '1.05', fontWeight: '800' }}>Acréscimo de tensões</h1>
                   </div>
@@ -587,6 +577,45 @@ class AcrescimoBase extends Component {
                         </div>
                       ))}
                     </div>
+                    {tela.temY ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--tx)' }}>Método de Newmark</span>
+                          <div
+                            role="group"
+                            aria-label="Método de cálculo de Newmark"
+                            style={{ display: 'inline-flex', padding: '4px', borderRadius: '26px', background: 'var(--sf2)', gap: '4px' }}
+                          >
+                            {(tela.modosNewmark || []).map((m, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                aria-pressed={m.on}
+                                onClick={m.ir}
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0 16px',
+                                  border: '0',
+                                  borderRadius: '22px',
+                                  fontSize: '15px',
+                                  fontWeight: '600',
+                                  background: m.bg,
+                                  color: m.fg,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {m.n}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <p style={{ margin: '0', fontSize: '14px', color: 'var(--tx2)' }}>
+                          {tela.usaAbaco
+                            ? 'Usa o valor mais próximo da tabela do ábaco (sem interpolação), igual à leitura manual.'
+                            : 'Cálculo contínuo para qualquer posição e profundidade.'}
+                        </p>
+                      </div>
+                    ) : null}
                     <div style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '2px 12px' }}>
                         <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '700' }}>Vista de cima</h3>
@@ -1645,9 +1674,8 @@ class AcrescimoBase extends Component {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 </div>
               </div>
-            </main>
-          </div>
-          {tela.exAberto ? (
+        </main>
+        {tela.exAberto ? (
             <div
               style={{
                 position: 'absolute',
@@ -1798,11 +1826,10 @@ class AcrescimoBase extends Component {
                 </div>
               </div>
             </div>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </>
     );
   }
 }
 
-export const Acrescimo = comRascunho(AcrescimoBase, { ferr: 'acrescimo', chaves: ['t','c','P'], inicio });
+export const Acrescimo = comRascunho(AcrescimoBase, { ferr: 'acrescimo', chaves: ['t','c','P','abaco'], inicio });

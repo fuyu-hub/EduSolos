@@ -133,7 +133,7 @@ export function desenho(K, P, sel, ver, vx, J, mem) {
   let lin = [];
   const rot = [];
   if (K.ok && ver.b) {
-    const ch = JSON.stringify([K.t, K.v, W, Z]);
+    const ch = JSON.stringify([K.t, K.v, K.abaco, W, Z]);
     if (mem.ch !== ch) {
       const niv = niveis(K, J);
       mem.ch = ch;
@@ -357,6 +357,7 @@ export function inicio(p) {
     t: b.t,
     c,
     P: b.pts,
+    abaco: false,
     sel: Number(p.ponto) || 0,
     vt: 'pt',
     ver: { b: true, d: true },

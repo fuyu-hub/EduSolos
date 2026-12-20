@@ -91,14 +91,26 @@ describe('tensões geostáticas', () => {
     expect(f.eh).toBeCloseTo(68.7, 1);
   });
   it('total é efetiva mais pressão neutra', () => pts.forEach((p) => expect(p.ev + p.u).toBeCloseTo(p.sv, 9)));
+  it('avisos extras para K0 maior que 1 e γnat maior que γsat', () => {
+    const P = T.perfil(
+      [{ nome: 'Argila pré-adensada', tipo: 'ag', h: '5', gn: '20', gs: '18', k0: '1,4', imp: false, pz: '' }],
+      { na: '2', hc: '', gw: '10', q0: '', dz: '1' },
+    );
+    expect(P.av.some((a) => a.includes('γnat') && a.includes('γsat'))).toBe(true);
+    expect(P.av.some((a) => a.includes('K0'))).toBe(true);
+  });
 });
 
 describe('acréscimo de tensões', () => {
-  it('sapata de 6 × 8 m, 200 kPa, a 4 m', () => {
+  it('sapata de 6 × 8 m, 200 kPa, a 4 m (exato e ábaco de Newmark)', () => {
     expect(Q.retang(200, 6, 8, 0, 0, 4)).toBeCloseTo(123.8, 1);
     expect(Q.retang(200, 6, 8, 3, 0, 4)).toBeCloseTo(77.46, 2);
     expect(Q.retang(200, 6, 8, 3, 4, 4)).toBeCloseTo(44.72, 2);
     expect(Q.retang(200, 6, 8, 5, 5, 4)).toBeCloseTo(14.25, 2);
+    // Ábaco de Newmark: no centro, cada quadrante tem a=3, b=4, z=4 => n=0,75 (mais próximo 0,7 => I=0,149), 4 × 0,149 × 200 = 119,2
+    expect(Q.retang(200, 6, 8, 0, 0, 4, true)).toBeCloseTo(119.2, 2);
+    // No canto: a=6, b=8, z=4 => n=1,5, m=2,0 => I=0,223 => 200 × 0,223 = 44,6
+    expect(Q.retang(200, 6, 8, 3, 4, 4, true)).toBeCloseTo(44.6, 2);
     expect(Q.dois('ret', { q: 200, L: 6, C: 8 }, 0, 0, 4)).toBeCloseTo(80, 6);
   });
   // soma direta de cargas pontuais, sem usar a fórmula testada

@@ -100,6 +100,7 @@ export function perfil(L0, A0) {
       return;
     }
     if (c.temGn && gn > gs) av.push(c.nome + ': o γnat ficou maior que o γsat.');
+    if (c.k0 !== null && c.k0 > 1) av.push(c.nome + ': K0 maior que 1 indica solo intensamente pré-adensado. Confira o valor.');
     c.z0 = z;
     c.z1 = z + h;
     z += h;
