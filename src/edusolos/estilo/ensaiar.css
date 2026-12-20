@@ -1,0 +1,113 @@
+/* Tela Ensaiar com o laboratório 3D dentro da casca compartilhada.
+   Classes da página começam com ep-, para não esbarrar nas ens-* do laboratório. */
+.edusolos-ensaiar {
+  margin: 0;
+  font-family: "Outfit", "Segoe UI", sans-serif;
+  background: var(--fu);
+  color: var(--tx);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.edusolos-ensaiar *,
+.edusolos-ensaiar *::before,
+.edusolos-ensaiar *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.edusolos-ensaiar button { font-family: inherit; cursor: pointer; }
+.edusolos-ensaiar a:focus-visible,
+.edusolos-ensaiar button:focus-visible { outline: 3px solid var(--fo); outline-offset: 3px; }
+.ep-tela {
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ep-corpo {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: clamp(10px, calc(var(--vh100, 100vh) * 0.016), 18px) clamp(14px, 2.2vw, 30px) clamp(10px, calc(var(--vh100, 100vh) * 0.02), 20px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, calc(var(--vh100, 100vh) * 0.015), 14px);
+  min-height: 0;
+}
+/* faixa de abertura: o que é a tela e como usar, sem escolha de solo (cada ensaio já traz a amostra certa) */
+.ep-faixa {
+  flex: none;
+  border-radius: 24px;
+  background: #ff8a5c;
+  color: #14213d;
+  padding: clamp(10px, calc(var(--vh100, 100vh) * 0.016), 20px) clamp(18px, 3vw, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  align-items: center;
+}
+.ep-tx { flex: 1 1 300px; container-type: inline-size; }
+.ep-faixa h1 {
+  margin: 0;
+  font-size: clamp(20px, 6.2cqi, 32px);
+  line-height: 1.1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ep-sub {
+  margin: 4px 0 0;
+  font-size: clamp(14px, calc(var(--vh100, 100vh) * 0.019), 16px);
+  line-height: 1.3;
+  max-width: 48ch;
+}
+.ep-passos {
+  flex: 1.3 1 480px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  counter-reset: p;
+}
+.ep-passos li {
+  min-width: 0;
+  border-radius: 18px;
+  background: #ffd9c7;
+  color: #14213d;
+  padding: clamp(6px, calc(var(--vh100, 100vh) * 0.01), 11px) 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+}
+.ep-passos li::before {
+  counter-increment: p;
+  content: counter(p);
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: #14213d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.ep-passos b { display: block; font-size: clamp(14px, 1.2vw, 16px); font-weight: 700; }
+.ep-passos span span { display: block; font-size: clamp(14px, 1.05vw, 14px); color: #3a2a22; }
+/* o laboratório ocupa o que sobra; o palco não tem proporção fixa */
+.ep-lab { flex: 1 1 0; min-height: 300px; position: relative; }
+.ep-lab .stage.lab3d { border-radius: 26px; }
+@media (max-width: 900px) {
+  .ep-faixa h1 { white-space: normal; }
+  .ep-tela { height: auto; min-height: calc(var(--vh100, calc(var(--vh100, 100vh) * 1)) - 65px); }
+  .ep-lab { flex: none; height: calc(var(--vh100, 100vh) * 0.72); min-height: 420px; }
+  .ep-passos { grid-template-columns: 1fr; }
+}
+@media (max-height: 700px) {
+  .ep-sub,
+  .ep-passos span span { display: none; }
+}
