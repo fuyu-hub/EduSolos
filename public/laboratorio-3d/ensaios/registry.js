@@ -63,6 +63,13 @@
     // três solos contrastantes ao mesmo tempo, como no vídeo de referência: viram as amostras cegas A, B e C
     soilConfig: { modo: 'conjunto', solos: ['arenoso', 'siltoso', 'argiloso'] }
   });
+  register('umi', {
+    n: 'Umidade por métodos rápidos',
+    files: ['ensaios/umi/scene.js', 'ensaios/umi/rules.js', 'ensaios/umi/notebook.js', 'ensaios/umi/index.js'],
+    factory: 'EduSolosEnsaioUmi',
+    // a mesma areia argilosa úmida nos três métodos; a referência é a umidade em estufa dela (W0)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
   // os próximos, quando existirem:
   // register('lim', { n: 'Limites de liquidez e plasticidade', files: [...], factory: 'EduSolosEnsaioLim',
   //   soilConfig: { modo: 'filtrado', opcoes: ['argila_mole', 'areia_argilosa'], solo: 'areia_argilosa' } });

@@ -10,6 +10,7 @@
 
     const EYE_Z = opt.eyeZ || 162;      // altura dos olhos em cm
     const SPEED = opt.speed || 175;     // cm/s
+    const RUN = opt.run || 1.9;         // Shift ou espaço seguros: corre
     const SENS = 0.0022;
     const PITCH_MAX = 1.25;             // ~71°
     const PITCH_MIN = -1.25;
@@ -159,6 +160,8 @@
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const k = e.key.toLowerCase();
       keys[k] = true;
+      // espaço não rola a página nem aperta o botão em foco enquanto se anda
+      if (k === ' ' && !(e.target && e.target.tagName === 'BUTTON')) e.preventDefault();
     }
 
     function onKeyUp(e) {
@@ -196,13 +199,19 @@
         // forward em (x, y) = (-sin(yaw), -cos(yaw))
         // right   em (x, y) = (cos(yaw), -sin(yaw))
         const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
-        const dx = (-sy * fwd + cy * str) * SPEED * dt;
-        const dy = (-cy * fwd - sy * str) * SPEED * dt;
-        state.x = clamp(state.x + dx, BOUNDS.x0, BOUNDS.x1);
-        state.y = clamp(state.y + dy, BOUNDS.y0, BOUNDS.y1);
-        state.bobPhase += dt * 9.5;
+        const run = (keys['shift'] || keys[' ']) ? RUN : 1;
+        state.running = run > 1;
+        const dx = (-sy * fwd + cy * str) * SPEED * run * dt;
+        const dy = (-cy * fwd - sy * str) * SPEED * run * dt;
+        // opt.blocked(x, y): a sala diz onde não se pode pisar (bancadas, móveis); cada eixo anda sozinho, para a
+        // pessoa deslizar rente à bancada em vez de parar
+        const nx = clamp(state.x + dx, BOUNDS.x0, BOUNDS.x1), ny = clamp(state.y + dy, BOUNDS.y0, BOUNDS.y1);
+        if (!opt.blocked || !opt.blocked(nx, state.y)) state.x = nx;
+        if (!opt.blocked || !opt.blocked(state.x, ny)) state.y = ny;
+        state.bobPhase += dt * 9.5 * (state.running ? 1.45 : 1);
         state.bobAmt = Math.min(1, state.bobAmt + dt * 6);
       } else {
+        state.running = false;
         state.bobAmt = Math.max(0, state.bobAmt - dt * 8);
       }
 

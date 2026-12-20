@@ -278,6 +278,49 @@
       cyl(p, 0, 0, 19.2, 0.62, 0.9, '#e8eef2', 12);
       return p;
     }
+    // speedy (umidade por carbureto), como no estojo azul das fotos do Samuel; a base fica em (sx, sy, z).
+    // Devolve o pivô do aparelho (sp), o ponteiro do manômetro (needle) e o pivô do parafuso da tampa (scr).
+    // Usado na maquete do ensaio 3 e no próprio ensaio (ensaios/umi/scene.js, pelo kit)
+    function speedyModel(g, sx, sy, z) {
+      const BL = '#2647d4', BL2 = '#1d39ad';
+      const sp = pivot(g, sx, sy, z);
+      const H = 19, R = 5.4, dx = 5.7;
+      [-dx, dx].forEach(function (cx) { cyl(sp, cx, 0, 0, R, H, BL, 32); });
+      cbox(sp, 0, 0, 0, 2 * dx, 2 * R * 0.72, H, BL);
+      cyl(sp, -dx, 0, 0, R + 0.15, 0.6, BL2, 32);
+      cyl(sp, dx, 0, 0, R + 0.15, 0.6, BL2, 32);
+      // placa de cima: furo grande no cilindro da tampa, três furos pequenos em cada ponta
+      const L0 = -17.5, L1 = 12.5, W2 = 6.6;
+      plateXY(sp, roundRect(L0, -W2, L1, W2, 4.4), [[-dx, 0, 4.4], [L0 + 3.2, -3.4, 0.95], [L0 + 2.6, 0, 1.15], [L0 + 3.2, 3.4, 0.95]], H, 1.6, BL);
+      const tip = pivot(sp, L1 - 1, 0, H);
+      tip.rotation.z = -0.62;
+      const tipO = [[-1, -W2]];
+      for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), -W2 + 4.2 + 4.2 * Math.sin(a)]); }
+      for (let i = 0; i <= 8; i++) { const a = i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), W2 - 4.2 + 4.2 * Math.sin(a)]); }
+      tipO.push([-1, W2]);
+      plateXY(tip, tipO,
+        [[3.6, -3.3, 0.9], [4.4, 0, 1.1], [3.6, 3.3, 0.9]], 0, 1.6, BL);
+      // anel em volta da tampa e a tampa cinza com o parafuso em T
+      lathe(sp, -dx, 0, H + 1.6, [[4.4, 0], [5.3, 0], [5.3, 1.0], [4.4, 1.0]], BL, 32);
+      // boca da garrafa por baixo da tampa (aparece com a tampa aberta): fundo escuro e aro de aço
+      cyl(sp, -dx, 0, H + 0.02, 4.3, 0.05, '#20262b', 24).castShadow = false;
+      lathe(sp, -dx, 0, H, [[3.3, 0], [4.35, 0], [4.35, 1.62], [3.3, 1.62]], STEEL, 24);
+      // a tampa num pivô só (cap): o tampão rosqueado com os filetes, a cúpula cinza e o parafuso em T
+      const cap = pivot(sp, -dx, 0, H - 1.2);
+      cyl(cap, 0, 0, 0, 3.2, 3.2, '#8d969b', 28);
+      for (let i = 0; i < 4; i++) cyl(cap, 0, 0, 0.35 + i * 0.6, 3.32, 0.2, '#a3abb0', 28);
+      lathe(cap, 0, 0, 3.2, [[0, 0], [3.6, 0], [3.2, 0.9], [1.4, 1.5], [0, 1.6]], '#9aa3a8', 24);
+      const scr = pivot(cap, 0, 0, 4.6);
+      cyl(scr, 0, 0, 0, 0.8, 4.4, '#b7bec2', 12);
+      for (let i = 0; i < 7; i++) cyl(scr, 0, 0, 0.3 + i * 0.6, 0.92, 0.18, '#a3abb0', 12);
+      cyl(scr, 0, 0, 4.2, 1.5, 1.6, '#9aa3a8', 16);
+      cylX(scr, -4.2, 0, 5.6, 1.15, 8.4, '#a2a9ad', 18);
+      [-4.2, 4.2].forEach(function (ex) { sphere(scr, ex, 0, 5.6, 1.15, '#a2a9ad', 0.9); });
+      // manômetro embutido, de mostrador para cima
+      lathe(sp, dx, 0, H + 1.6, [[4.0, 0], [4.9, 0], [4.9, 0.8], [4.0, 0.8]], BL, 32);
+      const needle = dialUp(sp, dx, 0, H + 2.2, 4.0);
+      return { sp: sp, needle: needle, scr: scr, cap: cap, H: H, R: R, dx: dx };
+    }
     // porca borboleta num tirante vertical
     function borboleta(p, x, y, z, m) {
       cyl(p, x, y, z, 0.85, 0.8, m, 6);
@@ -312,6 +355,36 @@
         } else cyl(p, jx, jy, zz, 6, 9, '#f1f5f7', 22);
       });
     }
+    // prateleira de parede com a série de peneiras (NBR 7181): em cima as grossas e a tampa, embaixo as finas e o
+    // fundo; cada peneira é um aro de aço com a tela embaixo e a abertura escrita numa plaquinha na frente
+    function peneiras(p0, x0, y0, z, w, d) {
+      const p = new THREE.Group();
+      p0.add(p);
+      shelves.push(p);
+      const sm = MM ? MM.shelf : '#a99f8a';
+      const rows = [
+        { z: z, it: ['50', '38', '25', '19', '9,5', '4,8', 'tampa'] },
+        { z: z + 34, it: ['2,0', '1,2', '0,6', '0,42', '0,25', '0,15', '0,075', 'fundo'] }
+      ];
+      // mãos-francesas e as duas tábuas
+      [x0 + 8, x0 + w - 10].forEach(function (bxp) { box(p, bxp, y0, z - 14, 2, 3, 50, LEG); });
+      rows.forEach(function (r) {
+        box(p, x0, y0, r.z, w, d, 2.2, sm);
+        const n = r.it.length, pitch = w / n;
+        r.it.forEach(function (lab, i) {
+          const cx = x0 + pitch * (i + 0.5), cy = y0 + d / 2, zz = r.z + 2.2;
+          const R = Math.min(10, pitch / 2 - 0.8), h = lab === 'tampa' ? 2 : lab === 'fundo' ? 4 : (i < 6 && r.z === z ? 6.5 : 5);
+          cyl(p, cx, cy, zz, R, h, STEEL, 28, null, true);
+          cyl(p, cx, cy, zz + h - 0.6, R + 0.35, 0.6, STEEL2, 28, null, true);
+          if (lab === 'tampa') disc(p, cx, cy, zz + h - 0.1, R, STEEL);
+          else disc(p, cx, cy, zz + (lab === 'fundo' ? 0.1 : 1.2), R - 0.2, lab === 'fundo' ? STEEL : '#8d969b');
+          const txt = lab === 'tampa' || lab === 'fundo' ? lab.toUpperCase() : lab + ' mm';
+          const lm = labelMat([txt], '#14213d', '#f1f4f6', 160, 56);
+          const t = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.2), lm);
+          t.position.set(cx, zz + h * 0.5, cy + R + 0.05); p.add(t);
+        });
+      });
+    }
     // bancada com armário
     function bancada(p, L, D, H) {
       D = D || 90; H = H || 90;
@@ -321,7 +394,12 @@
         const n = Math.max(2, Math.round(L / 148));
         for (let i = 0; i <= n; i++) {
           const px = Math.min(L - 10, i * (L - 10) / n);
-          box(p, px, 4, 0, 10, D - 10, H - 7, MM.masonry);
+          // pilar de alvenaria revestido de azulejo de 15 cm, como nas fotos (coordenadas de textura em cm reais)
+          const pl = box(p, px, 4, 0, 10, D - 10, H - 7, MM.azulejo || MM.masonry);
+          if (MM.azulejo && pl && pl.geometry) {
+            const uv = pl.geometry.attributes.uv, fs = [[D - 10, H - 7], [D - 10, H - 7], [10, D - 10], [10, D - 10], [10, H - 7], [10, H - 7]];
+            for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fs[f][0] / 60, uv.getY(i) * fs[f][1] / 60); }
+          }
           box(p, px - 0.3, 4, 0, 10.6, D - 9.6, 7, MM.plinth);
         }
         box(p, 10, 4, 18, L - 20, D - 16, 3, MM.granite);
@@ -388,9 +466,9 @@
     box(field, GX0, GY0, -2, FW, GY1 - GY0, 2, grass, false);
     field.children.forEach(function (o) { o.castShadow = false; });
 
-    // piso do laboratório com rejunte
+    // piso do laboratório: cerâmica de 60 cm com rejunte (textura tex.piso de engine/mats.js)
     const room = group(scene, 'sala');
-    box(room, LB, -TW, -2, LW, LY1 + TW, 2, MM ? MT.lam('#ffffff', MT.tiled(MT.tex.concrete, LW / 150, (LY1 + TW) / 150)) : '#33424a', false).castShadow = false;
+    box(room, LB, -TW, -2, LW, LY1 + TW, 2, MM ? MT.lam('#ffffff', MT.tiled(MT.tex.piso || MT.tex.concrete, LW / 240, (LY1 + TW) / 240)) : '#33424a', false).castShadow = false;
     const lines = [];
     for (let xx = 60; xx < LX1; xx += 60) lines.push(xx, 0.05, 0, xx, 0.05, LY1);
     for (let yy = 60; yy < LY1; yy += 60) lines.push(0, 0.05, yy, LX1, 0.05, yy);
@@ -574,37 +652,7 @@
         // speedy, como no estojo azul: dois cilindros juntos em pé, a placa de cima mais larga com três
         // furos em cada ponta (a da direita dobra para baixo), a tampa cinza com o parafuso de rosca em T
         // no cilindro da esquerda e o manômetro de mostrador para cima no da direita
-        const sx = 278, sy = 57, BL = '#2647d4', BL2 = '#1d39ad';
-        const sp = pivot(g, sx, sy, z);
-        const H = 19, R = 5.4, dx = 5.7;
-        [-dx, dx].forEach(function (cx) { cyl(sp, cx, 0, 0, R, H, BL, 32); });
-        cbox(sp, 0, 0, 0, 2 * dx, 2 * R * 0.72, H, BL);
-        cyl(sp, -dx, 0, 0, R + 0.15, 0.6, BL2, 32);
-        cyl(sp, dx, 0, 0, R + 0.15, 0.6, BL2, 32);
-        // placa de cima: furo grande no cilindro da tampa, três furos pequenos em cada ponta
-        const L0 = -17.5, L1 = 12.5, W2 = 6.6;
-        plateXY(sp, roundRect(L0, -W2, L1, W2, 4.4), [[-dx, 0, 4.4], [L0 + 3.2, -3.4, 0.95], [L0 + 2.6, 0, 1.15], [L0 + 3.2, 3.4, 0.95]], H, 1.6, BL);
-        const tip = pivot(sp, L1 - 1, 0, H);
-        tip.rotation.z = -0.62;
-        const tipO = [[-1, -W2]];
-        for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), -W2 + 4.2 + 4.2 * Math.sin(a)]); }
-        for (let i = 0; i <= 8; i++) { const a = i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), W2 - 4.2 + 4.2 * Math.sin(a)]); }
-        tipO.push([-1, W2]);
-        plateXY(tip, tipO,
-          [[3.6, -3.3, 0.9], [4.4, 0, 1.1], [3.6, 3.3, 0.9]], 0, 1.6, BL);
-        // anel em volta da tampa e a tampa cinza com o parafuso em T
-        lathe(sp, -dx, 0, H + 1.6, [[4.4, 0], [5.3, 0], [5.3, 1.0], [4.4, 1.0]], BL, 32);
-        cyl(sp, -dx, 0, H - 1.2, 4.35, 3.2, '#8d969b', 28);
-        lathe(sp, -dx, 0, H + 2.0, [[0, 0], [3.6, 0], [3.2, 0.9], [1.4, 1.5], [0, 1.6]], '#9aa3a8', 24);
-        const scr = pivot(sp, -dx, 0, H + 3.4);
-        cyl(scr, 0, 0, 0, 0.8, 4.4, '#b7bec2', 12);
-        for (let i = 0; i < 7; i++) cyl(scr, 0, 0, 0.3 + i * 0.6, 0.92, 0.18, '#a3abb0', 12);
-        cyl(scr, 0, 0, 4.2, 1.5, 1.6, '#9aa3a8', 16);
-        cylX(scr, -4.2, 0, 5.6, 1.15, 8.4, '#a2a9ad', 18);
-        [-4.2, 4.2].forEach(function (ex) { sphere(scr, ex, 0, 5.6, 1.15, '#a2a9ad', 0.9); });
-        // manômetro embutido, de mostrador para cima
-        lathe(sp, dx, 0, H + 1.6, [[4.0, 0], [4.9, 0], [4.9, 0.8], [4.0, 0.8]], BL, 32);
-        const needle = dialUp(sp, dx, 0, H + 2.2, 4.0);
+        const SK = speedyModel(g, 278, 57, z), sp = SK.sp, needle = SK.needle;
         // k vai de 0 a 1: o speedy balança, o ponteiro sobe e as chamas acendem
         anim.umi = function (t, k) {
           sp.rotation.x = Math.sin(t * 9) * 0.04 * k;
@@ -620,12 +668,14 @@
       }
     }
 
-    // ================================================= 4 a 7. caracterização
+    // ================================================= 4 a 7. caracterização (na bancada: 4 massa específica, 5 limites, 6 peneiramento, 7 sedimentação)
     {
       const zc = zone('car', 60, 0);
-      bancada(zc, 360);
-      prateleira(zc, 150, 0, 150, 180, 22, [[170, 'k'], [196, 'k'], [230, 'b'], [260, 'v'], [288, 'v'], [312, 'b']], 'x');
-      caderno(zc, 224, 70, Z);
+      // 420 cm: a sedimentação ganhou o dispersor ao lado do banho
+      bancada(zc, 420);
+      // no lugar da prateleira de frascos, a prateleira com todas as peneiras (pedido do Samuel, 20/12/2026)
+      peneiras(zc, 110, 0, 140, 230, 22);
+      caderno(zc, 196, 70, Z);
 
       // 4. massa específica dos grãos: bomba de vácuo com dois manômetros ligada por mangueira
       // de látex a dois balões de 500 ml sobre o pano, um balão com funil, a pisseta e o termômetro
@@ -709,33 +759,48 @@
           });
         };
       }
-      // 5. peneiramento: agitador com a pilha de peneiras
+      // 6. peneiramento: agitador com a pilha de peneiras
       {
         const g = test(zc, 'pen', 106, 90, LZ);
         const x = 108, y = 40, z = Z;
-        box(g, x - 22, y - 22, z, 44, 44, 12, '#6e7c85');
-        box(g, x - 20, y - 20, z + 12, 40, 40, 2, '#8f9ca4');
-        cylY(g, x - 12, y + 22, z + 6, 1.8, 0.4, '#7dffb0', 14);
-        display(g, x + 2, x + 18, y + 22, z + 3.5, z + 8.5, '10:00');
-        const st = pivot(g, x, y, 0);
-        let zz = z + 14;
+        // agitador de peneiras, pela foto do Samuel: base cinza-escura com o painel claro na frente (dois botões de
+        // girar, visores e teclas), prato redondo, a pilha de peneiras de inox presa por dois tirantes e a barra de cima
+        // com dois manípulos pretos
+        box(g, x - 21, y - 19, z, 42, 36, 13, '#5e676d');
+        box(g, x - 22, y - 20, z, 44, 38, 1.2, '#4d555a');
+        box(g, x - 18, y + 17, z + 1.8, 36, 0.6, 9.5, '#d7dcdf');
+        [x - 11, x - 1].forEach(function (kx) {
+          cylY(g, kx, y + 17.6, z + 6.6, 2.1, 1.2, '#1f272c', 18);
+          for (let k = 0; k < 8; k++) { const a = -2.3 + k * 0.66; box(g, kx + Math.cos(a) * 2.9 - 0.12, y + 17.55, z + 6.6 + Math.sin(a) * 2.9 - 0.12, 0.24, 0.1, 0.24, '#2b3136', false); }
+        });
+        display(g, x + 5, x + 11, y + 17.6, z + 7.6, z + 10, '15');
+        display(g, x + 5, x + 11, y + 17.6, z + 3.4, z + 5.8, '60');
+        box(g, x + 13, y + 17.6, z + 7.2, 3, 0.5, 2.4, '#3a454c'); box(g, x + 13, y + 17.6, z + 3.6, 3, 0.5, 2.4, '#3a454c');
+        cyl(g, x, y - 1, z + 13, 12.5, 1.4, STEEL2, 36);
+        const st = pivot(g, x, y - 1, 0);
+        let zz = z + 14.4;
         cyl(st, 0, 0, zz, 10.4, 3, STEEL, 32);
         zz += 3;
         for (let i = 0; i < 6; i++) {
-          cyl(st, 0, 0, zz, 10.4, 4.6, BRASS, 32);
-          cyl(st, 0, 0, zz + 4.1, 10.55, 0.5, '#7a5520', 32);
+          cyl(st, 0, 0, zz, 10.4, 4.6, STEEL, 32);
+          cyl(st, 0, 0, zz + 4.1, 10.6, 0.5, '#aab3b8', 32);
+          box(st, -2.4, 10.3, zz + 1.4, 4.8, 0.2, 1.8, '#eef3f6', false);
           zz += 4.6;
         }
         cyl(st, 0, 0, zz, 10.6, 2.2, STEEL, 32);
-        cyl(st, 0, 0, zz + 2.2, 2.2, 1.2, STEEL2, 16);
-        [-13, 13].forEach(function (dx) { cyl(st, dx, 0, z + 14, 0.9, zz - z - 10, STEEL2, 10); });
-        cbox(st, 0, 0, zz + 3.4, 30, 4, 2, STEEL);
+        [-13.5, 13.5].forEach(function (dx) {
+          cyl(st, dx, 0, z + 14.4, 0.9, zz - z - 8, STEEL2, 10);
+          // manípulo preto em cima de cada tirante
+          cyl(st, dx, 0, zz + 4.4, 0.9, 2.4, '#1f272c', 10);
+          sphere(st, dx, 0, zz + 7.4, 1.4, '#1f272c');
+        });
+        cbox(st, 0, 0, zz + 2.4, 33, 4, 2, STEEL);
         anim.pen = function (t, a) {
           st.position.x = x + Math.sin(t * 38) * 0.6 * a;
           st.rotation.y = Math.sin(t * 19) * 0.03 * a;
         };
       }
-      // 6. sedimentação: banho com duas provetas e o densímetro
+      // 7. sedimentação: banho com duas provetas e o densímetro
       {
         const g = test(zc, 'sed', 180, 90, LZ);
         const x = 180, y = 40, z = Z;
@@ -768,9 +833,31 @@
         box(g, x0 + W, y0 + 4, z, 10, 14, 20, DARK);
         displayX(g, x0 + W + 10, y0 + 6, y0 + 16, z + 12, z + 17, '24,0');
         cronometro(g, x0 + W + 6, y0 + D + 8, z, '03:20');
-        anim.sed = function (t, a) { hyd.position.y = z + Math.sin(t * 2.4) * 1.1 * a; };
+        // dispersor, pela foto do Samuel: base branca, haste de aço com pé de borracha atrás, braço com fixador, motor
+        // branco com as pontas pretas e o copo de inox sobre a base de borracha
+        const xd = x + 66, yd = y - 2;
+        box(g, xd - 15, yd - 16, z, 30, 32, 1.2, '#eceeec');
+        [[-12, -13], [12, -13], [-12, 13], [12, 13]].forEach(function (q) { cyl(g, xd + q[0], yd + q[1], z + 1.2, 0.5, 0.3, STEEL2, 8); });
+        cyl(g, xd, yd - 11, z + 1.2, 2.8, 4.5, '#2b3136', 16, 1.7);
+        cyl(g, xd, yd - 11, z + 1.2, 0.75, 66, STEEL2, 12);
+        box(g, xd - 2.2, yd - 13.2, z + 44, 4.4, 4.4, 4.4, STEEL2);
+        cylX(g, xd + 2.2, yd - 11, z + 46.2, 0.7, 2.6, '#1f272c', 10);
+        sphere(g, xd + 5.2, yd - 11, z + 46.2, 1.1, '#1f272c');
+        box(g, xd - 1, yd - 8.8, z + 45, 2, 8, 2.4, STEEL2);
+        const dsp = pivot(g, xd, yd + 2, z);
+        cyl(dsp, 0, 0, 24, 3.7, 4.2, '#1f272c', 24);
+        cyl(dsp, 0, 0, 28.2, 3.9, 14, '#f2f2ee', 24);
+        cyl(dsp, 0, 0, 42.2, 3.9, 4.5, '#1f272c', 24);
+        cyl(dsp, 0, 0, 46.7, 3.1, 1.4, '#2b3136', 20);
+        box(dsp, -1.6, 3.7, 43.6, 3.2, 0.4, 1.6, '#c0392b', false);
+        cyl(dsp, 0, 0, 14, 0.45, 10, STEEL, 8);
+        cyl(g, xd, yd + 2, z + 1.2, 4.5, 2.2, '#1f272c', 24);
+        cyl(g, xd, yd + 2, z + 3.4, 3.6, 14.5, STEEL, 28, 4.5, true);
+        cyl(g, xd, yd + 2, z + 3.5, 3.5, 0.2, STEEL, 24);
+        hose(g, [[xd + 2.6, yd + 2, z + 46], [xd + 6, yd - 4, z + 52], [xd + 6, yd - 15, z + 40], [xd + 8, yd - 16, z + 2]], 0.35, '#1f272c');
+        anim.sed = function (t, a) { hyd.position.y = z + Math.sin(t * 2.4) * 1.1 * a; dsp.position.x = xd + Math.sin(t * 60) * 0.08 * a; };
       }
-      // 7. limites de liquidez e de plasticidade, num ensaio só: o aparelho de Casagrande
+      // 5. limites de liquidez e de plasticidade, num ensaio só: o aparelho de Casagrande
       // (desenhado em dobro, como no SVG) e, ao lado, a placa de vidro com o rolinho e o gabarito
       const gLim = test(zc, 'lim', 293, 90, LZ);
       let animLL = null, animLP = null;
@@ -845,6 +932,10 @@
         };
       }
       anim.lim = function (t, a) { animLL(t, a); animLP(t, a); };
+      // ordem na bancada, da esquerda para a direita (pedido do Samuel, 19/12/2026): massa específica,
+      // limites, peneiramento e sedimentação. Cada grupo foi desenhado no lugar antigo e é deslocado aqui,
+      // junto com a âncora do rótulo, antes de as vistas serem calculadas
+      [['lim', -132], ['pen', 148], ['sed', 135]].forEach(function (q) { eq[q[0]].position.x += q[1]; anchors[q[0]][0] += q[1]; });
     }
 
     // ================================================= 8 e 9. compactação
@@ -1214,6 +1305,7 @@
     const kit = { V: V, mat: mat, box: box, cbox: cbox, cyl: cyl, disc: disc, rod: rod, cylX: cylX, cylY: cylY, hose: hose,
       sphere: sphere, bowl: bowl, tray: tray, ring: ring, prism: prism, pivot: pivot, front: front, bancada: bancada,
       capsula: capsula, caderno: caderno, espatula: espatula, loop: loop, soilRep: soilRep,
+      speedy: speedyModel, dialUp: dialUp, pisseta: pisseta, lathe: lathe, wrapLabel: wrapLabel, labelMat: labelMat,
       STEEL: STEEL, STEEL2: STEEL2, PORC: PORC, BRASS: BRASS, DARK: DARK, BLUEG: BLUEG, LEG: LEG, glassMat: glassMat };
     // com os materiais do ensaio 1 o renderizador sai em sRGB: as cores próprias desta cena (escritas
     // como no CSS) passam para linear uma vez só, e as texturas desenhadas em canvas ganham a codificação sRGB

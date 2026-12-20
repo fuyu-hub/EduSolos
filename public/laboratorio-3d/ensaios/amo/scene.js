@@ -56,7 +56,10 @@
     scene.add(root3);
 
     // ================================================= sala e bancada (engine/models.js)
-    const room = P.room(root3, ROOM, { windows: [[6, 134, 154, 236], [170, 292, 154, 236]], lamps: { xs: [70, 230, 390, 540], ys: [60, 170] } });
+    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['amo'], c: 860, front: 940 }) : null;
+    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); LR.walk.mark(FX0 - 4, 0, FX1 + 4, 62); }
+    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[6, 134, 154, 236], [170, 292, 154, 236]], lamps: { xs: [70, 230, 390, 540], ys: [60, 170] } });
     const bench = P.bench(root3, BL, Z, { pillars: [0, 148, 296, 440] });
 
     function mass(l) { return l ? l.md * (1 + l.w) : 0; }
@@ -267,11 +270,11 @@
       K.rod(est, [EX + 2, EY + 3, sz], [EX + EW - 2, EY + 3, sz], 0.3, M.chrome, 8);
       K.rod(est, [EX + 2, EY + ED - 3, sz], [EX + EW - 2, EY + ED - 3, sz], 0.3, M.chrome, 8);
     });
-    const estTex = MT.lcdTex({ w: 256, h: 80, digits: 3, unit: '°C', bg: '#2a1410', on: '#ff5a3a', off: 'rgba(255,90,58,.08)' });
+    const estTex = MT.lcdTex({ w: 256, h: 80, digits: 3, unit: '°C', bg: '#0b2214', bg2: '#07150d', on: '#3cff7e', off: 'rgba(60,255,126,.09)' });
     estTex.userData.paint('60', true);
     const panelFace = bx(est, EX + 1, EY + ED - 0.2, Z + EH + 0.4, EW - 2, 0.4, 5.2, M.plasticDark, false);
     panelFace.castShadow = false;
-    label(est, EX + 27, EY + ED + 0.3, Z + EH + 1.2, 12, 3.6, estTex);
+    const estLed = label(est, EX + 27, EY + ED + 0.3, Z + EH + 1.2, 12, 3.6, estTex); estLed.material = new T.MeshBasicMaterial({ map: estTex, toneMapped: false });
     label(est, EX + 3, EY + ED + 0.3, Z + EH + 1.8, 16, 2.6, MT.plateTex(['ESTUFA  105 °C a 110 °C'], { w: 256, h: 40, bg: '#3a4247', fg: '#e9ecec' }));
     // botões de temperatura: − à esquerda, + à direita
     [['menos', '−', EX + 40.2], ['mais', '+', EX + 43.4]].forEach(function (b) {
@@ -530,12 +533,13 @@
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
 
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });
+    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     return {
-      Z: Z, BL: BL, qx: qx, qy: qy, FX0: FX0, FX1: FX1, ROOM: ROOM, SOIL: SOIL,
+      Z: Z, BL: BL, qx: qx, qy: qy, FX0: FX0, FX1: FX1, ROOM: ROOM, SOIL: SOIL, LR: LR,
       // onde a pessoa pode andar e os trechos da bancada (engine/fps-controller.js)
-      BOUNDS: { x0: -55, x1: 585, y0: 108, y1: 235 },
+      BOUNDS: LR ? LR.bounds : { x0: -55, x1: 585, y0: 108, y1: 235 },
+      BLOCKED: LR ? LR.walk.blocked : null,
       SPOTS: [
         { n: 'Amostra e umidade', x: 92, y: 158, yaw: 0, pitch: -0.46 },
         { n: 'Secagem e destorroamento', x: 258, y: 158, yaw: 0, pitch: -0.46 },

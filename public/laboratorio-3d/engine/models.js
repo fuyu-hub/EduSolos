@@ -85,23 +85,29 @@
       return { hemi: hemi, sun: sun };
     }
 
-    // ---- sala: piso de cimento queimado, forro, paredes bege, rodapé de granito,
+    // ---- sala: piso de cerâmica, forro, paredes bege, rodapé de granito,
     // janelas basculantes de vidro canelado e luminárias tubulares de LED
     // R = { x0, x1, y0, y1, h }; o.windows = [[x0, x1, z0, z1], ...]; o.lamps = { xs: [...], ys: [...] }
     function room(parent, R, o) {
       o = o || {};
       const g = new T.Group(); parent.add(g);
       const RW = R.x1 - R.x0, RD = R.y1 - R.y0;
-      bx(g, R.x0, R.y0, -2, RW, RD, 2, M.concrete, false);
+      // piso de cerâmica com rejunte, o mesmo da vista geral do laboratório (placas de 60 cm)
+      let fm = M.concrete;
+      if (M.piso && M.piso.map) { fm = M.piso.clone(); fm.map = M.piso.map.clone(); fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true; }
+      bx(g, R.x0, R.y0, -2, RW, RD, 2, fm, false);
       bx(g, R.x0, R.y0, R.h, RW, RD, 3, M.forro, false);
-      bx(g, R.x0, R.y0, 0, RW, 16, R.h, M.wall, false);
-      bx(g, R.x0, R.y1 - 16, 0, RW, 16, R.h, M.wall, false);
-      bx(g, R.x0 - 16, R.y0, 0, 16, RD, R.h, M.wallSide, false);
-      bx(g, R.x1, R.y0, 0, 16, RD, R.h, M.wallSide, false);
-      bx(g, R.x0, 0, 0, RW, 1.2, 8, M.graniteEdge, false);
-      bx(g, R.x0, R.y1 - 17.2, 0, RW, 1.2, 8, M.graniteEdge, false);
-      bx(g, R.x0, R.y0, 0, 1.2, RD, 8, M.graniteEdge, false);
-      bx(g, R.x1 - 1.2, R.y0, 0, 1.2, RD, 8, M.graniteEdge, false);
+      // o.noWalls: quem chama faz as paredes e o rodapé (a sala comum abre porta e janelas de verdade)
+      if (!o.noWalls) {
+        bx(g, R.x0, R.y0, 0, RW, 16, R.h, M.wall, false);
+        bx(g, R.x0, R.y1 - 16, 0, RW, 16, R.h, M.wall, false);
+        bx(g, R.x0 - 16, R.y0, 0, 16, RD, R.h, M.wallSide, false);
+        bx(g, R.x1, R.y0, 0, 16, RD, R.h, M.wallSide, false);
+        bx(g, R.x0, 0, 0, RW, 1.2, 8, M.graniteEdge, false);
+        bx(g, R.x0, R.y1 - 17.2, 0, RW, 1.2, 8, M.graniteEdge, false);
+        bx(g, R.x0, R.y0, 0, 1.2, RD, 8, M.graniteEdge, false);
+        bx(g, R.x1 - 1.2, R.y0, 0, 1.2, RD, 8, M.graniteEdge, false);
+      }
       g.traverse(function (q) { q.castShadow = false; });
       (o.windows || []).forEach(function (wd) { janela(g, wd[0], wd[1], wd[2], wd[3]); });
       if (o.lamps) {
@@ -149,7 +155,15 @@
       bx(g, 0, 86, Z - 7, BL, 4, 3, M.graniteEdge);
       bx(g, 0, 0, Z, BL, 1.6, 9, M.graniteEdge, false);
       const pil = o.pillars || (function () { const n = Math.max(2, Math.round(BL / 148)), a = []; for (let i = 0; i <= n; i++) a.push(Math.min(BL - 10, i * (BL - 10) / n)); return a; })();
-      pil.forEach(function (px) { bx(g, px, 4, 0, 10, 80, Z - 7, M.masonry); bx(g, px - 0.3, 4, 0, 10.6, 80.4, 7, M.plinth); });
+      pil.forEach(function (px) {
+        // pilar revestido de azulejo de 15 cm (como nas fotos), com as coordenadas de textura em cm reais
+        const q = bx(g, px, 4, 0, 10, 80, Z - 7, M.azulejo || M.masonry);
+        if (M.azulejo && q && q.geometry) {
+          const uv = q.geometry.attributes.uv, fs = [[80, Z - 7], [80, Z - 7], [10, 80], [10, 80], [10, Z - 7], [10, Z - 7]];
+          for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fs[f][0] / 60, uv.getY(i) * fs[f][1] / 60); }
+        }
+        bx(g, px - 0.3, 4, 0, 10.6, 80.4, 7, M.plinth);
+      });
       bx(g, 10, 4, 18, BL - 20, 74, 3, M.granite);
       return g;
     }

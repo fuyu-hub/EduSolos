@@ -477,7 +477,7 @@
       if (i == null || i < 0) i = freeSlot('est');
       if (i < 0 || ST.est.slots[i].it) return false;
       seatGlide(h, 'est', i);
-      if (S.estSP < 105 || S.estSP > 110) hud.toast('A estufa está a ' + Math.round(S.estSP) + ' °C. Para este solo a norma pede de 105 °C a 110 °C: use os botões − e + do painel.');
+      if (S.estSP < 105 || S.estSP > 110) hud.toast('Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).');
       return true;
     }
     // botões − e + da estufa: o visor mostra a temperatura escolhida, piscando, e depois volta à de dentro
@@ -504,7 +504,14 @@
     function clockInfo() {
       const rows = [];
       const ins = CAPS.filter(function (c) { return c.slot && c.slot[0] === 'est'; });
-      if (ins.length) rows.push(['Estufa ' + Math.round(S.estT) + ' °C', hm(Math.min.apply(null, ins.map(function (c) { return c.estOk; }))) + (ST_EST.open ? ' (porta aberta)' : '')]);
+      const estOkT = S.estSP >= 105 && S.estSP <= 110;
+      if (ins.length) {
+        const tm = hm(Math.min.apply(null, ins.map(function (c) { return c.estOk; })));
+        if (!estOkT) rows.push(['Estufa ' + Math.round(S.estT) + ' °C', 'ajuste 105–110 °C!', 'est-warn']);
+        else rows.push(['Estufa ' + Math.round(S.estT) + ' °C', tm + (ST_EST.open ? ' (aberta)' : ''), 'est-ok']);
+      } else if (!estOkT && CAPS.some(function (c) { return c.M1 != null && c.M2 == null; })) {
+        rows.push(['Estufa ' + Math.round(S.estT) + ' °C', 'ajuste 105–110 °C!', 'est-warn']);
+      }
       const hot = CAPS.filter(function (c) { return c.hot && c.slot && c.slot[0] === 'des'; });
       if (hot.length) rows.push(['Dessecador', hm(Math.min.apply(null, hot.map(function (c) { return c.coolH || 0; }))) + ' de 30 min']);
       if (S.sacoH != null && IT.bandeja.lot && IT.bandeja.lot.w > WH + 0.006) rows.push(['Secagem ao ar', hm(S.h - S.sacoH)]);
@@ -553,7 +560,7 @@
           if (s === 1) return 'Pegue a concha, encha na bacia e despeje na cápsula ' + c.n + '.';
           if (s === 2) return 'Leve a cápsula ' + c.n + ' com solo à balança de precisão.';
           if (s === 3) {
-            if (S.estSP < 105 || S.estSP > 110) return 'Ajuste a estufa para 105 °C a 110 °C: clique nela e use os botões − e + do painel.';
+            if (S.estSP < 105 || S.estSP > 110) return 'Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / − no painel).';
             return 'Leve a cápsula ' + c.n + ' à estufa: clique nela com a cápsula na mão.';
           }
         } else {
@@ -562,7 +569,7 @@
           const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
           if (ins.length) {
             const mh = Math.min.apply(null, ins.map(function (c) { return c.estOk; }));
-            if (S.estSP < 105 || S.estSP > 110) return 'A estufa está a ' + Math.round(S.estSP) + ' °C. Ajuste para 105 °C a 110 °C nos botões − e + do painel.';
+            if (S.estSP < 105 || S.estSP > 110) return 'Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).';
             if (mh < 16) return 'Passe o tempo no relógio (segure T, ou 3 para +6 h) até as cápsulas ficarem de 16 h a 24 h na estufa.';
             return 'Tire as cápsulas da estufa (clique nela) e leve ao dessecador.';
           }
