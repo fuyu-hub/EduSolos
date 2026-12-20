@@ -19,8 +19,7 @@ const Acrescimo = lazy(() => import('./telas/Acrescimo.jsx').then((m) => ({ defa
 const Recalque = lazy(() => import('./telas/Recalque.jsx').then((m) => ({ default: m.Recalque })));
 
 const vazia = { exemplo: 'nada' };
-const comCasca = (el) => <Casca>{el}</Casca>;
-const tela = (path, Tela, aceitas, fixas, casca) => (
+const tela = (path, Tela, aceitas, fixas) => (
   <Route
     key={path}
     path={path}
@@ -34,18 +33,20 @@ const tela = (path, Tela, aceitas, fixas, casca) => (
 
 /** Use dentro de <Routes>: {rotasEduSolos} */
 export const rotasEduSolos = [
-  tela(ROTAS.inicio, Inicio, ['modelo'], undefined, true),
-  tela(ROTAS.aprender, Aprender, ['parte'], undefined, true),
-  tela(ROTAS.aprenderIndices, AprenderIndices, ['parte'], undefined, true),
-  <Route key="assunto" path="/aprender/:id" element={comCasca(<EmBreve />)} />,
-  <Route key="sobre" path={ROTAS.sobre} element={comCasca(<Sobre />)} />,
-  <Route key="nada" path="*" element={comCasca(<NaoEncontrada />)} />,
-  tela(ROTAS.calcular, Calcular),
-  tela(ROTAS.ensaiar, Ensaiar, undefined, undefined, true),
-  tela(ROTAS.indices, IndicesLimites, ['exemplo', 'etapa'], vazia),
-  tela(ROTAS.granulometria, Granulometria, ['exemplo', 'modo', 'etapa'], vazia),
-  tela(ROTAS.compactacao, Compactacao, ['exemplo'], vazia),
-  tela(ROTAS.tensoes, Tensoes, ['exemplo'], vazia),
-  tela(ROTAS.acrescimo, Acrescimo, ['exemplo'], vazia),
-  tela(ROTAS.recalque, Recalque, ['exemplo'], vazia),
+  <Route key="casca" element={<Casca />}>
+    {tela(ROTAS.inicio, Inicio, ['modelo'])}
+    {tela(ROTAS.aprender, Aprender, ['parte'])}
+    {tela(ROTAS.aprenderIndices, AprenderIndices, ['parte'])}
+    <Route key="assunto" path="/aprender/:id" element={<EmBreve />} />
+    <Route key="sobre" path={ROTAS.sobre} element={<Sobre />} />
+    <Route key="nada" path="*" element={<NaoEncontrada />} />
+    {tela(ROTAS.calcular, Calcular)}
+    {tela(ROTAS.ensaiar, Ensaiar)}
+    {tela(ROTAS.indices, IndicesLimites, ['exemplo', 'etapa'], vazia)}
+    {tela(ROTAS.granulometria, Granulometria, ['exemplo', 'modo', 'etapa'], vazia)}
+    {tela(ROTAS.compactacao, Compactacao, ['exemplo'], vazia)}
+    {tela(ROTAS.tensoes, Tensoes, ['exemplo'], vazia)}
+    {tela(ROTAS.acrescimo, Acrescimo, ['exemplo'], vazia)}
+    {tela(ROTAS.recalque, Recalque, ['exemplo'], vazia)}
+  </Route>,
 ];

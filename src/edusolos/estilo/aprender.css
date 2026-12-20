@@ -1,122 +1,280 @@
-/* Início do Aprender. Gerado do protótipo: as animações ficam todas com prefixo apr-. */
-.edusolos-aprender {margin:0;font-family:'Outfit','Segoe UI',sans-serif}
-.edusolos-aprender button {font-family:inherit;cursor:pointer}
+/* Início do Aprender. As animações ficam todas com prefixo apr-. */
+.edusolos-aprender {
+  margin: 0;
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.edusolos-aprender button { font-family: inherit; cursor: pointer; }
 .edusolos-aprender a:focus-visible,
 .edusolos-aprender button:focus-visible,
-.edusolos-aprender input:focus-visible {outline:3px solid #14213d;outline-offset:3px}
-.edusolos-aprender .tag {transition:translate .15s}
-.edusolos-aprender .tag:hover {translate:0 -4px;background:#fff6dc!important}
-@keyframes apr-solIn {from{transform:translateY(130px);opacity:0}}
-.edusolos-aprender .sol {animation:apr-solIn 1.1s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-nuvIn {from{transform:translateX(-220px);opacity:0}}
-@keyframes apr-deriva {to{transform:translateX(40px)}}
-.edusolos-aprender .nuv {animation:apr-nuvIn 1.3s .2s cubic-bezier(.2,.8,.3,1) backwards,apr-deriva 14s 1.5s ease-in-out infinite alternate}
-@keyframes apr-sobe {from{transform:translateY(260px)}}
-.edusolos-aprender .sobe {animation:apr-sobe .8s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-surge {from{opacity:0}}
-.edusolos-aprender .surge {animation:apr-surge .6s backwards}
-@keyframes apr-flui {to{stroke-dashoffset:-44}}
-.edusolos-aprender .flui {animation:apr-flui 1.1s linear infinite}
-.edusolos-aprender .flui2 {animation:apr-flui 1.6s linear infinite}
-@keyframes apr-cai2 {from{transform:translateY(-520px)}72%{transform:translateY(10px)}86%{transform:translateY(-4px)}}
-.edusolos-aprender .cai2 {animation:apr-cai2 .9s cubic-bezier(.45,0,.7,1) backwards}
-@keyframes apr-desce2 {from{transform:translateY(-160px);opacity:0}}
-.edusolos-aprender .desce2 {animation:apr-desce2 .7s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-chega {from{transform:translateX(-760px)}}
-.edusolos-aprender .chega {animation:apr-chega 1.2s cubic-bezier(.2,.8,.3,1) backwards}
-.edusolos-aprender .bulbo,
-.edusolos-aprender .pop2,
-.edusolos-aprender .lupa {transform-box:fill-box}
-.edusolos-aprender .bulbo {transform-origin:50% 0}
-.edusolos-aprender .pop2 {transform-origin:50% 100%}
-.edusolos-aprender .lupa {transform-origin:center}
-@keyframes apr-bulbo {from{transform:scale(.1);opacity:0}}
-.edusolos-aprender .bulbo {animation:apr-bulbo .9s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-pop2 {from{transform:scale(0)}70%{transform:scale(1.12)}}
-.edusolos-aprender .pop2 {animation:apr-pop2 .55s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-lupa {from{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.1)}}
-.edusolos-aprender .lupa {animation:apr-lupa .7s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-seta {0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
-.edusolos-aprender .seta {animation:apr-surge .5s 1.4s backwards,apr-seta 1.4s 1.9s ease-in-out infinite}
-@keyframes apr-titIn {from{opacity:0;translate:-24px 0}}
-.edusolos-aprender .tit {animation:apr-titIn .6s .15s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-tagIn {from{opacity:0;scale:.4}70%{scale:1.08}}
-.edusolos-aprender .tag {animation:apr-tagIn .45s cubic-bezier(.2,.8,.3,1) backwards}
-.edusolos-aprender .cai3 {animation:apr-cai3 1.6s linear infinite}
-@keyframes apr-cai3 {from{transform:translateY(-40px);opacity:0}30%{opacity:1}to{transform:translateY(60px);opacity:0}}
-.edusolos-aprender .chuva {animation:apr-chuva .9s linear infinite}
-@keyframes apr-chuva {from{transform:translateY(-14px);opacity:.3}to{transform:translateY(26px);opacity:1}}
-.edusolos-aprender .rola {animation:apr-rola 2.6s cubic-bezier(.4,0,.6,1) .6s backwards}
-@keyframes apr-rola {from{transform:translate(110px,-70px) rotate(-90deg)}}
-.edusolos-aprender .leva {animation:apr-leva 4s linear infinite}
-@keyframes apr-leva {from{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}to{transform:translateX(-200px);opacity:0}}
-.edusolos-aprender .gota {animation:apr-gota 1.8s ease-in infinite}
-@keyframes apr-gota {from{transform:translateY(-10px);opacity:0}30%{opacity:1}to{transform:translateY(26px);opacity:0}}
-.edusolos-aprender .enche {transform-box:fill-box;transform-origin:50% 100%;animation:apr-enche 1.6s 1.4s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-enche {from{transform:scaleY(.25)}}
-.edusolos-aprender .empx {transform-box:fill-box;transform-origin:100% 50%;animation:apr-empx .9s cubic-bezier(.2,.8,.3,1) backwards}
-@keyframes apr-empx {from{transform:scaleX(0)}}
-.edusolos-aprender .martelo {animation:apr-martelo 1.2s ease-in infinite}
-@keyframes apr-martelo {0%,40%{transform:translateY(0)}70%{transform:translateY(20px)}100%{transform:translateY(0)}}
-.edusolos-aprender .vemD {animation:apr-vemD .45s cubic-bezier(.2,.8,.3,1)}
-@keyframes apr-vemD {from{transform:translateX(70px);opacity:0}}
-.edusolos-aprender .vemE {animation:apr-vemE .45s cubic-bezier(.2,.8,.3,1)}
-@keyframes apr-vemE {from{transform:translateX(-70px);opacity:0}}
-.edusolos-aprender .seta-nav {transition:translate .15s}
-.edusolos-aprender .seta-nav:hover:not(:disabled) {background:#fff6dc!important}
-.edusolos-aprender .seta-nav:disabled {opacity:.35;cursor:default}
-.edusolos-aprender .pg {background:transparent;color:#14213d}
-.edusolos-aprender .pg .pgn {background:#eef2fb}
-.edusolos-aprender .pg:hover {background:#fff6dc}
-.edusolos-aprender .pg[aria-current="true"] {background:#14213d;color:#ffffff}
-.edusolos-aprender .pg[aria-current="true"] .pgn {background:#ffc83d;color:#14213d}
-@media(prefers-reduced-motion:reduce) {
-.edusolos-aprender .sol,
-.edusolos-aprender .nuv,
-.edusolos-aprender .sobe,
-.edusolos-aprender .surge,
-.edusolos-aprender .flui,
-.edusolos-aprender .flui2,
-.edusolos-aprender .cai2,
-.edusolos-aprender .desce2,
-.edusolos-aprender .chega,
-.edusolos-aprender .bulbo,
-.edusolos-aprender .pop2,
-.edusolos-aprender .lupa,
-.edusolos-aprender .seta,
-.edusolos-aprender .tit,
-.edusolos-aprender .tag,
-.edusolos-aprender .cai3,
-.edusolos-aprender .chuva,
-.edusolos-aprender .rola,
-.edusolos-aprender .leva,
-.edusolos-aprender .gota,
-.edusolos-aprender .enche,
-.edusolos-aprender .empx,
-.edusolos-aprender .martelo,
-.edusolos-aprender .vemD,
-.edusolos-aprender .vemE {animation:none!important}
+.edusolos-aprender input:focus-visible { outline: 3px solid #14213d; outline-offset: 3px; }
+
+/* Palco desktop: ocupa 100% da área útil ao lado da barra lateral, sem rolagem */
+.edusolos-aprender .ap-cena {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.edusolos-aprender .ap-palco {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #1c2733;
+  font-size: 17px;
+}
+.edusolos-aprender .ap-camada {
+  position: absolute;
+  inset: 0;
 }
 
-/* Celular e tablet estreito: lista no lugar da paisagem de 1180 px */
+/* Bloco de título: sempre contido no céu superior esquerdo, acima das árvores, potes e solo */
+.edusolos-aprender .ap-tit {
+  position: absolute;
+  left: clamp(24px, 3.6vw, 68px);
+  top: clamp(58px, 9.2%, 94px);
+  max-width: min(560px, 44%);
+  z-index: 4;
+  pointer-events: none;
+}
+.edusolos-aprender .ap-tit-rotulo {
+  margin: 0 0 4px;
+  font-size: clamp(14px, 1.85vh, 15px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1d4fc4;
+}
+.edusolos-aprender .ap-tit-h1 {
+  margin: 0;
+  font-size: clamp(26px, 4.3vh, 46px);
+  line-height: 1.05;
+  font-weight: 800;
+  color: #14213d;
+}
+.edusolos-aprender .ap-tit-texto {
+  margin: clamp(6px, 1.1vh, 12px) 0 0;
+  font-size: clamp(14px, 2.05vh, 18px);
+  line-height: 1.32;
+  font-weight: 500;
+  color: #1c2733;
+}
+
+/* Marcadores dos 13 assuntos */
+.edusolos-aprender .ap-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 7px 7px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1c2733;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #00000030;
+  z-index: 5;
+}
+.edusolos-aprender .ap-tag-n {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: #14213d;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.edusolos-aprender .ap-tag-tx {
+  display: flex;
+  flex-direction: column;
+}
+.edusolos-aprender .ap-tag-tx strong {
+  font-size: clamp(15px, 1.9vh, 17px);
+  line-height: 1.18;
+}
+.edusolos-aprender .ap-tag-tx span {
+  font-size: 14px;
+  line-height: 1.2;
+  color: #4b5966;
+}
+.edusolos-aprender .tag { transition: translate 0.15s; }
+.edusolos-aprender .tag:hover { translate: 0 -4px; background: #fff6dc !important; }
+
+/* Setas laterais e abas inferiores */
+.edusolos-aprender .ap-seta {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  background: #ffffff;
+  color: #14213d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 #00000030;
+  z-index: 6;
+}
+.edusolos-aprender .ap-seta-e { left: 16px; }
+.edusolos-aprender .ap-seta-d { right: 16px; }
+.edusolos-aprender .ap-abas {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(10px, 2vh, 18px);
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 #00000030;
+  white-space: nowrap;
+  z-index: 6;
+}
+.edusolos-aprender .pg {
+  min-height: 44px;
+  padding: 0 16px 0 6px;
+  border: 0;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  background: transparent;
+  color: #14213d;
+}
+.edusolos-aprender .pg .pgn {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: #eef2fb;
+}
+.edusolos-aprender .pg:hover { background: #fff6dc; }
+.edusolos-aprender .pg[aria-current="true"] { background: #14213d; color: #ffffff; }
+.edusolos-aprender .pg[aria-current="true"] .pgn { background: #ffc83d; color: #14213d; }
+
+/* Animações das cenas */
+@keyframes apr-solIn { from { transform: translateY(130px); opacity: 0; } }
+.edusolos-aprender .sol { animation: apr-solIn 1.1s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-nuvIn { from { transform: translateX(-220px); opacity: 0; } }
+@keyframes apr-deriva { to { transform: translateX(40px); } }
+.edusolos-aprender .nuv { animation: apr-nuvIn 1.3s .2s cubic-bezier(.2,.8,.3,1) backwards, apr-deriva 14s 1.5s ease-in-out infinite alternate; }
+@keyframes apr-sobe { from { transform: translateY(260px); } }
+.edusolos-aprender .sobe { animation: apr-sobe .8s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-surge { from { opacity: 0; } }
+.edusolos-aprender .surge { animation: apr-surge .6s backwards; }
+@keyframes apr-flui { to { stroke-dashoffset: -44; } }
+.edusolos-aprender .flui { animation: apr-flui 1.1s linear infinite; }
+.edusolos-aprender .flui2 { animation: apr-flui 1.6s linear infinite; }
+@keyframes apr-cai2 { from { transform: translateY(-520px); } 72% { transform: translateY(10px); } 86% { transform: translateY(-4px); } }
+.edusolos-aprender .cai2 { animation: apr-cai2 .9s cubic-bezier(.45,0,.7,1) backwards; }
+@keyframes apr-desce2 { from { transform: translateY(-160px); opacity: 0; } }
+.edusolos-aprender .desce2 { animation: apr-desce2 .7s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-chega { from { transform: translateX(-760px); } }
+.edusolos-aprender .chega { animation: apr-chega 1.2s cubic-bezier(.2,.8,.3,1) backwards; }
+.edusolos-aprender .bulbo,
+.edusolos-aprender .pop2,
+.edusolos-aprender .lupa { transform-box: fill-box; }
+.edusolos-aprender .bulbo { transform-origin: 50% 0; }
+.edusolos-aprender .pop2 { transform-origin: 50% 100%; }
+.edusolos-aprender .lupa { transform-origin: center; }
+@keyframes apr-bulbo { from { transform: scale(.1); opacity: 0; } }
+.edusolos-aprender .bulbo { animation: apr-bulbo .9s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-pop2 { from { transform: scale(0); } 70% { transform: scale(1.12); } }
+.edusolos-aprender .pop2 { animation: apr-pop2 .55s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-lupa { from { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.1); } }
+.edusolos-aprender .lupa { animation: apr-lupa .7s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-seta { 0%,100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+.edusolos-aprender .seta { animation: apr-surge .5s 1.4s backwards, apr-seta 1.4s 1.9s ease-in-out infinite; }
+@keyframes apr-titIn { from { opacity: 0; translate: -24px 0; } }
+.edusolos-aprender .tit { animation: apr-titIn .6s .15s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-tagIn { from { opacity: 0; scale: .4; } 70% { scale: 1.08; } }
+.edusolos-aprender .tag { animation: apr-tagIn .45s cubic-bezier(.2,.8,.3,1) backwards; }
+.edusolos-aprender .cai3 { animation: apr-cai3 1.6s linear infinite; }
+@keyframes apr-cai3 { from { transform: translateY(-40px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(60px); opacity: 0; } }
+.edusolos-aprender .chuva { animation: apr-chuva .9s linear infinite; }
+@keyframes apr-chuva { from { transform: translateY(-14px); opacity: .3; } to { transform: translateY(26px); opacity: 1; } }
+.edusolos-aprender .rola { animation: apr-rola 2.6s cubic-bezier(.4,0,.6,1) .6s backwards; }
+@keyframes apr-rola { from { transform: translate(110px,-70px) rotate(-90deg); } }
+.edusolos-aprender .leva { animation: apr-leva 4s linear infinite; }
+@keyframes apr-leva { from { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(-200px); opacity: 0; } }
+.edusolos-aprender .gota { animation: apr-gota 1.8s ease-in infinite; }
+@keyframes apr-gota { from { transform: translateY(-10px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(26px); opacity: 0; } }
+.edusolos-aprender .enche { transform-box: fill-box; transform-origin: 50% 100%; animation: apr-enche 1.6s 1.4s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-enche { from { transform: scaleY(.25); } }
+.edusolos-aprender .empx { transform-box: fill-box; transform-origin: 100% 50%; animation: apr-empx .9s cubic-bezier(.2,.8,.3,1) backwards; }
+@keyframes apr-empx { from { transform: scaleX(0); } }
+.edusolos-aprender .martelo { animation: apr-martelo 1.2s ease-in infinite; }
+@keyframes apr-martelo { 0%,40% { transform: translateY(0); } 70% { transform: translateY(20px); } 100% { transform: translateY(0); } }
+.edusolos-aprender .vemD { animation: apr-vemD .45s cubic-bezier(.2,.8,.3,1); }
+@keyframes apr-vemD { from { transform: translateX(70px); opacity: 0; } }
+.edusolos-aprender .vemE { animation: apr-vemE .45s cubic-bezier(.2,.8,.3,1); }
+@keyframes apr-vemE { from { transform: translateX(-70px); opacity: 0; } }
+.edusolos-aprender .seta-nav { transition: translate .15s; }
+.edusolos-aprender .seta-nav:hover:not(:disabled) { background: #fff6dc !important; }
+.edusolos-aprender .seta-nav:disabled { opacity: .35; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .edusolos-aprender .sol,
+  .edusolos-aprender .nuv,
+  .edusolos-aprender .sobe,
+  .edusolos-aprender .surge,
+  .edusolos-aprender .flui,
+  .edusolos-aprender .flui2,
+  .edusolos-aprender .cai2,
+  .edusolos-aprender .desce2,
+  .edusolos-aprender .chega,
+  .edusolos-aprender .bulbo,
+  .edusolos-aprender .pop2,
+  .edusolos-aprender .lupa,
+  .edusolos-aprender .seta,
+  .edusolos-aprender .tit,
+  .edusolos-aprender .tag,
+  .edusolos-aprender .cai3,
+  .edusolos-aprender .chuva,
+  .edusolos-aprender .rola,
+  .edusolos-aprender .leva,
+  .edusolos-aprender .gota,
+  .edusolos-aprender .enche,
+  .edusolos-aprender .empx,
+  .edusolos-aprender .martelo,
+  .edusolos-aprender .vemD,
+  .edusolos-aprender .vemE { animation: none !important; }
+}
+
+/* Celular e tablet estreito: lista no lugar da paisagem */
 .edusolos-aprender .ap-lista { display: none; }
 @media (max-width: 999px) {
+  .edusolos-aprender { height: auto; }
   .edusolos-aprender .ap-cena { display: none; }
   .edusolos-aprender .ap-lista {
     display: block;
-    min-height: 100vh;
+    min-height: calc(var(--vh100, 100vh) - 65px);
     background: linear-gradient(#cfe6f3 0, #eaf4fb 40%, #f4efe4 100%);
     color: #14213d;
     font-family: 'Outfit', 'Segoe UI', sans-serif;
   }
-  .edusolos-aprender .ap-lista header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
-  .edusolos-aprender .ap-marca { font-size: 26px; font-weight: 800; text-decoration: none; color: #14213d; }
-  .edusolos-aprender .ap-marca span { color: #1d4fc4; }
-  .edusolos-aprender .ap-lista header nav { display: flex; gap: 8px; }
-  .edusolos-aprender .ap-lista header nav a { display: flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 23px; background: #fff; color: #14213d; font-size: 16px; font-weight: 600; text-decoration: none; }
-  .edusolos-aprender .ap-lista main { max-width: 640px; margin: 0 auto; padding: 8px 20px 40px; }
+  .edusolos-aprender .ap-lista main { max-width: 640px; margin: 0 auto; padding: 18px 20px 40px; }
   .edusolos-aprender .ap-rotulo { margin: 0 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #1d4fc4; }
-  .edusolos-aprender .ap-lista h1 { margin: 0; font-size: 36px; line-height: 1.1; font-weight: 800; }
+  .edusolos-aprender .ap-lista h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; }
   .edusolos-aprender .ap-texto { margin: 12px 0 20px; font-size: 18px; line-height: 1.4; font-weight: 500; }
   .edusolos-aprender .ap-lista ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
   .edusolos-aprender .ap-lista li a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px 10px 12px; border-radius: 16px; background: #fff; color: #1c2733; text-decoration: none; box-shadow: 0 3px 0 #00000026; }

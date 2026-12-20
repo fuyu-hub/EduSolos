@@ -47,172 +47,19 @@ export class Inicio extends Component {
   render() {
     const tela = this.renderVals();
     return (
-      <div className="edusolos edusolos-inicio">
-        <div style={{ background: '#ffffff', color: '#14213d', minHeight: '900px', fontSize: '17px', lineHeight: '1.4' }}>
-          <header
-            style={{
-              maxWidth: '1320px',
-              margin: '0 auto',
-              boxSizing: 'border-box',
-              padding: '18px clamp(14px, 3vw, 32px)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '14px',
-            }}
-          >
-            <Link
-              to={ROTAS.inicio}
-              aria-label="EduSolos, início"
-              style={{ fontSize: '28px', fontWeight: '800', textDecoration: 'none', color: '#14213d' }}
-            >
-              <span style={{ color: '#1d4fc4' }}>Edu</span>Solos
-            </Link>
-            <nav aria-label="Modos" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <Link
-                to={ROTAS.inicio}
-                aria-current="page"
-                style={{
-                  minHeight: '46px',
-                  padding: '0 clamp(11px, 2.2vw, 18px)',
-                  borderRadius: '23px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: 'clamp(15px, 2.4vw, 17px)',
-                  fontWeight: '600',
-                  textDecoration: 'none',
-                  color: '#ffffff',
-                  background: '#14213d',
-                }}
-              >
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{ flex: 'none', display: 'block' }}
-                >
-                  <path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" />
-                </svg>
-                Início
-              </Link>
-              <Link
-                to={ROTAS.aprender}
-                style={{
-                  minHeight: '46px',
-                  padding: '0 clamp(11px, 2.2vw, 18px)',
-                  borderRadius: '23px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: 'clamp(15px, 2.4vw, 17px)',
-                  fontWeight: '600',
-                  textDecoration: 'none',
-                  color: '#14213d',
-                  background: '#eef2fb',
-                }}
-              >
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{ flex: 'none', display: 'block' }}
-                >
-                  <path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500" />
-                </svg>
-                Aprender
-              </Link>
-              <Link
-                to={ROTAS.calcular}
-                style={{
-                  minHeight: '46px',
-                  padding: '0 clamp(11px, 2.2vw, 18px)',
-                  borderRadius: '23px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: 'clamp(15px, 2.4vw, 17px)',
-                  fontWeight: '600',
-                  textDecoration: 'none',
-                  color: '#14213d',
-                  background: '#eef2fb',
-                }}
-              >
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{ flex: 'none', display: 'block' }}
-                >
-                  <path d="M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1" />
-                </svg>
-                Calcular
-              </Link>
-              <Link
-                to={ROTAS.ensaiar}
-                style={{
-                  minHeight: '46px',
-                  padding: '0 clamp(11px, 2.2vw, 18px)',
-                  borderRadius: '23px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: 'clamp(15px, 2.4vw, 17px)',
-                  fontWeight: '600',
-                  textDecoration: 'none',
-                  color: '#14213d',
-                  background: '#eef2fb',
-                }}
-              >
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{ flex: 'none', display: 'block' }}
-                >
-                  <path d="M10 3h4M11 3v6l-5.500 9.500A1.700 1.700 0 0 0 7 21h10a1.700 1.700 0 0 0 1.500-2.500L13 9V3M8 15h8" />
-                </svg>
-                Ensaiar
-              </Link>
-            </nav>
-          </header>
-          <main
-            id="inicio"
-            style={{
-              maxWidth: '1320px',
-              margin: '0 auto',
-              boxSizing: 'border-box',
-              padding: '0 clamp(14px, 3vw, 32px) 32px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-            }}
-          >
+      <div className="edusolos-inicio" style={{ color: 'var(--tx)', fontSize: '17px', lineHeight: '1.4' }}>
+        <main
+          id="inicio"
+          style={{
+            maxWidth: '1320px',
+            margin: '0 auto',
+            boxSizing: 'border-box',
+            padding: 'clamp(12px, 1.8vw, 20px) clamp(14px, 2.2vw, 30px) 32px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+          }}
+        >
             <div style={{ position: 'relative' }}>
               {tela.e_agua ? (
                 <section
@@ -227,7 +74,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -334,7 +181,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -434,7 +281,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -512,7 +359,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -617,7 +464,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -720,7 +567,7 @@ export class Inicio extends Component {
                 >
                   <div
                     className="hzT"
-                    style={{
+                    style={{ color: '#14213d',
                       flex: '1 1 420px',
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -1190,8 +1037,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>Quando o solo rompe</span>
               </Link>
             </section>
-          </main>
-        </div>
+        </main>
       </div>
     );
   }

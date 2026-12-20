@@ -1,0 +1,297 @@
+/* Casca única do EduSolos: barra lateral + barra do topo compartilhadas por todas as telas */
+.edusolos-app .es.casca {
+  position: relative;
+  min-height: var(--vh100, 100vh);
+  background: var(--fu);
+  color: var(--tx);
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.edusolos-app .es.casca > .ot {
+  display: flex;
+  min-height: inherit;
+}
+.edusolos-app .casca-dir {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: var(--vh100, 100vh);
+}
+.edusolos-app .casca-conteudo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 901px) {
+  .edusolos-app .es.casca.casca-fixa {
+    height: var(--vh100, 100vh);
+    overflow: hidden;
+  }
+  .edusolos-app .es.casca.casca-fixa > .ot,
+  .edusolos-app .es.casca.casca-fixa .casca-dir {
+    height: var(--vh100, 100vh);
+    min-height: 0;
+  }
+  .edusolos-app .es.casca.casca-fixa .casca-conteudo {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+@media (max-width: 999px) {
+  .edusolos-app .es.casca.casca-aprender,
+  .edusolos-app .es.casca.casca-aprender > .ot,
+  .edusolos-app .es.casca.casca-aprender .casca-dir,
+  .edusolos-app .es.casca.casca-aprender .casca-conteudo {
+    height: auto;
+    overflow: visible;
+  }
+}
+.edusolos-app .ferr-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(14px, 2vw, 24px) clamp(14px, 2.2vw, 30px) 36px;
+}
+
+/* Barra lateral com cabeçalho e rodapé fixos e meio rolável */
+.edusolos-app .es.casca .sb {
+  padding: 14px 14px 12px;
+  gap: 0;
+}
+.edusolos-app .sb-topo {
+  flex: none;
+  margin-bottom: 8px;
+}
+.edusolos-app .sb .lg {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 27px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-decoration: none;
+  color: var(--tx);
+}
+.edusolos-app .sb-meio {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.edusolos-app .sb-rodape {
+  flex: none;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px solid var(--ln);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.edusolos-app .sb .tt {
+  margin: 12px 12px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tx2);
+  white-space: nowrap;
+}
+.edusolos-app .sb .pl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--tx2);
+}
+.edusolos-app .sb.rec .pl {
+  padding: 0;
+  justify-content: center;
+}
+.edusolos-app .sb .sb-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.edusolos-app .sb .at .sb-num {
+  background: var(--pri);
+  color: #ffffff;
+}
+@media (min-width: 901px) {
+  .edusolos-app .es.casca .sb {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 900px) {
+  .edusolos-app .es.casca .sb.rec .lb {
+    display: inline;
+  }
+  .edusolos-app .es.casca .sb.rec .ls {
+    display: none;
+  }
+  .edusolos-app .es.casca .sb.rec .it,
+  .edusolos-app .es.casca .sb.rec .pl,
+  .edusolos-app .es.casca .sb.rec .lg {
+    padding: 0 12px;
+    justify-content: flex-start;
+  }
+  .edusolos-app .es.casca .sb.rec .tt {
+    visibility: visible;
+    height: auto;
+    margin: 12px 12px 2px;
+  }
+}
+
+/* Barra do topo compartilhada */
+.edusolos-app .bto-bar {
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--fu);
+  border-bottom: 1px solid var(--ln);
+  z-index: 12;
+}
+.edusolos-app .bto-in {
+  max-width: 1320px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 10px clamp(14px, 2.2vw, 30px);
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.edusolos-app .bto-marca {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 26px;
+  font-weight: 800;
+  text-decoration: none;
+  color: var(--tx);
+  white-space: nowrap;
+}
+.edusolos-app .bto-marca span {
+  color: var(--lk);
+}
+.edusolos-app .bto-bar .bto {
+  display: none;
+}
+.edusolos-app .bto-mob {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edusolos-app .bto-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 23px;
+  background: var(--sf2);
+  color: var(--tx);
+}
+@media (min-width: 901px) {
+  .edusolos-app .bto-marca {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .edusolos-app .bto-marca.vis {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .edusolos-app .bto-mob {
+    display: none;
+  }
+  .edusolos-app .bto-bar .bto {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .edusolos-app .bto-bar .bto a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    background: var(--sf2);
+    color: var(--tx);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .edusolos-app .bto-bar .bto a:hover {
+    background: var(--hv);
+  }
+  .edusolos-app .bto-bar .bto a[aria-current='page'] {
+    background: #14213d;
+    color: #ffffff;
+  }
+  .edusolos-app .es.esc .bto-bar .bto a[aria-current='page'] {
+    background: #ffffff;
+    color: #14213d;
+  }
+}
+@media (min-width: 1000px) {
+  .edusolos-app .bto-bar.bto-sobreposta {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: transparent;
+    border-bottom: 0;
+    z-index: 15;
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto-in {
+    max-width: none;
+    padding: 10px clamp(24px, 3.6vw, 68px);
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto-marca {
+    color: #14213d;
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto-marca span {
+    color: #1d4fc4;
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto a {
+    background: rgba(255, 255, 255, 0.94);
+    color: #14213d;
+    box-shadow: 0 2px 0 rgba(20, 33, 61, 0.14);
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto a:hover {
+    background: #ffffff;
+  }
+  .edusolos-app .bto-bar.bto-sobreposta .bto a[aria-current='page'] {
+    background: #14213d;
+    color: #ffffff;
+  }
+}

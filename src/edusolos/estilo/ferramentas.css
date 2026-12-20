@@ -733,48 +733,4 @@
   opacity: 1;
 }
 
-/* seletor de modos no topo das ferramentas */
-.edusolos-app .bto {
-  display: none;
-}
-@media (min-width: 901px) {
-  .edusolos-app .bto {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-    max-width: 1240px;
-    box-sizing: border-box;
-    margin: 0 auto -4px;
-  }
-  .edusolos-app .bto a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    background: var(--sf2);
-    color: var(--tx);
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .edusolos-app .bto a[aria-current='page'] {
-    background: #14213d;
-    color: #ffffff;
-  }
-  .edusolos-app .es.esc .bto a[aria-current='page'] {
-    background: #ffffff;
-    color: #14213d;
-  }
-}
-/* barra lateral das telas fora do Calcular: no celular cada tela usa o seu cabeçalho */
-@media (max-width: 900px) {
-  .edusolos-app .cg > .ot > .sb,
-  .edusolos-app .cg > .ot > .tp,
-  .edusolos-app .cg > .ot > .ve {
-    display: none !important;
-  }
-}
+
