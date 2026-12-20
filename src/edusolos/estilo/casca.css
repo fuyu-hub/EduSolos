@@ -294,3 +294,13 @@
 html {
   scrollbar-gutter: stable;
 }
+
+/* trilha do Aprender: nomes longos quebram em duas linhas em vez de cortar */
+.edusolos-app .sb .it-trilha .lb {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 15px;
+}
+.edusolos-app .sb .it-trilha {
+  min-height: 48px;
+}

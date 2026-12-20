@@ -53,11 +53,10 @@ const IconeSol = () => (
  * No computador fica fixa à esquerda (recolhida por padrão) com rolagem própria e rodapé sempre visível.
  * No celular abre como gaveta a partir da barra do topo.
  */
-export function BarraLateral({ pathname = '/', search = '', modoAtual = '' }) {
+export function BarraLateral({ pathname = '/', modoAtual = '' }) {
   const c = useCasca();
   const item = (classe, rota) => classe + (pathname === rota ? ' at' : '');
   const emAprender = modoAtual === 'aprender';
-  const parteAtual = new URLSearchParams(search).get('parte') || '1';
 
   return (
     <>
@@ -109,12 +108,11 @@ export function BarraLateral({ pathname = '/', search = '', modoAtual = '' }) {
             <>
               <p className="tt">Trilha do Aprender</p>
               {PARTES_APRENDER.map(([n, nome, to]) => {
-                const ativo = pathname === ROTAS.aprender && parteAtual === n;
                 return (
                   <Link
                     key={n}
                     to={to}
-                    className={'it' + (ativo ? ' at' : '')}
+                    className="it it-trilha"
                     title={`Parte ${n}: ${nome}`}
                     onClick={c.fechaMenu}
                   >
@@ -128,7 +126,7 @@ export function BarraLateral({ pathname = '/', search = '', modoAtual = '' }) {
               <p className="tt">Tópicos prontos</p>
               <Link
                 to={ROTAS.aprenderIndices}
-                className={'it' + (pathname === ROTAS.aprenderIndices && !search.includes('consist') ? ' at' : '')}
+                className="it"
                 title="Índices físicos"
                 onClick={c.fechaMenu}
               >
@@ -145,7 +143,7 @@ export function BarraLateral({ pathname = '/', search = '', modoAtual = '' }) {
               </Link>
               <Link
                 to={`${ROTAS.aprenderIndices}?parte=consist`}
-                className={'it' + (pathname === ROTAS.aprenderIndices && search.includes('consist') ? ' at' : '')}
+                className="it"
                 title="Consistência e plasticidade"
                 onClick={c.fechaMenu}
               >

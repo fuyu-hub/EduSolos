@@ -43,15 +43,20 @@ export async function baixarFigura(evento) {
   const igual = [...botao.closest('main').querySelectorAll('section button')].find((b) => b.textContent === botao.textContent);
   const cartao = botao.closest('section') || igual?.closest('section');
   if (!cartao) return;
+  return baixarCartao(cartao);
+}
+
+/** Baixa um cartão de gráfico em PNG, de cantos quadrados e sem os botões. */
+export async function baixarCartao(cartao) {
   const tema = cores(cartao);
   for (const k in tema) cartao.style.setProperty(k, tema[k]);
   let url;
   try {
     url = await toPng(cartao, {
       pixelRatio: 2,
-      style: { margin: '0', animation: 'none', position: 'static' },
+      style: { margin: '0', animation: 'none', position: 'static', inset: 'auto', borderRadius: '0', boxShadow: 'none', ...(cartao.classList.contains('gc-amp') ? { width: cartao.offsetWidth + 'px', height: 'auto', maxHeight: 'none', overflow: 'visible' } : {}) },
       // os botões de dentro do desenho (camadas, pontos) ficam
-      filter: (n) => n.tagName !== 'BUTTON' || !!n.closest('.gx, [role="img"], [data-q]'),
+      filter: (n) => (n.tagName !== 'BUTTON' || !!n.closest('.gx, [role="img"], [data-q]')) && !(n.classList && n.classList.contains('gc-exp')),
     });
   } catch {
     avisar('Não foi possível baixar o gráfico. Tente de novo.');

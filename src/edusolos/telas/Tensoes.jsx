@@ -1,6 +1,5 @@
 import { Component, Fragment } from 'react';
-import { exemplosCols } from '../logica/comum.js';
-import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { PerfilSolo } from '../componentes/PerfilSolo.jsx';
@@ -314,9 +313,9 @@ class TensoesBase extends Component {
       setNome: (e) => set({ nomeEx: e.target.value }),
       semNome: !s.nomeEx.trim(),
       opNome: s.nomeEx.trim() ? 1 : 0.5,
-      guardaEx: () =>
-        s.nomeEx.trim() &&
-        set({ meus: [...s.meus, copia({ nome: s.nomeEx.trim(), txt: 'Guardado por você.', cor: '#1d4fc4', L: s.L, a: s.a })], nomeEx: '' }),
+      guardaEx: (info) =>
+        info && info.nome.trim() &&
+        set({ meus: [...s.meus, copia({ nome: info.nome.trim(), txt: info.txt || 'Guardado por você.', cor: info.cor || '#1d4fc4', L: s.L, a: s.a })], nomeEx: '' }),
     };
   }
 
@@ -325,7 +324,7 @@ class TensoesBase extends Component {
     return (
       <>
         <main className="ferr-main">
-              <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div style={{ minWidth: '0' }}>
                     <h1 style={{ margin: '0', fontSize: 'clamp(32px, 7vw, 42px)', lineHeight: '1.05', fontWeight: '800' }}>Tensões geostáticas</h1>
@@ -718,12 +717,12 @@ class TensoesBase extends Component {
                     ) : null}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '2px solid var(--ln)', paddingTop: '16px' }}>
                       <h3 style={{ margin: '0', fontSize: '19px', fontWeight: '700' }}>Água e sobrecarga</h3>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 30%), 1fr))', gap: '14px 16px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', alignItems: 'start', gap: '14px 16px' }}>
                         {(tela.camposA || []).map((c, i) => (
                           <div key={i} style={{ minWidth: '0' }}>
                             <label
                               htmlFor={c.id}
-                              style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
+                              style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px', minHeight: '40px' }}
                             >
                               {c.n}
                             </label>
@@ -758,7 +757,7 @@ class TensoesBase extends Component {
                                 {c.u}
                               </span>
                             </span>
-                            <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
+                            <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc, minHeight: '36px' }}>
                               {c.h}
                             </span>
                           </div>
@@ -1633,156 +1632,7 @@ class TensoesBase extends Component {
             </div>
           </div>
         ) : null}
-        {tela.exAberto ? (
-            <div
-              style={{
-                position: 'absolute',
-                inset: '0',
-                zIndex: '30',
-                animation: 'ef-surge .2s',
-                background: '#14213db8',
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'center',
-                padding: 'clamp(14px, 8vw, 110px) 14px 14px',
-              }}
-            >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Exemplos"
-                className="en"
-                style={{
-                  boxSizing: 'border-box',
-                  width: '100%',
-                  maxWidth: '860px',
-                  borderRadius: '28px',
-                  background: 'var(--sf)',
-                  padding: 'clamp(18px, 3vw, 30px)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px' }}>
-                  <div>
-                    <h2 style={{ margin: '0', fontSize: '28px', lineHeight: '1.1', fontWeight: '700' }}>Comece por um exemplo</h2>
-                    <p style={{ margin: '5px 0 0' }}>São perfis para estudar. O exemplo escolhido substitui as camadas da tela.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="cl"
-                    aria-label="Fechar"
-                    onClick={tela.fechaEx}
-                    style={{
-                      minHeight: '44px',
-                      border: '0',
-                      borderRadius: '22px',
-                      background: 'var(--sf2)',
-                      color: 'var(--tx)',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                      padding: '0',
-                      width: '44px',
-                      flex: 'none',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                      style={{ display: 'block', margin: '0 auto' }}
-                    >
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </div>
-                <div className={'exg ' + exemplosCols((tela.exemplos || []).length)}>
-                  {(tela.exemplos || []).map((x, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className="ex"
-                      onClick={x.ir}
-                      style={{
-                        minWidth: '0',
-                        padding: '14px 16px',
-                        border: '2px solid var(--ln)',
-                        borderRadius: '18px',
-                        background: 'var(--sf)',
-                        color: 'var(--tx)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '14px',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <svg width="62" height="62" viewBox="0 0 84 84" aria-hidden="true" style={{ flex: 'none' }}>
-                        <circle cx="42" cy="42" r="40" fill="#14213d" />
-                        <circle cx="42" cy="42" r="36" fill="#f4f2ec" />
-                        <circle cx="42" cy="42" r="30" fill={x.cor} />
-                      </svg>
-                      <span style={{ minWidth: '0', lineHeight: '1.3' }}>
-                        <strong style={{ display: 'block', fontSize: '19px', fontWeight: '700' }}>{x.nome}</strong>
-                        <span style={{ display: 'block', fontSize: '15px' }}>{x.txt}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <ListaSalvos itens={tela.salvos} />
-                <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
-                  <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
-                    Guardar os dados da tela como exemplo
-                  </label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <input
-                      id="nomeEx"
-                      value={tela.nomeEx}
-                      placeholder="Nome, como Sondagem SP-02"
-                      onChange={tela.setNome}
-                      style={{
-                        boxSizing: 'border-box',
-                        flex: '1 1 220px',
-                        minWidth: '0',
-                        minHeight: '46px',
-                        padding: '0 14px',
-                        border: '2px solid var(--bd)',
-                        borderRadius: '12px',
-                        background: 'var(--sf)',
-                        color: 'var(--tx)',
-                        fontSize: '17px',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={tela.guardaEx}
-                      disabled={tela.semNome}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0 18px',
-                        border: '0',
-                        borderRadius: '22px',
-                        fontSize: '16px',
-                        fontWeight: '600',
-                        whiteSpace: 'nowrap',
-                        background: 'var(--pri)',
-                        color: '#ffffff',
-                        opacity: tela.opNome,
-                      }}
-                    >
-                      Guardar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-        ) : null}
+        {tela.exAberto ? <JanelaExemplos tela={tela} /> : null}
       </>
     );
   }

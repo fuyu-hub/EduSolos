@@ -51,7 +51,7 @@ export class Inicio extends Component {
         <main
           id="inicio"
           style={{
-            maxWidth: '1320px',
+            maxWidth: '1560px',
             margin: '0 auto',
             boxSizing: 'border-box',
             padding: 'clamp(12px, 1.8vw, 20px) clamp(14px, 2.2vw, 30px) 32px',
@@ -815,7 +815,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprenderIndices}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -848,7 +848,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -882,7 +882,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -913,7 +913,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -946,7 +946,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -978,7 +978,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',
@@ -1009,7 +1009,7 @@ export class Inicio extends Component {
                 to={ROTAS.aprender}
                 className="tl"
                 style={{
-                  flex: '1 1 250px',
+                  flex: '1 1 330px',
                   minWidth: '0',
                   boxSizing: 'border-box',
                   minHeight: '206px',

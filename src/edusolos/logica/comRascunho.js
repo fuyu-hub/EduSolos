@@ -29,7 +29,7 @@ export function comRascunho(Base, { ferr, chaves, inicio }) {
     }
     componentDidMount() {
       if (super.componentDidMount) super.componentDidMount();
-      if (this._restaurou) avisar('Rascunho restaurado. Use Limpar para começar do zero.');
+      if (this._restaurou) avisar('Rascunho restaurado. Use Limpar para começar do zero.', 2600);
     }
     componentDidUpdate(prevProps, prevState) {
       if (super.componentDidUpdate) super.componentDidUpdate(prevProps, prevState);
@@ -49,7 +49,7 @@ export function comRascunho(Base, { ferr, chaves, inicio }) {
           n = atual.meus.length;
         if (n > a) avisar('Guardado como “' + atual.meus[n - 1].nome + '”.');
         else if (n < a) avisar('Exemplo excluído.');
-        else avisar('Nome alterado.');
+        else avisar('Exemplo atualizado.');
       }
     }
     componentWillUnmount() {
@@ -72,8 +72,10 @@ export function comRascunho(Base, { ferr, chaves, inicio }) {
         exemplos: t.exemplos.slice(0, t.exemplos.length - n),
         salvos: lista.map((x, i) => ({
           nome: x.nome,
+          txt: x.txt,
+          cor: x.cor,
           ir: x.ir,
-          renomeia: (nome) => this.setState({ meus: meus.map((m, j) => (j === i ? { ...m, nome } : m)) }),
+          edita: (info) => this.setState({ meus: meus.map((m, j) => (j === i ? { ...m, nome: info.nome, txt: info.txt, cor: info.cor } : m)) }),
           apaga: () => this.setState({ meus: meus.filter((_, j) => j !== i) }),
         })),
       };

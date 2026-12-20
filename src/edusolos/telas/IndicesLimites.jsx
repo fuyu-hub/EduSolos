@@ -1,6 +1,8 @@
 import { Component } from 'react';
-import { exemplosCols } from '../logica/comum.js';
-import { ListaSalvos } from '../componentes/ListaSalvos.jsx';
+import { avisar } from '../logica/avisos.ts';
+import { Dica } from '../componentes/Dica.jsx';
+import { FasesMisto } from '../componentes/FasesMisto.jsx';
+import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
 import { CartaPlasticidade } from '../componentes/CartaPlasticidade.jsx';
@@ -70,7 +72,7 @@ class IndicesLimitesBase extends Component {
         : IP === null || inv
           ? null
           : IP <= 5
-            ? 'Ligeiramente plástico'
+            ? 'Plasticidade leve'
             : IP <= 10
               ? 'Plasticidade baixa'
               : IP <= 20
@@ -78,7 +80,7 @@ class IndicesLimitesBase extends Component {
                 : IP <= 40
                   ? 'Plasticidade alta'
                   : 'Plasticidade muito alta';
-    const cC = IC === null ? null : IC < 0 ? 'Muito mole' : IC <= 0.5 ? 'Mole' : IC <= 0.75 ? 'Média' : IC <= 1 ? 'Rija' : 'Dura';
+    const cC = IC === null ? null : IC < 0 ? 'Muito mole (vasa)' : IC <= 0.5 ? 'Mole' : IC <= 0.75 ? 'Média' : IC <= 1 ? 'Rija' : 'Dura';
     // etapas
     const nomes = { G: 'Gs', V: 'volume', a: 'massa úmida', b: 'massa seca' },
       falta = Object.keys(nomes).filter((k) => !tem(num(s.d[k]))),
@@ -120,7 +122,17 @@ class IndicesLimitesBase extends Component {
       };
     });
     // campos
+    const DICAS = {
+      a: ['Massa do solo com a água que ele tem no campo, mais a cápsula, antes de ir à estufa.', 'ABNT NBR 6457:2016 — Preparação e umidade'],
+      b: ['Massa do solo depois de secar na estufa a 105–110 °C até a massa parar de mudar, mais a cápsula.', 'ABNT NBR 6457:2016 — Preparação e umidade'],
+      t: ['Massa da cápsula vazia. É descontada das duas pesagens.', 'ABNT NBR 6457:2016'],
+      V: ['Volume total da amostra: grãos, água e ar juntos.', 'ABNT NBR 6508 / NBR 6502:2022 — Terminologia'],
+      G: ['Densidade dos grãos: relação entre a massa do sólido e a massa de igual volume de água destilada a 4 °C.', 'ABNT NBR 6502:2022 — Terminologia'],
+      gw: ['Peso específico da água. Use 10 kN/m³ em contas rápidas ou 9,81 kN/m³ para mais precisão.', 'ABNT NBR 6502:2022 — Terminologia'],
+    };
     const campo = (k, n, u, ph, h) => ({
+      dica: DICAS[k]?.[0],
+      norma: DICAS[k]?.[1],
       id: 'c-' + k,
       hid: 'h-' + k,
       n,
@@ -168,6 +180,9 @@ class IndicesLimitesBase extends Component {
         l: BR,
         tem: temF,
         nao: !temF,
+        misto: s.faseVista !== 'separado',
+        ks,
+        kw,
         ys,
         yw,
         alt: temF ? 'Volumes: ar ' + fm(ar) + ', água ' + fm(R.mw) + ' e sólidos ' + fm(R.vs) + ' cm³' : '',
@@ -176,14 +191,14 @@ class IndicesLimitesBase extends Component {
               ['Ar', ar],
               ['Água', R.mw],
               ['Sólidos', R.vs],
-            ].map(([n, v], i) => ({ n, v: fm(v) + ' cm³', y: pct(c[i]) }))
+            ].map(([n, v], i) => ({ n, v: fm(v) + ' cm³', y: s.faseVista !== 'separado' ? ['22%', '50%', '78%'][i] : pct(c[i]) }))
           : [],
         mas: temF
           ? [
               ['Ar', 0],
               ['Água', R.mw],
               ['Sólidos', R.ms],
-            ].map(([n, v], i) => ({ n, v: fm(v, i ? 1 : 0) + ' g', y: pct(c[i]) }))
+            ].map(([n, v], i) => ({ n, v: fm(v, i ? 1 : 0) + ' g', y: s.faseVista !== 'separado' ? ['22%', '50%', '78%'][i] : pct(c[i]) }))
           : [],
         leg: temF
           ? [
@@ -409,7 +424,14 @@ class IndicesLimitesBase extends Component {
                 v: p[k] || '',
                 al: 'Linha ' + (i + 1) + ', ' + cols[k],
                 bd: (x.e && (k === 'n' ? x.en : !x.en)) || (k === 'n' && x.fora) ? ERRO : BORDA,
-                set: (e) => set({ [qual]: dados.map((q, z) => (z === i ? { ...q, [k]: e.target.value } : q)) }),
+                set: (e) => {
+                  const v = e.target.value;
+                  if (qual === 'll' && k === 'n') {
+                    const nn = Number(String(v).replace(',', '.'));
+                    if (v.length >= 2 && Number.isFinite(nn) && (nn < 15 || nn > 35)) avisar(fm(nn, 0) + ' golpes — fora do intervalo 15–35 (NBR 6459:2025)', 5000, true);
+                  }
+                  set({ [qual]: dados.map((q, z) => (z === i ? { ...q, [k]: v } : q)) });
+                },
               },
             ]),
         );
@@ -447,8 +469,8 @@ class IndicesLimitesBase extends Component {
     // gráfico de fluidez
     const pts = L.L.filter((x) => x.ok),
       xs = pts.map((p) => p.n),
-      x0 = Math.log10(Math.min(13, ...xs.map((n) => n * 0.9))),
-      x1 = Math.log10(Math.max(40, ...xs.map((n) => n * 1.1))),
+      x0 = Math.log10(Math.min(10, ...xs.map((n) => n * 0.9))),
+      x1 = Math.log10(Math.max(100, ...xs.map((n) => n * 1.1))),
       px = (n) => ((Math.log10(n) - x0) / (x1 - x0)) * 100;
     const temR = LL !== null,
       wy = (n) => L.A * Math.log10(n) + L.B,
@@ -463,7 +485,8 @@ class IndicesLimitesBase extends Component {
       pc = (v) => v.toFixed(2) + '%',
       ty = [];
     for (let v = y0; v <= y1 + 1e-9; v += st) ty.push(v);
-    const tx = [10, 15, 20, 25, 30, 35, 50, 70, 100].filter((n) => px(n) >= 0 && px(n) <= 100),
+    const gl = [10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100].filter((n) => px(n) >= -0.01 && px(n) <= 100.01),
+      tx = [10, 15, 20, 25, 30, 40, 50, 70, 100].filter((n) => px(n) >= -0.01 && px(n) <= 100.01),
       a0 = temR ? Math.min(15, ...xs) : 0,
       a1 = temR ? Math.max(35, ...xs) : 0;
     const gr = {
@@ -474,7 +497,7 @@ class IndicesLimitesBase extends Component {
       alt: temR ? 'A umidade cai quando os golpes aumentam. Em 25 golpes, ' + fm(L.x) + '%.' : 'Gráfico sem reta',
       bx: px(15),
       bw: px(35) - px(15),
-      grade: ty.map((v) => 'M0 ' + py(v).toFixed(2) + 'H100').join(''),
+      grade: ty.map((v) => 'M0 ' + py(v).toFixed(2) + 'H100').join('') + gl.map((n) => 'M' + px(n).toFixed(2) + ' 0V100').join(''),
       reta: temR ? 'M' + px(15).toFixed(2) + ' ' + py(wy(15)).toFixed(2) + 'L' + px(35).toFixed(2) + ' ' + py(wy(35)).toFixed(2) : 'M0 0',
       proj: temR ? 'M0 ' + py(L.x).toFixed(2) + 'H' + px(25).toFixed(2) + 'V100' : 'M0 0',
       ty: ty.map((v) => ({ n: String(v), p: pc(py(v)) })),
@@ -543,9 +566,9 @@ class IndicesLimitesBase extends Component {
       cls.push({
         n: 'Plasticidade',
         v: cP.replace('Plasticidade ', '').replace(/^./, (x) => x.toUpperCase()),
-        d: s.np ? 'Não forma o rolinho' : 'IP de ' + IP + '%',
+        d: s.np ? 'Não forma o rolinho' : 'IP de ' + IP + '% · faixa ' + ({ leve: '1 a 5', baixa: '5 a 10', 'média': '10 a 20', alta: '20 a 40', 'muito alta': 'acima de 40' }[cP.replace('Plasticidade ', '')] || '') + '%',
       });
-    if (cC) cls.push({ n: 'Consistência', v: cC, d: 'IC de ' + fm(IC, 2) });
+    if (cC) cls.push({ n: 'Consistência', v: cC, d: 'IC de ' + fm(IC, 2) + ' · faixa ' + (IC < 0 ? 'abaixo de 0' : IC <= 0.5 ? '0 a 0,5' : IC <= 0.75 ? '0,5 a 0,75' : IC <= 1 ? '0,75 a 1' : 'acima de 1') });
     if (R.comp) cls.push({ n: 'Compacidade', v: R.comp, d: 'Dr de ' + fm(R.Dr, 0) + '%' });
     if (R.S !== undefined && !Q.aviso) cls.push({ n: 'Água nos vazios', v: fm(R.S, 0) + '%', d: 'Grau de saturação' });
     const rg = {
@@ -648,6 +671,7 @@ class IndicesLimitesBase extends Component {
       caLL: LL,
       caIP: IP,
       temCarta: !s.np && LL !== null && IP !== null && IP >= 0,
+      setVista: (k) => set({ faseVista: k }),
       vaiDados: () => set({ etapa: 'dados' }),
       vaiLL: () => set({ etapa: 'll' }),
       salvaG: baixarFigura,
@@ -664,15 +688,15 @@ class IndicesLimitesBase extends Component {
       setNome: (e) => set({ nomeEx: e.target.value }),
       semNome: !s.nomeEx.trim(),
       opNome: s.nomeEx.trim() ? 1 : 0.5,
-      guardaEx: () =>
-        s.nomeEx.trim() &&
+      guardaEx: (info) =>
+        info && info.nome.trim() &&
         set({
           meus: [
             ...s.meus,
             copia({
-              nome: s.nomeEx.trim(),
-              txt: 'Guardado por você.',
-              cor: '#1d4fc4',
+              nome: info.nome.trim(),
+              txt: info.txt || 'Guardado por você.',
+              cor: info.cor || '#1d4fc4',
               d: s.d,
               ll: s.ll,
               lp: s.lp,
@@ -691,7 +715,7 @@ class IndicesLimitesBase extends Component {
     return (
       <>
         <main className="ferr-main">
-              <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div>
                     <h1 style={{ margin: '0', fontSize: 'clamp(32px, 7vw, 42px)', lineHeight: '1.05', fontWeight: '800' }}>Índices e limites</h1>
@@ -853,6 +877,7 @@ class IndicesLimitesBase extends Component {
                                 style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
                               >
                                 {c.n}
+                                <Dica t={c.dica} norma={c.norma} nome={c.n} />
                               </label>
                               <span style={{ position: 'relative', display: 'block' }}>
                                 <input
@@ -961,6 +986,7 @@ class IndicesLimitesBase extends Component {
                         </div>
                       </section>
                       <section
+                        className="gc-ext"
                         style={{
                           flex: '1 1 340px',
                           minWidth: '0',
@@ -978,6 +1004,16 @@ class IndicesLimitesBase extends Component {
                           <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700', color: 'var(--ypt)' }}>
                             Diagrama de fases
                           </h2>
+                          <div role="group" aria-label="Forma do desenho" className="fs-vista" style={{ display: 'flex', gap: '6px' }}>
+                            {[
+                              ['misto', 'Misturado'],
+                              ['separado', 'Separado'],
+                            ].map(([k, nome]) => (
+                              <button key={k} type="button" aria-pressed={(tela.fase?.misto ? 'misto' : 'separado') === k} onClick={() => tela.setVista(k)}>
+                                {nome}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                         {tela.fase?.tem ? (
                           <div style={{ flex: '1', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '14px' }}>
@@ -1012,6 +1048,9 @@ class IndicesLimitesBase extends Component {
                                   </span>
                                 ))}
                               </div>
+                              {tela.fase?.misto ? (
+                                <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm1" />
+                              ) : (
                               <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                 <defs>
                                   <clipPath id="paa">
@@ -1057,6 +1096,7 @@ class IndicesLimitesBase extends Component {
                                   strokeLinecap="round"
                                 />
                               </svg>
+                              )}
                               <div style={{ position: 'relative' }}>
                                 {(tela.fase?.mas || []).map((v, i) => (
                                   <span
@@ -1080,6 +1120,9 @@ class IndicesLimitesBase extends Component {
                             </div>
                             <div className="so-p" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                               <div style={{ flex: '0 1 100px', minWidth: '80px' }}>
+                                {tela.fase?.misto ? (
+                                  <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm2" />
+                                ) : (
                                 <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                   <defs>
                                     <clipPath id="pca">
@@ -1127,6 +1170,7 @@ class IndicesLimitesBase extends Component {
                                     strokeLinecap="round"
                                   />
                                 </svg>
+                                )}
                               </div>
                               <table className="fs" style={{ flex: '1', width: '100%', fontSize: '16px' }}>
                                 <tbody>
@@ -3000,6 +3044,9 @@ class IndicesLimitesBase extends Component {
                             >
                               <div className="" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                                 <div style={{ flex: '0 1 100px', minWidth: '80px' }}>
+                                  {tela.fase?.misto ? (
+                                    <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm3" />
+                                  ) : (
                                   <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                     <defs>
                                       <clipPath id="pba">
@@ -3053,6 +3100,7 @@ class IndicesLimitesBase extends Component {
                                       strokeLinecap="round"
                                     />
                                   </svg>
+                                  )}
                                 </div>
                                 <table className="fs" style={{ flex: '1', width: '100%', fontSize: '16px' }}>
                                   <tbody>
@@ -3410,180 +3458,11 @@ class IndicesLimitesBase extends Component {
                         />
                       </div>
                     </section>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="cl"
-                        onClick={tela.salvaG}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0 18px',
-                          border: '0',
-                          borderRadius: '22px',
-                          background: 'var(--sf2)',
-                          color: 'var(--tx)',
-                          fontSize: '16px',
-                          fontWeight: '600',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        Baixar gráfico
-                      </button>
-                    </div>
                   </>
                 ) : null}
               </div>
         </main>
-        {tela.exAberto ? (
-            <div
-              style={{
-                position: 'absolute',
-                inset: '0',
-                zIndex: '30',
-                animation: 'ef-surge .2s',
-                background: '#14213db8',
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'center',
-                padding: 'clamp(14px, 8vw, 110px) 14px 14px',
-              }}
-            >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Exemplos"
-                className="en"
-                style={{
-                  boxSizing: 'border-box',
-                  width: '100%',
-                  maxWidth: '860px',
-                  borderRadius: '28px',
-                  background: 'var(--sf)',
-                  padding: 'clamp(18px, 3vw, 30px)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px' }}>
-                  <div>
-                    <h2 style={{ margin: '0', fontSize: '28px', lineHeight: '1.1', fontWeight: '700' }}>Comece por um exemplo</h2>
-                    <p style={{ margin: '5px 0 0' }}>São dados de ensaio para estudar. O exemplo escolhido substitui os dados que estão na tela.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="cl"
-                    aria-label="Fechar"
-                    onClick={tela.fechaEx}
-                    style={{
-                      minHeight: '44px',
-                      border: '0',
-                      borderRadius: '22px',
-                      background: 'var(--sf2)',
-                      color: 'var(--tx)',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                      padding: '0',
-                      width: '44px',
-                      flex: 'none',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                      style={{ display: 'block', margin: '0 auto' }}
-                    >
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </div>
-                <div className={'exg ' + exemplosCols((tela.exemplos || []).length)}>
-                  {(tela.exemplos || []).map((x, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className="ex"
-                      onClick={x.ir}
-                      style={{
-                        minWidth: '0',
-                        padding: '14px 16px',
-                        border: '2px solid var(--ln)',
-                        borderRadius: '18px',
-                        background: 'var(--sf)',
-                        color: 'var(--tx)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '14px',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <svg width="62" height="62" viewBox="0 0 84 84" aria-hidden="true" style={{ flex: 'none' }}>
-                        <circle cx="42" cy="42" r="40" fill="#14213d" />
-                        <circle cx="42" cy="42" r="36" fill="#f4f2ec" />
-                        <circle cx="42" cy="42" r="30" fill={x.cor} />
-                      </svg>
-                      <span style={{ minWidth: '0', lineHeight: '1.3' }}>
-                        <strong style={{ display: 'block', fontSize: '19px', fontWeight: '700' }}>{x.nome}</strong>
-                        <span style={{ display: 'block', fontSize: '15px' }}>{x.txt}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <ListaSalvos itens={tela.salvos} />
-                <div style={{ borderRadius: '18px', background: 'var(--sf2)', padding: '14px 16px 16px' }}>
-                  <label htmlFor="nomeEx" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '6px' }}>
-                    Guardar os dados da tela como exemplo
-                  </label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <input
-                      id="nomeEx"
-                      value={tela.nomeEx}
-                      placeholder="Nome, como Furo 3 a 2 m"
-                      onChange={tela.setNome}
-                      style={{
-                        boxSizing: 'border-box',
-                        flex: '1 1 220px',
-                        minWidth: '0',
-                        minHeight: '46px',
-                        padding: '0 14px',
-                        border: '2px solid var(--bd)',
-                        borderRadius: '12px',
-                        background: 'var(--sf)',
-                        color: 'var(--tx)',
-                        fontSize: '17px',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={tela.guardaEx}
-                      disabled={tela.semNome}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0 18px',
-                        border: '0',
-                        borderRadius: '22px',
-                        fontSize: '16px',
-                        fontWeight: '600',
-                        whiteSpace: 'nowrap',
-                        background: 'var(--pri)',
-                        color: '#ffffff',
-                        opacity: tela.opNome,
-                      }}
-                    >
-                      Guardar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-        ) : null}
+        {tela.exAberto ? <JanelaExemplos tela={tela} /> : null}
       </>
     );
   }
