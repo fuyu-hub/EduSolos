@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import { BarraLateral } from '../componentes/BarraLateral.jsx';
-import { Q, num } from '../logica/calcular.js';
+import { Q, num } from '../logica/calcular';
 import { casca } from '../logica/comum.js';
 import { ROTAS } from '../rotas.js';
 import '../estilo/ferramentas.css';

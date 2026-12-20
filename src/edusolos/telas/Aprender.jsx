@@ -34,6 +34,7 @@ export class Aprender extends Component {
 
   render() {
     const { pag, cena, ant, prox, ir } = this.renderVals();
+    const lista = ASSUNTOS.filter((a) => a.parte === pag);
     const parte = PARTES[pag - 1];
     const seta = {
       position: 'absolute', top: '50%', translate: '0 -50%', width: '64px', height: '64px', border: '0',
@@ -42,7 +43,46 @@ export class Aprender extends Component {
     };
     return (
       <div className="edusolos edusolos-aprender">
-        <div style={{ overflowX: 'auto' }}>
+        <div className="ap-lista">
+          <header>
+            <Link to={ROTAS.inicio} className="ap-marca" aria-label="EduSolos, início">
+              <span>Edu</span>Solos
+            </Link>
+            <nav aria-label="Modos">
+              <Link to={ROTAS.calcular}>Calcular</Link>
+              <Link to={ROTAS.ensaiar}>Ensaiar</Link>
+            </nav>
+          </header>
+          <main>
+            <p className="ap-rotulo">{parte.rotulo}</p>
+            <h1>{parte.titulo.replace('<br>', ' ')}</h1>
+            <p className="ap-texto">{parte.texto}</p>
+            <ul>
+              {lista.map((a) => (
+                <li key={a.n}>
+                  <Link to={rotaDe(a.id)}>
+                    <span className="ap-n" aria-hidden="true">
+                      {a.n}
+                    </span>
+                    <span>
+                      <strong>{a.titulo}</strong>
+                      <span>{a.sub}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <nav aria-label="Partes do Aprender" className="ap-partes">
+              {PARTES.map((p, i) => (
+                <button key={p.nome} type="button" onClick={() => ir(i + 1)} aria-current={i + 1 === pag ? 'true' : 'false'}>
+                  <span>{i + 1}</span>
+                  {p.nome}
+                </button>
+              ))}
+            </nav>
+          </main>
+        </div>
+        <div className="ap-cena" style={{ overflowX: 'auto' }}>
           <div style={{ position: 'relative', minWidth: '1180px', height: '900px', overflow: 'hidden', color: '#1c2733', fontSize: '17px' }}>
             <div aria-hidden="true" style={{ position: 'absolute', inset: '0' }} dangerouslySetInnerHTML={{ __html: FUNDO }} />
             <main id="inicio">

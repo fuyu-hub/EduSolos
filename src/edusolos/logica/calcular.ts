@@ -1,6 +1,9 @@
-export const num = (x) => parseFloat(String(x).replace(',', '.'));
-export const f = (v, d) => v.toFixed(d).replace('.', ',');
-export const Q = {
+export const num = (x: unknown): number => parseFloat(String(x).replace(',', '.'));
+export const f = (v: number, d: number): string => v.toFixed(d).replace('.', ',');
+type Valores = Record<string, number>;
+type Conta = { n: string; c: [string, string][]; r: (v: Valores) => string | false };
+
+export const Q: Record<'w' | 'e' | 'i', Conta> = {
   w: {
     n: 'Umidade',
     c: [
