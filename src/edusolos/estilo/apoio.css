@@ -1,0 +1,180 @@
+/* Telas de apoio (Sobre, em breve, 404) e janela de boas-vindas. Só variáveis do tema. */
+.edusolos-app .es.apoio {
+  min-height: calc(var(--vh100, 100vh) * 1);
+  background: var(--fu);
+  color: var(--tx);
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+}
+.edusolos-app .apoio header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.edusolos-app .apoio .marca {
+  margin-right: auto;
+  font-size: 26px;
+  font-weight: 800;
+  text-decoration: none;
+  color: var(--tx);
+}
+.edusolos-app .apoio .marca span {
+  color: var(--lk);
+}
+.edusolos-app .apoio main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+.edusolos-app .apoio h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.edusolos-app .apoio p,
+.edusolos-app .apoio li {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.edusolos-app .apoio .cartao {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border: 2px solid var(--ln);
+  border-radius: 20px;
+  background: var(--sf);
+}
+.edusolos-app .apoio .cartao h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.edusolos-app .apoio .cartao p {
+  margin: 0;
+}
+.edusolos-app .apoio .aviso-uso,
+.edusolos-app .bv .aviso-uso {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--yb);
+  background: var(--yc);
+  color: var(--tx);
+}
+.edusolos-app .apoio .aviso-uso strong,
+.edusolos-app .bv .aviso-uso strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.edusolos-app .apoio .aviso-uso p,
+.edusolos-app .bv .aviso-uso p {
+  margin: 0;
+  font-size: 17px;
+}
+.edusolos-app .apoio .botao,
+.edusolos-app .bv .botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--pri);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.edusolos-app .apoio .botao.claro {
+  background: var(--sf2);
+  color: var(--tx);
+}
+.edusolos-app .apoio .rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.edusolos-app .apoio a:focus-visible,
+.edusolos-app .apoio button:focus-visible,
+.edusolos-app .bv button:focus-visible,
+.edusolos-app .bv input:focus-visible {
+  outline: 3px solid var(--fo);
+  outline-offset: 2px;
+}
+
+/* Boas-vindas */
+.edusolos-app .es.bv {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 16, 32, 0.6);
+  min-height: 0;
+  overflow: auto;
+}
+.edusolos-app .bv .janela {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--sf);
+  color: var(--tx);
+}
+.edusolos-app .bv h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.edusolos-app .bv .sub {
+  margin: 4px 0 12px;
+  font-size: 18px;
+  color: var(--tx2);
+}
+.edusolos-app .bv p {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.edusolos-app .bv .cred {
+  margin: 12px 0;
+  font-size: 16px;
+  color: var(--tx2);
+}
+.edusolos-app .bv .cred b {
+  color: var(--tx);
+}
+.edusolos-app .bv label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+}
+.edusolos-app .bv label input {
+  width: 24px;
+  height: 24px;
+}
+.edusolos-app .bv .base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.edusolos-app .bv .versao {
+  font-size: 15px;
+  color: var(--tx2);
+}
+
+/* alvo de toque do logo: 44 px de altura em qualquer tela */
+a[aria-label="EduSolos, início"] { display: inline-flex; align-items: center; min-height: 44px; }

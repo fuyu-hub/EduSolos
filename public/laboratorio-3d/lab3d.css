@@ -1,0 +1,49 @@
+/* Laboratório 3D: estilos do palco. Tudo fica dentro de .lab3d para não pegar no resto da página. */
+.lab3d{--fo:#ffc83d;font-family:'Outfit','Segoe UI',sans-serif}
+.stage.lab3d{position:relative;width:100%;aspect-ratio:1256/780;background:#26333b;border-radius:14px;overflow:hidden;--s:1;touch-action:pan-y}
+.stage.lab3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+.stage.lab3d canvas.pt{cursor:pointer}
+.lab3d .msg{position:absolute;inset:0;display:grid;place-items:center;color:#dfe8ee;font-size:18px;text-align:center;padding:16px}
+.lab3d .msg[hidden]{display:none}
+.lab3d .tt{position:absolute;left:16px;top:16px;max-width:calc(100% - 260px);padding:8px 16px 9px;border-radius:14px;background:rgba(20,33,61,.82);backdrop-filter:blur(4px);pointer-events:none;color:#f1f4fb}
+.lab3d .tt small{display:block;font-size:14px;font-weight:500;opacity:.9}
+.lab3d .tt b{display:block;font-size:max(18px,calc(26px*var(--s)));font-weight:600;line-height:1.15}
+.lab3d .et{position:absolute;left:0;top:0;transform:translate(-50%,0);min-height:0;padding:5px 12px 6px;border-radius:10px;border:0;text-align:center;white-space:nowrap;line-height:1.2;background:#ffc83d;color:#14213d;box-shadow:0 2px 0 rgba(13,21,25,.35);cursor:pointer;font-family:inherit;transition:opacity .3s}
+.lab3d .et strong{display:block;font-size:max(14px,calc(15px*var(--s)));font-weight:600}
+.lab3d .et span{display:block;font-size:14px;opacity:.9}
+.lab3d .et.zn{background:#f1f4fb}
+.lab3d .et:hover,.lab3d .et:focus-visible,.lab3d .et.on{background:#ffd970}
+.lab3d .et.off{opacity:0;pointer-events:none}
+.lab3d .lk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lab3d .lk line.h{stroke:rgba(13,21,25,.55);stroke-width:5;stroke-linecap:round}
+.lab3d .lk line.f{stroke:#f1f4fb;stroke-width:2.5;stroke-linecap:round}
+.lab3d .lk circle{fill:#f1f4fb;stroke:rgba(13,21,25,.6);stroke-width:2}
+.lab3d .lk .lt line.f,.lab3d .lk .lt circle{fill:#ffc83d;stroke-dasharray:none}
+.lab3d .lk .lt line.f{stroke:#ffc83d}
+.lab3d .lk g.on line.f{stroke:#ffd970}
+.lab3d button:focus-visible,.lab3d input:focus-visible{outline:3px solid var(--fo);outline-offset:2px}
+.lab3d .nav{position:absolute;right:calc(20px*var(--s));top:calc(16px*var(--s));display:flex;gap:8px}
+.lab3d .nav button,.lab3d .steps button{min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:#f1f4fb;color:#14213d;font:600 16px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.35)}
+.lab3d .nav button[hidden],.lab3d .steps[hidden]{display:none}
+.lab3d .steps button.go{background:#ffc83d}.lab3d .steps button[hidden]{display:none}
+.lab3d .steps{position:absolute;right:calc(20px*var(--s));bottom:calc(16px*var(--s));display:flex;gap:8px}
+.lab3d .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){.lab3d .tt{max-width:none;right:16px;top:auto;bottom:70px}.lab3d .steps button{padding:8px 12px}}
+@media (prefers-reduced-motion: reduce){.lab3d .et{transition:none}}
+/* palco que ocupa a altura do pai (tela do app): sem proporção fixa */
+.stage.lab3d.fill{aspect-ratio:auto;height:100%}
+/* ensaio aberto sem a tela cheia do navegador (bloqueada dentro de molduras): cobre a janela */
+.stage.lab3d.ens-on canvas{touch-action:none}
+.stage.lab3d.fill.ens-on:not(:fullscreen){position:fixed;inset:0;z-index:1000;width:auto;height:auto;min-height:0;aspect-ratio:auto;border-radius:0}
+/* botão discreto de som na home do laboratório + painel compacto */
+.lab3d .snd-w{position:relative}
+.lab3d .snd-w[hidden]{display:none}
+.lab3d .nav button.snd{width:44px;min-width:44px;padding:0;display:grid;place-items:center}
+.lab3d .nav button.snd .i-off,.lab3d .nav button.snd.off .i-on{display:none}
+.lab3d .nav button.snd.off .i-off{display:block;opacity:.65}
+.lab3d .snd-p{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:6px;padding:8px;min-width:136px;border-radius:14px;background:rgba(20,33,61,.92);box-shadow:0 8px 24px rgba(13,21,25,.35);backdrop-filter:blur(6px);z-index:20}
+.lab3d .snd-p[hidden]{display:none}
+.lab3d .snd-p button{min-height:36px;padding:6px 12px;border-radius:10px;border:0;background:rgba(241,244,251,.14);color:#dfe8ee;font:600 14px 'Outfit',sans-serif;text-align:left;box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lab3d .snd-p button::after{content:'off';font-size:11px;font-weight:700;text-transform:uppercase;opacity:.65}
+.lab3d .snd-p button[aria-pressed="true"]{background:#ffc83d;color:#14213d}
+.lab3d .snd-p button[aria-pressed="true"]::after{content:'on';opacity:.85}

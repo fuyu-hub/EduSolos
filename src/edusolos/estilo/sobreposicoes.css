@@ -1,0 +1,540 @@
+/* Avisos, janelas e listas sobre a tela. Só variáveis do tema. */
+.edusolos-app .es.avisos {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  background: transparent;
+  min-height: 0;
+  transition: none;
+}
+.edusolos-app .aviso {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 520px;
+  padding: 8px 8px 8px 20px;
+  border: 2px solid var(--tx);
+  border-radius: 26px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 6px 0 var(--ln);
+  animation: aviso-entra 0.2s ease-out;
+}
+.edusolos-app .aviso button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edusolos-app .aviso {
+    animation: none;
+  }
+}
+
+/* Lista de exemplos guardados com nome */
+.edusolos-app .salvos {
+  border-radius: 18px;
+  background: var(--sf2);
+  padding: 14px 16px 16px;
+}
+.edusolos-app .salvos h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.edusolos-app .salvos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.edusolos-app .salvos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border: 2px solid var(--ln);
+  border-radius: 16px;
+  background: var(--sf);
+}
+.edusolos-app .salvos .nome {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.edusolos-app .salvos input {
+  box-sizing: border-box;
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--bd);
+  border-radius: 12px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 17px;
+}
+.edusolos-app .salvos button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ln);
+  border-radius: 22px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.edusolos-app .salvos button.pri {
+  border-color: var(--pri);
+  background: var(--pri);
+  color: #ffffff;
+}
+.edusolos-app .salvos button.perigo {
+  border-color: var(--er);
+  background: var(--er);
+  color: var(--ertx);
+}
+
+/* lista de exemplos: sem linha órfã */
+.exg { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) {
+  .exg.c2, .exg.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exg.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exg.ca { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (min-width: 980px) {
+  .exg.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* barra que mostra quanto falta para o aviso sumir */
+.edusolos-app .aviso .aviso-barra {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--pri);
+  transform-origin: left center;
+  animation: aviso-tempo linear forwards;
+}
+@keyframes aviso-tempo {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Janela de exemplos (duas colunas, guardados editáveis) */
+.edusolos-app .jx-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #14213db8;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(14px, 6vh, 70px) 14px 14px;
+  overflow-y: auto;
+  animation: ef-surge 0.2s;
+}
+.edusolos-app .jx {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 920px;
+  border-radius: 28px;
+  background: var(--sf);
+  color: var(--tx);
+  padding: clamp(18px, 3vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.edusolos-app .jx-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.edusolos-app .jx-topo h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+.edusolos-app .jx-topo p {
+  margin: 5px 0 0;
+}
+.edusolos-app .jx button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.edusolos-app .jx .jx-x {
+  width: 44px;
+  padding: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.edusolos-app .jx-sub {
+  margin: 4px 0 -6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.edusolos-app .jx-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.edusolos-app .jx .jx-cartao {
+  box-sizing: border-box;
+  min-height: 94px;
+  padding: 14px 16px;
+  border: 2px solid var(--ln);
+  border-radius: 18px;
+  background: var(--sf);
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  white-space: normal;
+  font-weight: 400;
+}
+.edusolos-app .jx .jx-cartao:hover {
+  border-color: var(--pri);
+}
+.edusolos-app .jx .jx-salvo {
+  padding: 0 10px 0 0;
+  border-color: var(--ln);
+  justify-content: space-between;
+}
+.edusolos-app .jx .jx-salvo .jx-abre {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 94px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 8px 14px 16px;
+  border-radius: 16px;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+  font-weight: 400;
+}
+.edusolos-app .jx-txt {
+  min-width: 0;
+  display: block;
+  line-height: 1.3;
+}
+.edusolos-app .jx-txt strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+}
+.edusolos-app .jx-txt span {
+  display: block;
+  font-size: 15px;
+}
+.edusolos-app .jx-acoes {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.edusolos-app .jx .jx-ic {
+  width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.edusolos-app .jx .jx-conf {
+  justify-content: space-between;
+  border-color: #c0392b;
+}
+.edusolos-app .jx .jx-perigo {
+  background: #b3261e;
+  color: #fff;
+}
+.edusolos-app .jx-form {
+  border-radius: 18px;
+  background: var(--sf2);
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.edusolos-app .jx-form h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.edusolos-app .jx-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.edusolos-app .jx-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.edusolos-app .jx-form input {
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 2px solid var(--bd);
+  border-radius: 12px;
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 17px;
+  font-weight: 400;
+}
+.edusolos-app .jx-cores {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.edusolos-app .jx-cores legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.edusolos-app .jx-cores [role='radiogroup'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.edusolos-app .jx .jx-cor {
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  border: 3px solid var(--sf);
+  box-shadow: 0 0 0 2px var(--ln);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.edusolos-app .jx .jx-cor.on {
+  box-shadow: 0 0 0 3px var(--tx);
+}
+.edusolos-app .jx-nomecor {
+  font-size: 15px;
+  font-weight: 600;
+}
+.edusolos-app .jx-nota {
+  margin: 0;
+  font-size: 15px;
+}
+.edusolos-app .jx-fim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.edusolos-app .jx .jx-pri,
+.edusolos-app .jx .jx-novo {
+  background: var(--pri);
+  color: #fff;
+}
+.edusolos-app .jx .jx-pri:disabled {
+  opacity: 0.5;
+}
+.edusolos-app .jx .jx-novo {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .edusolos-app .jx-grade,
+  .edusolos-app .jx-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Gráficos ampliáveis */
+.edusolos-app .gc-exp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.edusolos-app .gc-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.edusolos-app .gc-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: #14213dcc;
+}
+.edusolos-app .gc-amp {
+  position: fixed !important;
+  z-index: 80;
+  margin: 0 !important;
+  top: calc(var(--vh100, 100vh) * 0.03);
+  left: calc(100vw / var(--esc, 1) * 0.03);
+  width: calc(100vw / var(--esc, 1) * 0.94) !important;
+  max-width: none !important;
+  height: calc(var(--vh100, 100vh) * 0.94);
+  box-sizing: border-box;
+  overflow: auto;
+  box-shadow: 0 20px 60px #0008;
+}
+.edusolos-app .gc-amp .gx {
+  flex: none !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  height: calc(var(--vh100, 100vh) * 0.94 - 150px) !important;
+}
+.edusolos-app .gc-amp .gf-claro {
+  height: calc(var(--vh100, 100vh) * 0.94 - 120px);
+  display: flex;
+  justify-content: center;
+}
+.edusolos-app .gc-amp .gf-claro > svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+.edusolos-app .gc-ext.gc-amp .so-g {
+  grid-template-columns: minmax(0, 1fr) 440px minmax(0, 1fr) !important;
+}
+.edusolos-app .gc-ext.gc-amp {
+  justify-content: flex-start;
+}
+.edusolos-app .gc-ext.gc-amp .so-g {
+  grid-template-columns: minmax(0, 1fr) 440px minmax(0, 1fr) !important;
+}
+
+.edusolos-app .aviso {
+  position: relative;
+  overflow: hidden;
+}
+.edusolos-app .aviso.aviso-erro {
+  border-color: #c9421a;
+  background: #fff1ec;
+  color: #7a1d00;
+}
+.edusolos-app .es.esc .aviso.aviso-erro {
+  background: #3a1a12;
+  color: #ffd9cc;
+}
+.edusolos-app .aviso.aviso-erro .aviso-barra {
+  background: #c9421a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .edusolos-app .aviso .aviso-barra {
+    animation: none;
+  }
+}
+
+/* ponto de interrogação com explicação e norma */
+.edusolos-app .dica {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.edusolos-app .dica > button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 2px solid var(--tx2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+}
+.edusolos-app .dica > .dica-t {
+  display: none;
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tx);
+  color: var(--sf);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}
+.edusolos-app .dica:hover > .dica-t,
+.edusolos-app .dica:focus-within > .dica-t {
+  display: block;
+}
+.edusolos-app .dica .dica-n {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
