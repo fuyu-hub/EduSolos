@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versão-1.1.0-blue?style=flat-square" alt="Versão">
+  <img src="https://img.shields.io/badge/Versão-2.0.0-blue?style=flat-square" alt="Versão">
   <img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-orange?style=flat-square" alt="Status">
   <img src="https://img.shields.io/badge/Licença-PolyForm%20NC-green?style=flat-square" alt="Licença">
 </p>
