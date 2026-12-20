@@ -126,3 +126,18 @@ Este arquivo reúne tudo o que foi pedido, criticado ou decidido ao longo da con
 8. Tensões geostáticas: o perfil vai para a esquerda, com mais largura; "editar solo" abre numa janelinha no lugar de aparecer embaixo, para facilitar o fechamento.
 9. Curva granulométrica: ajustar os rótulos D30/D60 que se sobrepõem aos pontos (visto no print do usuário).
 10. A topbar não parece fixa entre os modos: ainda há variações de tamanho e posição dos botões.
+
+## Q. Anotações de uso (em andamento; nada será feito até o usuário dizer que terminou)
+
+### Aba Início
+1. Aproveitar a área lateral que sobra dos dois lados do conteúdo (cerca de 195 px de cada lado em 1920 px). Plano aprovado, com tudo o que foi proposto:
+   - alargar o conteúdo até preencher, com teto de cerca de 1560 px e margem de 40 a 48 px de cada lado;
+   - hero maior, cartões de modo maiores, grade de assuntos com 5 colunas no lugar de 4 (sem fileira solta);
+   - sem decoração nem painéis laterais;
+   - manter um teto para monitores muito largos (acima de 2400 px), onde só a margem cresce;
+   - aplicar o mesmo teto em Calcular e nas ferramentas (hoje 1240 px).
+
+### Aba Aprender
+1. A cena está perfeita; só a barra lateral precisa de correções.
+2. As páginas "ativas" da barra lateral não deveriam estar ativas, porque o usuário ainda vai refazer as telas do Aprender. Isso vale para a seção "Tópicos prontos" (Índices físicos e Consistência) e para os itens da "Trilha do Aprender".
+3. Itens da trilha cortados na barra lateral: "Formação e caracteriz…" e "Comportamento do so…" não cabem na largura.
