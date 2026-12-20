@@ -141,3 +141,30 @@ O lançamento acontece ao fim da Fase 5. Início, Calcular e Ensaiar vão comple
   - TypeScript: `logica/calcular` migrado (junto com `armazenamento` e `avisos`). As demais ficam para ir aos poucos, junto das mudanças em cada tela.
   - Não feito, de propósito: o `dangerouslySetInnerHTML` do Aprender (2 usos, só textos SVG fixos do próprio projeto, sem entrada de usuário) fica até as cenas serem refeitas na Fase 6. O prefixo `.stage`/`.ens-*` já está contido em `.lab3d`/`.ep-lab`.
   - Pendente para a Fase 6 (laboratório 3D): HUD com textos de 11 a 13 px e vários botões de 30 a 38 px (`public/laboratorio-3d/engine/hud.css`).
+
+## Rodada de refino (após o teste do Samuel no notebook, 125%)
+
+**Decisões do Samuel**
+- Newmark por ábaco: entra (o antigo tinha).
+- IC e classificação de consistência e plasticidade: podem entrar; ver como fica na tela antes de fechar.
+- Avisos extras de tensões (Ko > 1, γnat > γsat): entram.
+- Recalque: ele prefere o antigo; vai refinar ao final. Divisão automática de camada espessa: voltar ao comportamento do antigo.
+- Compactação (máximo fora da faixa): pediu mais detalhes (ver resposta no chat); decidir depois.
+- Quatro escolhas geostáticas: pediu a lista (ver `decisoes-redesign-edusolos.md`, seção 5); decidir depois.
+- Sobre (contato, livros e normas): o Samuel passa depois.
+- O Aprender tem 13 assuntos (2 prontos, 11 em breve).
+
+**Princípios novos**
+- Alguns gráficos eram melhores no app antigo (granulometria, carta de plasticidade). Recuperar da branch `dev` e refazer com a identidade nova, sem copiar o visual antigo.
+- Muitas telas devem caber sem rolagem quando isso não as deixar pequenas demais. Piso de escala: 0,85.
+- A Fase 2 conferiu só os cálculos. Falta uma **auditoria tela a tela, antigo contra novo** (fluxo, textos, gráficos, o que cada tela mostra e liga), porque o redesign veio do design sem conexão contínua com o app anterior.
+
+**Feito nesta rodada**
+- `componentes/Escala.jsx`: zoom automático (piso 0,85) em telas ≥ 1000 px de largura, exceto Ensaiar e Aprender (cenas próprias). Telas usam `var(--vh100)` no lugar de `100vh`.
+- Barra lateral fixa na tela, com rolagem própria; Tema e Recolher ficam sempre à vista (antes ficavam no fim da página e não apareciam).
+- Talude do Início: desenho ancorado no fundo do painel (sumiu a faixa clara embaixo do solo).
+
+**Aberto**
+- Barra lateral só existe nas ferramentas de Calcular (Início, Aprender e Ensaiar têm layout próprio): decidir se ela vai para todas.
+- Talude: o Samuel ainda vai dizer o que mais ajustar.
+- HUD do laboratório 3D (textos e botões pequenos) e Ensaiar a 125%.
