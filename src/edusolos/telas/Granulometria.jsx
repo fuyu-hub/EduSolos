@@ -1710,6 +1710,7 @@ class GranulometriaBase extends Component {
                     {tela.eSed ? (
                       <div className="en" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))', alignItems: 'stretch', gap: '16px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                           <section
                             style={{
                               minWidth: '0',
@@ -1767,7 +1768,7 @@ class GranulometriaBase extends Component {
                                 type="checkbox"
                                 checked={tela.semSed}
                                 onChange={tela.trocaSed}
-                                style={{ flex: 'none', width: '24px', height: '24px', margin: '0', accentColor: 'var(--lk)' }}
+                                style={{ flex: '1 1 auto', width: '24px', height: '24px', margin: '0', accentColor: 'var(--lk)' }}
                               />
                               <span>Não fiz a sedimentação (quase não há finos)</span>
                             </label>
@@ -2372,6 +2373,55 @@ class GranulometriaBase extends Component {
                                 </div>
                               </div>
                           </section>
+                        <section
+                          className="gc"
+                          style={{
+                            minWidth: '0',
+                            boxSizing: 'border-box',
+                            background: 'var(--sf)',
+                            border: '2px solid var(--ln)',
+                            borderRadius: '22px',
+                            padding: 'clamp(16px, 2vw, 24px)',
+                            flex: 'none',
+                            display: 'flex',
+                            flexDirection: 'column',
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px 10px',
+                              marginBottom: '4px',
+                            }}
+                          >
+                            <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Curva granulométrica</h2>
+                            {tela.cg?.tem ? (
+                              <button
+                                type="button"
+                                className="cl"
+                                onClick={tela.salvaG}
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0 18px',
+                                  border: '0',
+                                  borderRadius: '22px',
+                                  background: 'var(--sf2)',
+                                  color: 'var(--tx)',
+                                  fontSize: '16px',
+                                  fontWeight: '600',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                Baixar gráfico
+                              </button>
+                            ) : null}
+                          </div>
+                          <CurvaGranulometrica curva={tela.cg?.curva} D={tela.cg?.D} temCurva={tela.cg?.tem} falta={tela.cg?.falta} escuro={tela.escuro} />
+                        </section>
+                          </div>
                           {tela.comSed ? (
                             <section
                               style={{
@@ -2734,54 +2784,6 @@ class GranulometriaBase extends Component {
                             </section>
                           ) : null}
                         </div>
-                        <section
-                          className="gc"
-                          style={{
-                            minWidth: '0',
-                            boxSizing: 'border-box',
-                            background: 'var(--sf)',
-                            border: '2px solid var(--ln)',
-                            borderRadius: '22px',
-                            padding: 'clamp(16px, 2vw, 24px)',
-                            flex: 'none',
-                            display: 'flex',
-                            flexDirection: 'column',
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              flexWrap: 'wrap',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '8px 10px',
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Curva granulométrica</h2>
-                            {tela.cg?.tem ? (
-                              <button
-                                type="button"
-                                className="cl"
-                                onClick={tela.salvaG}
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0 18px',
-                                  border: '0',
-                                  borderRadius: '22px',
-                                  background: 'var(--sf2)',
-                                  color: 'var(--tx)',
-                                  fontSize: '16px',
-                                  fontWeight: '600',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                Baixar gráfico
-                              </button>
-                            ) : null}
-                          </div>
-                          <CurvaGranulometrica curva={tela.cg?.curva} D={tela.cg?.D} temCurva={tela.cg?.tem} falta={tela.cg?.falta} escuro={tela.escuro} />
-                        </section>
                       </div>
                     ) : null}
                     {tela.eLim ? (

@@ -38,7 +38,7 @@ class CompactacaoBase extends Component {
       campo('v', 'Volume do cilindro', 'cm³', 'Medido no próprio molde', '', R.okV || num(D.v) === null),
       campo('mc', 'Massa do cilindro', 'g', 'Molde vazio, sem o colar', '', R.okM || num(D.mc) === null),
       campo('gs', 'Gs dos grãos', '', 'Opcional, traça a curva de saturação', '', R.okG || num(D.gs) === null),
-      campo('gw', 'Peso específico da água, γw', 'kN/m³', 'Para passar ρd para γd', '10', R.okW || num(D.gw) === null),
+      campo('gw', 'γw da água', 'kN/m³', 'Para passar ρd para γd', '10', R.okW || num(D.gw) === null),
     ];
     const upd = (i, k) => (e) => set({ p: s.p.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) });
     const ROT = {

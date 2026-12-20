@@ -1,7 +1,6 @@
 import { Component } from 'react';
 import { avisar } from '../logica/avisos.ts';
 import { Dica } from '../componentes/Dica.jsx';
-import { FasesMisto } from '../componentes/FasesMisto.jsx';
 import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
@@ -180,9 +179,6 @@ class IndicesLimitesBase extends Component {
         l: BR,
         tem: temF,
         nao: !temF,
-        misto: s.faseVista !== 'separado',
-        ks,
-        kw,
         ys,
         yw,
         alt: temF ? 'Volumes: ar ' + fm(ar) + ', água ' + fm(R.mw) + ' e sólidos ' + fm(R.vs) + ' cm³' : '',
@@ -191,14 +187,14 @@ class IndicesLimitesBase extends Component {
               ['Ar', ar],
               ['Água', R.mw],
               ['Sólidos', R.vs],
-            ].map(([n, v], i) => ({ n, v: fm(v) + ' cm³', y: s.faseVista !== 'separado' ? ['22%', '50%', '78%'][i] : pct(c[i]) }))
+            ].map(([n, v], i) => ({ n, v: fm(v) + ' cm³', y: pct(c[i]) }))
           : [],
         mas: temF
           ? [
               ['Ar', 0],
               ['Água', R.mw],
               ['Sólidos', R.ms],
-            ].map(([n, v], i) => ({ n, v: fm(v, i ? 1 : 0) + ' g', y: s.faseVista !== 'separado' ? ['22%', '50%', '78%'][i] : pct(c[i]) }))
+            ].map(([n, v], i) => ({ n, v: fm(v, i ? 1 : 0) + ' g', y: pct(c[i]) }))
           : [],
         leg: temF
           ? [
@@ -469,26 +465,33 @@ class IndicesLimitesBase extends Component {
     // gráfico de fluidez
     const pts = L.L.filter((x) => x.ok),
       xs = pts.map((p) => p.n),
-      x0 = Math.log10(Math.min(10, ...xs.map((n) => n * 0.9))),
-      x1 = Math.log10(Math.max(100, ...xs.map((n) => n * 1.1))),
+      // eixo dos golpes como no app antigo: começa em 10 (ou menos, se houver ponto abaixo), termina em múltiplo de 10 e nunca abaixo de 40
+      ini = xs.length && Math.min(...xs) <= 10 ? Math.max(1, Math.min(...xs) - 1) : 10,
+      fim = Math.max(40, Math.ceil(Math.max(25, ...xs) / 10) * 10),
+      x0 = Math.log10(ini),
+      x1 = Math.log10(fim),
       px = (n) => ((Math.log10(n) - x0) / (x1 - x0)) * 100;
     const temR = LL !== null,
       wy = (n) => L.A * Math.log10(n) + L.B,
-      ws = pts.map((p) => p.w).concat(temR ? [wy(15), wy(35)] : []),
+      nMin = xs.length ? Math.min(...xs) : 15,
+      nMax = Math.max(25, ...xs),
+      ws = pts.map((p) => p.w).concat(temR ? [wy(nMin), wy(nMax), L.x] : []),
       mn = ws.length ? Math.min(...ws) : 20,
       mxx = ws.length ? Math.max(...ws) : 50,
-      am = Math.max(mxx - mn, 2),
-      st = [1, 2, 5, 10, 20, 50, 100].find((q) => (am * 1.3) / q <= 5) || 200;
-    const y0 = Math.max(0, Math.floor((mn - am * 0.1) / st) * st),
-      y1 = Math.ceil((mxx + am * 0.15) / st) * st,
+      st = 5;
+    const y0 = Math.max(0, Math.floor((mn - 5) / 5) * 5),
+      y1 = Math.max(Math.ceil((mxx + 2) / 5) * 5, y0 + 10),
       py = (v) => ((y1 - v) / (y1 - y0)) * 100,
       pc = (v) => v.toFixed(2) + '%',
       ty = [];
     for (let v = y0; v <= y1 + 1e-9; v += st) ty.push(v);
-    const gl = [10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100].filter((n) => px(n) >= -0.01 && px(n) <= 100.01),
-      tx = [10, 15, 20, 25, 30, 40, 50, 70, 100].filter((n) => px(n) >= -0.01 && px(n) <= 100.01),
-      a0 = temR ? Math.min(15, ...xs) : 0,
-      a1 = temR ? Math.max(35, ...xs) : 0;
+    const tx = [];
+    for (let n = ini < 10 ? Math.ceil(ini) : 10; n <= fim; n += ini < 10 && n < 10 ? 1 : 10) tx.push(n);
+    if (!tx.includes(25)) tx.push(25);
+    tx.sort((p, q) => p - q);
+    const gl = [];
+    for (let n = Math.ceil(ini); n < 10; n++) gl.push(n);
+    for (let n = 10; n <= fim; n += 5) gl.push(n);
     const gr = {
       tem: temR,
       vazio: !pts.length,
@@ -498,8 +501,8 @@ class IndicesLimitesBase extends Component {
       bx: px(15),
       bw: px(35) - px(15),
       grade: ty.map((v) => 'M0 ' + py(v).toFixed(2) + 'H100').join('') + gl.map((n) => 'M' + px(n).toFixed(2) + ' 0V100').join(''),
-      reta: temR ? 'M' + px(15).toFixed(2) + ' ' + py(wy(15)).toFixed(2) + 'L' + px(35).toFixed(2) + ' ' + py(wy(35)).toFixed(2) : 'M0 0',
-      proj: temR ? 'M0 ' + py(L.x).toFixed(2) + 'H' + px(25).toFixed(2) + 'V100' : 'M0 0',
+      reta: temR ? 'M' + px(nMin).toFixed(2) + ' ' + py(wy(nMin)).toFixed(2) + 'L' + px(nMax).toFixed(2) + ' ' + py(wy(nMax)).toFixed(2) : 'M0 0',
+      proj: temR ? 'M0 ' + py(L.x).toFixed(2) + 'H100M' + px(25).toFixed(2) + ' 0V100' : 'M0 0',
       ty: ty.map((v) => ({ n: String(v), p: pc(py(v)) })),
       tx: tx.map((n) => ({ n: String(n), p: pc(px(n)), b: n === 25 ? 700 : 400, c: n === 25 ? RED : CINZA })),
       pts: pts.map((p) => ({
@@ -671,7 +674,6 @@ class IndicesLimitesBase extends Component {
       caLL: LL,
       caIP: IP,
       temCarta: !s.np && LL !== null && IP !== null && IP >= 0,
-      setVista: (k) => set({ faseVista: k }),
       vaiDados: () => set({ etapa: 'dados' }),
       vaiLL: () => set({ etapa: 'll' }),
       salvaG: baixarFigura,
@@ -1004,16 +1006,7 @@ class IndicesLimitesBase extends Component {
                           <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700', color: 'var(--ypt)' }}>
                             Diagrama de fases
                           </h2>
-                          <div role="group" aria-label="Forma do desenho" className="fs-vista" style={{ display: 'flex', gap: '6px' }}>
-                            {[
-                              ['misto', 'Misturado'],
-                              ['separado', 'Separado'],
-                            ].map(([k, nome]) => (
-                              <button key={k} type="button" aria-pressed={(tela.fase?.misto ? 'misto' : 'separado') === k} onClick={() => tela.setVista(k)}>
-                                {nome}
-                              </button>
-                            ))}
-                          </div>
+                          
                         </div>
                         {tela.fase?.tem ? (
                           <div style={{ flex: '1', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '14px' }}>
@@ -1048,9 +1041,6 @@ class IndicesLimitesBase extends Component {
                                   </span>
                                 ))}
                               </div>
-                              {tela.fase?.misto ? (
-                                <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm1" />
-                              ) : (
                               <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                 <defs>
                                   <clipPath id="paa">
@@ -1096,7 +1086,6 @@ class IndicesLimitesBase extends Component {
                                   strokeLinecap="round"
                                 />
                               </svg>
-                              )}
                               <div style={{ position: 'relative' }}>
                                 {(tela.fase?.mas || []).map((v, i) => (
                                   <span
@@ -1120,9 +1109,6 @@ class IndicesLimitesBase extends Component {
                             </div>
                             <div className="so-p" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                               <div style={{ flex: '0 1 100px', minWidth: '80px' }}>
-                                {tela.fase?.misto ? (
-                                  <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm2" />
-                                ) : (
                                 <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                   <defs>
                                     <clipPath id="pca">
@@ -1170,7 +1156,6 @@ class IndicesLimitesBase extends Component {
                                     strokeLinecap="round"
                                   />
                                 </svg>
-                                )}
                               </div>
                               <table className="fs" style={{ flex: '1', width: '100%', fontSize: '16px' }}>
                                 <tbody>
@@ -2960,7 +2945,7 @@ class IndicesLimitesBase extends Component {
                         ))}
                       </dl>
                     </section>
-                    <div className="en2" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
+                    <div className="en2" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px' }}>
                       <section
                         style={{
                           minWidth: '0',
@@ -3044,9 +3029,6 @@ class IndicesLimitesBase extends Component {
                             >
                               <div className="" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                                 <div style={{ flex: '0 1 100px', minWidth: '80px' }}>
-                                  {tela.fase?.misto ? (
-                                    <FasesMisto ks={tela.fase.ks} kw={tela.fase.kw} id="fm3" />
-                                  ) : (
                                   <svg viewBox="0 0 240 262" aria-hidden="true" style={{ display: 'block', width: '100%', height: 'auto' }}>
                                     <defs>
                                       <clipPath id="pba">
@@ -3100,7 +3082,6 @@ class IndicesLimitesBase extends Component {
                                       strokeLinecap="round"
                                     />
                                   </svg>
-                                  )}
                                 </div>
                                 <table className="fs" style={{ flex: '1', width: '100%', fontSize: '16px' }}>
                                   <tbody>
