@@ -8,7 +8,6 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Layers, Plus, Trash2, Download } from "lucide-react";
-import html2canvas from "html2canvas";
 import { Button } from "@/components/ui/button";
 import DialogCamada from "./DialogCamada";
 import { cn } from "@/lib/utils";
@@ -45,6 +44,7 @@ export default function DiagramaPerfil({
     if (!diagramRef.current) return;
 
     try {
+      const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(diagramRef.current, {
         backgroundColor: "#ffffff",
         scale: 2,

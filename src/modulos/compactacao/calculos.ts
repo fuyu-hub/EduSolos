@@ -73,6 +73,12 @@ function gaussianElimination(A: number[][], b: number[]): number[] {
     }
     [Ab[i], Ab[maxRow]] = [Ab[maxRow], Ab[i]];
 
+    if (Math.abs(Ab[i][i]) < EPSILON) {
+      throw new Error(
+        'Erro: Sistema linear singular no ajuste polinomial (verifique se há pontos com umidades duplicadas ou colineares).'
+      );
+    }
+
     // Eliminate column
     for (let k = i + 1; k < n; k++) {
       const factor = Ab[k][i] / Ab[i][i];
@@ -104,10 +110,35 @@ function evaluatePolynomial(coeffs: number[], x: number): number {
 }
 
 function findPolynomialMaximum(coeffs: number[], xMin: number, xMax: number): [number, number] {
+  const avaliarExtremos = (): [number, number] => {
+    const yMin = evaluatePolynomial(coeffs, xMin);
+    const yMax = evaluatePolynomial(coeffs, xMax);
+    return yMin > yMax ? [xMin, yMin] : [xMax, yMax];
+  };
+
+  // Para polinômio de grau 2 (a·x² + b·x + c), exige concavidade para baixo (a < 0)
+  // para nunca retornar um ponto de mínimo como γd,máx.
+  if (coeffs.length === 3) {
+    const [a, b] = coeffs;
+    if (!Number.isFinite(a) || a >= -EPSILON) {
+      return avaliarExtremos();
+    }
+    const xVertice = -b / (2 * a);
+    if (Number.isFinite(xVertice) && xVertice >= xMin && xVertice <= xMax) {
+      return [xVertice, evaluatePolynomial(coeffs, xVertice)];
+    }
+    return avaliarExtremos();
+  }
+
   // Deriva o polinômio
   const derivCoeffs: number[] = [];
   for (let i = 0; i < coeffs.length - 1; i++) {
     derivCoeffs.push(coeffs[i] * (coeffs.length - 1 - i));
+  }
+
+  const secondDerivCoeffs: number[] = [];
+  for (let i = 0; i < derivCoeffs.length - 1; i++) {
+    secondDerivCoeffs.push(derivCoeffs[i] * (derivCoeffs.length - 1 - i));
   }
 
   // Encontra raízes da derivada (Newton-Raphson simplificado)
@@ -116,23 +147,15 @@ function findPolynomialMaximum(coeffs: number[], xMin: number, xMax: number): [n
     const fx = evaluatePolynomial(derivCoeffs, x);
     if (Math.abs(fx) < 1e-6) break;
 
-    // Segunda derivada
-    const secondDerivCoeffs: number[] = [];
-    for (let i = 0; i < derivCoeffs.length - 1; i++) {
-      secondDerivCoeffs.push(derivCoeffs[i] * (derivCoeffs.length - 1 - i));
-    }
     const dfx = evaluatePolynomial(secondDerivCoeffs, x);
-
     if (Math.abs(dfx) < EPSILON) break;
     x = x - fx / dfx;
   }
 
-  // Verifica se está no intervalo
-  if (x < xMin || x > xMax) {
-    // Se não estiver, retorna o máximo dos extremos
-    const yMin = evaluatePolynomial(coeffs, xMin);
-    const yMax = evaluatePolynomial(coeffs, xMax);
-    return yMin > yMax ? [xMin, yMin] : [xMax, yMax];
+  // Só aceita ponto crítico interior se estiver no intervalo e for máximo local (d²y/dx² < 0)
+  const d2fx = evaluatePolynomial(secondDerivCoeffs, x);
+  if (!Number.isFinite(x) || x < xMin || x > xMax || d2fx >= -EPSILON) {
+    return avaliarExtremos();
   }
 
   return [x, evaluatePolynomial(coeffs, x)];
@@ -158,12 +181,21 @@ export function calcularCompactacao(dados: CompactacaoInput): CompactacaoOutput 
         throw new Error(`Erro: Volume do molde inválido (${ponto.volume_molde}) no ponto ${i + 1}.`);
       }
 
-      // Determinar se usa caminho alternativo (sem massa_umida_total / sem cilindro)
-      const usarCaminhoAlternativo = ponto.massa_umida_total <= 0 && ponto.massa_molde === 0;
-
-      if (!usarCaminhoAlternativo && ponto.massa_umida_total < ponto.massa_molde) {
+      if (!Number.isFinite(ponto.massa_umida_total) || ponto.massa_umida_total <= 0) {
         throw new Error(
-          `Erro: Massa úmida total (${ponto.massa_umida_total}) menor que a massa do molde (${ponto.massa_molde}) no ponto ${i + 1}.`
+          `Erro: Massa úmida total inválida (${ponto.massa_umida_total}) no ponto ${i + 1}. Informe a massa da amostra úmida + molde.`
+        );
+      }
+
+      if (!Number.isFinite(ponto.massa_molde) || ponto.massa_molde < 0) {
+        throw new Error(
+          `Erro: Massa do molde inválida (${ponto.massa_molde}) no ponto ${i + 1}.`
+        );
+      }
+
+      if (ponto.massa_umida_total <= ponto.massa_molde) {
+        throw new Error(
+          `Erro: Massa úmida total (${ponto.massa_umida_total}) deve ser maior que a massa do molde (${ponto.massa_molde}) no ponto ${i + 1}.`
         );
       }
 
@@ -171,6 +203,11 @@ export function calcularCompactacao(dados: CompactacaoInput): CompactacaoOutput 
       let umidade_percentual: number;
 
       if (ponto.umidade_direta !== undefined && ponto.umidade_direta !== null) {
+        if (!Number.isFinite(ponto.umidade_direta) || ponto.umidade_direta < 0) {
+          throw new Error(
+            `Erro: Umidade direta inválida (${ponto.umidade_direta}) no ponto ${i + 1}. A umidade deve ser maior ou igual a zero.`
+          );
+        }
         // Usar umidade fornecida diretamente
         umidade_percentual = ponto.umidade_direta;
       } else {
@@ -201,33 +238,13 @@ export function calcularCompactacao(dados: CompactacaoInput): CompactacaoOutput 
         umidade_percentual = umidade_decimal * 100;
       }
 
-      // Cálculo do Peso Específico Seco
-      let gama_d: number;
+      // Cálculo do Peso Específico Seco (via massa úmida do solo no molde)
+      const massa_solo_umido = ponto.massa_umida_total - ponto.massa_molde;
+      const gama_h_gcm3 = massa_solo_umido / ponto.volume_molde;
+      const gama_h_knm3 = (gama_h_gcm3 * gama_w) / gama_w_gcm3;
 
-      if (usarCaminhoAlternativo) {
-        // Caminho alternativo: usar MBS e Tara para calcular γd diretamente
-        if (ponto.massa_seca_recipiente_w === undefined || ponto.massa_recipiente_w === undefined) {
-          throw new Error(
-            `Erro: Ponto ${i + 1}: sem massa amostra+cilindro, é necessário fornecer MBS e Tara.`
-          );
-        }
-        const massa_solo_seco = ponto.massa_seca_recipiente_w - ponto.massa_recipiente_w;
-        if (massa_solo_seco <= 0) {
-          throw new Error(
-            `Erro: Massa seca do solo inválida no ponto ${i + 1}.`
-          );
-        }
-        const gama_d_gcm3 = massa_solo_seco / ponto.volume_molde;
-        gama_d = (gama_d_gcm3 * gama_w) / gama_w_gcm3;
-      } else {
-        // Caminho padrão: usar massa_umida_total e massa_molde
-        const massa_solo_umido = ponto.massa_umida_total - ponto.massa_molde;
-        const gama_h_gcm3 = massa_solo_umido / ponto.volume_molde;
-        const gama_h_knm3 = (gama_h_gcm3 * gama_w) / gama_w_gcm3;
-
-        const umidade_decimal = umidade_percentual / 100;
-        gama_d = gama_h_knm3 / (1 + umidade_decimal);
-      }
+      const umidade_decimal = umidade_percentual / 100;
+      const gama_d = gama_h_knm3 / (1 + umidade_decimal);
 
       pontos_calculados.push({
         umidade: umidade_percentual,

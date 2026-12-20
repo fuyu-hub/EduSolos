@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useState, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Maximize2, Download } from "lucide-react";
@@ -15,135 +15,94 @@ interface CurvaGranulometricaProps {
   d60?: number | null;
 }
 
-// Otimizado com React.memo para evitar re-renders desnecessários
-const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30, d60 }: CurvaGranulometricaProps) {
-  const [dialogOpen, setDialogOpen] = useState(false);
+interface DadoGraficoGranulometrico {
+  abertura: number;
+  aberturaLog: number;
+  passante: number;
+  aberturaFormatada: string;
+}
 
-  // Função para exportar como JPG (versão ampliada)
-  const handleExportJPG = async () => {
-    await exportChartAsImage("curva-granulometrica-ampliada", "curva_granulometrica");
+interface TooltipPayload {
+  dataKey?: string;
+  payload: {
+    aberturaFormatada: string;
+    passante: number;
   };
+}
 
-  // Preparar dados para o gráfico (ordenar por abertura crescente para plotagem)
-  const dadosGrafico = [...dados]
-    .filter(ponto => ponto.abertura > 0) // Filtrar valores inválidos
-    .sort((a, b) => a.abertura - b.abertura)
-    .map(ponto => ({
-      abertura: ponto.abertura,
-      aberturaLog: Math.log10(ponto.abertura),
-      passante: ponto.porc_passante,
-      aberturaFormatada: ponto.abertura >= 1
-        ? ponto.abertura.toFixed(1)
-        : ponto.abertura.toFixed(3),
-    }));
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: TooltipPayload[];
+}
 
-  // Se não há dados, retornar mensagem
-  if (dadosGrafico.length === 0) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-muted-foreground">
-          Nenhum dado disponível para plotar a curva granulométrica.
-        </p>
-      </div>
-    );
-  }
+interface GraficoContentProps {
+  isDialog?: boolean;
+  dadosGrafico: DadoGraficoGranulometrico[];
+  minAberturaLog: number;
+  maxAberturaLog: number;
+  ticksX: number[];
+  gridLinesX: number[];
+}
 
-  // Definir domínio do eixo X (escala logarítmica) dinamicamente baseado nos dados
-  const valoresLog = dadosGrafico.map(d => d.aberturaLog).filter(v => isFinite(v));
+const Y_TICKS_DIALOG = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+const Y_TICKS_COMPACT = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
-  if (valoresLog.length === 0) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-muted-foreground">
-          Erro ao calcular escala logarítmica dos dados.
-        </p>
-      </div>
-    );
-  }
+const LOG10_0_02 = Math.log10(0.02);
+const LOG10_0_06 = Math.log10(0.06);
+const LOG10_0_2 = Math.log10(0.2);
+const LOG10_0_6 = Math.log10(0.6);
+const LOG10_2 = Math.log10(2.0);
+const LOG10_60 = Math.log10(60);
 
-  const minAberturaLog = Math.floor(Math.min(...valoresLog) - 0.2);
-  const maxAberturaLog = Math.ceil(Math.max(...valoresLog) + 0.2);
+// Aguarda um ciclo completo de pintura do React/DOM para capturar o gráfico de exportação
+const aguardarRenderizacao = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
 
-  // Ticks principais para escala logarítmica (apenas décadas: 0.01, 0.1, 1, 10, etc)
-  const gerarTicksPrincipais = () => {
-    const ticks = [];
-    for (let i = minAberturaLog; i <= maxAberturaLog; i++) {
-      ticks.push(i);
+// Função para formatar valores logarítmicos de volta para linear
+const formatarEixoX = (value: number) => {
+  const abertura = Math.pow(10, value);
+  if (abertura >= 100) return abertura.toFixed(0);
+  if (abertura >= 10) return abertura.toFixed(0);
+  if (abertura >= 1) return abertura.toFixed(0);
+  if (abertura >= 0.1) return abertura.toFixed(1);
+  if (abertura >= 0.01) return abertura.toFixed(2);
+  return abertura.toFixed(3);
+};
+
+// Tooltip customizado extraído para evitar desmontagem/remontagem a cada render
+const CustomTooltip = memo(function CustomTooltip({ active, payload }: CustomTooltipProps) {
+  if (active && payload && payload.length) {
+    const curveData = payload.find(p => p.dataKey === 'passante');
+
+    if (curveData && curveData.payload) {
+      const data = curveData.payload;
+      return (
+        <div className="bg-background/95 backdrop-blur-sm border rounded-lg shadow-lg p-3">
+          <p className="font-semibold text-sm mb-1">
+            Diâmetro: {data.aberturaFormatada} mm
+          </p>
+          <p className="text-sm text-primary">
+            % Passante: <span className="font-bold">{data.passante.toFixed(1)}%</span>
+          </p>
+        </div>
+      );
     }
-    return ticks.length > 0 ? ticks : [-2, -1, 0, 1];
-  };
-  const ticksX = gerarTicksPrincipais();
-
-  // Grid logarítmico vertical - 10 divisões por década (0.01, 0.02, 0.03...0.09, 0.1)
-  const gerarGridLogVertical = () => {
-    const gridLines = [];
-    for (let decada = minAberturaLog; decada <= maxAberturaLog; decada++) {
-      // Adicionar as 10 subdivisões (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-      for (let subdiv = 1; subdiv <= 9; subdiv++) {
-        const valor = decada + Math.log10(subdiv);
-        if (valor >= minAberturaLog && valor <= maxAberturaLog) {
-          gridLines.push(valor);
-        }
-      }
-    }
-    // Adicionar a última linha da última década
-    if (maxAberturaLog <= maxAberturaLog) {
-      gridLines.push(maxAberturaLog);
-    }
-    return [...new Set(gridLines)].sort((a, b) => a - b);
-  };
-  const gridLinesX = gerarGridLogVertical();
-
-  // Função para formatar valores logarítmicos de volta para linear
-  const formatarEixoX = (value: number) => {
-    const abertura = Math.pow(10, value);
-    // Formato mais limpo para as décadas principais
-    if (abertura >= 100) return abertura.toFixed(0);
-    if (abertura >= 10) return abertura.toFixed(0);
-    if (abertura >= 1) return abertura.toFixed(0);
-    if (abertura >= 0.1) return abertura.toFixed(1);
-    if (abertura >= 0.01) return abertura.toFixed(2);
-    return abertura.toFixed(3);
-  };
-
-  // Interfaces para o Tooltip do Recharts
-  interface TooltipPayload {
-    dataKey?: string;
-    payload: {
-      aberturaFormatada: string;
-      passante: number;
-    };
   }
+  return null;
+});
 
-  interface CustomTooltipProps {
-    active?: boolean;
-    payload?: TooltipPayload[];
-  }
-
-  // Tooltip customizado
-  const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
-    if (active && payload && payload.length) {
-      const curveData = payload.find(p => p.dataKey === 'passante');
-
-      if (curveData && curveData.payload) {
-        const data = curveData.payload;
-        return (
-          <div className="bg-background/95 backdrop-blur-sm border rounded-lg shadow-lg p-3">
-            <p className="font-semibold text-sm mb-1">
-              Diâmetro: {data.aberturaFormatada} mm
-            </p>
-            <p className="text-sm text-primary">
-              % Passante: <span className="font-bold">{data.passante.toFixed(1)}%</span>
-            </p>
-          </div>
-        );
-      }
-    }
-    return null;
-  };
-
-  // Componente do gráfico
-  const GraficoContent = ({ isDialog = false }: { isDialog?: boolean }) => (
+// Componente do gráfico extraído e memoizado
+const GraficoContent = memo(function GraficoContent({
+  isDialog = false,
+  dadosGrafico,
+  minAberturaLog,
+  maxAberturaLog,
+  ticksX,
+  gridLinesX,
+}: GraficoContentProps) {
+  return (
     <ComposedChart
       width={isDialog ? 950 : 1300}
       height={isDialog ? 520 : 380}
@@ -217,10 +176,7 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       {/* Eixo Y - Porcentagem Passante */}
       <YAxis
         domain={[0, 100]}
-        ticks={isDialog
-          ? [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]
-          : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-        }
+        ticks={isDialog ? Y_TICKS_DIALOG : Y_TICKS_COMPACT}
         label={{
           value: '% Passante',
           angle: -90,
@@ -266,9 +222,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
 
       {/* Linhas de delimitação principais (vermelhas grossas) */}
       {/* Limite Argila/Silte: 0.02 mm */}
-      {minAberturaLog <= Math.log10(0.02) && Math.log10(0.02) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_0_02 && LOG10_0_02 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(0.02)}
+          x={LOG10_0_02}
           stroke="#dc2626"
           strokeWidth={2.5}
           opacity={0.9}
@@ -276,9 +232,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       )}
 
       {/* Limite Silte/Areia: 0.06 mm */}
-      {minAberturaLog <= Math.log10(0.06) && Math.log10(0.06) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_0_06 && LOG10_0_06 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(0.06)}
+          x={LOG10_0_06}
           stroke="#dc2626"
           strokeWidth={2.5}
           opacity={0.9}
@@ -286,9 +242,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       )}
 
       {/* Limite Areia/Pedregulho: 2.0 mm */}
-      {minAberturaLog <= Math.log10(2.0) && Math.log10(2.0) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_2 && LOG10_2 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(2.0)}
+          x={LOG10_2}
           stroke="#dc2626"
           strokeWidth={2.5}
           opacity={0.9}
@@ -296,9 +252,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       )}
 
       {/* Limite máximo Pedregulho: 60 mm */}
-      {minAberturaLog <= Math.log10(60) && Math.log10(60) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_60 && LOG10_60 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(60)}
+          x={LOG10_60}
           stroke="#dc2626"
           strokeWidth={2.5}
           opacity={0.9}
@@ -307,9 +263,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
 
       {/* Subdivisões da Areia (linhas vermelhas mais finas) */}
       {/* Areia Fina/Média: 0.2 mm */}
-      {minAberturaLog <= Math.log10(0.2) && Math.log10(0.2) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_0_2 && LOG10_0_2 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(0.2)}
+          x={LOG10_0_2}
           stroke="#dc2626"
           strokeWidth={1.5}
           opacity={0.7}
@@ -317,9 +273,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       )}
 
       {/* Areia Média/Grossa: 0.6 mm */}
-      {minAberturaLog <= Math.log10(0.6) && Math.log10(0.6) <= maxAberturaLog && (
+      {minAberturaLog <= LOG10_0_6 && LOG10_0_6 <= maxAberturaLog && (
         <ReferenceLine
-          x={Math.log10(0.6)}
+          x={LOG10_0_6}
           stroke="#dc2626"
           strokeWidth={1.5}
           opacity={0.7}
@@ -329,9 +285,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
       {/* Labels das frações principais */}
       <>
         {/* Label ARGILA (< 0.02 mm) */}
-        {minAberturaLog <= Math.log10(0.02) && (
+        {minAberturaLog <= LOG10_0_02 && (
           <ReferenceLine
-            x={(minAberturaLog + Math.log10(0.02)) / 2}
+            x={(minAberturaLog + LOG10_0_02) / 2}
             stroke="transparent"
             label={{
               value: 'ARGILA',
@@ -345,9 +301,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
         )}
 
         {/* Label SILTE (0.02 - 0.06 mm) */}
-        {minAberturaLog <= Math.log10(0.06) && maxAberturaLog >= Math.log10(0.02) && (
+        {minAberturaLog <= LOG10_0_06 && maxAberturaLog >= LOG10_0_02 && (
           <ReferenceLine
-            x={(Math.log10(0.02) + Math.log10(0.06)) / 2}
+            x={(LOG10_0_02 + LOG10_0_06) / 2}
             stroke="transparent"
             label={{
               value: 'SILTE',
@@ -361,9 +317,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
         )}
 
         {/* Label AREIA (0.06 - 2.0 mm) */}
-        {minAberturaLog <= Math.log10(2.0) && maxAberturaLog >= Math.log10(0.06) && (
+        {minAberturaLog <= LOG10_2 && maxAberturaLog >= LOG10_0_06 && (
           <ReferenceLine
-            x={(Math.log10(0.06) + Math.log10(2.0)) / 2}
+            x={(LOG10_0_06 + LOG10_2) / 2}
             stroke="transparent"
             label={{
               value: 'AREIA',
@@ -377,9 +333,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
         )}
 
         {/* Subdivisões da Areia - Labels (acima do gráfico) */}
-        {minAberturaLog <= Math.log10(0.2) && maxAberturaLog >= Math.log10(0.06) && (
+        {minAberturaLog <= LOG10_0_2 && maxAberturaLog >= LOG10_0_06 && (
           <ReferenceLine
-            x={(Math.log10(0.06) + Math.log10(0.2)) / 2}
+            x={(LOG10_0_06 + LOG10_0_2) / 2}
             stroke="transparent"
             label={{
               value: 'Fina',
@@ -392,9 +348,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
           />
         )}
 
-        {minAberturaLog <= Math.log10(0.6) && maxAberturaLog >= Math.log10(0.2) && (
+        {minAberturaLog <= LOG10_0_6 && maxAberturaLog >= LOG10_0_2 && (
           <ReferenceLine
-            x={(Math.log10(0.2) + Math.log10(0.6)) / 2}
+            x={(LOG10_0_2 + LOG10_0_6) / 2}
             stroke="transparent"
             label={{
               value: 'Média',
@@ -407,9 +363,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
           />
         )}
 
-        {minAberturaLog <= Math.log10(2.0) && maxAberturaLog >= Math.log10(0.6) && (
+        {minAberturaLog <= LOG10_2 && maxAberturaLog >= LOG10_0_6 && (
           <ReferenceLine
-            x={(Math.log10(0.6) + Math.log10(2.0)) / 2}
+            x={(LOG10_0_6 + LOG10_2) / 2}
             stroke="transparent"
             label={{
               value: 'Grossa',
@@ -423,9 +379,9 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
         )}
 
         {/* Label PEDREGULHO (2.0 - 60 mm) */}
-        {maxAberturaLog >= Math.log10(2.0) && (
+        {maxAberturaLog >= LOG10_2 && (
           <ReferenceLine
-            x={(Math.log10(2.0) + Math.min(maxAberturaLog, Math.log10(60))) / 2}
+            x={(LOG10_2 + Math.min(maxAberturaLog, LOG10_60)) / 2}
             stroke="transparent"
             label={{
               value: 'PEDREGULHO',
@@ -438,10 +394,102 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
           />
         )}
       </>
-
-
     </ComposedChart>
   );
+});
+
+// Otimizado com React.memo para evitar re-renders desnecessários
+const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30, d60 }: CurvaGranulometricaProps) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [exportando, setExportando] = useState(false);
+
+  // Função para exportar como JPG montando o container de exportação sob demanda
+  const handleExportJPG = useCallback(async () => {
+    setExportando(true);
+    try {
+      await aguardarRenderizacao();
+      await exportChartAsImage("curva-granulometrica-ampliada", "curva_granulometrica");
+    } finally {
+      setExportando(false);
+    }
+  }, []);
+
+  // Preparar dados para o gráfico (ordenar por abertura crescente para plotagem)
+  const dadosGrafico = useMemo<DadoGraficoGranulometrico[]>(() => {
+    return [...dados]
+      .filter(ponto => ponto.abertura > 0)
+      .sort((a, b) => a.abertura - b.abertura)
+      .map(ponto => ({
+        abertura: ponto.abertura,
+        aberturaLog: Math.log10(ponto.abertura),
+        passante: ponto.porc_passante,
+        aberturaFormatada: ponto.abertura >= 1
+          ? ponto.abertura.toFixed(1)
+          : ponto.abertura.toFixed(3),
+      }));
+  }, [dados]);
+
+  // Calcular domínio, ticks principais e linhas do grid logarítmico
+  const { validoLog, minAberturaLog, maxAberturaLog, ticksX, gridLinesX } = useMemo(() => {
+    const valoresLog = dadosGrafico.map(d => d.aberturaLog).filter(v => isFinite(v));
+    if (valoresLog.length === 0) {
+      return {
+        validoLog: false,
+        minAberturaLog: -2,
+        maxAberturaLog: 1,
+        ticksX: [-2, -1, 0, 1],
+        gridLinesX: [] as number[],
+      };
+    }
+
+    const minLog = Math.floor(Math.min(...valoresLog) - 0.2);
+    const maxLog = Math.ceil(Math.max(...valoresLog) + 0.2);
+
+    const ticks: number[] = [];
+    for (let i = minLog; i <= maxLog; i++) {
+      ticks.push(i);
+    }
+
+    const gridLines: number[] = [];
+    for (let decada = minLog; decada <= maxLog; decada++) {
+      for (let subdiv = 1; subdiv <= 9; subdiv++) {
+        const valor = decada + Math.log10(subdiv);
+        if (valor >= minLog && valor <= maxLog) {
+          gridLines.push(valor);
+        }
+      }
+    }
+    gridLines.push(maxLog);
+
+    return {
+      validoLog: true,
+      minAberturaLog: minLog,
+      maxAberturaLog: maxLog,
+      ticksX: ticks.length > 0 ? ticks : [-2, -1, 0, 1],
+      gridLinesX: [...new Set(gridLines)].sort((a, b) => a - b),
+    };
+  }, [dadosGrafico]);
+
+  // Se não há dados, retornar mensagem
+  if (dadosGrafico.length === 0) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-muted-foreground">
+          Nenhum dado disponível para plotar a curva granulométrica.
+        </p>
+      </div>
+    );
+  }
+
+  if (!validoLog) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-muted-foreground">
+          Erro ao calcular escala logarítmica dos dados.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div id="curva-granulometrica-chart" className="space-y-4">
@@ -469,29 +517,53 @@ const CurvaGranulometrica = memo(function CurvaGranulometrica({ dados, d10, d30,
               <DialogTitle>Curva Granulométrica - Visualização Ampliada</DialogTitle>
             </DialogHeader>
             <div className="w-full flex justify-center items-center p-4">
-              <GraficoContent isDialog={true} />
+              <GraficoContent
+                isDialog={true}
+                dadosGrafico={dadosGrafico}
+                minAberturaLog={minAberturaLog}
+                maxAberturaLog={maxAberturaLog}
+                ticksX={ticksX}
+                gridLinesX={gridLinesX}
+              />
             </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div
-        className="fixed pointer-events-none"
-        style={{
-          left: '-9999px',
-          top: 0,
-          width: 'max-content',
-          zIndex: -9999
-        }}
-      >
-        <div id="curva-granulometrica-ampliada" className="bg-white p-6" style={{ width: '1000px' }}>
-          <GraficoContent isDialog={true} />
+      {/* Container de exportação montado sob demanda apenas durante a captura */}
+      {exportando && (
+        <div
+          className="fixed pointer-events-none"
+          style={{
+            left: '-9999px',
+            top: 0,
+            width: 'max-content',
+            zIndex: -9999
+          }}
+        >
+          <div id="curva-granulometrica-ampliada" className="bg-white p-6" style={{ width: '1000px' }}>
+            <GraficoContent
+              isDialog={true}
+              dadosGrafico={dadosGrafico}
+              minAberturaLog={minAberturaLog}
+              maxAberturaLog={maxAberturaLog}
+              ticksX={ticksX}
+              gridLinesX={gridLinesX}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Gráfico */}
       <div className="w-full h-[420px] border rounded-lg overflow-x-auto overflow-y-hidden flex items-center p-2 shadow-sm" style={{ backgroundColor: 'white' }}>
-        <GraficoContent isDialog={false} />
+        <GraficoContent
+          isDialog={false}
+          dadosGrafico={dadosGrafico}
+          minAberturaLog={minAberturaLog}
+          maxAberturaLog={maxAberturaLog}
+          ticksX={ticksX}
+          gridLinesX={gridLinesX}
+        />
       </div>
 
       {/* Legenda dos diâmetros característicos */}

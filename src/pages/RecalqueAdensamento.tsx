@@ -3,7 +3,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Helmet } from 'react-helmet-async';
 import { useForm, useFieldArray } from "react-hook-form";
 import { calcularRecalqueAdensamento } from "@/lib/calculations/recalque-adensamento";
-// import { calcularTensoesGeostaticas } from "@/modules/tensoes/calculations";
+import { calcularTensoesGeostaticas } from "@/modulos/tensoes-geostaticas/calculos";
+import type { CamadaSolo, TensoesGeostaticasInput } from "@/modulos/tensoes-geostaticas/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -32,7 +33,7 @@ import CalculationActions from "@/componentes/compartilhados/BarraAcoes";
 import SaveDialog from "@/componentes/dialogos/DialogoSalvar";
 import SavedCalculations from "@/componentes/compartilhados/CalculosSalvos";
 import PrintHeader from "@/componentes/base/CabecalhoImpressao";
-// import DialogConfiguracoes, { ConfigData } from "@/modules/tensoes/components/DialogConfiguracoes";
+import DialogConfiguracoes from "@/modulos/tensoes-geostaticas/componentes/DialogConfiguracoes";
 import DialogExemplos from "@/modules/recalque/components/DialogExemplos";
 import { type ExemploRecalque } from "@/lib/exemplos/recalque-adensamento";
 // import DialogCamada, { CamadaData } from "@/modules/tensoes/components/DialogCamada";
@@ -48,11 +49,8 @@ import type {
   RecalqueAdensamentoInput,
   RecalqueAdensamentoOutput
 } from "@/lib/schemas/outros-modulos";
-// import type { TensoesGeostaticasInput, CamadaSolo } from "@/modules/tensoes/schemas";
 type ConfigData = { pesoEspecificoAgua: string };
-type CamadaData = any;
-type CamadaSolo = any;
-type TensoesGeostaticasInput = any;
+type CamadaData = Record<string, unknown>;
 
 // Schema para Aba 1 - Perfil
 const camadaSchema = z.object({
@@ -294,48 +292,52 @@ export default function RecalqueAdensamento() {
         // Se NA = -1m (abaixo da argila): absoluta = alturaAterroNoPeriodo - (-1) = alturaAterroNoPeriodo + 1
         const profNAAbsoluto = alturaAterroNoPeriodo - profNAGlobalRelativo;
 
-        aterros.forEach(aterro => {
+        aterros.forEach((aterro, idx) => {
           camadas.push({
             espessura: aterro.espessura,
-            gama_nat: aterro.gamaNat ?? undefined,
-            gama_sat: aterro.gamaSat ?? undefined,
+            gamaNat: aterro.gamaNat ?? undefined,
+            gamaSat: aterro.gamaSat ?? undefined,
             impermeavel: false,
+            ...(idx === 0 && profNAAbsoluto >= 0
+              ? { profundidadeNA: profNAAbsoluto, capilaridade: alturaCap > 0 ? alturaCap : undefined }
+              : {}),
           });
         });
 
         camadas.push({
           espessura: camadaArgila.espessura,
-          gama_nat: camadaArgila.gamaNat ?? undefined,
-          gama_sat: camadaArgila.gamaSat ?? undefined,
+          gamaNat: camadaArgila.gamaNat ?? undefined,
+          gamaSat: camadaArgila.gamaSat ?? undefined,
           impermeavel: false,
+          ...(aterros.length === 0 && profNAAbsoluto >= 0
+            ? { profundidadeNA: profNAAbsoluto, capilaridade: alturaCap > 0 ? alturaCap : undefined }
+            : {}),
         });
 
-        /* 
         const input: TensoesGeostaticasInput = {
           camadas,
-          profundidade_na: profNAAbsoluto > 0 ? profNAAbsoluto : undefined,
-=======
-          altura_capilar: alturaCap,
-          peso_especifico_agua: pesoAgua,
+          configuracoes: {
+            pesoEspecificoAgua: pesoAgua,
+            sobrecargaSuperficial: 0,
+          },
         };
 
         const resultado = calcularTensoesGeostaticas(input);
         if (resultado.erro) return 0;
-        */
-        const resultado: any = { pontos_calculo: [], erro: "Funcionalidade desabilitada temporariamente" };
-        if (resultado.erro) return 0;
 
         const centro = alturaAterroNoPeriodo + (espessuraArgilaReal / 2);
 
-        const pontos = resultado.pontos_calculo;
+        const pontos = resultado.pontosCalculo;
         for (let i = 0; i < pontos.length - 1; i++) {
           const p1 = pontos[i];
           const p2 = pontos[i + 1];
 
           if (centro >= p1.profundidade && centro <= p2.profundidade) {
-            const t = (centro - p1.profundidade) / (p2.profundidade - p1.profundidade);
-            const sigma1 = p1.tensao_efetiva_vertical ?? 0;
-            const sigma2 = p2.tensao_efetiva_vertical ?? 0;
+            const dz = p2.profundidade - p1.profundidade;
+            const sigma1 = p1.tensaoEfetivaVertical ?? 0;
+            const sigma2 = p2.tensaoEfetivaVertical ?? 0;
+            if (dz <= 1e-9) return sigma1;
+            const t = (centro - p1.profundidade) / dz;
             return sigma1 + t * (sigma2 - sigma1);
           }
         }
@@ -1201,9 +1203,15 @@ export default function RecalqueAdensamento() {
         <div className="flex items-center gap-2" data-tour="actions">
           <DialogExemplos onSelectExample={handleCarregarExemplo} disabled={isCalculating} />
           <DialogConfiguracoes
-            configInicial={config}
-            onConfirm={setConfig}
-            disabled={isCalculating}
+            config={{
+              pesoEspecificoAgua: parseFloat(config.pesoEspecificoAgua || "10.0") || 10.0,
+              sobrecargaSuperficial: 0,
+            }}
+            onSalvar={(novaConfig) => {
+              if (novaConfig.pesoEspecificoAgua !== undefined) {
+                setConfig({ pesoEspecificoAgua: String(novaConfig.pesoEspecificoAgua) });
+              }
+            }}
           />
           <CalculationActions
             onSave={() => setSaveDialogOpen(true)}

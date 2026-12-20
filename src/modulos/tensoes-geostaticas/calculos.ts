@@ -23,11 +23,12 @@ const EPSILON = 1e-4;
 function resolverHidrologiaPontoMedio(
   index: number,
   camadas: CamadaSolo[],
-  configGlobal: TensoesGeostaticasInput["configuracoes"]
-): { na: number | undefined; hc: number } {
+  configGlobal: TensoesGeostaticasInput["configuracoes"],
+  zBaseCamadaAtual?: number
+): { na: number | undefined; hc: number; herdadoPorImpermeavel?: boolean } {
   const camada = camadas[index];
 
-  // Regra 1: Definição explícita na própria camada (aquífero suspenso)
+  // Regra 1: Definição explícita na própria camada (aquífero suspenso ou NA local)
   if (camada.profundidadeNA != null) {
     return {
       na: camada.profundidadeNA,
@@ -35,21 +36,36 @@ function resolverHidrologiaPontoMedio(
     };
   }
 
-  // Regra 2: Se for impermeável e não definiu NA, corta conexão
+  // Regra 2: Se for impermeável e não definiu NA, verifica se há NA em camada superior
+  // conectada para evitar queda abrupta de u para 0 e uso indevido de γnat se saturada.
+  // Camadas abaixo desta barreira continuam bloqueadas pela Regra 3.
   if (camada.impermeavel) {
+    for (let j = index - 1; j >= 0; j--) {
+      const camadaSuperior = camadas[j];
+      if (camadaSuperior.impermeavel) {
+        break;
+      }
+      if (camadaSuperior.profundidadeNA != null) {
+        return {
+          na: camadaSuperior.profundidadeNA,
+          hc: camadaSuperior.capilaridade ?? 0.0,
+          herdadoPorImpermeavel: true,
+        };
+      }
+    }
     return { na: undefined, hc: 0.0 };
   }
 
-  // Regra 3: Procurar em camadas superiores conectadas (sem barreiras)
+  // Regra 3: Procurar em camadas superiores conectadas (sem barreiras impermeáveis)
   for (let j = index - 1; j >= 0; j--) {
     const camadaSuperior = camadas[j];
 
     // Se uma camada superior é impermeável, ela bloqueia a conexão com NAs mais rasos/superfície
     if (camadaSuperior.impermeavel) {
-      return { na: undefined, hc: 0.0 };
+      break;
     }
 
-    // Achou um NA suspenso numa camada acima que comunica com a atual
+    // Achou um NA numa camada acima que comunica com a atual
     if (camadaSuperior.profundidadeNA != null) {
       return {
         na: camadaSuperior.profundidadeNA,
@@ -58,12 +74,36 @@ function resolverHidrologiaPontoMedio(
     }
   }
 
-  // Regra 4: Se chegamos até a superfície sem barreira impermeável, podemos usar o NA global (se existir)
-  // Nota: o NA global no layout atual ainda depende de qual camada ele interceptará, 
-  // mas vamos tratar o "na global" como ausente do config para este layout se não estiver no state novo.
-  // Vamos adaptar: no novo formato, o NA é ditado ou globalmente? Não, o módulo atual dita nas camadas.
-  // Mas no config global nós adicionamos apenas Peso Especifico, não NA global. 
-  // O NA foi passado para a camada. Então isso cobre a lógica.
+  // Regra 4: Propagação ascendente da franja capilar (ou NA) de camada inferior conectada
+  // (respeitando barreiras impermeáveis intermediárias).
+  const zBase =
+    zBaseCamadaAtual ??
+    camadas.slice(0, index + 1).reduce((acc, c) => acc + c.espessura, 0);
+
+  for (let j = index + 1; j < camadas.length; j++) {
+    const camadaInferior = camadas[j];
+
+    if (camadaInferior.profundidadeNA != null) {
+      const naInf = camadaInferior.profundidadeNA;
+      const hcInf = camadaInferior.capilaridade ?? 0.0;
+      const topoFranjaCapilar = naInf - hcInf;
+
+      if (topoFranjaCapilar < zBase - EPSILON) {
+        return {
+          na: naInf,
+          hc: hcInf,
+        };
+      }
+      // Há um NA abaixo, mas sua franja capilar não alcança esta camada
+      break;
+    }
+
+    // Uma camada inferior impermeável sem NA próprio bloqueia propagação capilar vinda de baixo
+    if (camadaInferior.impermeavel) {
+      break;
+    }
+  }
+
   return { na: undefined, hc: 0.0 };
 }
 
@@ -78,8 +118,26 @@ export function calcularTensoesGeostaticas(dados: TensoesGeostaticasInput): Tens
       throw new Error("A lista de camadas não pode estar vazia.");
     }
 
-    // Validações com avisos
+    if (!Number.isFinite(gamaW) || gamaW <= 0) {
+      throw new Error("O peso específico da água (γw) deve ser maior que zero.");
+    }
+
+    const discretizacaoValida =
+      intervaloDiscretizacao != null &&
+      Number.isFinite(intervaloDiscretizacao) &&
+      intervaloDiscretizacao > 0;
+
+    if (intervaloDiscretizacao != null && !discretizacaoValida) {
+      avisos.push(
+        `Intervalo de discretização inválido (${intervaloDiscretizacao}). Ignorado para evitar loop infinito.`
+      );
+    }
+
+    // Validações defensivas e avisos
     camadas.forEach((c, idx) => {
+      if (!Number.isFinite(c.espessura) || c.espessura <= 0) {
+        throw new Error(`Camada ${idx + 1}: A espessura deve ser maior que zero.`);
+      }
       if (c.gamaNat && c.gamaSat && c.gamaNat > c.gamaSat) {
         avisos.push(`Camada ${idx + 1}: O peso específico natural (${c.gamaNat}) é maior que o saturado (${c.gamaSat}). Físicamente implausível.`);
       }
@@ -97,7 +155,18 @@ export function calcularTensoesGeostaticas(dados: TensoesGeostaticasInput): Tens
       const zTopo = profundidadeAcumulada;
       const zBase = profundidadeAcumulada + camada.espessura;
 
-      const { na, hc } = resolverHidrologiaPontoMedio(i, camadas, configuracoes);
+      const { na, hc, herdadoPorImpermeavel } = resolverHidrologiaPontoMedio(
+        i,
+        camadas,
+        configuracoes,
+        zBase
+      );
+
+      if (herdadoPorImpermeavel && na !== undefined && zBase > na - EPSILON) {
+        avisos.push(
+          `Camada ${i + 1} (impermeável) está abaixo do NA (${na} m): mantida continuidade da pressão neutra e uso de γsat.`
+        );
+      }
 
       // Pontos Críticos Fixos
       const pCriticos = new Set<number>();
@@ -114,8 +183,8 @@ export function calcularTensoesGeostaticas(dados: TensoesGeostaticasInput): Tens
         }
       }
 
-      // Adicionar Pontos de Discretização Opcional se configurado
-      if (intervaloDiscretizacao) {
+      // Adicionar Pontos de Discretização Opcional se configurado e válido (> 0)
+      if (discretizacaoValida && intervaloDiscretizacao) {
         let currentDisc = zTopo + intervaloDiscretizacao;
         while (currentDisc < zBase - EPSILON) {
           pCriticos.add(currentDisc);

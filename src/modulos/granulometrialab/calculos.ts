@@ -98,18 +98,18 @@ function calcularPeneiramentoFino(fino: PeneiramentoFino, fator_n: number): Pont
     // Pp_Fino = 100 - Pr_Acum_Fino
     const porc_passante_fina = 100 - porc_retida_acum_fina;
 
-    // Pp_Total = Pp_Fino * N
-    // N já vem como fração (ex: 0.45 para 45%), então multiplicamos direto
-    // Se N viesse como %, seria (Pp_Fino * N) / 100
-    // O código original tratava fator_n como fração (passante/100). Manteremos isso.
-    const porc_passante_total = porc_passante_fina * fator_n;
+    // Pp_Total = Pp_Fino * N (fator_n já é fração passante na #10)
+    // Harmonizar retida e retida acumulada para a base total (mesma base do passante)
+    const porc_retida_total = porc_retida_fina * fator_n;
+    const porc_passante_total = Math.max(0, porc_passante_fina * fator_n);
+    const porc_retida_acum_total = Math.max(0, 100 - porc_passante_total);
 
     dados_granulometricos.push({
       peneira: peneira.peneira,
       abertura: peneira.abertura,
       massa_retida: peneira.massa_retida,
-      porc_retida: Number(porc_retida_fina.toFixed(2)),
-      porc_retida_acum: Number(porc_retida_acum_fina.toFixed(2)),
+      porc_retida: Number(porc_retida_total.toFixed(2)),
+      porc_retida_acum: Number(porc_retida_acum_total.toFixed(2)),
       porc_passante: Number(porc_passante_total.toFixed(2)),
     });
   }
@@ -166,15 +166,18 @@ export function calcularGranulometria(dados: GranulometriaInput): GranulometriaO
     // Calcula o peneiramento fino se existir
     let dados_fino: PontoGranulometrico[] = [];
     if (dados.peneiramento_fino) {
+      const n_efetivo = dados.peneiramento_fino.fator_n ?? fator_n;
       const fino_com_n = {
         ...dados.peneiramento_fino,
-        fator_n: dados.peneiramento_fino.fator_n || fator_n
+        fator_n: n_efetivo,
       };
-      dados_fino = calcularPeneiramentoFino(fino_com_n, fator_n);
+      dados_fino = calcularPeneiramentoFino(fino_com_n, n_efetivo);
     }
 
-    // Combina os dados do peneiramento grosso e fino
-    const dados_granulometricos = [...dados_grosso, ...dados_fino];
+    // Combina e reordena os dados do peneiramento grosso e fino por abertura decrescente
+    const dados_granulometricos = [...dados_grosso, ...dados_fino].sort(
+      (a, b) => b.abertura - a.abertura
+    );
 
     // Calcular percentuais de pedregulho, areia e finos
     const percentagens = calcularPercentuaisGranulometricos(dados_granulometricos);
@@ -235,8 +238,24 @@ export function calcularGranulometria(dados: GranulometriaInput): GranulometriaO
 
       // Classificação HRB
       try {
-        const pass_10 = interpolarPassante(dados_granulometricos, 2.0); // Peneira #10
-        const pass_40 = interpolarPassante(dados_granulometricos, 0.42); // Peneira #40
+        const min_abertura = dados_granulometricos.length > 0
+          ? dados_granulometricos[dados_granulometricos.length - 1].abertura
+          : Infinity;
+        const max_abertura = dados_granulometricos.length > 0
+          ? dados_granulometricos[0].abertura
+          : -Infinity;
+
+        const pass_10 = max_abertura < 2.0 - 0.1
+          ? 100.0
+          : min_abertura <= 2.0 + 0.1
+            ? interpolarPassante(dados_granulometricos, 2.0)
+            : undefined; // Peneira #10 não atingida
+
+        const pass_40 = max_abertura < 0.42 - 0.05
+          ? 100.0
+          : min_abertura <= 0.42 + 0.05
+            ? interpolarPassante(dados_granulometricos, 0.42)
+            : undefined; // Peneira #40 não atingida
 
         const resultado_hrb = classificarHRB({
           pass_peneira_200: percentagens.finos,
@@ -300,10 +319,10 @@ function calcularPercentuaisGranulometricos(dados: PontoGranulometrico[]): {
     }
   }
 
-  // Interpolar se necessário
+  // Interpolar se necessário (não assumir menor peneira grossa como #4 se não alcançou #4)
   if (passante_4 === undefined) {
     if (dados.every((p) => p.abertura > LIMITE_PENEIRA_4)) {
-      passante_4 = dados.length > 0 ? dados[dados.length - 1].porc_passante : 100.0;
+      passante_4 = undefined;
     } else if (dados.every((p) => p.abertura < LIMITE_PENEIRA_4)) {
       passante_4 = 100.0;
     } else {
@@ -322,7 +341,8 @@ function calcularPercentuaisGranulometricos(dados: PontoGranulometrico[]): {
 
   if (passante_200 === undefined) {
     if (dados.every((p) => p.abertura > LIMITE_PENEIRA_200)) {
-      passante_200 = dados.length > 0 ? dados[dados.length - 1].porc_passante : 100.0;
+      // Não assumir a menor peneira grossa como #200
+      passante_200 = undefined;
     } else if (dados.every((p) => p.abertura < LIMITE_PENEIRA_200)) {
       passante_200 = 100.0;
     } else {
@@ -348,28 +368,53 @@ function calcularPercentuaisGranulometricos(dados: PontoGranulometrico[]): {
 }
 
 function interpolarPassante(dados: PontoGranulometrico[], abertura_alvo: number): number {
-  for (let i = 0; i < dados.length - 1; i++) {
-    const p1 = dados[i];
-    const p2 = dados[i + 1];
+  if (dados.length === 0) {
+    return 100.0;
+  }
+
+  const ordenados = [...dados].sort((a, b) => b.abertura - a.abertura);
+
+  if (abertura_alvo > ordenados[0].abertura) {
+    return 100.0;
+  }
+  if (Math.abs(abertura_alvo - ordenados[0].abertura) < EPSILON) {
+    return ordenados[0].porc_passante;
+  }
+  const ultimo = ordenados[ordenados.length - 1];
+  if (abertura_alvo <= ultimo.abertura) {
+    return ultimo.porc_passante;
+  }
+
+  for (let i = 0; i < ordenados.length - 1; i++) {
+    const p1 = ordenados[i];
+    const p2 = ordenados[i + 1];
 
     // Verifica se a abertura alvo está entre os dois pontos
     if (p1.abertura >= abertura_alvo && abertura_alvo >= p2.abertura) {
-      // Interpolação linear
-      if (Math.abs(p1.abertura - p2.abertura) < EPSILON) {
+      if (
+        Math.abs(p1.abertura - p2.abertura) < EPSILON ||
+        p1.abertura <= EPSILON ||
+        p2.abertura <= EPSILON ||
+        abertura_alvo <= EPSILON
+      ) {
         return p1.porc_passante;
       }
 
+      // Interpolação logarítmica em log10(D)
+      const log_d1 = Math.log10(p1.abertura);
+      const log_d2 = Math.log10(p2.abertura);
+      const log_alvo = Math.log10(abertura_alvo);
+
       const passante =
         p2.porc_passante +
-        ((p1.porc_passante - p2.porc_passante) * (abertura_alvo - p2.abertura)) /
-        (p1.abertura - p2.abertura);
+        ((p1.porc_passante - p2.porc_passante) * (log_alvo - log_d2)) /
+        (log_d1 - log_d2);
 
       return passante;
     }
   }
 
-  // Se não encontrou, retorna o valor do primeiro ponto
-  return dados.length > 0 ? dados[0].porc_passante : 100.0;
+  return ultimo.porc_passante;
 }
 
 function calcularDiametroCaracteristico(

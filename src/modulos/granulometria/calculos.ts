@@ -13,9 +13,25 @@ import type { ClassificacaoInput, ClassificacaoOutput } from './types';
 
 export function calcularClassificacao(dados: ClassificacaoInput): ClassificacaoOutput {
   try {
-    const soma =
-      dados.pedregulho + dados.areia_grossa + dados.areia_media +
-      dados.areia_fina + dados.silte + dados.argila;
+    const fracoes = [
+      { nome: 'Pedregulho', valor: dados.pedregulho },
+      { nome: 'Areia Grossa', valor: dados.areia_grossa },
+      { nome: 'Areia Média', valor: dados.areia_media },
+      { nome: 'Areia Fina', valor: dados.areia_fina },
+      { nome: 'Silte', valor: dados.silte },
+      { nome: 'Argila', valor: dados.argila },
+    ];
+
+    const fracaoNegativa = fracoes.find((f) => f.valor < 0);
+    if (fracaoNegativa) {
+      return {
+        total_areia: dados.areia_grossa + dados.areia_media + dados.areia_fina,
+        total_finos: dados.silte + dados.argila,
+        erro: `A fração "${fracaoNegativa.nome}" não pode ser negativa (${fracaoNegativa.valor.toFixed(1).replace('.', ',')}%).`,
+      };
+    }
+
+    const soma = fracoes.reduce((acc, f) => acc + f.valor, 0);
 
     if (Math.abs(soma - 100) > 1.0) {
       return {
@@ -25,12 +41,12 @@ export function calcularClassificacao(dados: ClassificacaoInput): ClassificacaoO
       };
     }
 
-    const finos = dados.silte + dados.argila;
+    const finos = Math.min(100, dados.silte + dados.argila);
     const total_areia = dados.areia_grossa + dados.areia_media + dados.areia_fina;
-    const pass_peneira_4 = 100 - dados.pedregulho;
+    const pass_peneira_4 = Math.max(0, Math.min(100, 100 - dados.pedregulho));
 
-    const pass_peneira_10 = dados.pass_peneira_10 ?? (pass_peneira_4 - dados.areia_grossa);
-    const pass_peneira_40 = dados.pass_peneira_40 ?? (finos + dados.areia_fina);
+    const pass_peneira_10 = dados.pass_peneira_10 ?? Math.max(0, Math.min(100, pass_peneira_4 - dados.areia_grossa));
+    const pass_peneira_40 = dados.pass_peneira_40 ?? Math.max(0, Math.min(100, finos + dados.areia_fina));
     const pass_peneira_200 = dados.pass_peneira_200 ?? finos;
 
     // Cu e Cc

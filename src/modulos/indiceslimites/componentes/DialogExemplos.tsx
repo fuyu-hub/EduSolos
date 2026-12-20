@@ -14,9 +14,8 @@ interface DialogExemplosProps {
 }
 
 export default function DialogExemplos({ onSelectExample, disabled }: DialogExemplosProps) {
-  const store = useIndicesLimitesStore();
-
   const getFormStateFromStore = (): ExemploCaracterizacao => {
+    const store = useIndicesLimitesStore.getState();
     const amostra = { indices: store.indices };
     const llPoints = store.limites.pontosLL.map(p => ({ 
       numGolpes: p.numGolpes || "", 

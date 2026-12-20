@@ -25,7 +25,12 @@ function linearRegression(x: number[], y: number[]): { slope: number; intercept:
   const sumXY = x.reduce((acc, xi, i) => acc + xi * y[i], 0);
   const sumX2 = x.reduce((acc, xi) => acc + xi * xi, 0);
 
-  const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+  const denom = n * sumX2 - sumX * sumX;
+  if (Math.abs(denom) <= EPSILON) {
+    throw new Error('Erro: Valores de golpes iguais não permitem regressão linear para o cálculo do LL.');
+  }
+
+  const slope = (n * sumXY - sumX * sumY) / denom;
   const intercept = (sumY - slope * sumX) / n;
 
   return { slope, intercept };
@@ -71,6 +76,11 @@ export function calcularLimitesConsistencia(
       }
 
       const { slope, intercept } = linearRegression(log_golpes_ll, umidades_ll);
+      if (slope >= 0) {
+        throw new Error(
+          `Erro: Inclinação da curva de fluidez deve ser negativa (encontrada: ${slope.toFixed(4)}). Verifique os dados de golpes e umidade do ensaio de LL.`
+        );
+      }
       ll_calculado = slope * LOG10_25 + intercept;
       if (ll_calculado < 0) ll_calculado = 0;
     }
@@ -200,7 +210,7 @@ function calcularEstatisticas(valores: (number | undefined | null)[]): Estatisti
 
   const variancia = valoresValidos.reduce((sum, v) => sum + Math.pow(v - media, 2), 0) / (n - 1);
   const desvio_padrao = Math.sqrt(variancia);
-  const coeficiente_variacao = (desvio_padrao / media) * 100;
+  const coeficiente_variacao = Math.abs(media) <= EPSILON ? 0 : (desvio_padrao / media) * 100;
 
   const minimo = Math.min(...valoresValidos);
   const maximo = Math.max(...valoresValidos);
@@ -225,6 +235,14 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
     let gama_nat = dados.peso_especifico_natural;
     let gama_d = dados.peso_especifico_seco;
     const gama_w = dados.peso_especifico_agua;
+    if (gama_w === undefined || gama_w <= EPSILON) {
+      throw new Error('Peso específico da água (γw) deve ser maior que zero.');
+    }
+    if (dados.porosidade !== undefined && (dados.porosidade <= 0 || dados.porosidade >= 100)) {
+      throw new Error('Porosidade (n) deve estar estritamente entre 0% e 100%.');
+    }
+
+    const avisos: string[] = [];
     const mu_in = dados.peso_total; 
     const ms_in = dados.peso_solido; 
     const v_in = dados.volume_total; 
@@ -245,7 +263,19 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
     let ms_calc = ms_in;
     let mw_calc: number | undefined;
 
-    const gama_w_gcm3 = Math.abs(gama_w - 10.0) < 0.5 ? 1.0 : gama_w / 9.81;
+    let gama_w_gcm3: number;
+    if (gama_w < 2.0) {
+      // g/cm³ ou tf/m³ (ex.: 1.0)
+      gama_w_gcm3 = gama_w;
+    } else if (gama_w >= 5.0 && gama_w <= 20.0) {
+      // kN/m³ (ex.: 9.81 ou 10.0)
+      gama_w_gcm3 = Math.abs(gama_w - 9.81) < 0.3 || Math.abs(gama_w - 10.0) < 0.3 ? 1.0 : gama_w / 9.81;
+    } else if (gama_w >= 500 && gama_w <= 2000) {
+      // kg/m³ (ex.: 1000)
+      gama_w_gcm3 = gama_w / 1000;
+    } else {
+      gama_w_gcm3 = gama_w / 9.81;
+    }
 
     if (w === undefined && mu_in !== undefined && ms_in !== undefined) {
       if (ms_in <= EPSILON) throw new Error('Massa/Peso seco não pode ser zero para calcular umidade.');
@@ -323,25 +353,43 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
       }
     }
 
-    if (e !== undefined && emax !== undefined && emin !== undefined) {
-      if (e < emin - EPSILON || e > emax + EPSILON) {
-        classificacao_compacidade = 'Índice de vazios (e) fora da faixa [emin, emax]';
-      } else {
-        const denominador_dr = emax - emin;
-        Dr = ((emax - e) / denominador_dr) * 100;
-        Dr = Math.max(0, Math.min(Dr, 100));
+    // Deduções faltantes: (γnat, Gs, S) -> e  e  (γnat, Gs, e) -> S
+    if (e === undefined && gama_nat !== undefined && gs !== undefined && S !== undefined) {
+      const denom_e = gama_nat - S * gama_w;
+      if (Math.abs(denom_e) <= EPSILON) {
+        throw new Error('Combinação (γnat, Gs, S) inválida: denominador nulo ao deduzir índice de vazios.');
+      }
+      e = (gs * gama_w - gama_nat) / denom_e;
+      if (e < -EPSILON) {
+        throw new Error(`Índice de vazios negativo (${e.toFixed(4)}). Verifique γnat, Gs e S.`);
+      } else if (e < 0) {
+        e = 0.0;
+      }
+    }
 
-        if (Dr <= 15) classificacao_compacidade = 'Muito Fofa';
-        else if (Dr <= 35) classificacao_compacidade = 'Fofa';
-        else if (Dr <= 65) classificacao_compacidade = 'Média';
-        else if (Dr <= 85) classificacao_compacidade = 'Compacta';
-        else classificacao_compacidade = 'Muito Compacta';
+    if (S === undefined && gama_nat !== undefined && gs !== undefined && e !== undefined) {
+      if (e <= EPSILON) {
+        if (gama_nat > gs * gama_w + EPSILON) {
+          throw new Error('Inconsistência física: γnat maior que Gs·γw para e = 0.');
+        }
+        S = 0.0;
+      } else {
+        S = ((gama_nat * (1 + e)) / gama_w - gs) / e;
+        if (S < -EPSILON) {
+          throw new Error(`Grau de saturação negativo (${(S * 100).toFixed(2)}%). Verifique γnat, Gs e e.`);
+        } else if (S < 0) {
+          S = 0.0;
+        }
       }
     }
 
     if (S === undefined && w !== undefined && gs !== undefined && e !== undefined) {
       if (e <= EPSILON) S = 0.0; else S = (w * gs) / e;
-      S = Math.max(0.0, Math.min(S, 1.0));
+      if (S < -EPSILON) {
+        throw new Error(`Grau de saturação negativo (${(S * 100).toFixed(2)}%). Verifique w, Gs e e.`);
+      } else if (S < 0) {
+        S = 0.0;
+      }
     } else if (w === undefined && S !== undefined && e !== undefined && gs !== undefined) {
       if (gs <= EPSILON) w = S * e <= EPSILON ? 0.0 : Infinity; else w = (S * e) / gs;
       if (w !== undefined && w < 0) w = 0.0;
@@ -351,6 +399,34 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
       } else {
         e = (w * gs) / S;
         if (e < 0) throw new Error('Cálculo resultou em índice de vazios negativo.');
+      }
+    }
+
+    if (S !== undefined && S > 1.0 + 1e-4) {
+      avisos.push(
+        `⚠️ Inconsistência física: grau de saturação calculado S = ${(S * 100).toFixed(2)}% (> 100%). Identidade S·e = w·Gs preservada — verifique os dados de entrada.`
+      );
+    }
+
+    if (e !== undefined && emax !== undefined && emin !== undefined) {
+      const denominador_dr = emax - emin;
+      if (Math.abs(denominador_dr) <= EPSILON) {
+        classificacao_compacidade = 'Indefinida (emax igual a emin)';
+        avisos.push('⚠️ Não foi possível calcular a compacidade relativa (Dr): emax deve ser maior que emin.');
+      } else if (denominador_dr < 0) {
+        classificacao_compacidade = 'Indefinida (emax menor que emin)';
+        avisos.push('⚠️ Valores inválidos: emax é menor que emin.');
+      } else if (e < emin - EPSILON || e > emax + EPSILON) {
+        classificacao_compacidade = 'Índice de vazios (e) fora da faixa [emin, emax]';
+      } else {
+        Dr = ((emax - e) / denominador_dr) * 100;
+        Dr = Math.max(0, Math.min(Dr, 100));
+
+        if (Dr <= 15) classificacao_compacidade = 'Muito Fofa';
+        else if (Dr <= 35) classificacao_compacidade = 'Fofa';
+        else if (Dr <= 65) classificacao_compacidade = 'Média';
+        else if (Dr <= 85) classificacao_compacidade = 'Compacta';
+        else classificacao_compacidade = 'Muito Compacta';
       }
     }
 
@@ -428,6 +504,14 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
 
     if (va_calc === undefined && vv_calc !== undefined && vw_calc !== undefined) {
       va_calc = vv_calc - vw_calc;
+      if (va_calc < -EPSILON) {
+        avisos.push(
+          `⚠️ Inconsistência física: volume de ar calculado negativo (${va_calc.toFixed(3)}). Verifique se o volume de água excede o volume de vazios.`
+        );
+        va_calc = 0.0;
+      } else if (va_calc < 0) {
+        va_calc = 0.0;
+      }
     }
 
     if (v_calc === undefined && vs_calc !== undefined && vv_calc !== undefined) {
@@ -438,12 +522,12 @@ export function calcularIndicesFisicos(dados: IndicesFisicosInput): IndicesFisic
       mt_calc = ms_calc + mw_calc;
     }
 
-    let aviso: string | undefined;
     if (mu_in !== undefined && ms_in !== undefined && v_in !== undefined &&
         gs === undefined && e === undefined && n === undefined &&
         S === undefined && gama_s === undefined && dados.indice_vazios === undefined) {
-      aviso = '⚠️ Cálculo parcial realizado. Para calcular TODOS os índices defina a Densidade Relativa dos Grãos (Gs).';
+      avisos.push('⚠️ Cálculo parcial realizado. Para calcular TODOS os índices defina a Densidade Relativa dos Grãos (Gs).');
     }
+    const aviso = avisos.length > 0 ? avisos.join(' ') : undefined;
 
     const precisao_gama = 3;
     const precisao_indice = 4;
@@ -529,24 +613,99 @@ export function calcularIndicesFisicosMultiplasAmostras(
     grau_saturacao: calcularEstatisticas(resultados.map(r => r.grau_saturacao)),
   };
 
+  const gama_nat_medio = estatisticas.peso_especifico_natural?.media ?? resultados[0].peso_especifico_natural;
+  const gama_d_medio = estatisticas.peso_especifico_seco?.media ?? resultados[0].peso_especifico_seco;
+  const gama_sat_medio = estatisticas.peso_especifico_saturado?.media ?? resultados[0].peso_especifico_saturado;
+  const e_medio = estatisticas.indice_vazios?.media ?? resultados[0].indice_vazios;
+  const n_medio = estatisticas.porosidade?.media ?? resultados[0].porosidade;
+  const S_medio_perc = estatisticas.grau_saturacao?.media ?? resultados[0].grau_saturacao;
+  const w_medio_perc = estatisticas.umidade?.media ?? resultados[0].umidade;
+
+  const gs_validos = resultados.map(r => r.Gs).filter((v): v is number => v !== undefined && !isNaN(v));
+  const gs_medio = gs_validos.length > 0
+    ? Number((gs_validos.reduce((a, b) => a + b, 0) / gs_validos.length).toFixed(4))
+    : resultados[0].Gs;
+
+  const gama_s_validos = resultados.map(r => r.peso_especifico_solidos).filter((v): v is number => v !== undefined && !isNaN(v));
+  const gama_s_medio = gama_s_validos.length > 0
+    ? Number((gama_s_validos.reduce((a, b) => a + b, 0) / gama_s_validos.length).toFixed(3))
+    : resultados[0].peso_especifico_solidos;
+
+  const gama_w_ref = amostras[0].peso_especifico_agua ?? 10.0;
+  let gama_w_gcm3_ref: number;
+  if (gama_w_ref > 0 && gama_w_ref < 2.0) gama_w_gcm3_ref = gama_w_ref;
+  else if (gama_w_ref >= 5.0 && gama_w_ref <= 20.0) {
+    gama_w_gcm3_ref = Math.abs(gama_w_ref - 9.81) < 0.3 || Math.abs(gama_w_ref - 10.0) < 0.3 ? 1.0 : gama_w_ref / 9.81;
+  } else if (gama_w_ref >= 500 && gama_w_ref <= 2000) gama_w_gcm3_ref = gama_w_ref / 1000;
+  else gama_w_gcm3_ref = gama_w_ref / 9.81;
+
+  const gama_sub_medio = gama_sat_medio !== undefined
+    ? Number(Math.max(0, gama_sat_medio - gama_w_ref).toFixed(3))
+    : undefined;
+
+  // Recalcular diagrama de fases normalizado a partir das médias
+  const vol_s_norm = 1.0;
+  let peso_s_norm: number | undefined;
+  let vol_w_norm: number | undefined;
+  let peso_w_norm: number | undefined;
+  let vol_a_norm: number | undefined;
+
+  if (gs_medio !== undefined) {
+    peso_s_norm = Number((gs_medio * gama_w_gcm3_ref * vol_s_norm).toFixed(2));
+  }
+  if (e_medio !== undefined) {
+    const vol_v_norm = Number((e_medio * vol_s_norm).toFixed(4));
+    if (S_medio_perc !== undefined) {
+      const S_frac = S_medio_perc / 100;
+      vol_w_norm = Number((S_frac * vol_v_norm).toFixed(4));
+      vol_a_norm = Number(Math.max(0, vol_v_norm - vol_w_norm).toFixed(4));
+      peso_w_norm = Number((vol_w_norm * gama_w_gcm3_ref).toFixed(2));
+    } else if (w_medio_perc !== undefined && peso_s_norm !== undefined && gama_w_gcm3_ref > EPSILON) {
+      const w_frac = w_medio_perc / 100;
+      peso_w_norm = Number((w_frac * peso_s_norm).toFixed(2));
+      vol_w_norm = Number((peso_w_norm / gama_w_gcm3_ref).toFixed(4));
+      vol_a_norm = Number(Math.max(0, vol_v_norm - vol_w_norm).toFixed(4));
+    }
+  }
+
+  // Recalcular compacidade relativa se emax/emin estiverem definidos
+  let compacidade_relativa = resultados[0].compacidade_relativa;
+  let classificacao_compacidade = resultados[0].classificacao_compacidade;
+  const emax_ref = amostras[0].indice_vazios_max;
+  const emin_ref = amostras[0].indice_vazios_min;
+  if (e_medio !== undefined && emax_ref !== undefined && emin_ref !== undefined && emax_ref - emin_ref > EPSILON) {
+    if (e_medio < emin_ref - EPSILON || e_medio > emax_ref + EPSILON) {
+      compacidade_relativa = undefined;
+      classificacao_compacidade = 'Índice de vazios (e) fora da faixa [emin, emax]';
+    } else {
+      const dr = Math.max(0, Math.min(100, ((emax_ref - e_medio) / (emax_ref - emin_ref)) * 100));
+      compacidade_relativa = Number(dr.toFixed(2));
+      if (dr <= 15) classificacao_compacidade = 'Muito Fofa';
+      else if (dr <= 35) classificacao_compacidade = 'Fofa';
+      else if (dr <= 65) classificacao_compacidade = 'Média';
+      else if (dr <= 85) classificacao_compacidade = 'Compacta';
+      else classificacao_compacidade = 'Muito Compacta';
+    }
+  }
+
   const resultado: IndicesFisicosOutputComEstatisticas = {
-    peso_especifico_natural: estatisticas.peso_especifico_natural?.media ?? resultados[0].peso_especifico_natural,
-    peso_especifico_seco: estatisticas.peso_especifico_seco?.media ?? resultados[0].peso_especifico_seco,
-    peso_especifico_saturado: estatisticas.peso_especifico_saturado?.media ?? resultados[0].peso_especifico_saturado,
-    peso_especifico_submerso: resultados[0].peso_especifico_submerso,
-    peso_especifico_solidos: resultados[0].peso_especifico_solidos,
-    Gs: resultados[0].Gs,
-    indice_vazios: estatisticas.indice_vazios?.media ?? resultados[0].indice_vazios,
-    porosidade: estatisticas.porosidade?.media ?? resultados[0].porosidade,
-    grau_saturacao: estatisticas.grau_saturacao?.media ?? resultados[0].grau_saturacao,
-    umidade: estatisticas.umidade?.media ?? resultados[0].umidade,
-    volume_solidos_norm: resultados[0].volume_solidos_norm,
-    volume_agua_norm: resultados[0].volume_agua_norm,
-    volume_ar_norm: resultados[0].volume_ar_norm,
-    peso_solidos_norm: resultados[0].peso_solidos_norm,
-    peso_agua_norm: resultados[0].peso_agua_norm,
-    compacidade_relativa: resultados[0].compacidade_relativa,
-    classificacao_compacidade: resultados[0].classificacao_compacidade,
+    peso_especifico_natural: gama_nat_medio,
+    peso_especifico_seco: gama_d_medio,
+    peso_especifico_saturado: gama_sat_medio,
+    peso_especifico_submerso: gama_sub_medio,
+    peso_especifico_solidos: gama_s_medio,
+    Gs: gs_medio,
+    indice_vazios: e_medio,
+    porosidade: n_medio,
+    grau_saturacao: S_medio_perc,
+    umidade: w_medio_perc,
+    volume_solidos_norm: vol_s_norm,
+    volume_agua_norm: vol_w_norm,
+    volume_ar_norm: vol_a_norm,
+    peso_solidos_norm: peso_s_norm,
+    peso_agua_norm: peso_w_norm,
+    compacidade_relativa,
+    classificacao_compacidade,
     volume_total_calc: resultados[0].volume_total_calc,
     volume_solidos_calc: resultados[0].volume_solidos_calc,
     volume_agua_calc: resultados[0].volume_agua_calc,

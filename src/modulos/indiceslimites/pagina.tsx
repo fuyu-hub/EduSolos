@@ -49,12 +49,14 @@ import { TooltipErro } from "@/componentes/compartilhados/TooltipErro";
 type Step = "dados" | "ll" | "lp" | "resultados";
 
 export default function IndicesLimitesPage() {
-    const {
-        settings, updateSettings,
-        limites: globalLimites, updateLimites: updateGlobalLimites,
-        indices, updateIndices,
-        setResult, reset
-    } = useIndicesLimitesStore();
+    const settings = useIndicesLimitesStore((s) => s.settings);
+    const updateSettings = useIndicesLimitesStore((s) => s.updateSettings);
+    const globalLimites = useIndicesLimitesStore((s) => s.limites);
+    const updateGlobalLimites = useIndicesLimitesStore((s) => s.updateLimites);
+    const indices = useIndicesLimitesStore((s) => s.indices);
+    const updateIndices = useIndicesLimitesStore((s) => s.updateIndices);
+    const setResult = useIndicesLimitesStore((s) => s.setResult);
+    const reset = useIndicesLimitesStore((s) => s.reset);
 
     const [resultadoCombinado, setResultadoCombinado] = useState<CaracterizacaoOutput | null>(null);
     const [currentStep, setCurrentStep] = useState<Step>("dados");

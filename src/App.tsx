@@ -1,17 +1,14 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "@/componentes/base/LayoutPrincipal";
-import { PageLoader } from "@/components/ui/loading-spinner";
 import { ErrorBoundary } from "@/componentes/base/FronteiraErro";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { WelcomeDialog } from "@/componentes/base/DialogoBoasVindas";
 import ScrollToTop from "@/componentes/base/ScrollParaTopo";
-
-import { useRoutePreload } from "@/hooks/use-route-preload";
 
 // Lazy loading de páginas para melhor performance
 // Páginas principais (carregamento imediato)
@@ -39,30 +36,9 @@ const Dashboard = lazy(() => import("./modulos/paginas-extras/Dashboard"));
 import { MobileBlocker } from "@/componentes/base/BloqueioMobile";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-// Componente interno para preload
+// Componente interno para rotas e notificações
 const AppContent = () => {
   const isMobile = useIsMobile();
-
-  // Preload das rotas mais acessadas após 2 segundos de idle
-  useRoutePreload({
-    routes: {
-      caracterizacao: () => import("./modulos/indiceslimites/pagina"),
-      granulometria: () => import("./modulos/granulometria/pagina"),
-      compactacao: () => import("./modulos/compactacao/pagina"),
-      tensoes: () => import("./modulos/tensoes-geostaticas/pagina"),
-    },
-    delay: 2000,
-    onIdle: true,
-  });
-
-  // Preload de rotas secundárias após 5 segundos
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      import("./pages/AcrescimoTensoes");
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, []);
 
   // Mostrar notificação se o app foi atualizado
   useEffect(() => {
@@ -80,208 +56,39 @@ const AppContent = () => {
     }
   }, []);
 
-  // Limpar overlays órfãos de dialogs/sheets que podem ter ficado presos
-  useEffect(() => {
-    const cleanupOrphanOverlays = () => {
-      // Remover portais Radix órfãos
-      const portals = document.querySelectorAll('[data-radix-portal]');
-      portals.forEach((portal) => {
-        // Se o portal não tem conteúdo visível ou está em estado fechado
-        if (!portal.querySelector('[data-state="open"]')) {
-          portal.remove();
-        }
-      });
-
-      // Remover overlays fixos escuros sem conteúdo
-      const overlays = document.querySelectorAll('.fixed.inset-0.bg-black\\/80');
-      overlays.forEach((overlay) => {
-        if (overlay.getAttribute('data-state') === 'closed') {
-          overlay.remove();
-        }
-      });
-    };
-
-    // Limpar após renderização inicial
-    const timer = setTimeout(cleanupOrphanOverlays, 100);
-    return () => clearTimeout(timer);
-  }, []);
-
   if (isMobile) {
     return <MobileBlocker />;
   }
 
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Routes>
-        {/* Rota principal - Home como Dashboard */}
-        <Route
-          path="/"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Dashboard />
-              </Suspense>
-            </Layout>
-          }
-        />
-        {/* Alias para Dashboard */}
-        <Route
-          path="/modulos"
-          element={<Navigate to="/dashboard" replace />}
-        />
-        {/* Dashboard */}
-        <Route
-          path="/dashboard"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Dashboard />
-              </Suspense>
-            </Layout>
-          }
-        />
+    <Routes>
+      {/* Rotas com Layout compartilhado (Suspense único em volta do Outlet) */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/indices-limites" element={<Caracterizacao />} />
+        <Route path="/granulometria" element={<Granulometria />} />
+        <Route path="/granulometria-lab" element={<GranulometriaLab />} />
+        <Route path="/compactacao" element={<Compactacao />} />
+        <Route path="/tensoes" element={<TensoesGeostaticas />} />
+        <Route path="/acrescimo-tensoes" element={<AcrescimoTensoes />} />
+        <Route path="/acrescimo-tensoes/boussinesq" element={<Boussinesq />} />
+        <Route path="/acrescimo-tensoes/love" element={<Love />} />
+        <Route path="/acrescimo-tensoes/carothers" element={<Carothers />} />
+        <Route path="/acrescimo-tensoes/newmark" element={<Newmark />} />
+        <Route path="/recalque-adensamento" element={<RecalqueAdensamento />} />
+        <Route path="/educacional" element={<Educacional />} />
+        <Route path="/about" element={<About />} />
+      </Route>
 
-        {/* Redirects de rotas antigas */}
-        <Route path="/indices-fisicos" element={<Navigate to="/indices-limites" replace />} />
-        <Route path="/limites-consistencia" element={<Navigate to="/indices-limites" replace />} />
+      {/* Redirects de rotas antigas e aliases */}
+      <Route path="/modulos" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/indices-fisicos" element={<Navigate to="/indices-limites" replace />} />
+      <Route path="/limites-consistencia" element={<Navigate to="/indices-limites" replace />} />
 
-        <Route
-          path="/indices-limites"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Caracterizacao />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/granulometria"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Granulometria />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/granulometria-lab"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <GranulometriaLab />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/compactacao"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Compactacao />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/tensoes"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <TensoesGeostaticas />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/acrescimo-tensoes"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <AcrescimoTensoes />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/acrescimo-tensoes/boussinesq"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Boussinesq />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/acrescimo-tensoes/love"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Love />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/acrescimo-tensoes/carothers"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Carothers />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/acrescimo-tensoes/newmark"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Newmark />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/recalque-adensamento"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <RecalqueAdensamento />
-              </Suspense>
-            </Layout>
-          }
-        />
-
-        {/* Rotas auxiliares - com lazy loading */}
-        <Route
-          path="/educacional"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Educacional />
-              </Suspense>
-            </Layout>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <About />
-              </Suspense>
-            </Layout>
-          }
-        />
-
-        {/* Rota 404 - sem lazy loading */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+      {/* Rota 404 - sem lazy loading */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 };
 

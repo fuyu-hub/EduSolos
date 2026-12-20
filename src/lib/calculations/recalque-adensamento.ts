@@ -124,17 +124,21 @@ export function calcularRecalqueAdensamento(
     let epsilon_v = 0.0;
     let estado_adensamento = '';
 
-    // Caso 1: Solo Normalmente Adensado (NA)
-    if (Math.abs(RPA - 1.0) < 0.1) {
-      estado_adensamento = 'Normalmente Adensado (RPA ≈ 1)';
+    // Caso 1: Solo Normalmente Adensado ou Sub-Adensado (σ'vm <= σ'v0)
+    if (sigma_vm_prime <= sigma_v0_prime) {
+      if (Math.abs(sigma_vm_prime - sigma_v0_prime) <= EPSILON) {
+        estado_adensamento = "Normalmente Adensado (σ'vm = σ'v0)";
+      } else {
+        estado_adensamento = "Sub-Adensado (σ'vm < σ'v0) - Cálculo como Normalmente Adensado";
+      }
       if (sigma_v0_prime <= EPSILON) {
-        throw new Error('Tensão efetiva inicial não pode ser zero para solo NA.');
+        throw new Error('Tensão efetiva inicial não pode ser zero.');
       }
       epsilon_v = (Cc / (1 + e0)) * Math.log10(sigma_vf_prime / sigma_v0_prime);
     }
-    // Caso 2: Solo Pré-Adensado (PA)
-    else if (RPA > 1.0) {
-      estado_adensamento = 'Pré-Adensado (RPA > 1)';
+    // Caso 2: Solo Pré-Adensado (σ'vm > σ'v0)
+    else {
+      estado_adensamento = "Pré-Adensado (σ'vm > σ'v0)";
       // Caso 2a: Tensão final NÃO excede a tensão de pré-adensamento
       if (sigma_vf_prime <= sigma_vm_prime) {
         if (sigma_v0_prime <= EPSILON) {
@@ -151,14 +155,6 @@ export function calcularRecalqueAdensamento(
           (Cr / (1 + e0)) * Math.log10(sigma_vm_prime / sigma_v0_prime) +
           (Cc / (1 + e0)) * Math.log10(sigma_vf_prime / sigma_vm_prime);
       }
-    }
-    // Caso 3: Solo Sub-Adensado (RPA < 1)
-    else {
-      estado_adensamento = 'Sub-Adensado (RPA < 1) - Cálculo como Normalmente Adensado';
-      if (sigma_v0_prime <= EPSILON) {
-        throw new Error('Tensão efetiva inicial não pode ser zero.');
-      }
-      epsilon_v = (Cc / (1 + e0)) * Math.log10(sigma_vf_prime / sigma_v0_prime);
     }
 
     // Calcula o recalque total primário
@@ -222,9 +218,11 @@ export function calcularRecalqueAdensamento(
         : 0;
 
       const tempoLimite = tempoMaximo > 0 ? tempoMaximo : 1;
-      const stepBase = tempoLimite > 4 ? 0.5 : tempoLimite > 1 ? 0.25 : 0.1;
-      const passo = Math.max(stepBase, 0.1);
       const tempoFinal = tempoLimite * 1.2;
+      const passoPadrao = tempoLimite > 4 ? 0.5 : tempoLimite > 1 ? 0.25 : 0.1;
+      const numPontosEstimado = Math.ceil(tempoFinal / passoPadrao);
+      // Remove truncamento arbitrário de 40 pontos; adapta o passo apenas para cenários extremos (>200 pontos)
+      const passo = numPontosEstimado > 200 ? tempoFinal / 200 : passoPadrao;
 
       const tabelaPorTempo: {
         tempo_anos: number;
@@ -249,10 +247,6 @@ export function calcularRecalqueAdensamento(
           recalque_exato: Number((recalque_total * grauExato).toFixed(4)),
           recalque_aproximado: Number((recalque_total * grauAprox).toFixed(4)),
         });
-
-        if (tabelaPorTempo.length >= 40) {
-          break;
-        }
       }
 
       const obterResumo = (percentual: number) => {

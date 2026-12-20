@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useEffect, useState, useCallback, useMemo } from "react";
 
 export type ThemeMode = "light" | "dark";
 
@@ -72,8 +72,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const value = useMemo(
+    () => ({ theme, setThemeMode, toggleMode }),
+    [theme, setThemeMode, toggleMode]
+  );
+
   return (
-    <ThemeContext.Provider value={{ theme, setThemeMode, toggleMode }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

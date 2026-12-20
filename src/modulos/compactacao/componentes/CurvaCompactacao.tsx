@@ -1,9 +1,9 @@
-import { memo, useState, useRef, forwardRef, useImperativeHandle } from "react";
+import { memo, useCallback, useMemo, useState, useRef, forwardRef, useImperativeHandle } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Maximize2, Download } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Scatter, ReferenceDot, Label, Legend } from "recharts";
-import { toast } from "@/components/ui/sonner";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceDot, Label } from "recharts";
 import { exportChartAsImage, getChartImage } from "@/componentes/compartilhados/exportacao-grafico";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -23,93 +23,307 @@ export interface CurvaCompactacaoRef {
   getImageForExport: () => Promise<string | null>;
 }
 
+interface PontoGrafico {
+  umidade: number;
+  gamaSeco: number;
+}
+
+interface ChartContentProps {
+  isDialog?: boolean;
+  isExport?: boolean;
+  pontoOtimo: PontoGrafico | null;
+  pontosConvertidos: PontoGrafico[];
+  pontosSaturacaoConvertidos: PontoGrafico[];
+  pontosRegressao: PontoGrafico[];
+  dominioX: [number, number];
+  dominioY: [number, number];
+  ticksX: number[];
+  ticksY: number[];
+}
+
+const aguardarRenderizacao = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+// Regressão quadrática: y = ax² + bx + c
+const calcularRegressaoQuadratica = (pontos: PontoGrafico[]) => {
+  if (pontos.length < 3) return null;
+
+  const n = pontos.length;
+  let sumX = 0, sumX2 = 0, sumX3 = 0, sumX4 = 0;
+  let sumY = 0, sumXY = 0, sumX2Y = 0;
+
+  for (const p of pontos) {
+    const x = p.umidade;
+    const y = p.gamaSeco;
+    const x2 = x * x;
+    sumX += x;
+    sumX2 += x2;
+    sumX3 += x2 * x;
+    sumX4 += x2 * x2;
+    sumY += y;
+    sumXY += x * y;
+    sumX2Y += x2 * y;
+  }
+
+  // Sistema de equações normais para regressão quadrática
+  const A = [
+    [n, sumX, sumX2],
+    [sumX, sumX2, sumX3],
+    [sumX2, sumX3, sumX4]
+  ];
+  const B = [sumY, sumXY, sumX2Y];
+
+  // Resolver usando eliminação gaussiana
+  for (let i = 0; i < 3; i++) {
+    let maxRow = i;
+    for (let k = i + 1; k < 3; k++) {
+      if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+    }
+    [A[i], A[maxRow]] = [A[maxRow], A[i]];
+    [B[i], B[maxRow]] = [B[maxRow], B[i]];
+
+    for (let k = i + 1; k < 3; k++) {
+      const factor = A[k][i] / A[i][i];
+      for (let j = i; j < 3; j++) {
+        A[k][j] -= factor * A[i][j];
+      }
+      B[k] -= factor * B[i];
+    }
+  }
+
+  const coef = [0, 0, 0];
+  for (let i = 2; i >= 0; i--) {
+    coef[i] = B[i];
+    for (let j = i + 1; j < 3; j++) {
+      coef[i] -= A[i][j] * coef[j];
+    }
+    coef[i] /= A[i][i];
+  }
+
+  return { c: coef[0], b: coef[1], a: coef[2] }; // y = ax² + bx + c
+};
+
+const formatTickX = (val: number) => val.toFixed(1);
+const formatTickY = (val: number) => val.toFixed(2);
+
+const ChartContent = memo(function CurvaCompactacaoChartContent({
+  isDialog = false,
+  isExport = false,
+  pontoOtimo,
+  pontosConvertidos,
+  pontosSaturacaoConvertidos,
+  pontosRegressao,
+  dominioX,
+  dominioY,
+  ticksX,
+  ticksY,
+}: ChartContentProps) {
+  const height = isDialog ? 500 : 320;
+  const fontSize = isDialog ? 14 : 12;
+  const labelFontSize = isDialog ? 16 : 14;
+
+  return (
+    <div
+      id={isExport ? undefined : "compactacao-chart-main"}
+      className="bg-white p-4 w-full relative"
+    >
+      {/* Caixa de Resultados no canto superior direito */}
+      {pontoOtimo && (
+        <div
+          className="absolute z-10 bg-white border-2 border-black"
+          style={{
+            top: isDialog ? 30 : 15,
+            right: isDialog ? 50 : 35,
+            padding: isDialog ? '12px 16px' : '8px 12px'
+          }}
+        >
+          {/* Valores Ótimos */}
+          <div className={`space-y-0.5 pb-2 border-b border-gray-400 ${isDialog ? 'mb-3' : 'mb-2'}`}>
+            <div className="flex justify-between items-center gap-4 text-black" style={{ fontSize: isDialog ? 16 : 12 }}>
+              <span className="font-bold"><span className="font-serif italic" style={{ fontSize: isDialog ? 20 : 16 }}>w</span><sub style={{ fontSize: isDialog ? 10 : 8 }}>ót</sub></span>
+              <span className="font-mono font-semibold">{pontoOtimo.umidade} %</span>
+            </div>
+            <div className="flex justify-between items-center gap-4 text-black" style={{ fontSize: isDialog ? 16 : 12 }}>
+              <span className="font-bold"><span className="font-serif italic" style={{ fontSize: isDialog ? 20 : 16 }}>ρ</span><sub style={{ fontSize: isDialog ? 10 : 8 }}>d,máx</sub></span>
+              <span className="font-mono font-semibold">{pontoOtimo.gamaSeco} g/cm³</span>
+            </div>
+          </div>
+
+          {/* Legenda */}
+          <div className="space-y-0.5 text-black" style={{ fontSize: isDialog ? 11 : 9 }}>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-0.5 bg-blue-600"></div>
+              <span>Curva de Compactação</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-black"></div>
+              <span>Pontos do Ensaio</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-red-700"></div>
+              <span>Ponto Ótimo</span>
+            </div>
+            {pontosSaturacaoConvertidos.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <svg width="16" height="4" className="flex-shrink-0">
+                  <line x1="0" y1="2" x2="16" y2="2" stroke="black" strokeWidth="2" strokeDasharray="3 2" />
+                </svg>
+                <span>Saturação (S=100%)</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#000000" opacity={0.1} />
+
+          <XAxis
+            type="number"
+            dataKey="umidade"
+            domain={dominioX}
+            ticks={ticksX}
+            stroke="#000000"
+            tick={{ fontSize, fill: '#000000' }}
+            tickFormatter={formatTickX}
+          >
+            <Label
+              value="Teor de Umidade (%)"
+              position="bottom"
+              offset={isDialog ? 20 : 10}
+              style={{ fontSize: labelFontSize, fontWeight: 'bold', fill: '#000000' }}
+            />
+          </XAxis>
+
+          <YAxis
+            type="number"
+            domain={dominioY}
+            ticks={ticksY}
+            stroke="#000000"
+            tick={{ fontSize, fill: '#000000' }}
+            tickFormatter={formatTickY}
+          >
+            <Label
+              value="Densidade Seca (g/cm³)"
+              angle={-90}
+              position="insideLeft"
+              offset={10}
+              style={{ fontSize: labelFontSize, fontWeight: 'bold', fill: '#000000', textAnchor: 'middle' }}
+            />
+          </YAxis>
+
+          {/* Curva de Compactação - Regressão Quadrática */}
+          <Line
+            name="Curva de Compactação"
+            data={pontosRegressao}
+            type="linear"
+            dataKey="gamaSeco"
+            stroke="#2563eb"
+            strokeWidth={2.5}
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+            connectNulls
+          />
+
+          {/* Pontos do Ensaio - pretos */}
+          <Line
+            name="Pontos do Ensaio"
+            data={pontosConvertidos}
+            type="linear"
+            dataKey="gamaSeco"
+            stroke="transparent"
+            strokeWidth={0}
+            dot={{ r: 5, fill: "#000000", stroke: "#fff", strokeWidth: 1 }}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+
+          {/* Saturação - linha preta tracejada */}
+          {pontosSaturacaoConvertidos.length > 0 && (
+            <Line
+              name="Saturação (S=100%)"
+              data={pontosSaturacaoConvertidos}
+              type="natural"
+              dataKey="gamaSeco"
+              stroke="#000000"
+              strokeWidth={1.5}
+              strokeDasharray="5 5"
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+          )}
+
+          {/* Ponto Ótimo - vermelho escuro com borda branca */}
+          {pontoOtimo && (
+            <ReferenceDot
+              x={pontoOtimo.umidade}
+              y={pontoOtimo.gamaSeco}
+              r={isDialog ? 6 : 5}
+              fill="#b91c1c"
+              stroke="#ffffff"
+              strokeWidth={1}
+            />
+          )}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
+
 const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
   ({ pontosEnsaio, umidadeOtima, gamaSecoMax, pontosSaturacao, Gs, gammaW }, ref) => {
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [exportandoGrafico, setExportandoGrafico] = useState(false);
     const chartRef = useRef<HTMLDivElement>(null);
 
-    // Converte γd de kN/m³ para g/cm³ para exibição
-    const pontosConvertidos = pontosEnsaio
-      .filter(p => typeof p.umidade === 'number' && typeof p.peso_especifico_seco === 'number')
-      .map(p => ({
-        umidade: Number(p.umidade!.toFixed(2)),
-        gamaSeco: Number((p.peso_especifico_seco! / 10).toFixed(3))
-      }));
+    const divisorGammaW = gammaW && gammaW > 0 ? gammaW : 9.81;
 
-    const pontosSaturacaoConvertidos = (pontosSaturacao || [])
-      .filter(p => typeof p.umidade === 'number' && typeof p.peso_especifico_seco === 'number')
-      .map(p => ({
-        umidade: Number(p.umidade!.toFixed(2)),
-        gamaSeco: Number((p.peso_especifico_seco! / 10).toFixed(3))
-      }));
+    // Converte γd de kN/m³ para g/cm³ usando γw (ρd = γd / γw, com ρw = 1 g/cm³)
+    const pontosConvertidos = useMemo(
+      () =>
+        pontosEnsaio
+          .filter(p => typeof p.umidade === 'number' && typeof p.peso_especifico_seco === 'number')
+          .map(p => ({
+            umidade: Number(p.umidade!.toFixed(2)),
+            gamaSeco: Number((p.peso_especifico_seco! / divisorGammaW).toFixed(3))
+          })),
+      [pontosEnsaio, divisorGammaW]
+    );
 
-    const pontoOtimo = (umidadeOtima !== undefined && gamaSecoMax !== undefined) ? {
-      umidade: Number(umidadeOtima.toFixed(1)),
-      gamaSeco: Number((gamaSecoMax / 10).toFixed(3))
-    } : null;
+    const pontosSaturacaoConvertidos = useMemo(
+      () =>
+        (pontosSaturacao || [])
+          .filter(p => typeof p.umidade === 'number' && typeof p.peso_especifico_seco === 'number')
+          .map(p => ({
+            umidade: Number(p.umidade!.toFixed(2)),
+            gamaSeco: Number((p.peso_especifico_seco! / divisorGammaW).toFixed(3))
+          })),
+      [pontosSaturacao, divisorGammaW]
+    );
 
-    // Regressão quadrática: y = ax² + bx + c
-    const calcularRegressaoQuadratica = (pontos: { umidade: number; gamaSeco: number }[]) => {
-      if (pontos.length < 3) return null;
-
-      const n = pontos.length;
-      let sumX = 0, sumX2 = 0, sumX3 = 0, sumX4 = 0;
-      let sumY = 0, sumXY = 0, sumX2Y = 0;
-
-      for (const p of pontos) {
-        const x = p.umidade;
-        const y = p.gamaSeco;
-        const x2 = x * x;
-        sumX += x;
-        sumX2 += x2;
-        sumX3 += x2 * x;
-        sumX4 += x2 * x2;
-        sumY += y;
-        sumXY += x * y;
-        sumX2Y += x2 * y;
-      }
-
-      // Sistema de equações normais para regressão quadrática
-      const A = [
-        [n, sumX, sumX2],
-        [sumX, sumX2, sumX3],
-        [sumX2, sumX3, sumX4]
-      ];
-      const B = [sumY, sumXY, sumX2Y];
-
-      // Resolver usando eliminação gaussiana
-      for (let i = 0; i < 3; i++) {
-        let maxRow = i;
-        for (let k = i + 1; k < 3; k++) {
-          if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
-        }
-        [A[i], A[maxRow]] = [A[maxRow], A[i]];
-        [B[i], B[maxRow]] = [B[maxRow], B[i]];
-
-        for (let k = i + 1; k < 3; k++) {
-          const factor = A[k][i] / A[i][i];
-          for (let j = i; j < 3; j++) {
-            A[k][j] -= factor * A[i][j];
-          }
-          B[k] -= factor * B[i];
-        }
-      }
-
-      const coef = [0, 0, 0];
-      for (let i = 2; i >= 0; i--) {
-        coef[i] = B[i];
-        for (let j = i + 1; j < 3; j++) {
-          coef[i] -= A[i][j] * coef[j];
-        }
-        coef[i] /= A[i][i];
-      }
-
-      return { c: coef[0], b: coef[1], a: coef[2] }; // y = ax² + bx + c
-    };
+    const pontoOtimo = useMemo(
+      () =>
+        umidadeOtima !== undefined && gamaSecoMax !== undefined
+          ? {
+              umidade: Number(umidadeOtima.toFixed(1)),
+              gamaSeco: Number((gamaSecoMax / divisorGammaW).toFixed(3))
+            }
+          : null,
+      [umidadeOtima, gamaSecoMax, divisorGammaW]
+    );
 
     // Gerar pontos da curva de regressão
-    const regressao = calcularRegressaoQuadratica(pontosConvertidos);
-    const pontosRegressao = (() => {
+    const regressao = useMemo(
+      () => calcularRegressaoQuadratica(pontosConvertidos),
+      [pontosConvertidos]
+    );
+
+    const pontosRegressao = useMemo(() => {
       if (!regressao || pontosConvertidos.length < 3) return pontosConvertidos;
 
       const { a, b, c } = regressao;
@@ -118,16 +332,16 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
       const maxU = Math.max(...umidades) + 1;
       const step = (maxU - minU) / 50;
 
-      const pontos = [];
+      const pontos: PontoGrafico[] = [];
       for (let x = minU; x <= maxU; x += step) {
         const y = a * x * x + b * x + c;
         pontos.push({ umidade: Number(x.toFixed(2)), gamaSeco: Number(y.toFixed(3)) });
       }
       return pontos;
-    })();
+    }, [regressao, pontosConvertidos]);
 
     // Determina os limites dos eixos - margens fixas para visualização consistente
-    const dominioX = (() => {
+    const dominioX = useMemo<[number, number]>(() => {
       if (pontosConvertidos.length === 0) return [0, 40];
       const umidades = pontosConvertidos.map(p => p.umidade);
       if (pontosSaturacaoConvertidos.length > 0) {
@@ -138,9 +352,9 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
       // Margem mínima de 5% para cada lado, mas no mínimo 3 pontos percentuais
       const margem = Math.max((maxU - minU) * 0.25, 3);
       return [Math.max(0, minU - margem), maxU + margem];
-    })();
+    }, [pontosConvertidos, pontosSaturacaoConvertidos]);
 
-    const dominioY = (() => {
+    const dominioY = useMemo<[number, number]>(() => {
       if (pontosConvertidos.length === 0) return [1.0, 2.2];
       const gamas = pontosConvertidos.map(p => p.gamaSeco);
       if (pontosSaturacaoConvertidos.length > 0) {
@@ -153,39 +367,59 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
       // Margem superior maior para acomodar a caixa de resultados (40% ou 0.25 g/cm³)
       const margemSuperior = Math.max((maxG - minG) * 0.40, 0.25);
       return [Math.max(1.0, minG - margemInferior), maxG + margemSuperior];
-    })();
+    }, [pontosConvertidos, pontosSaturacaoConvertidos]);
 
-    // Gerar ticks personalizados
-    const ticksX = (() => {
-      const arr = [];
-      const start = Math.ceil(dominioX[0]);
-      const end = Math.floor(dominioX[1]);
-      for (let i = start; i <= end; i++) {
+    // Gerar ticks personalizados com espaçamento limpo
+    const ticksX = useMemo(() => {
+      const range = dominioX[1] - dominioX[0];
+      const step = range <= 15 ? 1 : range <= 30 ? 2 : 5;
+      const arr: number[] = [];
+      const start = Math.ceil(dominioX[0] / step) * step;
+      const end = Math.floor(dominioX[1] / step) * step;
+      for (let i = start; i <= end; i += step) {
         arr.push(i);
       }
       return arr;
-    })();
+    }, [dominioX]);
 
-    const ticksY = (() => {
-      const arr = [];
-      const start = Math.ceil(dominioY[0] * 100);
-      const end = Math.floor(dominioY[1] * 100);
-      for (let i = start; i <= end; i++) {
-        arr.push(Number((i / 100).toFixed(2)));
+    const ticksY = useMemo(() => {
+      const [minY, maxY] = dominioY;
+      const range = maxY - minY;
+      const step = range <= 0.6 ? 0.05 : range <= 1.2 ? 0.1 : 0.2;
+      const arr: number[] = [];
+      const start = Math.ceil(minY / step) * step;
+      const end = Math.floor(maxY / step) * step;
+      for (let v = start; v <= end + step * 0.001; v += step) {
+        arr.push(Number(v.toFixed(2)));
       }
       return arr;
-    })();
+    }, [dominioY]);
 
-    // Função para exportar como JPG (versão ampliada)
-    const handleExportJPG = async () => {
-      await exportChartAsImage("chart-export-container", "grafico_compactacao");
-    };
+    // Função para exportar como JPG (versão ampliada montada sob demanda)
+    const handleExportJPG = useCallback(async () => {
+      flushSync(() => {
+        setExportandoGrafico(true);
+      });
+      try {
+        await aguardarRenderizacao();
+        await exportChartAsImage("chart-export-container", "grafico_compactacao");
+      } finally {
+        setExportandoGrafico(false);
+      }
+    }, []);
 
     // Função para obter imagem para exportação (sem download)
-    const getImageForExport = async (): Promise<string | null> => {
-      // Capturar a versão ampliada para o PDF também
-      return await getChartImage('chart-export-container', { scale: 2 });
-    };
+    const getImageForExport = useCallback(async (): Promise<string | null> => {
+      flushSync(() => {
+        setExportandoGrafico(true);
+      });
+      try {
+        await aguardarRenderizacao();
+        return await getChartImage('chart-export-container', { scale: 2 });
+      } finally {
+        setExportandoGrafico(false);
+      }
+    }, []);
 
     // Expor as funções via ref
     useImperativeHandle(ref, () => ({
@@ -216,160 +450,15 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
       );
     }
 
-    // Componente do gráfico reutilizável
-    const ChartContent = ({ isDialog = false, isExport = false }: { isDialog?: boolean; isExport?: boolean }) => {
-      const height = isDialog ? 500 : 320;
-      const fontSize = isDialog ? 14 : 12;
-      const labelFontSize = isDialog ? 16 : 14;
-
-      return (
-        <div
-          id={isExport ? "chart-export-container" : "compactacao-chart-main"}
-          className="bg-white p-4 w-full relative"
-        >
-          {/* Caixa de Resultados no canto superior direito */}
-          {pontoOtimo && (
-            <div
-              className="absolute z-10 bg-white border-2 border-black"
-              style={{
-                top: isDialog ? 30 : 15,
-                right: isDialog ? 50 : 35,
-                padding: isDialog ? '12px 16px' : '8px 12px'
-              }}
-            >
-              {/* Valores Ótimos */}
-              <div className={`space-y-0.5 pb-2 border-b border-gray-400 ${isDialog ? 'mb-3' : 'mb-2'}`}>
-                <div className="flex justify-between items-center gap-4 text-black" style={{ fontSize: isDialog ? 16 : 12 }}>
-                  <span className="font-bold"><span className="font-serif italic" style={{ fontSize: isDialog ? 20 : 16 }}>w</span><sub style={{ fontSize: isDialog ? 10 : 8 }}>ót</sub></span>
-                  <span className="font-mono font-semibold">{pontoOtimo.umidade} %</span>
-                </div>
-                <div className="flex justify-between items-center gap-4 text-black" style={{ fontSize: isDialog ? 16 : 12 }}>
-                  <span className="font-bold"><span className="font-serif italic" style={{ fontSize: isDialog ? 20 : 16 }}>ρ</span><sub style={{ fontSize: isDialog ? 10 : 8 }}>d,máx</sub></span>
-                  <span className="font-mono font-semibold">{pontoOtimo.gamaSeco} g/cm³</span>
-                </div>
-              </div>
-
-              {/* Legenda */}
-              <div className="space-y-0.5 text-black" style={{ fontSize: isDialog ? 11 : 9 }}>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-0.5 bg-blue-600"></div>
-                  <span>Curva de Compactação</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-black"></div>
-                  <span>Pontos do Ensaio</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-red-700"></div>
-                  <span>Ponto Ótimo</span>
-                </div>
-                {pontosSaturacaoConvertidos.length > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    <svg width="16" height="4" className="flex-shrink-0">
-                      <line x1="0" y1="2" x2="16" y2="2" stroke="black" strokeWidth="2" strokeDasharray="3 2" />
-                    </svg>
-                    <span>Saturação (S=100%)</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          <ResponsiveContainer width="100%" height={height}>
-            <LineChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#000000" opacity={0.1} />
-
-              <XAxis
-                type="number"
-                dataKey="umidade"
-                domain={dominioX}
-                ticks={ticksX}
-                stroke="#000000"
-                tick={{ fontSize, fill: '#000000' }}
-                tickFormatter={(val) => val.toFixed(1)}
-              >
-                <Label
-                  value="Teor de Umidade (%)"
-                  position="bottom"
-                  offset={isDialog ? 20 : 10}
-                  style={{ fontSize: labelFontSize, fontWeight: 'bold', fill: '#000000' }}
-                />
-              </XAxis>
-
-              <YAxis
-                type="number"
-                domain={dominioY}
-                ticks={ticksY}
-                stroke="#000000"
-                tick={{ fontSize, fill: '#000000' }}
-                tickFormatter={(val) => val.toFixed(2)}
-              >
-                <Label
-                  value="Densidade Seca (g/cm³)"
-                  angle={-90}
-                  position="insideLeft"
-                  offset={10}
-                  style={{ fontSize: labelFontSize, fontWeight: 'bold', fill: '#000000', textAnchor: 'middle' }}
-                />
-              </YAxis>
-
-              {/* Curva de Compactação - Regressão Quadrática */}
-              <Line
-                name="Curva de Compactação"
-                data={pontosRegressao}
-                type="linear"
-                dataKey="gamaSeco"
-                stroke="#2563eb"
-                strokeWidth={2.5}
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-                connectNulls
-              />
-
-              {/* Pontos do Ensaio - pretos */}
-              <Line
-                name="Pontos do Ensaio"
-                data={pontosConvertidos}
-                type="linear"
-                dataKey="gamaSeco"
-                stroke="transparent"
-                strokeWidth={0}
-                dot={{ r: 5, fill: "#000000", stroke: "#fff", strokeWidth: 1 }}
-                activeDot={false}
-                isAnimationActive={false}
-              />
-
-              {/* Saturação - linha preta tracejada */}
-              {pontosSaturacaoConvertidos.length > 0 && (
-                <Line
-                  name="Saturação (S=100%)"
-                  data={pontosSaturacaoConvertidos}
-                  type="natural"
-                  dataKey="gamaSeco"
-                  stroke="#000000"
-                  strokeWidth={1.5}
-                  strokeDasharray="5 5"
-                  dot={false}
-                  activeDot={false}
-                />
-              )}
-
-              {/* Ponto Ótimo - vermelho escuro com borda branca */}
-              {pontoOtimo && (
-                <ReferenceDot
-                  x={pontoOtimo.umidade}
-                  y={pontoOtimo.gamaSeco}
-                  r={isDialog ? 6 : 5}
-                  fill="#b91c1c"
-                  stroke="#ffffff"
-                  strokeWidth={1}
-                />
-              )}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      );
+    const chartProps = {
+      pontoOtimo,
+      pontosConvertidos,
+      pontosSaturacaoConvertidos,
+      pontosRegressao,
+      dominioX,
+      dominioY,
+      ticksX,
+      ticksY,
     };
 
     return (
@@ -400,7 +489,7 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
                 </DialogHeader>
                 <div className="w-full flex justify-center items-center p-2 bg-muted/10 rounded-lg">
                   <div className="w-full max-w-[1200px]">
-                    <ChartContent isDialog={true} />
+                    <ChartContent isDialog={true} {...chartProps} />
                   </div>
                 </div>
               </DialogContent>
@@ -410,7 +499,7 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
 
         {/* Gráfico Principal */}
         <div ref={chartRef} className="w-full rounded-xl border border-border shadow-sm overflow-hidden">
-          <ChartContent isDialog={false} />
+          <ChartContent isDialog={false} {...chartProps} />
         </div>
 
 
@@ -457,12 +546,14 @@ const CurvaCompactacao = forwardRef<CurvaCompactacaoRef, CurvaCompactacaoProps>(
           </CardContent>
         </Card>
 
-        {/* Gráfico Oculto para Exportação (Captura a versão ampliada) */}
-        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: '1000px' }} aria-hidden="true">
-          <div id="chart-export-container" className="bg-white p-6">
-            <ChartContent isDialog={true} />
+        {/* Gráfico Oculto para Exportação (montado sob demanda) */}
+        {exportandoGrafico && (
+          <div style={{ position: 'absolute', left: '-9999px', top: 0, width: '1000px' }} aria-hidden="true">
+            <div id="chart-export-container" className="bg-white p-6">
+              <ChartContent isDialog={true} isExport={true} {...chartProps} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }

@@ -32,19 +32,17 @@ import DialogExemplos from "./componentes/DialogExemplos";
 import DialogConfiguracoes from "./componentes/DialogConfiguracoes";
 
 export default function TensoesGeostaticasPagina() {
-  const {
-    camadas,
-    configuracoes,
-    resultado,
-    addCamada,
-    updateCamada,
-    removeCamada,
-    updateConfiguracoes,
-    carregarExemplo,
-    setResultado,
-    setCalculating,
-    reset
-  } = useTensoesStore();
+  const camadas = useTensoesStore((s) => s.camadas);
+  const configuracoes = useTensoesStore((s) => s.configuracoes);
+  const resultado = useTensoesStore((s) => s.resultado);
+  const addCamada = useTensoesStore((s) => s.addCamada);
+  const updateCamada = useTensoesStore((s) => s.updateCamada);
+  const removeCamada = useTensoesStore((s) => s.removeCamada);
+  const updateConfiguracoes = useTensoesStore((s) => s.updateConfiguracoes);
+  const carregarExemplo = useTensoesStore((s) => s.carregarExemplo);
+  const setResultado = useTensoesStore((s) => s.setResultado);
+  const setCalculating = useTensoesStore((s) => s.setCalculating);
+  const reset = useTensoesStore((s) => s.reset);
 
   const chartContainerRef = useRef<HTMLDivElement>(null);
 

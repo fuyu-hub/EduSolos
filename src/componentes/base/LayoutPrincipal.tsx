@@ -1,8 +1,9 @@
 // Adiciona React à importação
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { Menu, Beaker, Droplet, Filter, Database, Mountain, Target, MoveDown, BookOpen, ArrowLeft, Sun, Moon, Info, FileText, LayoutGrid, ChevronDown, HelpCircle, Search, Scissors } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { PageLoader } from "@/components/ui/loading-spinner";
 import { useTheme } from "@/hooks/use-theme";
 import {
   Sheet,
@@ -42,7 +43,7 @@ const menuStructure = [
 import { CompactacaoIcon } from "@/componentes/icones/IconeCompactacao";
 
 // Componente para o conteúdo da Sidebar (reutilizável)
-const SidebarContent = ({ collapsed, onLinkClick }: { collapsed: boolean; onLinkClick?: () => void }) => {
+const SidebarContent = React.memo(({ collapsed, onLinkClick }: { collapsed: boolean; onLinkClick?: () => void }) => {
   const location = useLocation();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     "Análise": true,
@@ -210,7 +211,8 @@ const SidebarContent = ({ collapsed, onLinkClick }: { collapsed: boolean; onLink
       </div>
     </div>
   );
-};
+});
+SidebarContent.displayName = "SidebarContent";
 
 // Componente auxiliar para renderizar SheetClose condicionalmente
 // Agora usa React.ComponentProps e React.ReactNode corretamente
@@ -224,12 +226,12 @@ const ConditionalSheetClose = ({ shouldWrap, children, ...props }: { shouldWrap:
 };
 
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export function Layout({ children }: { children?: React.ReactNode }) {
   return <DesktopLayout>{children}</DesktopLayout>;
 }
 
 // Desktop Layout Component
-function DesktopLayout({ children }: { children: React.ReactNode }) {
+function DesktopLayout({ children }: { children?: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleMode } = useTheme();
@@ -338,7 +340,13 @@ function DesktopLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Content */}
-        <main className="px-2 md:px-3 lg:px-4 pt-2 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">{children}</main>
+        <main className="px-2 md:px-3 lg:px-4 pt-2 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {children ?? (
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          )}
+        </main>
       </div>
     </div>
   );

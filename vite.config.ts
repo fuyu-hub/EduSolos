@@ -9,12 +9,10 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
-    historyApiFallback: true,
   },
   preview: {
     port: 8080,
     host: "::",
-    historyApiFallback: true,
   },
   plugins: [
     react(),
@@ -26,16 +24,13 @@ export default defineConfig(({ mode }) => ({
     },
     extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'],
   },
+  esbuild: {
+    drop: mode === 'production' ? ['console', 'debugger'] : [],
+  },
   build: {
     // Otimizações de build
-    target: 'es2015',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: mode === 'production',
-        drop_debugger: mode === 'production',
-      },
-    },
+    target: 'es2020',
+    minify: 'esbuild',
     rollupOptions: {
       output: {
         // Code splitting manual para otimizar bundle
@@ -72,14 +67,6 @@ export default defineConfig(({ mode }) => ({
             'lucide-react',
           ],
 
-          // Exportação (PDF, Excel)
-          'vendor-export': [
-            'jspdf',
-            'jspdf-autotable',
-            'xlsx',
-            'html2canvas',
-          ],
-
           // Formulários
           'vendor-forms': [
             'react-hook-form',
@@ -90,15 +77,15 @@ export default defineConfig(({ mode }) => ({
 
         // Nomes consistentes para chunks
         chunkFileNames: (chunkInfo) => {
-          const facadeModuleId = chunkInfo.facadeModuleId ? chunkInfo.facadeModuleId.split('/').slice(-1)[0] : '';
+          const facadeModuleId = (chunkInfo.facadeModuleId || '').replace(/\\/g, '/');
 
-          // Páginas em chunks separados
-          if (facadeModuleId.includes('pages')) {
+          // Páginas/módulos em chunks separados
+          if (facadeModuleId.includes('/pages/') || facadeModuleId.includes('/modulos/')) {
             return 'assets/pages/[name]-[hash].js';
           }
 
           // Componentes em chunks separados
-          if (facadeModuleId.includes('components')) {
+          if (facadeModuleId.includes('/components/') || facadeModuleId.includes('/componentes/')) {
             return 'assets/components/[name]-[hash].js';
           }
 
@@ -136,7 +123,6 @@ export default defineConfig(({ mode }) => ({
       'react',
       'react-dom',
       'react-router-dom',
-      '@tanstack/react-query',
     ],
   },
 }));

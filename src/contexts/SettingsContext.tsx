@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
 
 export type UnitSystem = "SI" | "CGS" | "Imperial";
 export type InterfaceDensity = "compact" | "normal" | "comfortable";
@@ -99,15 +99,15 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [settings]);
 
-  const updateSettings = (newSettings: Partial<AppSettings>) => {
+  const updateSettings = useCallback((newSettings: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...newSettings }));
-  };
+  }, []);
 
-  const resetSettings = () => {
+  const resetSettings = useCallback(() => {
     setSettings(defaultSettings);
-  };
+  }, []);
 
-  const clearAllCalculations = () => {
+  const clearAllCalculations = useCallback(() => {
     // Limpar todos os cálculos salvos
     const keys = Object.keys(localStorage);
     keys.forEach((key) => {
@@ -117,9 +117,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     // Disparar evento customizado para notificar componentes
     window.dispatchEvent(new CustomEvent("calculations-cleared"));
-  };
+  }, []);
 
-  const exportSettings = () => {
+  const exportSettings = useCallback(() => {
     const data = {
       settings,
       exportDate: new Date().toISOString(),
@@ -135,9 +135,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  };
+  }, [settings]);
 
-  const importSettings = async (file: File): Promise<void> => {
+  const importSettings = useCallback(async (file: File): Promise<void> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       
@@ -163,19 +163,29 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       
       reader.readAsText(file);
     });
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      settings,
+      updateSettings,
+      resetSettings,
+      clearAllCalculations,
+      exportSettings,
+      importSettings,
+    }),
+    [
+      settings,
+      updateSettings,
+      resetSettings,
+      clearAllCalculations,
+      exportSettings,
+      importSettings,
+    ]
+  );
 
   return (
-    <SettingsContext.Provider
-      value={{
-        settings,
-        updateSettings,
-        resetSettings,
-        clearAllCalculations,
-        exportSettings,
-        importSettings,
-      }}
-    >
+    <SettingsContext.Provider value={value}>
       {children}
     </SettingsContext.Provider>
   );

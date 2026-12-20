@@ -1,4 +1,3 @@
-import html2canvas from 'html2canvas';
 import { toast } from "@/components/ui/sonner";
 
 /**
@@ -32,6 +31,7 @@ export const exportChartAsImage = async (
     // Pequeno delay para garantir que o Recharts terminou de renderizar se for um elemento oculto recém-montado
     await new Promise(resolve => setTimeout(resolve, 100));
 
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(element, {
       backgroundColor: options.backgroundColor || '#ffffff',
       scale: options.scale || 3, // Escala 3 para alta definição
@@ -83,6 +83,7 @@ export const getChartImage = async (
   if (!element) return null;
 
   try {
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(element, {
       backgroundColor: options.backgroundColor || '#ffffff',
       scale: options.scale || 2,

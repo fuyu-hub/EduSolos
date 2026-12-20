@@ -1,6 +1,6 @@
 // src/components/visualizations/PlasticityChart.tsx
 import * as React from 'react';
-import { useState, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useState, useRef, forwardRef, useImperativeHandle, useMemo, useCallback, memo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ScatterChart,
@@ -93,595 +93,565 @@ const zoneInfo = {
   }
 };
 
+// Aguarda um ciclo completo de pintura do React/DOM para capturar o gráfico de exportação
+const aguardarRenderizacao = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+const ZONE_COLORS = {
+  cl: '#00D9A3', // Verde turquesa (argila de baixa plasticidade)
+  ch: '#FFD700', // Amarelo dourado (argila de alta plasticidade)
+  ml_ol: '#FFB6C1', // Rosa claro (silte de baixa plasticidade)
+  mh_oh: '#87CEEB', // Azul claro (silte de alta plasticidade)
+  cl_ml: '#8B7355' // Marrom claro (zona de transição)
+};
+
+const ipA = (llVal: number) => Math.max(0, 0.73 * (llVal - 20));
+const LL_IP4_ON_A = (4 / 0.73) + 20;
+const LL_IP7_ON_A = (7 / 0.73) + 20;
+
+const polyToPath = (poly: { x: number; y: number }[]) => {
+  if (!poly || poly.length === 0) return '';
+  const d = poly.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ');
+  return d + ' Z';
+};
+
+const handleZoneMouseEnter = (e: React.MouseEvent<SVGPathElement>) => {
+  e.currentTarget.style.fillOpacity = '0.7';
+  e.currentTarget.style.stroke = '#000';
+  e.currentTarget.style.strokeWidth = '2';
+};
+
+const handleZoneMouseLeave = (e: React.MouseEvent<SVGPathElement>) => {
+  e.currentTarget.style.fillOpacity = '0.85';
+  e.currentTarget.style.stroke = 'none';
+};
+
 /**
  * CustomizedPolygonDrawer:
- * recebe acesso aos scales do gráfico via props (xAxis, yAxis) e desenha SVG poligonos
- * com base no domínio [0..xMax] e [0..yMax], seguindo a linha A (ip = 0.73*(ll-20)).
+ * recebe acesso aos scales do gráfico via props (xAxisMap, yAxisMap) e desenha SVG polígonos
+ * com base no domínio [0..xMax] e [0..yMax], seguindo a Linha A (ip = 0.73*(ll-20)).
  */
-const CustomizedPolygonDrawer = (props: any) => {
-  const { width, height, xAxisMap, yAxisMap, xAxisProps, yAxisProps, xDomain, yDomain, onZoneClick, chartRef, isDialog } = props;
-
-  // se não tiver escala, não desenha
-  if (!xAxisMap || !yAxisMap) return null;
-
-  // helpers para converter coordenadas de dados (ll, ip) -> pixels dentro do gráfico
-  const xScale = (val: number) => {
-    const [dmin, dmax] = xDomain;
-    const px = ((val - dmin) / (dmax - dmin)) * width;
-    return px;
-  };
-  const yScale = (val: number) => {
-    const [dmin, dmax] = yDomain;
-    // note: área do gráfico tem origem no topo, então invert
-    const py = height - ((val - dmin) / (dmax - dmin)) * height;
-    return py;
-  };
-
-  // parâmetros e funções da Linha A
-  const ipA = (llVal: number) => Math.max(0, 0.73 * (llVal - 20));
+const CustomizedPolygonDrawer = memo(function CustomizedPolygonDrawer(props: any) {
+  const { width, height, xAxisMap, yAxisMap, xDomain, yDomain, onZoneClick, isDialog } = props;
 
   const xMin = xDomain[0];
   const xMax = xDomain[1];
   const yMin = yDomain[0];
   const yMax = yDomain[1];
 
-  // pontos para construir a curva (Linha A) discretizada
-  const samples = 120;
-  const aPoints: [number, number][] = [];
-  for (let i = 0; i <= samples; i++) {
-    const llVal = xMin + (i / samples) * (xMax - xMin);
-    aPoints.push([llVal, ipA(llVal)]);
-  }
+  // Memoizar polígonos da Linha A e geometria do grid
+  const geometry = useMemo(() => {
+    if (!width || !height) return null;
 
-  // Now build polygons for each region based on geometry in the reference image:
-  // Regions:
-  //  - CL (left-up): LL < 50 and IP >= Linha A
-  //  - ML/OL (left-bottom): LL < 50 and IP < Linha A (and outside CL-ML band)
-  //  - CL-ML (small band near IP 4..7 left side)
-  //  - CH (right-up): LL >=50 and IP >= Linha A
-  //  - MH/OH (right-bottom): LL >=50 and IP < Linha A
+    const xScale = (val: number) => ((val - xMin) / (xMax - xMin)) * width;
+    const yScale = (val: number) => height - ((val - yMin) / (yMax - yMin)) * height;
 
-  // Calculate LL values where IP=4 and IP=7 intersect Line A
-  const ll_ip4_onA = (4 / 0.73) + 20;
-  const ll_ip7_onA = (7 / 0.73) + 20;
+    // Pontos para construir a curva (Linha A) discretizada
+    const samples = 120;
+    const aPoints: [number, number][] = [];
+    for (let i = 0; i <= samples; i++) {
+      const llVal = xMin + (i / samples) * (xMax - xMin);
+      aPoints.push([llVal, ipA(llVal)]);
+    }
 
-  // polygon for left-up (CL):
-  // CL está ACIMA da Linha A, LL < 50, e ACIMA de IP=7
-  const leftCL: { x: number; y: number }[] = [];
-  // top-left corner
-  leftCL.push({ x: xScale(xMin), y: yScale(yMax) });
-  // top edge until LL=50
-  leftCL.push({ x: xScale(Math.min(50, xMax)), y: yScale(yMax) });
+    // 1. CL (left-up): ACIMA da Linha A, LL < 50, ACIMA de IP=7
+    const leftCL: { x: number; y: number }[] = [];
+    leftCL.push({ x: xScale(xMin), y: yScale(yMax) });
+    leftCL.push({ x: xScale(Math.min(50, xMax)), y: yScale(yMax) });
+    const aPointsTo50 = aPoints.filter(p => p[0] <= 50 && p[0] >= LL_IP7_ON_A).reverse();
+    aPointsTo50.forEach(([llv, ipv]) => {
+      leftCL.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
+    });
+    leftCL.push({ x: xScale(LL_IP7_ON_A), y: yScale(7) });
+    leftCL.push({ x: xScale(xMin), y: yScale(7) });
+    leftCL.push({ x: xScale(xMin), y: yScale(yMax) });
 
-  // Go back along Line A from LL=50 to ll_ip7_onA (onde IP=7 cruza a Linha A)
-  const aPointsTo50 = aPoints.filter(p => p[0] <= 50 && p[0] >= ll_ip7_onA).reverse();
-  aPointsTo50.forEach(([llv, ipv]) => {
-    leftCL.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
-  });
+    // 2. ML/OL (left-bottom): abaixo da Linha A, LL < 50
+    const leftML: { x: number; y: number }[] = [];
+    leftML.push({ x: xScale(xMin), y: yScale(yMin) });
+    leftML.push({ x: xScale(50), y: yScale(yMin) });
+    const ipA_50 = ipA(50);
+    leftML.push({ x: xScale(50), y: yScale(Math.min(ipA_50, yMax)) });
+    const aPointsFrom50To4 = aPoints.filter(p => p[0] >= LL_IP4_ON_A && p[0] <= 50).reverse();
+    aPointsFrom50To4.forEach(([llv, ipv]) => {
+      leftML.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
+    });
+    leftML.push({ x: xScale(LL_IP4_ON_A), y: yScale(4) });
+    leftML.push({ x: xScale(xMin), y: yScale(4) });
+    leftML.push({ x: xScale(xMin), y: yScale(yMin) });
 
-  // ao chegar em ll_ip7_onA, seguir horizontalmente até a borda esquerda em IP=7
-  leftCL.push({ x: xScale(ll_ip7_onA), y: yScale(7) });
-  leftCL.push({ x: xScale(xMin), y: yScale(7) });
-  // fechar voltando ao topo
-  leftCL.push({ x: xScale(xMin), y: yScale(yMax) });
+    // 3. CL-ML (faixa entre IP=4 e IP=7 sob a Linha A)
+    const clmlPoly: { x: number; y: number }[] = [];
+    clmlPoly.push({ x: xScale(xMin), y: yScale(7) });
+    clmlPoly.push({ x: xScale(Math.min(LL_IP7_ON_A, Math.min(50, xMax))), y: yScale(7) });
+    const aBetween = aPoints.filter(p => p[0] >= LL_IP4_ON_A && p[0] <= LL_IP7_ON_A).reverse();
+    aBetween.forEach(([llv, ipv]) => clmlPoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) }));
+    clmlPoly.push({ x: xScale(Math.min(LL_IP4_ON_A, Math.min(50, xMax))), y: yScale(4) });
+    clmlPoly.push({ x: xScale(xMin), y: yScale(4) });
 
-  // polygon for left-bottom (ML/OL) - área abaixo da Linha A, LL < 50
-  // Rosa é constante até IP=4, depois segue a Linha A
-  const leftML: { x: number; y: number }[] = [];
-  // bottom-left corner at IP=0
-  leftML.push({ x: xScale(xMin), y: yScale(yMin) });
-  // go right along bottom to LL=50
-  leftML.push({ x: xScale(50), y: yScale(yMin) });
-  // go up at LL=50 to Line A
-  const ipA_50 = ipA(50);
-  leftML.push({ x: xScale(50), y: yScale(Math.min(ipA_50, yMax)) });
-  // go back along Line A from LL=50 to ll_ip4_onA (onde IP=4 cruza a Linha A)
-  const aPointsFrom50To4 = aPoints.filter(p => p[0] >= ll_ip4_onA && p[0] <= 50).reverse();
-  aPointsFrom50To4.forEach(([llv, ipv]) => {
-    leftML.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
-  });
-  // ao chegar em ll_ip4_onA, seguir horizontalmente até a borda esquerda em IP=4
-  leftML.push({ x: xScale(ll_ip4_onA), y: yScale(4) });
-  leftML.push({ x: xScale(xMin), y: yScale(4) });
-  // fechar voltando ao fundo
-  leftML.push({ x: xScale(xMin), y: yScale(yMin) });
+    // 4. CH (right-top): LL >= 50 e IP >= Linha A
+    const a50toMax = aPoints.filter(p => p[0] >= 50);
+    const rightCHpoly: { x: number; y: number }[] = [];
+    rightCHpoly.push({ x: xScale(50), y: yScale(yMax) });
+    rightCHpoly.push({ x: xScale(xMax), y: yScale(yMax) });
+    rightCHpoly.push({ x: xScale(xMax), y: yScale(Math.min(ipA(xMax), yMax)) });
+    a50toMax.forEach(([llv, ipv]) => {
+      rightCHpoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
+    });
+    rightCHpoly.push({ x: xScale(50), y: yScale(Math.min(ipA_50, yMax)) });
 
-  // small CL-ML band between IP=4 and IP=7 under A (left side)
-  // Build polygon that follows IP=7 line to intersection with A, then along A down to intersection with IP=4, then back along IP=4 to left edge.
-  const clmlPoly: { x: number; y: number }[] = [];
-  // leftmost edge at IP=7
-  clmlPoly.push({ x: xScale(xMin), y: yScale(7) });
-  // go right along IP=7 until min(ll_ip7_onA,50)
-  clmlPoly.push({ x: xScale(Math.min(ll_ip7_onA, Math.min(50, xMax))), y: yScale(7) });
-  // then along LineA backward from ll_ip7_onA down to ll_ip4_onA
-  const aBetween = aPoints.filter(p => p[0] >= ll_ip4_onA && p[0] <= ll_ip7_onA).reverse();
-  aBetween.forEach(([llv, ipv]) => clmlPoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) }));
-  // then to IP=4 line back to left
-  clmlPoly.push({ x: xScale(Math.min(ll_ip4_onA, Math.min(50, xMax))), y: yScale(4) });
-  clmlPoly.push({ x: xScale(xMin), y: yScale(4) });
+    // 5. MH/OH (right-bottom): LL >= 50 e IP < Linha A
+    const rightBottomPoly: { x: number; y: number }[] = [];
+    rightBottomPoly.push({ x: xScale(50), y: yScale(yMin) });
+    rightBottomPoly.push({ x: xScale(xMax), y: yScale(yMin) });
+    rightBottomPoly.push({ x: xScale(xMax), y: yScale(Math.min(ipA(xMax), yMax)) });
+    a50toMax.forEach(([llv, ipv]) => {
+      rightBottomPoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
+    });
+    rightBottomPoly.push({ x: xScale(50), y: yScale(Math.min(ipA_50, yMax)) });
 
-  // right-top (CH): area right of LL=50 above LineA
-  const rightCH: { x: number; y: number }[] = [];
-  // top-right
-  rightCH.push({ x: xScale(Math.max(50, xMin)), y: yScale(yMax) });
-  rightCH.push({ x: xScale(xMax), y: yScale(yMax) });
-  // along right edge down to bottom of Chart
-  rightCH.push({ x: xScale(xMax), y: yScale(Math.max(yMin, 0)) });
-  // then along bottom to LL=50
-  rightCH.push({ x: xScale(Math.max(50, xMin)), y: yScale(Math.max(yMin, 0)) });
-  // then up along LineA from LL=50 to top (clamped)
-  const aPointsFrom50 = aPoints.filter(p => p[0] >= 50);
-  aPointsFrom50.forEach(([llv, ipv]) => {
-    // we want area above line => polygon goes from LL=xMax at top down to line; easier: build polygon that goes from top-right then along top to LL=50, then along line A up to top, then close.
-  });
-  // Simpler for rightCH: draw rectangle LL=50..xMax and IP=ipA(LL) .. yMax
-  // We'll construct polygon by sampling LineA between 50 and xMax, then closing at top.
-  const rightCHpoly: { x: number; y: number }[] = [];
-  // top from LL=50 to LL=xMax
-  rightCHpoly.push({ x: xScale(50), y: yScale(yMax) });
-  rightCHpoly.push({ x: xScale(xMax), y: yScale(yMax) });
-  // down along right edge to ip at lineA at xMax
-  rightCHpoly.push({ x: xScale(xMax), y: yScale(Math.min(ipA(xMax), yMax)) });
-  // along line A from xMax back to 50
-  const a50toMax = aPoints.filter(p => p[0] >= 50);
-  // append reversed to go from xMax down to 50
-  a50toMax.forEach(([llv, ipv]) => {
-    rightCHpoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
-  });
-  // finally close at (50, ipA(50))
-  rightCHpoly.push({ x: xScale(50), y: yScale(Math.min(ipA(50), yMax)) });
+    const verticalTicks = Array.from({ length: Math.floor(xMax / 10) + 1 }, (_, i) => i * 10);
+    const horizontalTicks = Array.from({ length: Math.floor(yMax / 10) + 1 }, (_, i) => i * 10);
+    const xLabelTicks = Array.from({ length: Math.floor(xMax / 20) + 1 }, (_, i) => i * 20);
+    const yLabelTicks = Array.from({ length: 7 }, (_, i) => i * 10);
 
-  // right-bottom (MH/OH): LL >=50 and IP < LineA
-  // polygon covering LL=50..xMax and IP=0..ipA(LL)
-  const rightBottomPoly: { x: number; y: number }[] = [];
-  // bottom-right corner
-  rightBottomPoly.push({ x: xScale(50), y: yScale(yMin) });
-  rightBottomPoly.push({ x: xScale(xMax), y: yScale(yMin) });
-  // up along right edge to ip at lineA
-  rightBottomPoly.push({ x: xScale(xMax), y: yScale(Math.min(ipA(xMax), yMax)) });
-  // along LineA from xMax back to 50
-  a50toMax.forEach(([llv, ipv]) => {
-    rightBottomPoly.push({ x: xScale(llv), y: yScale(Math.min(ipv, yMax)) });
-  });
-  // close at (50, ipA(50))
-  rightBottomPoly.push({ x: xScale(50), y: yScale(Math.min(ipA(50), yMax)) });
+    return {
+      xScale,
+      yScale,
+      leftCLPath: polyToPath(leftCL),
+      leftMLPath: polyToPath(leftML),
+      clmlPath: polyToPath(clmlPoly),
+      rightCHPath: polyToPath(rightCHpoly),
+      rightBottomPath: polyToPath(rightBottomPoly),
+      verticalTicks,
+      horizontalTicks,
+      xLabelTicks,
+      yLabelTicks,
+    };
+  }, [width, height, xMin, xMax, yMin, yMax]);
 
-  // build svg path from polygon points
-  const polyToPath = (poly: { x: number; y: number }[]) => {
-    if (!poly || poly.length === 0) return '';
-    const d = poly.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ');
-    return d + ' Z';
-  };
+  // se não tiver escala ou geometria, não desenha
+  if (!xAxisMap || !yAxisMap || !geometry) return null;
 
-  // cores conforme carta de plasticidade padrão
-  const colors = {
-    cl: '#00D9A3', // Verde turquesa (argila de baixa plasticidade)
-    ch: '#FFD700', // Amarelo dourado (argila de alta plasticidade)
-    ml_ol: '#FFB6C1', // Rosa claro (silte de baixa plasticidade)
-    mh_oh: '#87CEEB', // Azul claro (silte de alta plasticidade)
-    cl_ml: '#8B7355' // Marrom claro (zona de transição)
-  };
+  const {
+    xScale,
+    yScale,
+    leftCLPath,
+    leftMLPath,
+    clmlPath,
+    rightCHPath,
+    rightBottomPath,
+    verticalTicks,
+    horizontalTicks,
+    xLabelTicks,
+    yLabelTicks,
+  } = geometry;
 
-  // Escala global para o gráfico (ajuste este valor para redimensionar tudo)
-  // No modo ampliado, usar escala maior (mais próximo de 1.0)
-  const chartScale = isDialog ? 0.7 : 0.8; // Valor entre 0.5 e 2.0 (1.0 = tamanho normal)
-
-  // Centralizar o grupo escalado e mover para a direita
-  const translateX = width * (1 - chartScale) / 2 + (isDialog ? 15 : 25); // Menos offset no modo ampliado
-  const translateY = height * (1 - chartScale) / 2 - (isDialog ? 5 : 10); // Menos offset no modo ampliado
+  // Escala global para o gráfico (no modo ampliado, usar escala maior)
+  const chartScale = isDialog ? 0.7 : 0.8;
+  const translateX = width * (1 - chartScale) / 2 + (isDialog ? 15 : 25);
+  const translateY = height * (1 - chartScale) / 2 - (isDialog ? 5 : 10);
 
   return (
-    <>
-      <g transform={`translate(${translateX}, ${translateY}) scale(${chartScale})`}>
-        {/* Renderizar zonas na ordem de prioridade: verde → marrom → rosa */}
+    <g transform={`translate(${translateX}, ${translateY}) scale(${chartScale})`}>
+      {/* 1. CL (verde turquesa - acima da Linha A, esquerda) - BASE */}
+      <path
+        d={leftCLPath}
+        fill={ZONE_COLORS.cl}
+        fillOpacity={0.85}
+        stroke="none"
+        style={{ cursor: 'pointer' }}
+        onClick={(e) => onZoneClick && onZoneClick('CL', e)}
+        onMouseEnter={handleZoneMouseEnter}
+        onMouseLeave={handleZoneMouseLeave}
+      />
 
-        {/* 1. CL (verde turquesa - acima da Linha A, esquerda) - BASE */}
-        <path
-          d={polyToPath(leftCL)}
-          fill={colors.cl}
-          fillOpacity={0.85}
-          stroke="none"
-          style={{ cursor: 'pointer' }}
-          onClick={(e) => onZoneClick && onZoneClick('CL', e)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.fillOpacity = '0.7';
-            e.currentTarget.style.stroke = '#000';
-            e.currentTarget.style.strokeWidth = '2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.fillOpacity = '0.85';
-            e.currentTarget.style.stroke = 'none';
-          }}
-        />
+      {/* 2. CL-ML (marrom - faixa pequena entre IP=4 e IP=7) - POR CIMA DO VERDE */}
+      <path
+        d={clmlPath}
+        fill={ZONE_COLORS.cl_ml}
+        fillOpacity={0.85}
+        stroke="none"
+        style={{ cursor: 'pointer' }}
+        onClick={(e) => onZoneClick && onZoneClick('CL-ML', e)}
+        onMouseEnter={handleZoneMouseEnter}
+        onMouseLeave={handleZoneMouseLeave}
+      />
 
-        {/* 2. CL-ML (marrom - faixa pequena entre IP=4 e IP=7) - POR CIMA DO VERDE */}
-        <path
-          d={polyToPath(clmlPoly)}
-          fill={colors.cl_ml}
-          fillOpacity={0.85}
-          stroke="none"
-          style={{ cursor: 'pointer' }}
-          onClick={(e) => onZoneClick && onZoneClick('CL-ML', e)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.fillOpacity = '0.7';
-            e.currentTarget.style.stroke = '#000';
-            e.currentTarget.style.strokeWidth = '2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.fillOpacity = '0.85';
-            e.currentTarget.style.stroke = 'none';
-          }}
-        />
+      {/* 3. ML/OL (rosa - toda área abaixo da Linha A, LL < 50) - POR CIMA DE TUDO */}
+      <path
+        d={leftMLPath}
+        fill={ZONE_COLORS.ml_ol}
+        fillOpacity={0.85}
+        stroke="none"
+        style={{ cursor: 'pointer' }}
+        onClick={(e) => onZoneClick && onZoneClick('ML', e)}
+        onMouseEnter={handleZoneMouseEnter}
+        onMouseLeave={handleZoneMouseLeave}
+      />
 
-        {/* 3. ML/OL (rosa - toda área abaixo da Linha A, LL < 50) - POR CIMA DE TUDO */}
-        <path
-          d={polyToPath(leftML)}
-          fill={colors.ml_ol}
-          fillOpacity={0.85}
-          stroke="none"
-          style={{ cursor: 'pointer' }}
-          onClick={(e) => onZoneClick && onZoneClick('ML', e)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.fillOpacity = '0.7';
-            e.currentTarget.style.stroke = '#000';
-            e.currentTarget.style.strokeWidth = '2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.fillOpacity = '0.85';
-            e.currentTarget.style.stroke = 'none';
-          }}
-        />
+      {/* 4. MH/OH (azul claro - abaixo da Linha A, direita) */}
+      <path
+        d={rightBottomPath}
+        fill={ZONE_COLORS.mh_oh}
+        fillOpacity={0.85}
+        stroke="none"
+        style={{ cursor: 'pointer' }}
+        onClick={(e) => onZoneClick && onZoneClick('MH', e)}
+        onMouseEnter={handleZoneMouseEnter}
+        onMouseLeave={handleZoneMouseLeave}
+      />
 
-        {/* 4. MH/OH (azul claro - abaixo da Linha A, direita) */}
-        <path
-          d={polyToPath(rightBottomPoly)}
-          fill={colors.mh_oh}
-          fillOpacity={0.85}
-          stroke="none"
-          style={{ cursor: 'pointer' }}
-          onClick={(e) => onZoneClick && onZoneClick('MH', e)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.fillOpacity = '0.7';
-            e.currentTarget.style.stroke = '#000';
-            e.currentTarget.style.strokeWidth = '2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.fillOpacity = '0.85';
-            e.currentTarget.style.stroke = 'none';
-          }}
-        />
+      {/* 5. CH (amarelo - acima da Linha A, direita) */}
+      <path
+        d={rightCHPath}
+        fill={ZONE_COLORS.ch}
+        fillOpacity={0.85}
+        stroke="none"
+        style={{ cursor: 'pointer' }}
+        onClick={(e) => onZoneClick && onZoneClick('CH', e)}
+        onMouseEnter={handleZoneMouseEnter}
+        onMouseLeave={handleZoneMouseLeave}
+      />
 
-        {/* 5. CH (amarelo - acima da Linha A, direita) */}
-        <path
-          d={polyToPath(rightCHpoly)}
-          fill={colors.ch}
-          fillOpacity={0.85}
-          stroke="none"
-          style={{ cursor: 'pointer' }}
-          onClick={(e) => onZoneClick && onZoneClick('CH', e)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.fillOpacity = '0.7';
-            e.currentTarget.style.stroke = '#000';
-            e.currentTarget.style.strokeWidth = '2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.fillOpacity = '0.85';
-            e.currentTarget.style.stroke = 'none';
-          }}
-        />
+      {/* Grid - linhas por cima dos polígonos */}
+      <g opacity={0.6}>
+        {verticalTicks.map(llVal => (
+          <line
+            key={`v-${llVal}`}
+            x1={xScale(llVal)}
+            y1={yScale(yMin)}
+            x2={xScale(llVal)}
+            y2={yScale(yMax)}
+            stroke="#000"
+            strokeWidth={0.8}
+          />
+        ))}
+        {horizontalTicks.map(ipVal => (
+          <line
+            key={`h-${ipVal}`}
+            x1={xScale(xMin)}
+            y1={yScale(ipVal)}
+            x2={xScale(xMax)}
+            y2={yScale(ipVal)}
+            stroke="#000"
+            strokeWidth={0.8}
+          />
+        ))}
+      </g>
 
-        {/* Grid - linhas por cima dos polígonos */}
-        <g opacity={0.6}>
-          {/* Linhas verticais a cada 10 unidades de LL */}
-          {Array.from({ length: Math.floor(xMax / 10) + 1 }, (_, i) => i * 10).map(llVal => (
-            <line
-              key={`v-${llVal}`}
-              x1={xScale(llVal)}
-              y1={yScale(yMin)}
-              x2={xScale(llVal)}
-              y2={yScale(yMax)}
-              stroke="#000"
-              strokeWidth={0.8}
-            />
-          ))}
-
-          {/* Linhas horizontais a cada 10 unidades de IP */}
-          {Array.from({ length: Math.floor(yMax / 10) + 1 }, (_, i) => i * 10).map(ipVal => (
-            <line
-              key={`h-${ipVal}`}
-              x1={xScale(xMin)}
-              y1={yScale(ipVal)}
-              x2={xScale(xMax)}
-              y2={yScale(ipVal)}
-              stroke="#000"
-              strokeWidth={0.8}
-            />
-          ))}
-        </g>
-
-        {/* Números do grid */}
-        <g opacity={1.0}>
-          {/* Números no lado esquerdo (eixo Y/IP) - de 10 em 10 */}
-          {Array.from({ length: 7 }, (_, i) => i * 10).map(ipVal => (
-            <text
-              key={`grid-y-${ipVal}`}
-              x={xScale(xMin) - 8}
-              y={yScale(ipVal)}
-              fill="#000"
-              fontSize={10}
-              fontWeight="700"
-              textAnchor="end"
-              dominantBaseline="central"
-            >
-              {ipVal}
-            </text>
-          ))}
-
-          {/* Label do eixo Y - texto vertical */}
+      {/* Números do grid */}
+      <g opacity={1.0}>
+        {yLabelTicks.map(ipVal => (
           <text
-            x={xScale(xMin) - 30}
-            y={yScale(yMax / 2 + 5)}
+            key={`grid-y-${ipVal}`}
+            x={xScale(xMin) - 8}
+            y={yScale(ipVal)}
             fill="#000"
-            fontSize={16}
-            fontWeight="600"
-            textAnchor="middle"
+            fontSize={10}
+            fontWeight="700"
+            textAnchor="end"
             dominantBaseline="central"
-            transform={`rotate(-90, ${xScale(xMin) - 30}, ${yScale(yMax / 2)})`}
           >
-            Índice de Plasticidade (IP)
+            {ipVal}
           </text>
+        ))}
 
-          {/* Números embaixo (eixo X/LL) - de 20 em 20 */}
-          {Array.from({ length: Math.floor(xMax / 20) + 1 }, (_, i) => i * 20).map(llVal => (
-            <text
-              key={`grid-x-${llVal}`}
-              x={xScale(llVal)}
-              y={yScale(yMin) + 8}
-              fill="#000"
-              fontSize={10}
-              fontWeight="700"
-              textAnchor="middle"
-              dominantBaseline="hanging"
-            >
-              {llVal}
-            </text>
-          ))}
+        {/* Label do eixo Y - texto vertical */}
+        <text
+          x={xScale(xMin) - 30}
+          y={yScale(yMax / 2 + 5)}
+          fill="#000"
+          fontSize={16}
+          fontWeight="600"
+          textAnchor="middle"
+          dominantBaseline="central"
+          transform={`rotate(-90, ${xScale(xMin) - 30}, ${yScale(yMax / 2)})`}
+        >
+          Índice de Plasticidade (IP)
+        </text>
 
-          {/* Label do eixo X - texto horizontal */}
+        {xLabelTicks.map(llVal => (
           <text
-            x={xScale(xMax / 2)}
-            y={yScale(yMin) + 25}
+            key={`grid-x-${llVal}`}
+            x={xScale(llVal)}
+            y={yScale(yMin) + 8}
             fill="#000"
-            fontSize={16}
-            fontWeight="600"
+            fontSize={10}
+            fontWeight="700"
             textAnchor="middle"
             dominantBaseline="hanging"
           >
-            Limite de Liquidez (LL)
+            {llVal}
           </text>
-        </g>
+        ))}
 
-        {/* Zone Labels */}
-        {/* CL label - left top area */}
+        {/* Label do eixo X - texto horizontal */}
         <text
-          x={xScale(25)}
-          y={yScale(35)}
+          x={xScale(xMax / 2)}
+          y={yScale(yMin) + 25}
           fill="#000"
           fontSize={16}
-          fontWeight="700"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          CL
-        </text>
-
-        {/* CH label - right top area */}
-        <text
-          x={xScale(70)}
-          y={yScale(40)}
-          fill="#000"
-          fontSize={16}
-          fontWeight="700"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          CH
-        </text>
-
-        {/* ML ou OL label - left bottom area (pink zone) */}
-        <text
-          x={xScale(43)}
-          y={yScale(13)}
-          fill="#000"
-          fontSize={12}
           fontWeight="600"
           textAnchor="middle"
-          dominantBaseline="central"
+          dominantBaseline="hanging"
         >
-          ML
+          Limite de Liquidez (LL)
         </text>
-        <text
-          x={xScale(43)}
-          y={yScale(9.5)}
-          fill="#000"
-          fontSize={12}
-          fontWeight="600"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          ou OL
-        </text>
-
-        {/* MH ou OH label - right bottom area */}
-        <text
-          x={xScale(70)}
-          y={yScale(22)}
-          fill="#000"
-          fontSize={13}
-          fontWeight="600"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          MH
-        </text>
-        <text
-          x={xScale(70)}
-          y={yScale(17)}
-          fill="#000"
-          fontSize={13}
-          fontWeight="600"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          ou OH
-        </text>
-
-        {/* CL-ML label - small brown stripe */}
-        <text
-          x={xScale(10)}
-          y={yScale(5.5)}
-          fill="#FFF"
-          fontSize={9}
-          fontWeight="700"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          CL-ML
-        </text>
-
-        {/* Line Labels */}
-        {/* Linha A label */}
-        <text
-          x={xScale(55)}
-          y={yScale(Math.max(ipA(55) + 3, ipA(55) + 3))}
-          fill="#222"
-          fontSize={10}
-          fontWeight="600"
-          textAnchor="middle"
-          dominantBaseline="central"
-          transform={`rotate(-35, ${xScale(55)}, ${yScale(ipA(55) + 3)})`}
-        >
-          Linha A
-        </text>
-
-        {/* Linha B label (vertical) */}
-        <text
-          x={xScale(50)}
-          y={yScale(yMax - 5)}
-          fill="#222"
-          fontSize={10}
-          fontWeight="600"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          Linha B
-        </text>
-
-        {/* Draw reference lines on top of everything */}
-        {/* Linha A - solid thick line going down to IP=4 (bottom of CL-ML) */}
-        <line
-          x1={xScale((4 / 0.73) + 20)}
-          y1={yScale(4)}
-          x2={xScale(xMax)}
-          y2={yScale(ipA(xMax))}
-          stroke="#000"
-          strokeWidth={2.5}
-        />
-
-        {/* CL-ML border - black outline */}
-        <path
-          d={polyToPath(clmlPoly)}
-          fill="none"
-          stroke="#000"
-          strokeWidth={2}
-        />
-
-        {/* Linha B - vertical line at LL=50 */}
-        <line
-          x1={xScale(50)}
-          y1={yScale(yMin)}
-          x2={xScale(50)}
-          y2={yScale(yMax)}
-          stroke="#000"
-          strokeWidth={2.5}
-        />
       </g>
-    </>
 
+      {/* Zone Labels */}
+      <text
+        x={xScale(25)}
+        y={yScale(35)}
+        fill="#000"
+        fontSize={16}
+        fontWeight="700"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        CL
+      </text>
+
+      <text
+        x={xScale(70)}
+        y={yScale(40)}
+        fill="#000"
+        fontSize={16}
+        fontWeight="700"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        CH
+      </text>
+
+      <text
+        x={xScale(43)}
+        y={yScale(13)}
+        fill="#000"
+        fontSize={12}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        ML
+      </text>
+      <text
+        x={xScale(43)}
+        y={yScale(9.5)}
+        fill="#000"
+        fontSize={12}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        ou OL
+      </text>
+
+      <text
+        x={xScale(70)}
+        y={yScale(22)}
+        fill="#000"
+        fontSize={13}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        MH
+      </text>
+      <text
+        x={xScale(70)}
+        y={yScale(17)}
+        fill="#000"
+        fontSize={13}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        ou OH
+      </text>
+
+      <text
+        x={xScale(10)}
+        y={yScale(5.5)}
+        fill="#FFF"
+        fontSize={9}
+        fontWeight="700"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        CL-ML
+      </text>
+
+      {/* Line Labels */}
+      <text
+        x={xScale(55)}
+        y={yScale(ipA(55) + 3)}
+        fill="#222"
+        fontSize={10}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+        transform={`rotate(-35, ${xScale(55)}, ${yScale(ipA(55) + 3)})`}
+      >
+        Linha A
+      </text>
+
+      <text
+        x={xScale(50)}
+        y={yScale(yMax - 5)}
+        fill="#222"
+        fontSize={10}
+        fontWeight="600"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        Linha B
+      </text>
+
+      {/* Linha A - solid thick line going down to IP=4 (bottom of CL-ML) */}
+      <line
+        x1={xScale(LL_IP4_ON_A)}
+        y1={yScale(4)}
+        x2={xScale(xMax)}
+        y2={yScale(ipA(xMax))}
+        stroke="#000"
+        strokeWidth={2.5}
+      />
+
+      {/* CL-ML border - black outline */}
+      <path
+        d={clmlPath}
+        fill="none"
+        stroke="#000"
+        strokeWidth={2}
+      />
+
+      {/* Linha B - vertical line at LL=50 */}
+      <line
+        x1={xScale(50)}
+        y1={yScale(yMin)}
+        x2={xScale(50)}
+        y2={yScale(yMax)}
+        stroke="#000"
+        strokeWidth={2.5}
+      />
+    </g>
   );
-};
+});
 
-const PlasticityChart = forwardRef<PlasticityChartRef, PlasticityChartProps>(({ ll, ip }, ref) => {
-  const [selectedZone, setSelectedZone] = useState<string | null>(null);
-  const [showZoneInfo, setShowZoneInfo] = useState<boolean>(false);
-  const [popupPosition, setPopupPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const popupRef = React.useRef<HTMLDivElement>(null);
-  const chartRef = useRef<HTMLDivElement>(null);
-  const chartAmpliado = useRef<HTMLDivElement>(null);
+const SoilPointOverlay = memo(function SoilPointOverlay(props: any) {
+  const { width, height, xAxisMap, yAxisMap, xDomain, yDomain, ll, ip, isDialog } = props;
+  if (!xAxisMap || !yAxisMap || !width || !height) return null;
 
-  // Função para exportar como JPG (versão ampliada)
-  const handleExportJPG = async () => {
-    await exportChartAsImage("carta-plasticidade-ampliada", "carta_plasticidade");
-  };
+  const [xMin, xMax] = xDomain;
+  const [yMin, yMax] = yDomain;
+  const px = ((ll - xMin) / (xMax - xMin)) * width;
+  const py = height - ((ip - yMin) / (yMax - yMin)) * height;
 
-  // Função para obter imagem para exportação (sem download)
-  const getImageForExport = async (): Promise<string | null> => {
-    // Capturar a versão ampliada para o PDF
-    return await getChartImage('carta-plasticidade-ampliada', { scale: 2 });
-  };
+  const labelOffsetX = 10;
+  const labelOffsetY = -18;
 
-  // Expor as funções via ref
-  useImperativeHandle(ref, () => ({
-    exportAsJPG: handleExportJPG,
-    getImageForExport: getImageForExport
-  }));
+  // Mesma escala do gráfico principal (consistente com CustomizedPolygonDrawer)
+  const chartScale = isDialog ? 0.7 : 0.8;
+  const translateX = width * (1 - chartScale) / 2 + (isDialog ? 15 : 25);
+  const translateY = height * (1 - chartScale) / 2 - (isDialog ? 5 : 10);
 
-  // Fecha o popup ao clicar fora
-  React.useEffect(() => {
-    if (!showZoneInfo) return;
+  return (
+    <g transform={`translate(${translateX}, ${translateY}) scale(${chartScale})`}>
+      <circle
+        cx={px}
+        cy={py}
+        r={6}
+        fill="#dc2626"
+        stroke="#ffffff"
+        strokeWidth={2}
+        shapeRendering="geometricPrecision"
+      />
+      <g transform={`translate(${px + labelOffsetX}, ${py + labelOffsetY})`}>
+        <rect
+          x={-28}
+          y={-10}
+          width={56}
+          height={18}
+          fill="#dc2626"
+          rx={3}
+          opacity={0.95}
+          stroke="none"
+          shapeRendering="crispEdges"
+        />
+        <text
+          x={0}
+          y={2}
+          textAnchor="middle"
+          fill="#ffffff"
+          fontSize={10}
+          fontWeight="700"
+        >
+          ({ll.toFixed(1)}, {ip.toFixed(1)})
+        </text>
+      </g>
+    </g>
+  );
+});
 
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
+interface ChartContentProps {
+  isDialog?: boolean;
+  xDomain: [number, number];
+  yDomain: [number, number];
+  ll: number | null;
+  ip: number | null;
+  hasValidData: boolean;
+  onZoneClick: (zone: string, event: React.MouseEvent<SVGPathElement>) => void;
+}
 
-      // Verifica se o clique foi em uma zona (path element)
-      const isZoneClick = target.tagName === 'path' && target.style.cursor === 'pointer';
+const CHART_MARGIN_DIALOG = { top: 40, right: 30, left: 50, bottom: 70 };
+const CHART_MARGIN_COMPACT = { top: 5, right: 5, bottom: 45, left: 50 };
 
-      // Não fecha se clicar no popup ou em uma zona
-      if (popupRef.current && !popupRef.current.contains(target) && !isZoneClick) {
-        setShowZoneInfo(false);
-      }
-    };
+// Subcomponente do gráfico extraído para fora do render e memoizado
+const ChartContent = memo(function ChartContent({
+  isDialog = false,
+  xDomain,
+  yDomain,
+  ll,
+  ip,
+  hasValidData,
+  onZoneClick,
+}: ChartContentProps) {
+  const renderPolygons = useCallback(
+    (chartProps: any) => (
+      <CustomizedPolygonDrawer
+        {...chartProps}
+        xDomain={xDomain}
+        yDomain={yDomain}
+        isDialog={isDialog}
+        onZoneClick={onZoneClick}
+      />
+    ),
+    [xDomain, yDomain, isDialog, onZoneClick]
+  );
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showZoneInfo]);
+  const renderSoilPoint = useCallback(
+    (chartProps: any) => (
+      <SoilPointOverlay
+        {...chartProps}
+        xDomain={xDomain}
+        yDomain={yDomain}
+        ll={ll!}
+        ip={ip!}
+        isDialog={isDialog}
+      />
+    ),
+    [xDomain, yDomain, ll, ip, isDialog]
+  );
 
-  // Verificar se os dados são válidos para mostrar ponto e classificação
-  const hasValidData = ll !== null && ip !== null && !isNaN(ll) && !isNaN(ip) && ll > 0 && ip >= 0;
-
-  // --- domains ---
-  const xMax = hasValidData ? Math.max(100, Math.ceil((ll! + 10) / 10) * 10) : 100;
-  const yMax = hasValidData ? Math.max(60, Math.ceil((ip! + 5) / 5) * 5) : 60;
-  const xDomain: [number, number] = [0, xMax];
-  const yDomain: [number, number] = [0, yMax];
-
-  const ipA = (llVal: number) => Math.max(0, 0.73 * (llVal - 20));
-  const ipA_at_50 = ipA(50);
-
-
-
-  // Componente do gráfico reutilizável
-  const ChartContent = ({ isDialog = false }: { isDialog?: boolean }) => (
+  return (
     <ScatterChart
       width={isDialog ? 900 : 700}
       height={isDialog ? 480 : 340}
-      margin={isDialog
-        ? { top: 40, right: 30, left: 50, bottom: 70 }
-        : { top: 5, right: 5, bottom: 45, left: 50 }
-      }
+      margin={isDialog ? CHART_MARGIN_DIALOG : CHART_MARGIN_COMPACT}
     >
       <XAxis
         type="number"
@@ -699,106 +669,87 @@ const PlasticityChart = forwardRef<PlasticityChartRef, PlasticityChartProps>(({ 
         hide={true}
       />
 
-      {/* Customized: draw polygons that respect the Line A shape */}
-      <Customized
-        component={
-          // Recharts pass chart width/height etc. via props to this function. We'll wrap it so it receives the domains.
-          (chartProps: any) => (
-            <CustomizedPolygonDrawer
-              {...chartProps}
-              xDomain={xDomain}
-              yDomain={yDomain}
-              isDialog={isDialog}
-              onZoneClick={(zone: string, event: any) => {
-                // Posição relativa à viewport (janela inteira)
-                setPopupPosition({
-                  x: event.clientX,
-                  y: event.clientY
-                });
-                setSelectedZone(zone);
-                setShowZoneInfo(true);
-              }}
-            />
-          )
-        }
-      />
+      <Customized component={renderPolygons} />
 
-      {/* Zone labels will be shown only when clicking on zones */}
-
-      {/* Ponto do solo e suas anotações - renderizado por último para ficar em cima */}
-      {hasValidData && (
-        <Customized
-          component={(chartProps: any) => {
-            const { width, height, xAxisMap, yAxisMap } = chartProps;
-            if (!xAxisMap || !yAxisMap) return null;
-
-            // Converter coordenadas do domínio para pixels
-            const xScale = (val: number) => {
-              const [dmin, dmax] = xDomain;
-              return ((val - dmin) / (dmax - dmin)) * width;
-            };
-            const yScale = (val: number) => {
-              const [dmin, dmax] = yDomain;
-              return height - ((val - dmin) / (dmax - dmin)) * height;
-            };
-
-            const px = xScale(ll!);
-            const py = yScale(ip!);
-
-            // Posição do label - ajustada para não sobrepor o ponto
-            const labelOffsetX = 10;
-            const labelOffsetY = -18;
-
-            // Usar a mesma escala do gráfico principal (deve ser consistente com CustomizedPolygonDrawer)
-            const chartScale = isDialog ? 0.7 : 0.8;
-            const translateX = width * (1 - chartScale) / 2 + (isDialog ? 15 : 25);
-            const translateY = height * (1 - chartScale) / 2 - (isDialog ? 5 : 10);
-
-            return (
-              <g transform={`translate(${translateX}, ${translateY}) scale(${chartScale})`}>
-                {/* Ponto principal do solo */}
-                <circle
-                  cx={px}
-                  cy={py}
-                  r={6}
-                  fill="#dc2626"
-                  stroke="#ffffff"
-                  strokeWidth={2}
-                  shapeRendering="geometricPrecision"
-                />
-
-                {/* Label com coordenadas */}
-                <g transform={`translate(${px + labelOffsetX}, ${py + labelOffsetY})`}>
-                  <rect
-                    x={-28}
-                    y={-10}
-                    width={56}
-                    height={18}
-                    fill="#dc2626"
-                    rx={3}
-                    opacity={0.95}
-                    stroke="none"
-                    shapeRendering="crispEdges"
-                  />
-                  <text
-                    x={0}
-                    y={2}
-                    textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize={10}
-                    fontWeight="700"
-                  >
-                    ({ll!.toFixed(1)}, {ip!.toFixed(1)})
-                  </text>
-                </g>
-              </g>
-            );
-          }}
-        />
-      )}
-
+      {hasValidData && <Customized component={renderSoilPoint} />}
     </ScatterChart>
   );
+});
+
+const PlasticityChart = memo(forwardRef<PlasticityChartRef, PlasticityChartProps>(({ ll, ip }, ref) => {
+  const [selectedZone, setSelectedZone] = useState<string | null>(null);
+  const [showZoneInfo, setShowZoneInfo] = useState<boolean>(false);
+  const [popupPosition, setPopupPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const popupRef = React.useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const chartAmpliado = useRef<HTMLDivElement>(null);
+
+  // Função para exportar como JPG (monta container sob demanda apenas durante a captura)
+  const handleExportJPG = useCallback(async () => {
+    setExportando(true);
+    try {
+      await aguardarRenderizacao();
+      await exportChartAsImage("carta-plasticidade-ampliada", "carta_plasticidade");
+    } finally {
+      setExportando(false);
+    }
+  }, []);
+
+  // Função para obter imagem para exportação (sem download), montando sob demanda
+  const getImageForExport = useCallback(async (): Promise<string | null> => {
+    setExportando(true);
+    try {
+      await aguardarRenderizacao();
+      return await getChartImage('carta-plasticidade-ampliada', { scale: 2 });
+    } finally {
+      setExportando(false);
+    }
+  }, []);
+
+  // Expor as funções via ref
+  useImperativeHandle(ref, () => ({
+    exportAsJPG: handleExportJPG,
+    getImageForExport: getImageForExport
+  }), [handleExportJPG, getImageForExport]);
+
+  // Fecha o popup ao clicar fora
+  React.useEffect(() => {
+    if (!showZoneInfo) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      const isZoneClick = target.tagName === 'path' && target.style.cursor === 'pointer';
+
+      if (popupRef.current && !popupRef.current.contains(target) && !isZoneClick) {
+        setShowZoneInfo(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showZoneInfo]);
+
+  const handleZoneClick = useCallback((zone: string, event: React.MouseEvent<SVGPathElement>) => {
+    setPopupPosition({
+      x: event.clientX,
+      y: event.clientY
+    });
+    setSelectedZone(zone);
+    setShowZoneInfo(true);
+  }, []);
+
+  // Verificar se os dados são válidos para mostrar ponto e classificação
+  const hasValidData = ll !== null && ip !== null && !isNaN(ll) && !isNaN(ip) && ll > 0 && ip >= 0;
+
+  // --- domains memoizados ---
+  const xMax = hasValidData ? Math.max(100, Math.ceil((ll! + 10) / 10) * 10) : 100;
+  const yMax = hasValidData ? Math.max(60, Math.ceil((ip! + 5) / 5) * 5) : 60;
+  const xDomain = useMemo<[number, number]>(() => [0, xMax], [xMax]);
+  const yDomain = useMemo<[number, number]>(() => [0, yMax], [yMax]);
 
   return (
     <div className="space-y-2 relative">
@@ -827,31 +778,58 @@ const PlasticityChart = forwardRef<PlasticityChartRef, PlasticityChartProps>(({ 
             </DialogHeader>
             <div className="w-full flex justify-center items-center p-2">
               <div ref={chartAmpliado} className="bg-white p-4 rounded-xl border border-border shadow-sm">
-                <ChartContent isDialog={true} />
+                <ChartContent
+                  isDialog={true}
+                  xDomain={xDomain}
+                  yDomain={yDomain}
+                  ll={ll}
+                  ip={ip}
+                  hasValidData={hasValidData}
+                  onZoneClick={handleZoneClick}
+                />
               </div>
             </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div
-        className="fixed pointer-events-none"
-        style={{
-          left: '-9999px',
-          top: 0,
-          width: 'max-content', // Ajusta ao conteúdo para evitar espaço branco
-          zIndex: -9999
-        }}
-      >
-        <div id="carta-plasticidade-ampliada" className="bg-white p-6" style={{ width: '900px' }}>
-          <ChartContent isDialog={true} />
+      {/* Container de exportação montado sob demanda apenas durante a captura */}
+      {exportando && (
+        <div
+          className="fixed pointer-events-none"
+          style={{
+            left: '-9999px',
+            top: 0,
+            width: 'max-content',
+            zIndex: -9999
+          }}
+        >
+          <div id="carta-plasticidade-ampliada" className="bg-white p-6" style={{ width: '900px' }}>
+            <ChartContent
+              isDialog={true}
+              xDomain={xDomain}
+              yDomain={yDomain}
+              ll={ll}
+              ip={ip}
+              hasValidData={hasValidData}
+              onZoneClick={handleZoneClick}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Gráfico principal - compacto com fundo branco */}
       <div ref={chartRef} className="bg-white p-4 rounded-xl border border-border shadow-sm w-full overflow-x-auto" data-tour="carta-interativa">
         <div className="flex items-center justify-center">
-          <ChartContent isDialog={false} />
+          <ChartContent
+            isDialog={false}
+            xDomain={xDomain}
+            yDomain={yDomain}
+            ll={ll}
+            ip={ip}
+            hasValidData={hasValidData}
+            onZoneClick={handleZoneClick}
+          />
         </div>
       </div>
 
@@ -905,7 +883,7 @@ const PlasticityChart = forwardRef<PlasticityChartRef, PlasticityChartProps>(({ 
 
     </div>
   );
-});
+}));
 
 PlasticityChart.displayName = 'PlasticityChart';
 

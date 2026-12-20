@@ -43,7 +43,7 @@ export function classificarHRB(dados: ClassificacaoHRBInput): ClassificacaoHRBOu
 
     // Adiciona o índice de grupo se aplicável
     if (ig > 0) {
-      classificacao += ` (${ig.toFixed(1)})`;
+      classificacao += ` (${ig})`;
     }
 
     // Obtém a descrição do grupo
@@ -76,19 +76,19 @@ function determinarGrupoHRB(
 ): [string, string | undefined] {
   // MATERIAIS GRANULARES (≤ 35% passando na #200)
   if (p200 <= 35) {
-    // 1. Tentar A-1-a
+    // 1. Tentar A-1-a (exige p10 e p40 definidos conforme AASHTO M 145)
     if (
-      (p10 === undefined || p10 <= 50) &&
-      (p40 === undefined || p40 <= 30) &&
+      p10 !== undefined && p10 <= 50 &&
+      p40 !== undefined && p40 <= 30 &&
       p200 <= 15 &&
       ip <= 6
     ) {
       return ['A-1', 'a'];
     }
 
-    // 2. Tentar A-1-b
+    // 2. Tentar A-1-b (exige p40 definido conforme AASHTO M 145)
     if (
-      (p40 === undefined || p40 <= 50) &&
+      p40 !== undefined && p40 <= 50 &&
       p200 <= 25 &&
       ip <= 6
     ) {
@@ -188,9 +188,9 @@ function calcularIndiceGrupo(
     ig = 0.2 * a + 0.005 * a * c + 0.01 * b * d;
   }
 
-  // Arredondar para uma casa decimal
+  // Arredondar para o inteiro mais próximo (conforme AASHTO M 145)
   // O IG não será negativo devido aos limites dos fatores, mas garantimos o arredondamento
-  return Math.max(0, Math.round(ig * 10) / 10);
+  return Math.max(0, Math.round(ig));
 }
 
 function obterDescricaoHRB(grupo: string, subgrupo: string | undefined): string {

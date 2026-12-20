@@ -29,15 +29,21 @@ export const useRoutePreload = (config: PreloadConfig) => {
 
   useEffect(() => {
     if (onIdle && 'requestIdleCallback' in window) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       // Usar requestIdleCallback se disponível
       const handle = window.requestIdleCallback(
         () => {
-          setTimeout(preloadRoutes, delay);
+          timer = setTimeout(preloadRoutes, delay);
         },
         { timeout: delay + 1000 }
       );
 
-      return () => window.cancelIdleCallback(handle);
+      return () => {
+        window.cancelIdleCallback(handle);
+        if (timer !== undefined) {
+          clearTimeout(timer);
+        }
+      };
     } else {
       // Fallback para setTimeout
       const timer = setTimeout(preloadRoutes, delay);

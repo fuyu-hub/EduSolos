@@ -62,7 +62,9 @@ function CompositionBar({ formData, somaFracoes, somaValida, temFracoes }: {
 // ─── Página ───
 
 export default function GranulometriaPage() {
-  const { formData, updateFormData, clearFormData } = useGranulometriaStore();
+  const formData = useGranulometriaStore((s) => s.formData);
+  const updateFormData = useGranulometriaStore((s) => s.updateFormData);
+  const clearFormData = useGranulometriaStore((s) => s.clearFormData);
   const [results, setResults] = useState<ClassificacaoOutput | null>(null);
   const [showComplementares, setShowComplementares] = useState(true);
   const resultRef = useRef<HTMLDivElement>(null);

@@ -99,7 +99,8 @@ function CompactacaoDesktop() {
   const navigate = useNavigate();
   const [currentPointIndex, setCurrentPointIndex] = useState(0);
   // Zustand store para persistir dados entre navegações
-  const { formData, updateFormData } = useCompactacaoStore();
+  const formData = useCompactacaoStore((s) => s.formData);
+  const updateFormData = useCompactacaoStore((s) => s.updateFormData);
 
   const form = useForm<FormInputValues>({
     resolver: zodResolver(formSchema),
@@ -114,17 +115,28 @@ function CompactacaoDesktop() {
     reset(formData);
   }, []); // Only on mount
 
-  // Auto-sync form changes to store AND calculate
+  // Auto-sync form changes to store AND calculate with debounce (250ms)
   useEffect(() => {
+    let calcTimer: ReturnType<typeof setTimeout> | undefined;
     const subscription = watch((value) => {
       if (value) {
         updateFormData(value as any);
-        // Auto Calculate
-        const currentData = form.getValues();
-        handleCalculate(currentData, true);
+        // Auto Calculate com debounce
+        if (calcTimer !== undefined) {
+          clearTimeout(calcTimer);
+        }
+        calcTimer = setTimeout(() => {
+          const currentData = form.getValues();
+          handleCalculate(currentData, true);
+        }, 250);
       }
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      if (calcTimer !== undefined) {
+        clearTimeout(calcTimer);
+      }
+    };
   }, [watch, updateFormData]);
 
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "pontos", keyName: "fieldId" });

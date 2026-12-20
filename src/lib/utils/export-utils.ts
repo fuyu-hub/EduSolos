@@ -1,6 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import katex from 'katex';
+import type jsPDF from 'jspdf';
 
 /**
  * SISTEMA DE RENDERIZAÇÃO DE SÍMBOLOS MATEMÁTICOS EM PDF
@@ -325,28 +323,6 @@ function calcularLarguraTextoMatematico(
 }
 
 /**
- * Renderiza LaTeX para SVG usando KaTeX e retorna o HTML
- * @param latex - String LaTeX para renderizar
- * @param displayMode - Se true, renderiza em modo display (centralizado)
- * @returns HTML string com o SVG renderizado
- */
-function renderizarLatex(latex: string, displayMode: boolean = false): string {
-  try {
-    return katex.renderToString(latex, {
-      displayMode,
-      throwOnError: false,
-      output: 'html',
-      strict: false,
-      trust: false,
-      fleqn: false, // Não alinhar à esquerda
-    });
-  } catch (error) {
-    console.error('Erro ao renderizar LaTeX:', error);
-    return latex; // Fallback para texto simples
-  }
-}
-
-/**
  * Renderiza fórmula LaTeX no PDF
  * Esta função cria um elemento temporário, renderiza o LaTeX e adiciona ao PDF
  */
@@ -405,8 +381,9 @@ async function renderizarLatexNoPDF(
     `;
     document.head.appendChild(style);
 
-    // Renderizar LaTeX
+    // Renderizar LaTeX (import dinâmico sob demanda)
     try {
+      const { default: katex } = await import('katex');
       const html = katex.renderToString(latex, {
         displayMode: false,
         throwOnError: true,
@@ -591,7 +568,12 @@ export async function exportToPDF(data: ExportData, returnBlob: boolean = false)
     };
     const margin = marginValues[marginsType];
 
-    const doc = new jsPDF({
+    const [{ default: JsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
+
+    const doc = new JsPDF({
       orientation: orientation === 'landscape' ? 'landscape' : 'portrait',
       unit: 'mm',
       format: format === 'Letter' ? 'letter' : 'a4',

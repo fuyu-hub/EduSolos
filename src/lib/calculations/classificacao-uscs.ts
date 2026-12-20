@@ -31,6 +31,10 @@ const DESCRICOES_USCS: Record<string, string> = {
   'SP-SC': 'Areia de granulometria uniforme ou lacunar contendo pequena quantidade de finos argilosos (plásticos).',
   'GC-GM': 'Pedregulho argilo-siltoso. Os finos apresentam características intermediárias de silte e argila na carta de plasticidade.',
   'SC-SM': 'Areia argilo-siltosa. Os finos apresentam características intermediárias de silte e argila na carta de plasticidade.',
+  'GW-GC-GM': 'Pedregulho bem graduado com finos silto-argilosos (zona CL-ML da carta de plasticidade).',
+  'GP-GC-GM': 'Pedregulho mal graduado com finos silto-argilosos (zona CL-ML da carta de plasticidade).',
+  'SW-SC-SM': 'Areia bem graduada com finos silto-argilosos (zona CL-ML da carta de plasticidade).',
+  'SP-SC-SM': 'Areia mal graduada com finos silto-argilosos (zona CL-ML da carta de plasticidade).',
   'CL-ML': 'Solo de transição apresentando características intermediárias entre argila e silte de baixa plasticidade.',
 };
 
@@ -142,10 +146,10 @@ function classificarSoloGrosso(
       else if (sufixo_finos === 'C-M') tipo_finos_desc = "silte e argila"; // Caso misto
 
       if (bem_graduado) {
-        // GW-GM, GW-GC, SW-SM, SW-SC
+        // GW-GM, GW-GC, GW-GC-GM, SW-SM, SW-SC, SW-SC-SM
         const classificacao =
           sufixo_finos === 'C-M'
-            ? `${prefixo}W-${prefixo}C/${prefixo}W-${prefixo}M`
+            ? `${prefixo}W-${prefixo}C-${prefixo}M`
             : `${prefixo}W-${prefixo}${sufixo_finos}`;
 
         return {
@@ -153,10 +157,10 @@ function classificarSoloGrosso(
           descricao: `${tipo_solo} bem graduad${genero} com ${tipo_finos_desc}`,
         };
       } else {
-        // GP-GM, GP-GC, SP-SM, SP-SC
+        // GP-GM, GP-GC, GP-GC-GM, SP-SM, SP-SC, SP-SC-SM
         const classificacao =
           sufixo_finos === 'C-M'
-            ? `${prefixo}P-${prefixo}C/${prefixo}P-${prefixo}M`
+            ? `${prefixo}P-${prefixo}C-${prefixo}M`
             : `${prefixo}P-${prefixo}${sufixo_finos}`;
 
         return {
@@ -178,7 +182,7 @@ function classificarSoloGrosso(
       // Assumir P (mal graduado) na parte grossa
       let classificacao: string;
       if (sufixo_finos === 'C-M') {
-        classificacao = `${prefixo}P-${prefixo}C/${prefixo}P-${prefixo}M`;
+        classificacao = `${prefixo}P-${prefixo}C-${prefixo}M`;
         tipo_finos_desc = "silte e argila";
       } else {
         classificacao = `${prefixo}P-${prefixo}${sufixo_finos}`;
@@ -218,9 +222,14 @@ function classificarSoloGrosso(
 }
 
 function classificarSoloFino(dados: ClassificacaoUSCSInput): ClassificacaoUSCSOutput {
-  // Tratar campos vazios de LL/LP como 0 automaticamente
-  const LL = dados.ll ?? 0;
-  const IP = dados.ip ?? 0;
+  // Em solos finos (≥ 50% passando na #200), LL e IP são obrigatórios (não assumir 0 silenciosamente)
+  if (dados.ll === undefined || dados.ip === undefined) {
+    return {
+      erro: 'Para solos finos (≥ 50% passando na #200), os limites LL e IP são obrigatórios para classificação USCS.',
+    };
+  }
+  const LL = dados.ll;
+  const IP = dados.ip;
 
   // Calcular IP na Linha A para o LL do solo
   // Linha A: IP = 0,73 * (LL - 20)

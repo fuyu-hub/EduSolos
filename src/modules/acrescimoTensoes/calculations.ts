@@ -7,7 +7,7 @@ import type {
   CargaRetangular,
   AcrescimoTensoesInput,
   AcrescimoTensoesOutput,
-} from '../schemas/acrescimo-tensoes';
+} from '@/lib/schemas/acrescimo-tensoes';
 
 const PI = Math.PI;
 const EPSILON = 1e-9;
@@ -60,7 +60,7 @@ export function calcularAcrescimoCarothersFaixa(
 ): number {
   const p = carga.intensidade;
   const b = carga.largura;
-  const x = ponto.x;
+  const x = ponto.x - (carga.centro_x ?? 0);
   const z = ponto.z;
 
   // Na superfície
@@ -129,12 +129,19 @@ export function calcularAcrescimoLoveCircularAbaco(
   const p = carga.intensidade;
   const R = carga.raio;
   const z = ponto.z;
-  const r = Math.sqrt(Math.pow(ponto.x, 2) + Math.pow(ponto.y, 2));
+  const x_rel = ponto.x - (carga.centro_x ?? 0);
+  const y_rel = ponto.y - (carga.centro_y ?? 0);
+  const r = Math.sqrt(x_rel * x_rel + y_rel * y_rel);
 
   if (z <= EPSILON) {
     return r < R ? p : 0.0;
   }
   if (R <= EPSILON) return 0.0;
+
+  // No centro (r = 0), usa sempre a fórmula analítica exata (válida para qualquer z/R > 0)
+  if (r <= EPSILON) {
+    return calcularAcrescimoLoveCircularCentro(carga, ponto);
+  }
 
   const z_R = z / R;
   const r_R = r / R;
@@ -187,9 +194,24 @@ export function calcularAcrescimoLoveCircularAbaco(
     .map(Number)
     .sort((a, b) => a - b);
 
+  const z_R_max = z_R_keys[z_R_keys.length - 1];
+  const r_R_max = 1.5;
+
+  if (z_R > z_R_max) {
+    throw new Error(
+      `Ponto fora dos limites do ábaco de Love (z/R = ${z_R.toFixed(2)} > ${z_R_max}). Para grandes profundidades, utilize carga pontual equivalente ou o ponto no centro (r = 0).`
+    );
+  }
+
+  if (r_R > r_R_max) {
+    throw new Error(
+      `Ponto fora dos limites do ábaco de Love (r/R = ${r_R.toFixed(2)} > ${r_R_max}). O ábaco cobre apenas r/R ≤ ${r_R_max}.`
+    );
+  }
+
   // Encontra z/R inferior e superior
   const z_R_inf = z_R_keys.filter((k) => k <= z_R).pop() ?? z_R_keys[0];
-  const z_R_sup = z_R_keys.find((k) => k >= z_R) ?? z_R_keys[z_R_keys.length - 1];
+  const z_R_sup = z_R_keys.find((k) => k >= z_R) ?? z_R_max;
 
   let curva: Array<[number, number]>;
 
@@ -605,6 +627,10 @@ const ABACO_NEWMARK: Record<number, Record<number, number>> = {
  * Pega valor mais próximo no ábaco (sem interpolação)
  */
 function pegarValorMaisProximoAbaco(n: number, m: number): number {
+  if (n <= EPSILON || m <= EPSILON) {
+    return 0.0;
+  }
+
   const n_vals = Object.keys(ABACO_NEWMARK)
     .map(Number)
     .filter((k) => k !== Infinity)
@@ -1003,7 +1029,11 @@ export function calcularAcrescimoTensoes(dados: AcrescimoTensoesInput): Acrescim
 function interpolacaoLinear(x: number, xVals: number[], yVals: number[]): number {
   for (let i = 0; i < xVals.length - 1; i++) {
     if (x >= xVals[i] && x <= xVals[i + 1]) {
-      const t = (x - xVals[i]) / (xVals[i + 1] - xVals[i]);
+      const denom = xVals[i + 1] - xVals[i];
+      if (Math.abs(denom) < EPSILON) {
+        return yVals[i];
+      }
+      const t = (x - xVals[i]) / denom;
       return yVals[i] + t * (yVals[i + 1] - yVals[i]);
     }
   }

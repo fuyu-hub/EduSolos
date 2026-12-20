@@ -56,15 +56,13 @@ function GranulometriaDesktop() {
   const navigate = useNavigate();
 
   // Zustand Store
-  const {
-    formData,
-    updateFormData,
-    updatePeneiraGrosso,
-    updatePeneiraFino,
-    updateGrossoData,
-    updateFinoData,
-    resetForm
-  } = useGranulometriaStore();
+  const formData = useGranulometriaStore((s) => s.formData);
+  const updateFormData = useGranulometriaStore((s) => s.updateFormData);
+  const updatePeneiraGrosso = useGranulometriaStore((s) => s.updatePeneiraGrosso);
+  const updatePeneiraFino = useGranulometriaStore((s) => s.updatePeneiraFino);
+  const updateGrossoData = useGranulometriaStore((s) => s.updateGrossoData);
+  const updateFinoData = useGranulometriaStore((s) => s.updateFinoData);
+  const resetForm = useGranulometriaStore((s) => s.resetForm);
 
   const [results, setResults] = useState<GranulometriaOutput | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -225,11 +223,11 @@ function GranulometriaDesktop() {
     }
   };
 
-  // Auto-calculate with instant update (0ms debounce)
+  // Auto-calculate with debounce (250ms)
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       handleCalculate();
-    }, 0);
+    }, 250);
 
     return () => clearTimeout(debounceTimer);
   }, [formData]);

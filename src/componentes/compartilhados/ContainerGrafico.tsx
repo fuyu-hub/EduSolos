@@ -7,7 +7,8 @@
  * Cada componente de gráfico agora apenas renderiza os vetores Recharts
  * e passa para este container como `children` / `renderAmpliar` / `renderExportar`.
  */
-import { ReactNode, useState, forwardRef, useImperativeHandle } from "react";
+import { ReactNode, memo, useCallback, useState, forwardRef, useImperativeHandle } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Maximize2, Download, BarChart3 } from "lucide-react";
@@ -45,6 +46,11 @@ interface ContainerGraficoProps {
   className?: string;
 }
 
+const aguardarRenderizacao = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
 const ContainerGrafico = forwardRef<ContainerGraficoRef, ContainerGraficoProps>(
   (
     {
@@ -64,14 +70,31 @@ const ContainerGrafico = forwardRef<ContainerGraficoRef, ContainerGraficoProps>(
     ref
   ) => {
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [exportandoGrafico, setExportandoGrafico] = useState(false);
 
-    const handleExportJPG = async () => {
-      await exportChartAsImage(exportId, exportFileName);
-    };
+    const handleExportJPG = useCallback(async () => {
+      flushSync(() => {
+        setExportandoGrafico(true);
+      });
+      try {
+        await aguardarRenderizacao();
+        await exportChartAsImage(exportId, exportFileName);
+      } finally {
+        setExportandoGrafico(false);
+      }
+    }, [exportId, exportFileName]);
 
-    const handleGetImage = async (): Promise<string | null> => {
-      return await getChartImage(exportId, { scale: 2 });
-    };
+    const handleGetImage = useCallback(async (): Promise<string | null> => {
+      flushSync(() => {
+        setExportandoGrafico(true);
+      });
+      try {
+        await aguardarRenderizacao();
+        return await getChartImage(exportId, { scale: 2 });
+      } finally {
+        setExportandoGrafico(false);
+      }
+    }, [exportId]);
 
     useImperativeHandle(ref, () => ({
       exportAsJPG: handleExportJPG,
@@ -144,15 +167,17 @@ const ContainerGrafico = forwardRef<ContainerGraficoRef, ContainerGraficoProps>(
           {/* Rodapé (legendas, equações, etc) */}
           {rodape}
 
-          {/* Gráfico Oculto para Exportação (alta resolução) */}
-          <div
-            style={{ position: "absolute", left: "-9999px", top: 0, width: "1000px" }}
-            aria-hidden="true"
-          >
-            <div id={exportId} className="bg-white p-6">
-              {conteudoExportar}
+          {/* Gráfico Oculto para Exportação (montado sob demanda em alta resolução) */}
+          {exportandoGrafico && (
+            <div
+              style={{ position: "absolute", left: "-9999px", top: 0, width: "1000px" }}
+              aria-hidden="true"
+            >
+              <div id={exportId} className="bg-white p-6">
+                {conteudoExportar}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     );
@@ -161,4 +186,4 @@ const ContainerGrafico = forwardRef<ContainerGraficoRef, ContainerGraficoProps>(
 
 ContainerGrafico.displayName = "ContainerGrafico";
 
-export default ContainerGrafico;
+export default memo(ContainerGrafico);
