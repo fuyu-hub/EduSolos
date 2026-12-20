@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Compactação, tema escuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Outfit','Segoe UI',sans-serif}
+.es{--fu:#ffffff;--sf:#ffffff;--sf2:#eef2fb;--ln:#dfe5f1;--bd:#7f8cab;--tx:#14213d;--tx2:#4a566e;--on:#14213d;--pri:#1d4fc4;--lk:#1d4fc4;--hv:#dfe5f1;--bz:#1d4fc4;--tl:#ffffff;--tltx:#14213d;--tltx2:#4a566e;--hl:#ffe9b0;--yp:#ffc83d;--yptx:#14213d;--ypt:#14213d;--yb:#ffe7a8;--yc:#fff6df;--ar:#fff6df;--vz:#ffdf8f;--cp:#14213d;--wn:#ffe6dc;--wntx:#8a2a0b;--er:#c9421a;--ertx:#ffffff;--rt:#1d4fc4;--gd:#cfd7e8;--fo:#14213d;--sb:#f5f7fc;--sba:#dfe8fb;color-scheme:light}
+.es.esc{--fu:#0f1626;--sf:#182138;--sf2:#25304d;--ln:#303c5c;--bd:#7c8ab0;--tx:#f1f4fb;--tx2:#b0bbd5;--on:#2a5ce0;--pri:#2a5ce0;--lk:#9dbbff;--hv:#33406490;--bz:#15306f;--tl:#0e1f4c;--tltx:#f1f4fb;--tltx2:#b9c6e6;--hl:#ffd46b;--yp:#22305a;--yptx:#f1f4fb;--ypt:#ffc83d;--yb:#3c4d82;--yc:#0f1626;--ar:#8593bd;--vz:#3c4d82;--cp:#31457a;--wn:#4a2213;--wntx:#ffc6ae;--er:#ff8a5c;--ertx:#14213d;--rt:#86aaff;--gd:#3a4769;--fo:#ffc83d;--sb:#0a1020;--sba:#25335a;color-scheme:dark}
+button,input{font-family:inherit}button{cursor:pointer}
+.es a:focus-visible,.es button:focus-visible,.es input:focus-visible{outline:3px solid var(--fo);outline-offset:2px}
+.bz button:focus-visible{outline-color:#ffc83d!important}
+.cl:hover{background:var(--hv)!important}.ex:hover{border-color:var(--tx)!important}
+.es button,.es .ap{transition:background-color .25s,color .25s,border-color .25s,transform .12s}.es button:active{transform:scale(.97)}
+.es,.es section,.es nav,.es input{transition:background-color .25s,color .25s,border-color .25s}
+.tb,.rs,.fs{border-collapse:separate;border-spacing:0}.tb th{border-bottom:2px solid var(--ln)}.tb tbody tr:last-child td{padding-bottom:0}
+.rs tr:last-child th,.rs tr:last-child td{border-bottom:0!important}.fs tr+tr th,.fs tr+tr td{border-top:1px solid #8a7a4a88}
+.so-g{display:grid}.so-p{display:none!important}
+.sb{width:252px;flex:none;box-sizing:border-box;padding:20px 14px;display:flex;flex-direction:column;gap:4px;background:var(--sb);border-right:1px solid var(--ln);transition:width .28s cubic-bezier(.3,.8,.3,1),background-color .25s}
+.sb .it{display:flex;align-items:center;gap:12px;min-height:46px;box-sizing:border-box;padding:0 12px;border:0;border-radius:14px;background:transparent;color:var(--tx);font-size:17px;font-weight:500;text-align:left;text-decoration:none;white-space:nowrap;overflow:hidden;transition:background-color .2s}
+.sb .it:hover{background:var(--sba)}.sb .at{background:var(--sba);font-weight:600}.sb .md{background:var(--pri)!important;color:#ffffff;font-weight:600}
+.sb.rec{width:76px}.sb.rec .lb{display:none}.sb.rec .it{padding:0;justify-content:center}.sb.rec .lg{justify-content:center;padding:0}.sb .ls{display:none}.sb.rec .ls{display:inline}.sb.rec .tt{visibility:hidden;height:1px;margin:8px 0;overflow:hidden}
+.tp,.fx,.ve{display:none}
+@media(max-width:900px){.ot{flex-direction:column}.tp{display:flex}.sb{position:fixed;top:0;bottom:0;left:0;z-index:20;width:280px!important;overflow-y:auto;visibility:hidden;transform:translateX(-102%);transition:transform .28s cubic-bezier(.3,.8,.3,1),visibility .28s}.sb.ab{visibility:visible;transform:none;box-shadow:0 0 40px #0006}.ve.ab{display:block;position:fixed;inset:0;z-index:19;border:0;background:#0a1020a0}.fx{display:flex!important}.sb .rc{display:none!important}}
+@media(max-width:600px){.so-g{display:none!important}.so-p{display:flex!important}}
+@keyframes entra{from{opacity:0;transform:translateY(14px)}}
+@keyframes troca0{from{opacity:0;transform:translateX(14px)}}@keyframes troca1{from{opacity:0;transform:translateX(14px)}}
+@keyframes cai{from{transform:translateY(-262px)}}@keyframes enche{from{transform:translateY(262px)}}
+@keyframes onda0{0%{transform:translateX(0);opacity:1}80%{opacity:1}100%{transform:translateX(-120px);opacity:0}}@keyframes onda1{0%{transform:translateX(0);opacity:1}80%{opacity:1}100%{transform:translateX(-120px);opacity:0}}
+@keyframes revela{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}
+@keyframes pop{from{opacity:0;transform:scale(0)}60%{transform:scale(1.25)}}
+@keyframes surge{from{opacity:0}}
+@keyframes rola{from{opacity:0;transform:translateX(-70px) rotate(-25deg)}}
+@keyframes desliza{from{left:0%}}
+@keyframes cresce{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.en{animation:entra .42s cubic-bezier(.2,.8,.3,1) backwards}.en2{animation:entra .42s .09s cubic-bezier(.2,.8,.3,1) backwards}.en3{animation:entra .42s .18s cubic-bezier(.2,.8,.3,1) backwards}
+.tr0{animation:troca0 .32s ease-out}.tr1{animation:troca1 .32s ease-out}.on0{animation:onda0 2.6s ease-out both}.on1{animation:onda1 2.6s ease-out both}.mk{animation:pop .4s ease-out}
+.nada{animation:none!important}
+@media(prefers-reduced-motion:reduce){.es,.es *{animation:none!important;transition:none!important}.on0,.on1{opacity:0}}
+</style>
+</helmet>
+<dc-import name="EnsaiarSalas" cena="lab" hint-size="100%,2100px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1334}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
