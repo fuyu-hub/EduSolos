@@ -11,18 +11,19 @@ export function Avisos() {
   useEffect(() => ouvirAvisos(setAviso), []);
   useEffect(() => {
     if (!aviso) return undefined;
-    const t = setTimeout(() => setAviso(null), 5000);
+    const t = setTimeout(() => setAviso(null), aviso.ms || 4000);
     return () => clearTimeout(t);
   }, [aviso]);
   return (
     <div className="edusolos edusolos-app">
       <div className={'es avisos ' + (escuro ? 'esc' : '')} role="status" aria-live="polite">
         {aviso ? (
-          <div className="aviso" key={aviso.id}>
+          <div className={'aviso' + (aviso.erro ? ' aviso-erro' : '')} key={aviso.id}>
             <span>{aviso.texto}</span>
             <button type="button" onClick={() => setAviso(null)} aria-label="Fechar aviso">
               Fechar
             </button>
+            <span className="aviso-barra" style={{ animationDuration: (aviso.ms || 4000) + 'ms' }} />
           </div>
         ) : null}
       </div>

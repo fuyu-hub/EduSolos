@@ -742,3 +742,19 @@
 .edusolos-app .gf-claro {
   color: var(--tx);
 }
+
+/* alternância Misturado / Separado do diagrama de fases */
+.edusolos-app .fs-vista button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ypt, currentColor);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ypt, inherit);
+  font-size: 15px;
+  font-weight: 600;
+}
+.edusolos-app .fs-vista button[aria-pressed='true'] {
+  background: var(--ypt, #14213d);
+  color: var(--yp, #fff);
+}

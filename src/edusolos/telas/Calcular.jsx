@@ -32,7 +32,7 @@ export class Calcular extends Component {
     const tela = this.renderVals();
     return (
       <main className="ferr-main">
-              <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <section
                   className="en"
                   style={{

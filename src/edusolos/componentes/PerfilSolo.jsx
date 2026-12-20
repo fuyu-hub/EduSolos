@@ -72,38 +72,6 @@ export function PerfilSolo({ d, escolhe }) {
           <rect x={x0} y={c.ya} width={x1 - x0} height={c.px} fill={`url(#pf-${c.tipo})`} opacity="0.55" />
           {c.imp ? <rect x={x0} y={c.ya} width={x1 - x0} height={c.px} fill="url(#pf-imp)" opacity="0.35" /> : null}
           <rect className="pfv" x={x0} y={c.ya} width={x1 - x0} height={c.px} fill="#1d4fc4" opacity="0" />
-          {c.nivel >= 1 ? (
-            <text x={meio} y={c.ty + 24} textAnchor="middle" fontFamily={FONTE} fontSize="21" fontWeight="700" fill={T} style={Halo}>
-              {c.nome}
-              {c.imp && !/imperme/i.test(c.nome) ? ' (impermeável)' : ''}
-            </text>
-          ) : null}
-          {c.nivel === 2 ? (
-            <>
-              <text x={x0 + 12} y={c.ty + 54} fontFamily={FONTE} fontSize="17" fill={T} style={Halo}>
-                {c.gn ? (
-                  <>
-                    <Sub s="γ" t="nat" /> = {c.gn} kN/m³
-                  </>
-                ) : null}
-              </text>
-              <text x={x0 + 12} y={c.ty + (c.gn ? 78 : 54)} fontFamily={FONTE} fontSize="17" fill={T} style={Halo}>
-                <Sub s="γ" t="sat" /> = {c.gs} kN/m³
-              </text>
-              <text x={x1 - 12} y={c.ty + 54} textAnchor="end" fontFamily={FONTE} fontSize="17" fill={T} style={Halo}>
-                <tspan fontStyle="italic">h</tspan> = {c.h} m
-              </text>
-              {c.k0 ? (
-                <text x={x1 - 12} y={c.ty + 78} textAnchor="end" fontFamily={FONTE} fontSize="17" fill={T} style={Halo}>
-                  <tspan fontStyle="italic">K</tspan>
-                  <tspan dy="4" fontSize="12">
-                    0
-                  </tspan>
-                  <tspan dy="-4"> = {c.k0}</tspan>
-                </text>
-              ) : null}
-            </>
-          ) : null}
           {c.sel ? <rect x={x0 + 3} y={c.ya + 3} width={x1 - x0 - 6} height={c.px - 6} fill="none" stroke="#1d4fc4" strokeWidth="5" rx="3" /> : null}
           <rect className="pff" x={x0 + 3} y={c.ya + 3} width={x1 - x0 - 6} height={c.px - 6} fill="none" stroke="#1d4fc4" strokeWidth="5" strokeDasharray="10 7" rx="3" opacity="0" />
         </g>
@@ -125,6 +93,43 @@ export function PerfilSolo({ d, escolhe }) {
           </text>
         </g>
       ) : null}
+      {/* textos das camadas, por cima da franja capilar */}
+      {d.cam.map((c) => (
+        <g key={'t' + c.i} pointerEvents="none">
+      {c.nivel >= 1 ? (
+          <text x={meio} y={c.ty + 20} textAnchor="middle" fontFamily={FONTE} fontSize="18" fontWeight="700" fill={T} style={Halo}>
+            {c.nome}
+            {c.imp && !/imperme/i.test(c.nome) ? ' (impermeável)' : ''}
+          </text>
+        ) : null}
+        {c.nivel === 2 ? (
+          <>
+            <text x={x0 + 12} y={c.ty + 46} fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+              {c.gn ? (
+                <>
+                  <Sub s="γ" t="nat" /> = {c.gn} kN/m³
+                </>
+              ) : null}
+            </text>
+            <text x={x0 + 12} y={c.ty + (c.gn ? 68 : 46)} fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+              <Sub s="γ" t="sat" /> = {c.gs} kN/m³
+            </text>
+            <text x={x1 - 12} y={c.ty + 46} textAnchor="end" fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+              <tspan fontStyle="italic">h</tspan> = {c.h} m
+            </text>
+            {c.k0 ? (
+              <text x={x1 - 12} y={c.ty + 68} textAnchor="end" fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+                <tspan fontStyle="italic">K</tspan>
+                <tspan dy="4" fontSize="11">
+                  0
+                </tspan>
+                <tspan dy="-4"> = {c.k0}</tspan>
+              </text>
+            ) : null}
+          </>
+        ) : null}
+          </g>
+      ))}
       {d.piez.map((p, i) => (
         <g key={'pz' + i} pointerEvents="none">
           <path d={`M${x0 - 14} ${p.y}H${x1}`} stroke="#6d43b8" strokeWidth="3.5" strokeDasharray="3 7" strokeLinecap="round" />

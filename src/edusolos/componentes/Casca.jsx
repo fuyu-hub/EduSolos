@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { ExpandirGraficos } from './ExpandirGraficos.jsx';
 import { ROTAS } from '../rotas.js';
 import { BarraLateral } from './BarraLateral.jsx';
 import { BarraTopo } from './BarraTopo.jsx';
@@ -51,7 +52,7 @@ export function Casca() {
         }
       >
         <div className="ot">
-          <BarraLateral pathname={pathname} search={search} modoAtual={modoAtual} />
+          <BarraLateral pathname={pathname} modoAtual={modoAtual} />
           <div className="casca-dir">
             <BarraTopo atual={modoAtual} sobreposta={sobreposta} />
             <div className="casca-conteudo">
@@ -59,6 +60,7 @@ export function Casca() {
             </div>
           </div>
         </div>
+        <ExpandirGraficos />
       </div>
     </div>
   );

@@ -284,7 +284,7 @@ export class AprenderIndices extends Component {
     const tela = this.renderVals();
     return (
       <main className="ferr-main">
-              <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px 24px' }}>
                   <div style={{ minWidth: '0' }}>
                     <p style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: '700', color: 'var(--lk)' }}>Aprender</p>

@@ -20,6 +20,7 @@ describe('armazenamento', () => {
   beforeEach(() => {
     arm = falso();
     vi.stubGlobal('localStorage', arm);
+    vi.stubGlobal('sessionStorage', arm);
   });
   it('grava e lê com prefixo e versão', () => {
     gravarRascunho('tensoes', { L: [1] });

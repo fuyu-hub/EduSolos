@@ -362,12 +362,11 @@ export function inicio(p) {
 const VB = { W: 440, x0: 72, x1: 428, y0: 22 };
 export function desenhoSvg(P, sel) {
   const H = P.H,
-    alt = Math.max(300, Math.min(520, 32 * H + 140)),
+    alt = Math.max(260, Math.min(400, 24 * H + 110)),
     Y = (z) => VB.y0 + (H > 0 ? (z / H) * alt : 0);
-  const naY = P.ar.na !== null && P.ar.na <= H ? Y(P.ar.na) : null,
-    proibido = [];
-  if (naY !== null) proibido.push([Y(Math.max(0, P.ar.na - P.ar.hc)) - 34, naY + 30]);
-  P.cam.filter((c) => c.conf && c.pz !== null && c.pz <= H).forEach((c) => proibido.push([Y(c.pz) - 34, Y(c.pz) + 12]));
+  const proibido = [];
+  // a linha d'água e a franja ficam por baixo do texto, que tem contorno branco
+  
   const livre = (a, b) => !proibido.some(([u, v]) => a < v && b > u);
   const cam = P.cam.map((c) => {
     const ya = Y(c.z0),
@@ -387,7 +386,7 @@ export function desenhoSvg(P, sel) {
       k0: c.k0 !== null ? f2(c.k0) : null,
       ...(() => {
         // bloco de texto: nome + dados (96 px) ou só o nome (34 px), no primeiro trecho sem linha d'água
-        for (const [nivel, alto] of [[2, 96], [1, 34]])
+        for (const [nivel, alto] of [[2, 84], [1, 30]])
           for (let t = 6; t + alto <= px - 6; t += 6) if (livre(ya + t, yb - (px - t - alto))) return { nivel, ty: ya + t };
         // sem trecho livre: o nome fica no topo, com contorno branco para ler por cima da linha
         return px >= 44 ? { nivel: 1, ty: ya + 6 } : { nivel: 0, ty: ya };

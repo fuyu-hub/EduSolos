@@ -73,9 +73,43 @@ export function limparAntigas(): number {
 }
 
 // ---------- rascunho (o que está na tela) e salvos (exemplos guardados com nome)
-export const lerRascunho = <T,>(ferramenta: string): T | null => lerJson<T | null>('rascunho-' + ferramenta, null);
-export const gravarRascunho = (ferramenta: string, dados: unknown) => gravarJson('rascunho-' + ferramenta, dados);
-export const apagarRascunho = (ferramenta: string) => remover('rascunho-' + ferramenta);
+// O rascunho vive na sessão da aba: sobrevive a trocar de tela e a recarregar, mas some ao sair do site.
+const sessao = (): Storage | null => {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+};
+export const lerRascunho = <T,>(ferramenta: string): T | null => {
+  try {
+    const bruto = sessao()?.getItem(PREFIXO + 'rascunho-' + ferramenta);
+    if (!bruto) return null;
+    const env = JSON.parse(bruto) as Envelope<T> | null;
+    if (!env || typeof env !== 'object' || env.v !== VERSAO || env.d === undefined || env.d === null) return null;
+    return env.d;
+  } catch {
+    return null;
+  }
+};
+export const gravarRascunho = (ferramenta: string, dados: unknown) => {
+  try {
+    const arm = sessao();
+    if (!arm) return false;
+    arm.setItem(PREFIXO + 'rascunho-' + ferramenta, JSON.stringify({ v: VERSAO, d: dados } satisfies Envelope<unknown>));
+    return true;
+  } catch {
+    return false;
+  }
+};
+export const apagarRascunho = (ferramenta: string) => {
+  try {
+    sessao()?.removeItem(PREFIXO + 'rascunho-' + ferramenta);
+    remover('rascunho-' + ferramenta); // resto de versões que guardavam em localStorage
+  } catch {
+    /* armazenamento bloqueado */
+  }
+};
 export const lerSalvos = <T,>(ferramenta: string): T[] => {
   const l = lerJson<unknown>('salvos-' + ferramenta, []);
   return Array.isArray(l) ? (l as T[]) : [];
