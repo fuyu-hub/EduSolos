@@ -6,7 +6,7 @@
 // fill: o palco ocupa a altura do pai, sem proporção fixa, e o ensaio aberto cobre a janela.
 // page: procura também os controles de fora do palco pela id (sombras, repetir a entrada, quadros por segundo).
 (function (root) {
-const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, peneiramento, sedimentação e limites de liquidez e plasticidade. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div data-lab=\"labels\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
+const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div data-lab=\"labels\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
 function mount(stage, opt) {
   opt = opt || {};
   stage.classList.add('stage', 'lab3d');
@@ -31,8 +31,8 @@ function start() {
   ];
   const TESTS = [
     ['amo', 'Amostragem e preparação'], ['tat', 'Identificação tátil-visual'], ['umi', 'Umidade por métodos rápidos'],
-    ['pic', 'Massa específica dos grãos'], ['pen', 'Peneiramento'], ['sed', 'Sedimentação'],
-    ['lim', 'Limites de liquidez e plasticidade'],
+    ['pic', 'Massa específica dos grãos'], ['lim', 'Limites de liquidez e plasticidade'],
+    ['pen', 'Peneiramento'], ['sed', 'Sedimentação'],
     ['pc', 'Compactação Proctor'], ['cbr', 'Índice de Suporte Califórnia'],
     ['per', 'Permeabilidade'], ['ade', 'Adensamento'], ['exp', 'Expansão e colapso'], ['cis', 'Cisalhamento direto'],
     ['spt', 'Sondagem SPT'], ['fra', 'Frasco de areia'], ['ins', 'Instrumentação de campo']
@@ -99,21 +99,63 @@ function start() {
   }
   // os materiais do ensaio 1 dão à vista geral as mesmas cores de parede, piso, bancada e equipamentos
   const MT = window.EduSolosMats ? window.EduSolosMats(T) : null;
-  const S = B(T, { tex: { soil: soil, grass: grass, dial: dial }, text: text, label: label, mats: MT });
+  // as mesmas opções servem para a sala comum dos ensaios (engine/labroom.js), que constrói uma cópia do laboratório
+  const LABOPT = { tex: { soil: soil, grass: grass, dial: dial }, text: text, label: label, mats: MT };
+  const S = B(T, LABOPT);
 
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
+  // para medir o custo das sombras: abrir a página com ?sombras=0 desliga todas (laboratório e ensaios)
+  try { if (/[?&]sombras=0\b/.test(root.location.search || '')) renderer.shadowMap.enabled = false; } catch (e) { /* sem location */ }
   if (MT) renderer.outputEncoding = T.sRGBEncoding;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.insertBefore(renderer.domElement, stage.firstChild);
   msg.remove();
   // ensaios jogáveis: os do registro; cada um é criado na primeira entrada e fica guardado até o destroy()
   const REG = window.EduSolosAssays && opt.ensaio !== false ? window.EduSolosAssays : null;
+  const SND = window.EduSolosSound ? window.EduSolosSound.get() : null;
+  const sndW = $('snd-w'), sndB = $('snd'), sndP = $('snd-p');
+  function syncSnd() {
+    if (!SND || !sndB || !sndP) return;
+    const any = SND.get('musica') || SND.get('sala') || SND.get('sons');
+    sndB.classList.toggle('off', !any);
+    sndB.setAttribute('aria-label', any ? 'Som do laboratório: ligado' : 'Som do laboratório: desligado');
+    [].forEach.call(sndP.querySelectorAll('[data-lab-som]'), function (b) {
+      b.setAttribute('aria-pressed', String(SND.get(b.getAttribute('data-lab-som'))));
+    });
+  }
+  function closeSnd() { if (sndP && !sndP.hidden) { sndP.hidden = true; sndB.setAttribute('aria-expanded', 'false'); } }
+  function onFirstAudio() { if (SND && !paused && !gone) { SND.enterHome(); syncSnd(); } }
+  if (SND && sndW && sndB && sndP) {
+    sndW.hidden = false;
+    syncSnd();
+    sndB.addEventListener('click', function (e) {
+      e.stopPropagation();
+      SND.enterHome();
+      const openP = sndP.hidden;
+      sndP.hidden = !openP;
+      sndB.setAttribute('aria-expanded', String(openP));
+      syncSnd();
+      if (SND.ui) SND.ui();
+    });
+    [].forEach.call(sndP.querySelectorAll('[data-lab-som]'), function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const k = b.getAttribute('data-lab-som');
+        SND.enterHome();
+        SND.set(k, !SND.get(k));
+        syncSnd();
+        if (k === 'sons' && SND.get('sons') && SND.ui) SND.ui();
+      });
+    });
+    stage.addEventListener('pointerdown', onFirstAudio, { once: true });
+    stage.addEventListener('pointerdown', function (e) { if (sndW && !sndW.contains(e.target)) closeSnd(); });
+  }
   const made = {};
   let ens = null;   // o ensaio aberto (ou o último que abriu)
-  const ensCtx = { T: T, B: B, kit: S.kit, bb: S.bb, renderer: renderer, stage: stage, reduce: reduce };
+  const ensCtx = { T: T, B: B, kit: S.kit, bb: S.bb, labOpt: LABOPT, renderer: renderer, stage: stage, reduce: reduce };
   const preT = REG ? setTimeout(function () { REG.list().forEach(function (d) { REG.preload(d.id); }); }, 1200) : 0;
 
   // luz: ambiente forte e uma direcional do alto, à esquerda e à frente
@@ -307,14 +349,15 @@ function start() {
     fazer.hidden = !(lv === 'test' && REG && REG.has(s.k));
     go(instant);
   }
-  function goZone(z) { setState({ lv: 'zone', z: z, k: null }); }
-  function goTest(k) { setState({ lv: 'test', z: S.zoneOf[k], k: k }); back.focus({ preventScroll: true }); }
+  function goZone(z) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'zone', z: z, k: null }); }
+  function goTest(k) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'test', z: S.zoneOf[k], k: k }); back.focus({ preventScroll: true }); }
   function goLab() { setState({ lv: 'lab', z: null, k: null }); }
   function up() {
-    if (st.lv === 'test') { const k = st.k; goZone(st.z); setTimeout(function () { lab[k].focus({ preventScroll: true }); }, 0); }
-    else if (st.lv === 'zone') { const z = st.z; goLab(); setTimeout(function () { lab['z:' + z].focus({ preventScroll: true }); }, 0); }
+    if (st.lv === 'test') { if (SND && SND.nav) SND.nav(false); const k = st.k; setState({ lv: 'zone', z: st.z, k: null }); setTimeout(function () { lab[k].focus({ preventScroll: true }); }, 0); }
+    else if (st.lv === 'zone') { if (SND && SND.nav) SND.nav(false); const z = st.z; goLab(); setTimeout(function () { lab['z:' + z].focus({ preventScroll: true }); }, 0); }
   }
   function step(d) {
+    if (SND && SND.ui) SND.ui();
     const i = TESTS.findIndex(function (t) { return t[0] === st.k; });
     const n = TESTS[(i + d + TESTS.length) % TESTS.length][0];
     setState({ lv: 'test', z: S.zoneOf[n], k: n });
@@ -699,14 +742,30 @@ function start() {
   // ensaios jogáveis: cada um abre numa bancada própria, com tela de carregamento na ida e na volta.
   // A entrada acontece no mesmo clique (tela cheia e mouse preso); se os arquivos ainda não chegaram,
   // o botão espera por eles e entra em seguida.
+  // tecla O: liga e desliga todas as sombras (laboratório e ensaios), para comparar os quadros por segundo
+  function setShadows(on) {
+    renderer.shadowMap.enabled = on;
+    if ($('sh')) $('sh').checked = on;
+    [S.scene].concat(Object.keys(made).map(function (k) { return made[k] && made[k]._scene; })).forEach(function (sc) {
+      if (sc) sc.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); });
+    });
+    kick();
+  }
+  function onShadowKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+    if ((e.key || '').toLowerCase() === 'o') setShadows(!renderer.shadowMap.enabled);
+  }
+  document.addEventListener('keydown', onShadowKey);
   function enterTest(k) {
     if (!made[k]) made[k] = REG.create(k, ensCtx);
     ens = made[k];
     if (!ens) { paused = false; return; }
     setOver(null);
     paused = true;
+    closeSnd();
     ens.enter(function () {
       paused = false; idle = true; sizes = {};
+      syncSnd();
       resize(); kick();
       fazer.focus({ preventScroll: true });
     });
@@ -749,6 +808,8 @@ function start() {
       ro.disconnect();
       if (reduce.removeEventListener) reduce.removeEventListener('change', onReduce);
       clearTimeout(preT);
+      if (SND && SND.leaveHome) SND.leaveHome();
+      document.removeEventListener('keydown', onShadowKey);
       Object.keys(made).forEach(function (k) { const e = made[k]; if (e && e.destroy) try { e.destroy(); } catch (x) { /* o ensaio não tem destroy */ } });
       S.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();

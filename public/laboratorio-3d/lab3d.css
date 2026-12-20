@@ -34,3 +34,15 @@
 .stage.lab3d.fill{aspect-ratio:auto;height:100%}
 /* ensaio aberto sem a tela cheia do navegador (bloqueada dentro de molduras): cobre a janela */
 .stage.lab3d.fill.ens-on:not(:fullscreen){position:fixed;inset:0;z-index:1000;width:auto;height:auto;min-height:0;aspect-ratio:auto;border-radius:0}
+/* botão discreto de som na home do laboratório + painel compacto */
+.lab3d .snd-w{position:relative}
+.lab3d .snd-w[hidden]{display:none}
+.lab3d .nav button.snd{width:44px;min-width:44px;padding:0;display:grid;place-items:center}
+.lab3d .nav button.snd .i-off,.lab3d .nav button.snd.off .i-on{display:none}
+.lab3d .nav button.snd.off .i-off{display:block;opacity:.65}
+.lab3d .snd-p{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:6px;padding:8px;min-width:136px;border-radius:14px;background:rgba(20,33,61,.92);box-shadow:0 8px 24px rgba(13,21,25,.35);backdrop-filter:blur(6px);z-index:20}
+.lab3d .snd-p[hidden]{display:none}
+.lab3d .snd-p button{min-height:36px;padding:6px 12px;border-radius:10px;border:0;background:rgba(241,244,251,.14);color:#dfe8ee;font:600 14px 'Outfit',sans-serif;text-align:left;box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lab3d .snd-p button::after{content:'off';font-size:11px;font-weight:700;text-transform:uppercase;opacity:.65}
+.lab3d .snd-p button[aria-pressed="true"]{background:#ffc83d;color:#14213d}
+.lab3d .snd-p button[aria-pressed="true"]::after{content:'on';opacity:.85}

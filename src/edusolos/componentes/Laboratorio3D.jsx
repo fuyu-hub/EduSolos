@@ -19,6 +19,7 @@ const ARQUIVOS = [
   'engine/soil.js',
   'engine/mats.js',
   'engine/models.js',
+  'engine/labroom.js',
   'engine/fps-controller.js',
   'engine/anim-engine.js',
   'engine/interaction.js',

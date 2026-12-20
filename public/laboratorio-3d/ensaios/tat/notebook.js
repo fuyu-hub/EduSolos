@@ -26,11 +26,7 @@
     });
     h += S.done ? '<p class="tat-ok">Classificação entregue.</p>' : '<button type="button" class="tat-fim" data-tat-fim="1">Concluir a identificação</button>';
     h += '</div>';
-    if (S.logs.length) {
-      h += '<details class="tat-log"><summary>Anotações (' + S.logs.length + ')</summary><ol>';
-      S.logs.slice().reverse().forEach(function (l) { h += '<li>' + esc(l) + '</li>'; });
-      h += '</ol></details>';
-    }
+    // sem a lista de anotações (pedido do Samuel, 20/12): a matriz já mostra o que foi observado
     return h;
   }
 

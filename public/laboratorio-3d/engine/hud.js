@@ -3,8 +3,8 @@
 // O ensaio diz o que vai dentro: opt.title (linha do menu), opt.controls (lista de teclas),
 // o HTML do caderno (setNotebook) e o resumo (showResult). As balanças com readout aparecem na lupa.
 (function (root) {
-  const KEYS = [['WASD', 'anda'], ['Clique', 'pega e usa'], ['Segurar o clique', 'destorroa e peneira'], ['Botão direito', 'chega perto e deixa usar'],
-    ['Q', 'devolve ao lugar'], ['C', 'caderno'], ['R', 'passar o tempo'], ['T', 'segure: o tempo corre'], [['1', '4'], '+10 min, 1 h, 6 h, 24 h'], ['F', 'tela cheia'], ['Esc', 'menu']];
+  const KEYS = [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Destorroar / peneirar'], ['Botão direito', 'Aproximar'],
+    ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']];
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function keyLi(k) { const a = [].concat(k[0]); return '<li>' + a.map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join('a') + esc(k[1]) + '</li>'; }
   function createHud(opt) {
@@ -16,22 +16,27 @@
       '<div class="ens-hint" role="status" aria-live="polite"><p></p><button type="button" class="ens-hx" aria-label="Esconder a dica">×</button></div>' +
       '<button type="button" class="ens-dica" hidden>Dica</button>' +
       '<div class="ens-top"><button class="ens-menu-b" type="button" aria-haspopup="dialog" aria-expanded="false">Menu<kbd>Esc</kbd></button></div>' +
-      // menu no meio da tela: continuar, os controles e as ações
+      // menu no meio da tela: 2 abas compactas (Opções | Controles)
       '<div class="ens-menu" hidden role="dialog" aria-modal="true" aria-labelledby="ens-mnh"><div class="ens-mn-b">' +
       '<div class="ens-mn-hd"><div><h2 id="ens-mnh">Menu</h2><p>' + esc(opt.title || '') + '</p></div><button type="button" class="ens-m-go">Continuar</button></div>' +
-      '<section class="ens-m-list" aria-label="Controles"><h3>Controles</h3><ul class="keys">' + (opt.controls || KEYS).map(keyLi).join('') + '</ul></section>' +
-      '<section class="ens-m-opts" aria-label="Na tela"><h3>Na tela</h3><button type="button" class="ens-m-hint" aria-pressed="true">Dica do topo</button><button type="button" class="ens-m-stp" aria-pressed="true">Passo a passo</button><button type="button" class="ens-full" title="Tela cheia (F)">Tela cheia</button></section>' +
-      (root.EduSolosSound ? '<section class="ens-m-som" aria-label="Som"><h3>Som</h3><button type="button" data-som="sons" aria-pressed="true">Sons dos materiais</button><button type="button" data-som="sala" aria-pressed="true">Som da sala</button><button type="button" data-som="musica" aria-pressed="true">Música</button></section>' : '') +
-      '<div class="ens-m-acts"><button type="button" class="ens-m-reset">Reiniciar o ensaio</button><button type="button" class="ens-exit">Sair do ensaio</button></div>' +
+      '<div class="ens-mn-tabs" role="tablist"><button type="button" role="tab" data-mtab="opts" aria-selected="true">Opções</button><button type="button" role="tab" data-mtab="keys" aria-selected="false">Controles</button></div>' +
+      '<div class="ens-mn-pane" data-mpane="opts">' +
+      '<section class="ens-m-opts" aria-label="Na tela"><h3>Na tela</h3><button type="button" class="ens-m-hint" aria-pressed="true">Dicas</button><button type="button" class="ens-m-stp" aria-pressed="true">Etapas</button><button type="button" class="ens-full" title="Tela cheia (F)">Tela cheia</button></section>' +
+      (root.EduSolosSound ? '<section class="ens-m-som" aria-label="Som"><h3>Som</h3><button type="button" data-som="sons" aria-pressed="true">Efeitos</button><button type="button" data-som="sala" aria-pressed="true">Ambiente</button><button type="button" data-som="musica" aria-pressed="true">Música</button></section>' : '') +
+      '</div>' +
+      '<div class="ens-mn-pane" data-mpane="keys" hidden>' +
+      '<section class="ens-m-list" aria-label="Controles"><ul class="keys">' + (opt.controls || KEYS).map(keyLi).join('') + '</ul></section>' +
+      '</div>' +
+      '<div class="ens-m-acts"><button type="button" class="ens-m-reset">Reiniciar</button><button type="button" class="ens-exit">Sair</button></div>' +
       '</div></div>' +
       // passo a passo compacto, no canto de cima à direita; o caderno aberto toma o lugar dele
-      '<aside class="ens-steps" aria-label="Passo a passo"><b>Passo a passo</b><ol></ol><ul class="av" hidden></ul></aside>' +
+      '<aside class="ens-steps" aria-label="Etapas"><b>Etapas</b><ol></ol><ul class="av" hidden></ul></aside>' +
       '<div class="ens-lcd" hidden aria-live="polite"></div>' +
       '<div class="fps-reticle" aria-hidden="true"></div>' +
       '<div class="fps-prompt" hidden></div>' +
       '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
-      '<div class="ens-focus" hidden><p></p><button type="button">Voltar à bancada</button></div>' +
+      '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
       '<button type="button" class="ens-cadi" aria-label="Caderno, tecla C" aria-expanded="false"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="10" y="10" width="40" height="48" rx="4" fill="#fffdf6" stroke="#2b3a44" stroke-width="2.4"/><rect x="10" y="10" width="7" height="48" rx="2" fill="#1d4fc4"/><g stroke="#9fb3d9" stroke-width="2"><line x1="21" y1="24" x2="44" y2="24"/><line x1="21" y1="31" x2="44" y2="31"/><line x1="21" y1="38" x2="44" y2="38"/><line x1="21" y1="45" x2="38" y2="45"/></g><g fill="none" stroke="#5d666c" stroke-width="2.4" stroke-linecap="round"><path d="M19 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M27 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M35 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M43 14 v-7 a3 3 0 0 1 6 0 v4"/></g><g transform="rotate(38 46 40)"><rect x="42.5" y="20" width="7" height="30" rx="1.5" fill="#ffc83d" stroke="#8a6a12" stroke-width="1.4"/><polygon points="42.5,50 49.5,50 46,57" fill="#f1d6a8" stroke="#8a6a12" stroke-width="1.2"/><polygon points="45,54.2 47,54.2 46,57" fill="#2b3a44"/><rect x="42.5" y="17" width="7" height="4" rx="1.2" fill="#e88a8a"/></g></svg><kbd>C</kbd><i class="dot" hidden></i></button>' +
@@ -42,7 +47,7 @@
       '<h2 id="ens-twh">Passar o tempo</h2><p class="now"></p><div class="sug"></div>' +
       '<div class="pre"><button type="button" data-dh="0.1667">+10 min</button><button type="button" data-dh="0.5">+30 min</button><button type="button" data-dh="1">+1 h</button><button type="button" data-dh="6">+6 h</button><button type="button" data-dh="16">+16 h</button><button type="button" data-dh="24">+24 h</button></div>' +
       '<form class="cus"><label>Horas <input type="number" min="0" max="240" step="1" value="0" name="h"></label><label>Minutos <input type="number" min="0" max="59" step="5" value="0" name="m"></label><button type="submit">Avançar</button></form>' +
-      '<p class="k">Atalhos na bancada: segure <kbd>T</kbd> para o tempo correr; <kbd>1</kbd> a <kbd>4</kbd> somam 10 min, 1 h, 6 h e 24 h.</p></div></div>' +
+      '<p class="k">Atalhos: <kbd>T</kbd> acelera · <kbd>1</kbd>–<kbd>4</kbd> (+10m, 1h, 6h, 24h)</p></div></div>' +
       '<div class="ens-res" hidden role="dialog" aria-modal="true" aria-labelledby="ens-rh"><div></div></div>';
     stage.appendChild(ui);
 
@@ -76,7 +81,8 @@
       elMenu.hidden = !on;
       elMenuB.setAttribute('aria-expanded', String(on));
       elMenuB.classList.toggle('on', on);
-      if (!on) { resetArm = false; elMReset.textContent = 'Reiniciar o ensaio'; elMReset.classList.remove('arm'); }
+      if (on && SND) [].forEach.call(ui.querySelectorAll('[data-som]'), function (b) { b.setAttribute('aria-pressed', String(SND.get(b.getAttribute('data-som')))); });
+      if (!on) { resetArm = false; elMReset.textContent = 'Reiniciar'; elMReset.classList.remove('arm'); }
       if (opt.onMenu) opt.onMenu(on);
     }
     // passo a passo na tela: as etapas do ensaio, a atual em destaque, e o que já saiu errado
@@ -114,9 +120,17 @@
     });
     // reiniciar apaga as pesagens: o primeiro clique pede confirmação
     elMReset.addEventListener('click', function () {
-      if (!resetArm) { resetArm = true; elMReset.textContent = 'Confirmar: começar do zero'; elMReset.classList.add('arm'); return; }
+      if (!resetArm) { resetArm = true; elMReset.textContent = 'Confirmar?'; elMReset.classList.add('arm'); return; }
       menu(false);
       if (opt.onReset) opt.onReset();
+    });
+    // abas do menu (Opções | Controles)
+    [].forEach.call(ui.querySelectorAll('[data-mtab]'), function (tb) {
+      tb.addEventListener('click', function () {
+        const id = tb.getAttribute('data-mtab');
+        [].forEach.call(ui.querySelectorAll('[data-mtab]'), function (x) { x.setAttribute('aria-selected', String(x === tb)); });
+        [].forEach.call(ui.querySelectorAll('[data-mpane]'), function (p) { p.hidden = p.getAttribute('data-mpane') !== id; });
+      });
     });
     // chaves de som: cada uma liga e desliga um canal do motor de som (engine/sound.js)
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
@@ -250,7 +264,7 @@
 
     function setHeldCard(info) {
       if (!info) { elHeld.hidden = true; return; }
-      elHeld.innerHTML = '<b></b><p></p><small>Clique onde quer usar · Q devolve</small>';
+      elHeld.innerHTML = '<b></b><p></p><small>Clique para usar · Q devolve</small>';
       elHeld.firstChild.textContent = info[0];
       elHeld.children[1].textContent = info[1];
       elHeld.hidden = false;
@@ -303,6 +317,7 @@
       elClkR.innerHTML = '';
       info.rows.forEach(function (r) {
         const d = doc.createElement('div'), a = doc.createElement('span'), b = doc.createElement('b');
+        if (r[2]) d.className = r[2];
         a.textContent = r[0]; b.textContent = r[1]; d.appendChild(a); d.appendChild(b); elClkR.appendChild(d);
       });
     }

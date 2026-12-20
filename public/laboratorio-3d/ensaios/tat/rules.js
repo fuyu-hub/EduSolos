@@ -58,7 +58,7 @@
         // placa: limpa; molhada; com solo seco; mistura (observar); pasta; com resíduo (pede o pano)
         placa: { st: 'limpa', s: null, k: 0, ordem: null, agua: 0, pend: false },
         pro: { A: {}, B: {}, C: {} },
-        cls: { A: null, B: null, C: null }
+        cls: { A: null, B: null, C: null }, warnLow: false
       });
       sc.applySlots(S.slots);
       IT.concha.load = null; IT.concha.show();
@@ -166,11 +166,12 @@
       const a = sc.ST.pia.anchor, p0 = sc.posOf(it);
       const pos = [a[0], a[1] + 4, sc.Z + 4];
       const v = sc.placa;
+      let aguaTocou = false;
       an.seq([
         [0.35, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], pos[0], e), an.lerp(p0[1], pos[1], e), an.lerp(p0[2], pos[2], e)); it.g.rotation.set(0.35 * e, 0, 0); }],
         [1.4, function (u) {
           sc.jet.visible = true;
-          if (cb.sound && u < 0.05) cb.sound('agua');
+          if (!aguaTocou && cb.sound) { aguaTocou = true; cb.sound('agua', 'torneira'); }
           it.g.rotation.z = Math.sin(u * 14) * 0.08;
           const fade = Math.max(0, 1 - u * 1.6);
           v.dry.visible = v.dry.visible && fade > 0.05;
@@ -193,19 +194,20 @@
         if (k && pl.pend) { rec(k, 3, p.plastDil + '; na lavagem, ' + p.lavagem); pl.pend = false; }
         if (pl.st === 'limpa') pl.s = null;
         // a placa volta para o lugar dela na bancada, pronta para a próxima amostra ou para o pano
-        an.glide(it, it.home0, [0, 0, 0], 0.35, function () { if (cb.sound) cb.sound('vidro'); });
+        an.glide(it, it.home0, [0, 0, 0], 0.35, function () { if (cb.sound) cb.sound('ceramica'); });
       });
     }
     // o pano vai até a placa e passa em círculos por cima dela
     function panoLimpa(it) {
       const pl = S.placa, c = sc.posOf(IT.placa), p0 = sc.posOf(it);
+      let panoTocou = false;
       an.seq([
         [0.3, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], c[0], e), an.lerp(p0[1], c[1], e), an.lerp(p0[2], c[2] + 1.4, e)); it.g.rotation.set(0, 0, 0); }],
         [1.3, function (u) {
           sc.setPos(it, c[0] + Math.cos(u * 18) * 4, c[1] + Math.sin(u * 18) * 3, c[2] + 1.4);
           it.g.rotation.y = Math.sin(u * 18) * 0.25;
           sc.placa.resM.opacity = 0.65 * (1 - u);
-          if (cb.sound && u < 0.03) cb.sound('pano');
+          if (!panoTocou && cb.sound) { panoTocou = true; cb.sound('pano'); }
         }]
       ], function () {
         it.g.rotation.set(0, 0, 0);
@@ -249,8 +251,10 @@
       const k = it.letter, st = S.pro[k];
       st.shaking = false;
       if (secs < 1.2) { st.t0 = null; showPro(); hud.toast('Agite um pouco mais (segure o clique com a proveta na mão).'); return; }
-      st.t0 = S.h; st.shaken = true; showPro();
-      hud.toast('Proveta ' + k + ' agitada. Ponha no suporte e veja o solo descer; passe o tempo se quiser.', 'ok');
+      st.t0 = S.h; st.shaken = true;
+      if (!S.obs[k][5]) rec(k, 5, 'Em suspensão turva; avance o tempo para observar');
+      showPro();
+      hud.toast('Proveta ' + k + ' agitada. Ponha no suporte e avance o tempo para ver decantar.', 'ok');
     }
 
     // ================================================= torrões secos: clique leva à mão, segurar aperta
@@ -322,7 +326,7 @@
       const to = b.g.getWorldPosition(new sc.mats.T.Vector3()).add(new sc.mats.T.Vector3(0, 6, 0)), p0 = it.g.position.clone();
       an.anim(0.3, function (u) { it.g.position.lerpVectors(p0, to, an.sm(u)); }, function () {
         it.g.visible = false; sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]);
-        if (cb.sound) cb.sound('solo');
+        if (cb.sound) cb.sound('solo', S.slots[it.letter]);
         if (done) done();
       });
     }
@@ -334,7 +338,7 @@
         [0.2, function (u) { sc.setPos(it, c[0], c[1], c[2] + 4 - 3 * u); it.g.scale.set(1 + 0.6 * u, 1 - 0.6 * u, 1 + 0.6 * u); }]
       ], function () {
         it.g.visible = false; it.g.scale.set(1, 1, 1); sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]);
-        if (cb.sound) cb.sound('solo');
+        if (cb.sound) cb.sound('solo', S.slots[it.letter]);
         if (done) done();
       });
     }
@@ -454,11 +458,11 @@
       if (tg === 'pia') { hud.showInfo(['Pia', 'Leve a placa até aqui para lavar.'], 5); return true; }
       return false;
     }
-    // segurar o clique sem nada na mão: procurar torrão na bacia de areia
+    // segurar o clique sem nada na mão: procurar torrão em qualquer bacia (sem entregar qual é areia)
     function holdKind(tg) {
       if (!tg) return null;
       const st = sc.ST[tg], k = st && st.letter;
-      if (tg.indexOf('band:') === 0 && !P(k).torrao) return { k: 'procurar', dur: 0.9, label: 'Procurando um torrão na amostra ' + k + '…' };
+      if (tg.indexOf('band:') === 0) return { k: 'procurar', dur: 0.9, label: 'Procurando torrão na amostra ' + k + '…' };
       return null;
     }
     // segurar o clique com algo na mão
@@ -471,7 +475,11 @@
     }
     function holdEnd(tg, hk, u) {
       const k = sc.ST[tg] && sc.ST[tg].letter;
-      if (hk.k === 'procurar') { if (u >= 1) { rec(k, 4, P(k).secoTxt); hud.showInfo(['Amostra ' + k + ': torrão seco', 'Não há torrão: os grãos escorrem entre os dedos.'], 6); } return; }
+      if (hk.k === 'procurar' && u >= 1) {
+        if (P(k).torrao) { hud.toast('Há torrões visíveis nesta bacia — clique direto num deles.', 'info'); return; }
+        rec(k, 4, P(k).secoTxt);
+        hud.showInfo(['Amostra ' + k + ': torrão seco', 'Não há torrão: os grãos escorrem entre os dedos.'], 6);
+      }
     }
     function rubKind(tg, hk) { return hk.k === 'procurar' ? 'aspero' : null; }
 
@@ -546,6 +554,10 @@
       const used = {};
       L.forEach(function (k) { used[S.cls[k]] = 1; });
       if (Object.keys(used).length < 3) return 'Cada amostra é de um solo diferente: há uma arenosa, uma siltosa e uma argilosa.';
+      if (!S.warnLow && L.some(function (k) { return nDone(k) < 3; })) {
+        S.warnLow = true;
+        return 'Alguma amostra tem menos de 3 testes. Clique de novo para entregar mesmo assim.';
+      }
       S.done = true;
       log('Classificação: ' + L.map(function (k) { return k + ' ' + NOMES[S.cls[k]].toLowerCase(); }).join(', ') + '.');
       cb.onDone();

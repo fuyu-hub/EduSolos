@@ -11,7 +11,7 @@
     const doc = document;
 
     const soils = root.EduSolosSoil.resolve(o.soilConfig, o.soilChoice);
-    const sc = root.EduSolosTatScene({ T: T, kit: K, soils: soils });
+    const sc = root.EduSolosTatScene({ T: T, kit: K, soils: soils, B: o.B, labOpt: o.labOpt });
     const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
     const NB = root.EduSolosTatNotebook;
     const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops });
@@ -30,8 +30,8 @@
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: 'Ensaio 2', wideCad: true,
       title: 'Ensaio 2 · Identificação tátil-visual',
-      controls: [['WASD', 'anda'], ['Clique', 'pega, usa e observa'], ['Segurar o clique', 'esfrega o punhado, aperta o torrão, agita a proveta'], ['Botão direito', 'chega perto'],
-        ['Q', 'devolve ao lugar'], ['C', 'caderno e classificação'], ['R', 'passar o tempo'], ['T', 'segure: o tempo corre'], [['1', '4'], '+10 min, 1 h, 6 h, 24 h'], ['F', 'tela cheia'], ['Esc', 'menu']],
+      controls: [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Esfregar / apertar / agitar'], ['Botão direito', 'Aproximar'],
+        ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']],
       onExit: function () { exit(); },
       onCad: function () { hud.toggleCad(renderCad); },
       onFull: function () { io.toggleFull(); },
@@ -49,8 +49,8 @@
       onCad: function () { renderCad(); },
       sound: function (k, a) {
         if (!SND) return;
-        if (k === 'rub') SND.rub(a); else if (k === 'stop') SND.stopRub(); else if (k === 'agua') SND.agua(1.4); else if (k === 'solo') SND.solo(0.5);
-        else if (k === 'pano') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 1000); } else if (k === 'vidro') SND.hit('vidro');
+        if (k === 'rub') SND.rub(a); else if (k === 'stop') SND.stopRub(); else if (k === 'agua') SND.agua(1.4, a || 'torneira'); else if (k === 'solo') SND.solo(0.55, a);
+        else if (k === 'pano') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 1000); } else if (k === 'ceramica') SND.hit('ceramica'); else if (k === 'vidro') SND.hit('vidro');
       },
       onRegrab: function (h) { held = h; heldCard(); },
       onDone: function () {
@@ -60,7 +60,7 @@
       }
     });
 
-    const LUPA = root.EduSolosTatLupa({ doc: doc, parent: hud.ui });
+    const LUPA = root.EduSolosTatLupa({ doc: doc, parent: hud.ui, onSlip: function () { if (SND) SND.hit('torrao'); } });
     function corDe(id) { const s = soils.filter(function (q) { return q.id === id; })[0]; return s ? s.cor : '#a07050'; }
 
     // classificação no caderno: os botões chegam pelo clique do cursor desenhado (uiClick) ou do mouse solto
@@ -74,7 +74,7 @@
     });
 
     const fps = root.EduSolosFps({
-      T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS,
+      T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS, blocked: sc.BLOCKED,
       onSpot: function (idx, spot) { hud.setSpot(idx, spot, fps.spots.length); },
       onLock: function (locked) {
         if (!open || locked) return;
@@ -176,7 +176,7 @@
       fps.setFocus(sc.FOC[tg] || lookPose(tg));
       hud.showInfo(rules.infoText(tg), 6);
       const st = sc.ST[tg] || sc.IT[tg];
-      hud.setFocus((st ? st.name : 'De perto') + ' · clique ou segure no que quiser usar. Botão direito, Esc ou andar voltam.');
+      hud.setFocus((st ? st.name : 'De perto') + ' · Esc ou botão direito para sair');
     }
     function leaveFocus() {
       if (!focusMode) return;
@@ -225,7 +225,7 @@
     }
     // clique curto na bacia: pega um punhado da amostra (segurar o clique depois esfrega)
     function shortTap(tg) {
-      if (tg.indexOf('band:') === 0) { pickUp(rules.pickPun(sc.ST[tg].letter)); if (SND) SND.solo(0.6); return; }
+      if (tg.indexOf('band:') === 0) { const lt = sc.ST[tg].letter; pickUp(rules.pickPun(lt)); if (SND) SND.solo(0.6, rules.getState().slots[lt]); return; }
       if (rules.tap(tg) && SND) SND.tap(tg);
     }
     function endHold() {
@@ -251,7 +251,7 @@
       const first = hold.t - dt < HOLD_MIN;
       hold.u = Math.min(1, (hold.t - HOLD_MIN) / hold.hk.dur);
       if (hold.hk.k === 'agitar') {
-        if (first) { rules.shakeStart(held); if (SND) SND.agua(1.2); }
+        if (first) { rules.shakeStart(held); if (SND) SND.agua(1.2, 'agitar'); }
         shakePose(held, hold.t - HOLD_MIN);
         return;
       }
@@ -273,10 +273,6 @@
         return;
       }
       if (first && SND) { const rk = rules.rubKind(hold.tg, hold.hk); if (rk) SND.rub(rk); }
-      if (hold.hk.k === 'apertarTorrao') {
-        if (rules.torHold(hold.tg, sc.cam, dt, hold.u, hold.t)) { if (SND) { SND.stopRub(); SND.crack(hold.tg); } hold = null; }
-        return;
-      }
       if (hold.u >= 1) { const h = hold; hold = null; rules.holdEnd(h.tg, h.hk, 1); if (SND) SND.stopRub(); }
     }
     // a proveta tampada na frente da câmera: gira para a esquerda até ficar de ponta-cabeça e volta, subindo e descendo
@@ -321,7 +317,7 @@
       if (!open || (fps.state.locked && fps.state.cursor)) return;
       const r = cv.getBoundingClientRect(); curX = e.clientX - r.left; curY = e.clientY - r.top;
     });
-    on(cv, 'pointerup', function () { release(); });
+    on(doc, 'pointerup', function () { release(); });
     on(cv, 'wheel', function (e) { if (open) e.preventDefault(); }, { passive: false });
     on(doc, 'keydown', function (e) {
       if (!open) return;
@@ -343,26 +339,25 @@
       if (k === 'q') { if (held) putBack(); else if (focusMode) leaveFocus(); return; }
       if (k === 'c') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
       if (k === '1' || k === '2' || k === '3' || k === '4') { timeQueue += [0, 1 / 6, 1, 6, 24][parseInt(k, 10)]; return; }
-      if (k === 't' || k === ' ') { if (e.target && e.target.tagName === 'BUTTON' && k === ' ') return; holdClockKey = true; e.preventDefault(); }
+      if (k === 't') { holdClockKey = true; e.preventDefault(); }
     });
-    on(doc, 'keyup', function (e) { const k = e.key.toLowerCase(); if (k === 't' || k === ' ') holdClockKey = false; });
+    on(doc, 'keyup', function (e) { const k = e.key.toLowerCase(); if (k === 't') holdClockKey = false; });
     on(root, 'blur', function () { holdClockKey = false; release(); });
     io.observe(function () { return open; });
 
     // rótulo do que está na mira
-    function labelFor(tg) {
+    function labelFor(tg, sx, sy) {
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         if (held.noDrop) return { kind: '', text: '' };
-        const dp = io.dropAt(0, 0, 0, sc.DROPS);
+        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS);
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
       if (!tg) return { kind: '', text: '' };
       const it = sc.IT[tg], st = sc.ST[tg];
-      const S = rules.getState();
       let text = it ? 'Pegar ' + (it.kind === 'placa' ? 'a placa' : it.kind === 'proveta' ? 'a proveta ' + it.letter : 'a ' + it.name.toLowerCase()) : (st ? st.name : '');
-      if (tg.indexOf('band:') === 0) text = 'Amostra ' + st.letter + ' · clique: pegar um punhado';
+      if (tg.indexOf('band:') === 0) text = 'Amostra ' + st.letter + ' · clique: punhado · segure: procurar torrão';
       else if (tg.indexOf('tor:') === 0) text = 'Torrão seco da amostra ' + st.letter + ' · clique para pegar';
       else if (it && it.kind === 'pano') text = 'Pegar o pano';
       else if (tg === 'caderno') text = 'Caderno (C)';
@@ -382,7 +377,7 @@
         hud.setReticleShown(false);
         const nd = io.ndc(curX, curY);
         const tg = (focusMode || hud.isCadOpen()) && !hud.uiAt(curX, curY) ? pickRay(nd[0], nd[1], held) : null;
-        const lb = labelFor(tg);
+        const lb = labelFor(tg, nd[0], nd[1]);
         showRing(lb.ring ? tg : null, lb.kind === 'ok');
         hud.setReticle(lb.kind, tg ? lb.text : '', [curX, curY]);
         return;
@@ -411,6 +406,7 @@
       const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
       lastT = now;
       fps.update(dt);
+      if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       // passos: um som baixo a cada meio ciclo do balanço da câmera enquanto a pessoa anda
       if (SND && fps.state.bobAmt > 0.35) { const sn = Math.floor(fps.state.bobPhase / Math.PI); if (sn !== stepN) { stepN = sn; SND.passo(); } }
       an.step(dt);

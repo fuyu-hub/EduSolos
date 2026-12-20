@@ -8,7 +8,7 @@
     const doc = document;
 
     const soils = root.EduSolosSoil.resolve(o.soilConfig, o.soilChoice);
-    const sc = root.EduSolosAmoScene({ T: T, kit: K, soil: soils[0] });
+    const sc = root.EduSolosAmoScene({ T: T, kit: K, soil: soils[0], B: o.B, labOpt: o.labOpt });
     const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
     const NB = root.EduSolosAmoNotebook;
     const an = root.EduSolosAnim({
@@ -81,7 +81,7 @@
     });
 
     const fps = root.EduSolosFps({
-      T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS,
+      T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS, blocked: sc.BLOCKED,
       onSpot: function (idx, spot) {
         hud.setSpot(idx, spot, fps.spots.length);
         hud.updateLupa(sc.ST, rules.lastR, idx, lastTarget);
@@ -268,6 +268,11 @@
         const list = handList().filter(function (c) { return c.kind === 'capsula'; }).slice(0, free);
         if (!list.length) { hud.toast('O dessecador está cheio.'); return; }
         list.forEach(function () { nextHeld(); });
+        if (SND) {
+          SND.hit('vidro', 0.8);
+          list.forEach(function (_, j) { setTimeout(function () { SND.hit('aluminio_fino', 0.7); }, 600 + j * 180); });
+          setTimeout(function () { SND.hit('vidro', 0.7); }, 950 + list.length * 180);
+        }
         rules.putInDesMany(list);
         return;
       }
@@ -275,7 +280,7 @@
       if (r && r.go) {
         if (tg === 'est') { r.go(); return; }
         nextHeld();
-        if (SND) { if (/^(saco|concha|bandeja|almofariz|pan|fundo|sieve)$/.test(it.kind) && !/^bal/.test(tg)) SND.solo(0.8); else SND.put(it.kind); }
+        if (SND) { const temSolo = !rules.empty(it) || !!(it.un && it.un.md > 1e-5); if (/^(saco|concha|bandeja|almofariz|pan|fundo|sieve)$/.test(it.kind) && !/^bal/.test(tg) && temSolo) SND.solo(0.8); else SND.put(it.kind); }
         r.go();
         return;
       }
@@ -301,17 +306,18 @@
     // ---- vistas de perto (botão direito ou clique na estufa): a câmera chega na frente do objeto e
     // aparece um cursor; dá para apertar os botões (tara, temperatura) e usar o que está à vista
     function focusText() {
-      const back = ' Botão direito, Esc ou andar voltam.';
       if (focusMode === 'est') {
         const free = sc.ST.est.slots.filter(function (s) { return !s.it; }).length;
+        const sp = Math.round(rules.getState().estSP);
+        const tag = sp >= 105 && sp <= 110 ? sp + ' °C · ok' : sp + ' °C · ajuste para 105–110 °C';
         let t;
-        if (held && held.kind === 'capsula') t = 'Clique em qualquer lugar para pôr a cápsula ' + held.n + ' numa vaga livre.';
-        else if (held) t = 'Só as cápsulas vão para a estufa.';
-        else t = free < 6 ? 'Clique numa cápsula para tirar.' : 'Os botões − e + mudam a temperatura.';
-        return 'Estufa · ' + t + back;
+        if (held && held.kind === 'capsula') t = 'clique para pôr a cápsula ' + held.n;
+        else if (held) t = 'só cápsulas vão na estufa';
+        else t = free < 6 ? 'clique na cápsula para tirar' : 'use − e +';
+        return 'Estufa (' + tag + ') · ' + t;
       }
       const st = sc.ST[focusTarget] || sc.IT[focusTarget];
-      return (st ? st.name : 'De perto') + ' · clique no que quiser usar.' + back;
+      return (st ? st.name : 'De perto') + ' · Esc ou botão direito para sair';
     }
     function lookPose(tg) {
       const t = sc.IT[tg] || sc.ST[tg];
@@ -375,6 +381,7 @@
       const d = b.k === 'mais' ? 1 : -1;
       if (SND) SND.beep();
       rules.estAdjust(d);
+      if (focusMode === 'est') hud.setFocus(focusText());
       btnHold = { d: d, t: 0, n: 0 };
     }
     function estCaps() { return sc.CAPS.filter(function (c) { return c.slot && c.slot[0] === 'est'; }).map(function (c) { return c.g; }); }
@@ -516,7 +523,7 @@
       curX = e.clientX - r.left; curY = e.clientY - r.top;
     });
 
-    on(cv, 'pointerup', function () {
+    on(doc, 'pointerup', function () {
       if (SND) SND.stopRub();
       // clique curto na peneira: pega, mesmo sem terminar de peneirar
       if (activeAction === 'shakeWait' && activeItem && canDrag(activeItem)) { const it = activeItem; activeAction = null; activeItem = null; grab(it); return; }
@@ -552,14 +559,13 @@
       if (k === 'q') { if (held) putBack(); else if (focusMode) leaveFocus(); return; }
       if (k === 'c') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
       if (k === '1' || k === '2' || k === '3' || k === '4') { queueTime([0, 1 / 6, 1, 6, 24][parseInt(k, 10)]); return; }
-      if (k === 't' || k === ' ') {
-        if (e.target && e.target.tagName === 'BUTTON' && k === ' ') return;
+      if (k === 't') {
         holdClockKey = true; e.preventDefault();
       }
     });
     on(doc, 'keyup', function (e) {
       const k = e.key.toLowerCase();
-      if (k === 't' || k === ' ') holdClockKey = false;
+      if (k === 't') holdClockKey = false;
     });
     on(root, 'blur', function () { holdClockKey = false; });
 
@@ -612,6 +618,7 @@
       lastT = now;
 
       fps.update(dt);
+      if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       // passos: um som baixo a cada meio ciclo do balanço da câmera enquanto a pessoa anda
       if (SND && fps.state.bobAmt > 0.35) { const sn = Math.floor(fps.state.bobPhase / Math.PI); if (sn !== stepN) { stepN = sn; SND.passo(); } }
       an.step(dt);
@@ -647,7 +654,7 @@
       }
       if (btnHold) {
         btnHold.t += dt;
-        if (btnHold.t > 0.45) { btnHold.n += dt; while (btnHold.n > 0.07) { btnHold.n -= 0.07; rules.estAdjust(btnHold.d); } }
+        if (btnHold.t > 0.45) { btnHold.n += dt; while (btnHold.n > 0.07) { btnHold.n -= 0.07; rules.estAdjust(btnHold.d); if (focusMode === 'est') hud.setFocus(focusText()); } }
       }
       updateReticle(dt);
       hud.tick(dt, rules.hintText());
@@ -689,7 +696,7 @@
         if (SND) SND.enter();
         if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) touchPosts();
         else if (!fps.state.locked) hud.menu(true);
-        hud.toast('WASD anda, o clique pega e usa, o botão direito chega perto. Esc abre o menu.', 'info');
+        hud.toast('WASD anda · Shift ou espaço corre · clique pega/usa · botão direito aproxima · Esc abre o menu.', 'info');
         if (!raf) raf = requestAnimationFrame(frame);
       });
     }
@@ -779,6 +786,7 @@
         leaveFull();
         setRender(false);
         stage.classList.remove('ens-on');
+        if (SND) SND.leave();
       }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       io.destroy();

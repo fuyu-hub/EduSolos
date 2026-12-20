@@ -25,7 +25,7 @@
       tat: { aspero: true, suja: 'nada', fita: 'não forma', seco: 'nenhuma', dilat: 'não se aplica' } },
     arenoso: { n: 'Solo arenoso', cor: '#d9b27c', W0: 0.08, WH: 0.006, DRY0: 6,
       pass: { '4,8 mm': 0.99, '2,0 mm': 0.93, '0,42 mm': 0.55 }, LL: null, LP: null, Gs: 2.65,
-      tat: { aspero: true, suja: 'nada', fita: 'não forma', seco: 'nenhuma', dilat: 'rápida' } },
+      tat: { aspero: true, suja: 'nada', fita: 'não forma', seco: 'nenhuma', dilat: 'água infiltra na hora' } },
     siltoso: { n: 'Solo siltoso', cor: '#b8a48a', W0: 0.24, WH: 0.02, DRY0: 5,
       pass: { '4,8 mm': 1, '2,0 mm': 0.99, '0,42 mm': 0.9 }, LL: 36, LP: 27, Gs: 2.68,
       tat: { aspero: false, suja: 'pouco, sai com um sopro', fita: 'curta e quebra', seco: 'baixa', dilat: 'rápida' } },

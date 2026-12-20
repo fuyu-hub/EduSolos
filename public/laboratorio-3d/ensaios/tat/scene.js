@@ -49,7 +49,10 @@
 
     const root3 = new T.Group();
     scene.add(root3);
-    const room = P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
+    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['tat'], c: 860, front: 940 }) : null;
+    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
+    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
     P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
     const IT = {}, ST = {};
@@ -215,14 +218,14 @@
       cyl(g, 0, 0, 0, 3.4, 0.8, M.glassEdge, 6);
       const H = 32, R = 2.4, wH = 25;
       const wM = new T.MeshLambertMaterial({ color: MT.col('#d6ecf6'), transparent: true, opacity: 0.42, depthWrite: false });
-      cyl(g, 0, 0, 0.9, R * 0.92, wH, wM, 20);
+      const wMesh = cyl(g, 0, 0, 0.9, R * 0.92, wH, wM, 20); wMesh.renderOrder = 1;
       const turbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), transparent: true, opacity: 0, depthWrite: false });
-      cyl(g, 0, 0, 0.95, R * 0.9, wH - 0.1, turbM, 20);
+      const tMesh = cyl(g, 0, 0, 0.95, R * 0.9, wH - 0.1, turbM, 20); tMesh.renderOrder = 2;
       const sedM = soilM();
       const sed = cyl(g, 0, 0, 0.9, R * 0.9, 1, sedM, 20);
       sed.visible = false;
       const glass = cyl(g, 0, 0, 0.8, R, H, M.glass, 22, null, true);
-      glass.castShadow = false;
+      glass.castShadow = false; glass.renderOrder = 3;
       lathe(g, [[R, H + 0.8], [R + 0.5, H + 1.1], [R + 0.3, H + 1.4], [R, H + 1.2]], M.glassEdge, 0, 0, 0, 20);
       for (let j = 1; j <= 5; j++) bx(g, -0.6, R * 0.95, 0.9 + wH * j / 5 * 0.8, 1.2, 0.1, 0.12, M.plasticDark, false);
       const stop = cyl(g, 0, 0, H + 0.9, R * 0.9, 2, M.rubber, 16, R * 1.05);
@@ -247,7 +250,7 @@
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
 
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });
+    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     // pinta cada peça com o solo sorteado para a letra (slots: { A: 'siltoso', ... })
     function applySlots(slots) {
@@ -271,7 +274,9 @@
 
     return {
       Z: Z, BL: BL, ROOM: ROOM, L: L, RS: RS,
-      BOUNDS: { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
+      LR: LR,
+      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
+      BLOCKED: LR ? LR.walk.blocked : null,
       SPOTS: [
         { n: 'Amostras e torrões', x: 56, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Placa e pia', x: 172, y: 146, yaw: 0, pitch: -0.56 },

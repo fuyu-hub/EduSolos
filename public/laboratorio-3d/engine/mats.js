@@ -67,6 +67,67 @@
       g.strokeStyle = 'rgba(60,60,58,.45)'; g.lineWidth = 2;
       g.strokeRect(1, 1, w - 2, h - 2);
     });
+    // piso de cerâmica do laboratório: placas de 60 cm cinza-claro, cada uma num tom levemente diferente, com
+    // rejunte fino. A textura cobre 2 × 2 placas (120 cm); repetir a cada 120 cm (MT.tiled ou o room de models.js)
+    // piso: 4 x 4 placas de 60 cm por repetição (2,40 m), cada uma com um tom levemente diferente (umas mais
+    // quentes, outras mais frias) e manchas suaves de porcelanato, para o chão não ficar xadrez de repetição
+    tex.piso = draw(512, 512, function (g, w, h) {
+      const P = w / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const k = 0.92 + rnd() * 0.11, wq = (rnd() - 0.5) * 8;
+        g.fillStyle = 'rgb(' + Math.round(206 * k + wq) + ',' + Math.round(203 * k + wq * 0.4) + ',' + Math.round(196 * k - wq * 0.5) + ')';
+        g.fillRect(i * P, j * P, P, P);
+        for (let m = 0; m < 5; m++) {
+          const cx = i * P + rnd() * P, cy = j * P + rnd() * P, r = 10 + rnd() * 30;
+          const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+          const c = rnd() < 0.5 ? '255,255,255' : '120,114,104';
+          rg.addColorStop(0, 'rgba(' + c + ',0.07)'); rg.addColorStop(1, 'rgba(' + c + ',0)');
+          g.save(); g.beginPath(); g.rect(i * P, j * P, P, P); g.clip(); g.fillStyle = rg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); g.restore();
+        }
+      }
+      speck(g, w, h, 4200, ['rgba(120,116,108,.10)', 'rgba(255,255,255,.14)', 'rgba(150,146,138,.08)'], 0.4, 1.3);
+      // rejunte nas bordas de cada placa (metade em cada lado da emenda, para a repetição fechar)
+      g.fillStyle = '#9a968e';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.2, 0, 2.4, h); g.fillRect(0, i * P - 1.2, w, 2.4); }
+    });
+    // pintura de parede: quase branca, com manchas largas e bem fracas de rolo (multiplica a cor da parede);
+    // repete a cada 2 m
+    tex.parede = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 46, c = rnd() < 0.5 ? '255,255,255' : '214,210,204';
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + c + ',0.16)'); rg.addColorStop(1, 'rgba(' + c + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      speck(g, w, h, 900, ['rgba(0,0,0,.035)', 'rgba(255,255,255,.06)'], 0.4, 1.0);
+    });
+    // reboco da fachada: grão mais grosso e manchas de tempo mais marcadas
+    tex.reboco = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#efefef'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 10 + rnd() * 40, c = rnd() < 0.45 ? '255,255,255' : '206,200,189';
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + c + ',0.24)'); rg.addColorStop(1, 'rgba(' + c + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      speck(g, w, h, 5000, ['rgba(0,0,0,.06)', 'rgba(255,255,255,.12)', 'rgba(120,110,95,.05)'], 0.4, 1.2);
+    });
+    // azulejo branco de 15 cm com rejunte cinza (o tanque e a base dos balcões de alvenaria); 4 x 4 peças por repetição
+    tex.azulejo = draw(256, 256, function (g, w, h) {
+      const P = w / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const k = 0.97 + rnd() * 0.04;
+        g.fillStyle = 'rgb(' + Math.round(240 * k) + ',' + Math.round(242 * k) + ',' + Math.round(240 * k) + ')';
+        g.fillRect(i * P, j * P, P, P);
+      }
+      g.fillStyle = '#b9bdbb';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1, 0, 2, h); g.fillRect(0, i * P - 1, w, 2); }
+    });
     // parede pintada em bege claro
     tex.wall = draw(256, 256, function (g, w, h) {
       g.fillStyle = '#ece3d2'; g.fillRect(0, 0, w, h);
@@ -195,10 +256,12 @@
       granite: lam('#ffffff', tiled(tex.granite, 6, 1.2)),
       graniteEdge: lam('#ffffff', tiled(tex.granite, 6, 0.08)),
       concrete: lam('#c6c5bf'),
-      wall: lam('#e2d4bb'),
-      wallSide: lam('#d9caae'),
+      piso: lam('#ffffff', tex.piso),
+      wall: lam('#e6d8bf', tex.parede),
+      wallSide: lam('#ddcfb3', tex.parede),
       forro: lam('#ffffff', tiled(tex.forro, 2, 9)),
       masonry: lam('#ece5d6'),
+      azulejo: lam('#ffffff', tex.azulejo),
       plinth: lam('#b9ad97'),
       frame: lam('#f6f6f3'),
       led: basic({ color: '#fdfdf8' }),
@@ -240,7 +303,7 @@
         const g = c.getContext('2d');
         const W = o.w, H = o.h;
         const gr = g.createLinearGradient(0, 0, 0, H);
-        gr.addColorStop(0, o.bg); gr.addColorStop(1, '#a3ad9b');
+        gr.addColorStop(0, o.bg); gr.addColorStop(1, o.bg2 || (o.bg === '#b7c2b0' ? '#a3ad9b' : o.bg));
         g.fillStyle = gr; g.fillRect(0, 0, W, H);
         g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
         const unitW = W * 0.13, dh = H * 0.6, dw = dh * 0.5, gap = dw * 0.32, y = H * 0.24;
