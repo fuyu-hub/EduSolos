@@ -45,6 +45,8 @@
       if (!zoomTask) baseFov = cam.fov;
       const target = zoomFov != null ? zoomFov : Math.max(36, baseFov - 10);
       zoomTask = { t: 0, d: Math.max(0.25, dur || 1.2), from: baseFov, to: target };
+      cam.userData = cam.userData || {};
+      cam.userData.animFov = true;
     }
 
     // deslocamento em arco suave (sobe arcH no meio do trajeto e pousa macio no alvo)
@@ -245,8 +247,15 @@
 
     function lipW(it) {
       it.g.updateMatrixWorld(true);
-      const v = new T.Vector3(it.hw || 0, it.lip, 0);
-      it.g.localToWorld(v);
+      const sock = (it.sockets && (it.sockets.bico || it.sockets.boca)) ||
+        (it.g.getObjectByName && (it.g.getObjectByName('socket_bico') || it.g.getObjectByName('socket_boca')));
+      const v = new T.Vector3();
+      if (sock) {
+        sock.getWorldPosition(v);
+      } else {
+        v.set(it.hw || 0, it.lip || 0, 0);
+        it.g.localToWorld(v);
+      }
       return [v.x, v.z, v.y];
     }
 
@@ -301,6 +310,7 @@
         if (u >= 1) {
           cam.fov = zoomTask.from;
           cam.updateProjectionMatrix();
+          if (cam.userData) cam.userData.animFov = false;
           zoomTask = null;
         }
       }
@@ -313,6 +323,7 @@
         cam.fov = zoomTask.from;
         cam.updateProjectionMatrix();
       }
+      if (cam && cam.userData) cam.userData.animFov = false;
       zoomTask = null;
       hideStream();
       grains.forEach(function (g) { g.visible = false; });
@@ -338,6 +349,16 @@
       updateHeldSlot: updateHeldSlot,
       step: step,
       reset: reset,
+      destroy: function () {
+        reset();
+        if (streamG) {
+          if (streamG.parent) streamG.parent.remove(streamG);
+          if (streamSegs.length && streamSegs[0].geometry) streamSegs[0].geometry.dispose();
+          streamSegs.length = 0;
+          streamG = null;
+        }
+        if (streamMat) { streamMat.dispose(); streamMat = null; }
+      },
       isBusy: function () { return busy > 0; }
     };
   }

@@ -832,7 +832,10 @@ function start() {
     renderer.shadowMap.enabled = on;
     if ($('sh')) $('sh').checked = on;
     [S.scene].concat(Object.keys(made).map(function (k) { return made[k] && made[k]._scene; })).forEach(function (sc) {
-      if (sc) sc.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); });
+      if (sc) sc.traverse(function (o) {
+        if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; });
+        if (on && o.isLight && o.shadow) o.shadow.needsUpdate = true;
+      });
     });
     kick();
   }
@@ -901,7 +904,7 @@ function start() {
       Object.keys(made).forEach(function (k) { const e = made[k]; if (e && e.destroy) try { e.destroy(); } catch (x) { /* o ensaio não tem destroy */ } });
       S.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
+        if (o.material) [].concat(o.material).forEach(function (m) { if (m.userData && m.userData.shared) return; if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
       });
       renderer.dispose();
       stage.innerHTML = '';

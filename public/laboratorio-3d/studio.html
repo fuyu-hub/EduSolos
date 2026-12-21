@@ -215,23 +215,25 @@
 <script src="engine/soil.js"></script>
 <script src="engine/mats.js"></script>
 <script src="engine/models.js"></script>
+<script src="engine/scene-composer.js"></script>
+<script src="scenes/labroom.layout.js"></script>
 <script src="engine/labroom.js"></script>
 <script src="engine/poses.js"></script>
-<script src="ensaios/amo/scene.js"></script>
-<script src="ensaios/tat/scene.js"></script>
-<script src="ensaios/umi/scene.js"></script>
 <!-- Catálogo modular de modelos individuais -->
 <script src="models/catalog.js"></script>
 <script src="models/recipientes.js"></script>
 <script src="models/balancas.js"></script>
 <script src="models/termicos.js"></script>
 <script src="models/ensaios-prep.js"></script>
+<script src="models/ensaios-car.js"></script>
 <script src="models/world/caracterizacao.js"></script>
 <script src="models/world/mecanica.js"></script>
 <script src="models/world/estacoes.js"></script>
 <script src="models/labroom/sala.js"></script>
 <script src="models/labroom/externo.js"></script>
 <script src="models/labroom/mobiliario.js"></script>
+<script src="models/labroom/casca.js"></script>
+<script src="models/labroom/patio.js"></script>
 <script>
 (function () {
   'use strict';
@@ -364,7 +366,7 @@
   let lightsOn = true, shadowsOn = true, texturesOn = true;
   let wireframe = false, showGrid = true, autoSpin = false, animPlaying = false;
   let currentIdx = 0, animTime = 0, currentAnim = null;
-  let liveRestore = null;
+  let liveRestore = null, currentBuilt = null;
 
   const clayMat = new T.MeshLambertMaterial({ color: 0xb8c0c8 });
   const origMats = new WeakMap();
@@ -463,11 +465,16 @@
     currentIdx = (idx + FLAT.length) % FLAT.length;
     const entry = FLAT[currentIdx];
 
-    // Restore any previous live object and clear stage
+    // Restore any previous live object, dispose dynamic textures (ex.: lcdTex) and clear stage
     restoreLive();
+    if (currentBuilt && !currentBuilt.live && currentBuilt.tex && currentBuilt.tex.dispose) {
+      currentBuilt.tex.dispose();
+    }
+    currentBuilt = null;
     while (stageGroup.children.length) stageGroup.remove(stageGroup.children[0]);
 
     const built = entry.build();
+    currentBuilt = built;
     const obj = built && built.g;
     if (!obj) {
       document.getElementById('mTitle').textContent = entry.name + ' (indisponível)';
@@ -569,7 +576,6 @@
     });
   }
   renderList('');
-  document.getElementById('q').addEventListener('input', function (e) { renderList(e.target.value); });
 
   // ---- Pointer & Wheel Orbit Controls ----
   let dragMode = null, lastX = 0, lastY = 0;
@@ -708,40 +714,19 @@
   poseHolder.visible = false;
   scene.add(poseHolder);
 
+  let poseBuilt = null;
   function buildPoseMesh(kind) {
-    const amo = ctx.getAmo, tat = ctx.getTat, umi = ctx.getUmi;
-    const map = {
-      concha: function () { const g = ctx.safeClone(amo().IT.concha.g); g.traverse(function (o) { if (o.name === 'concha_solo') o.visible = true; }); return g; },
-      bandeja: function () { return ctx.safeClone(amo().IT.bandeja.g); },
-      saco: function () { return ctx.safeClone(amo().IT.saco.g); },
-      almofariz: function () { return ctx.safeClone(amo().IT.almofariz.g); },
-      sieve: function () { return ctx.safeClone(amo().IT.pen1.g); },
-      fundo: function () { return ctx.safeClone(amo().IT.fundo.g); },
-      pan: function () { return ctx.safeClone(amo().IT.pan1.g); },
-      mao: function () { return ctx.safeClone(amo().IT.maoB.g); },
-      capsula: function () { return ctx.safeClone(amo().IT.cap1.g); },
-      pisseta: function () { return ctx.safeClone(tat().IT.pisseta.g); },
-      placa: function () { return ctx.safeClone(tat().IT.placa.g); },
-      proveta: function () { return ctx.safeClone(tat().IT['pro:A'].g); },
-      torrao: function () { return ctx.safeClone(tat().ST['tor:C:0'].g); },
-      punhado: function () { return ctx.safeClone(tat().IT.punhado.g); },
-      pano: function () { return ctx.safeClone(tat().IT.pano.g); },
-      rec: function () { return ctx.safeClone(umi().IT.rec.g); },
-      esp: function () { return ctx.safeClone(umi().IT.esp.g); },
-      pote: function () { return ctx.safeClone(umi().IT.pote.g); },
-      frig: function () { return ctx.safeClone(umi().IT.frig.g); },
-      alcool: function () { return ctx.safeClone(umi().IT.alcool.g); },
-      fosforo: function () { return ctx.safeClone(umi().IT.fosforo.g); },
-      vidro: function () { return ctx.safeClone(umi().IT.vidro.g); }
-    };
-    const fn = map[kind];
-    if (!fn) return new T.Group();
-    const g = fn();
-    g.position.set(0, 0, 0);
-    g.rotation.set(0, 0, 0);
-    g.scale.set(1, 1, 1);
-    g.visible = true;
-    return g;
+    if (poseBuilt && poseBuilt.tex && poseBuilt.tex.dispose) poseBuilt.tex.dispose();
+    poseBuilt = null;
+    const info = window.EduSolosPoses && window.EduSolosPoses.info ? window.EduSolosPoses.info(kind) : null;
+    if (info && info.catId && CAT.get(info.catId)) {
+      const built = CAT.create(info.catId, ctx);
+      poseBuilt = built;
+      const g = (built && built.g) ? built.g : new T.Group();
+      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.visible = true;
+      return g;
+    }
+    return new T.Group();
   }
 
   const _pOff = new T.Vector3(), _pEul = new T.Euler(0, 0, 0, 'YXZ'), _pQuat = new T.Quaternion();

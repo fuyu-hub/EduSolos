@@ -53,7 +53,7 @@
     const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['tat'], c: 860, front: 940 }) : null;
     if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
-    P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
+    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
     const IT = {}, ST = {};
     // poses na mão centralizadas em engine/poses.js
@@ -141,29 +141,10 @@
     const torMesh = new T.Mesh(new T.IcosahedronGeometry(1, 1), soilM()); torG.add(torMesh);
     torG.visible = false;
     item('torrao', 'torrao', torG, { name: 'Torrão seco', drag: false, noDrop: true, mesh: torMesh, home0: [0, 0, -400] });
-    // o punhado na mão: montinho orgânico irregular de solo com grânulos naturais
+    // o punhado na mão: montinho orgânico irregular de solo com grânulos naturais (modelo canônico REC.punhado)
     const punM = soilM();
     const punG = grp(root3, 0, 0, -400);
-    const punGeo = new T.SphereGeometry(1.85, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const pPos = punGeo.attributes.position;
-    for (let i = 0; i < pPos.count; i++) {
-      const vx = pPos.getX(i), vy = pPos.getY(i), vz = pPos.getZ(i);
-      const a = Math.atan2(vz, vx), r = Math.hypot(vx, vz);
-      const wave = 1 + 0.14 * Math.sin(a * 3 + 0.7) + 0.09 * Math.cos(a * 5 - 1.1) + 0.06 * Math.sin(r * 4.5 + a * 2);
-      const h = Math.max(0, vy * 0.68 * (0.9 + 0.18 * Math.cos(vx * 2.1 - vz * 1.7)));
-      pPos.setXYZ(i, vx * wave, h, vz * wave);
-    }
-    punGeo.computeVertexNormals();
-    const punBase = new T.Mesh(punGeo, punM);
-    punBase.castShadow = true; punBase.receiveShadow = true; punG.add(punBase);
-    const punDisc = new T.Mesh(new T.CircleGeometry(1.82, 22), punM);
-    punDisc.rotation.x = Math.PI / 2; punDisc.position.y = 0.02; punG.add(punDisc);
-    for (let j = 0; j < 9; j++) {
-      const ang = j * 2.399, rad = 0.55 + (j % 3) * 0.42;
-      const sz = 0.18 + (j % 4) * 0.07;
-      const gr = rock(punG, Math.cos(ang) * rad, Math.sin(ang) * rad, sz, punM);
-      gr.position.y = Math.max(0.14, 1.05 - rad * 0.52);
-    }
+    root.EduSolosModels.recipientes.punhado({ T: T, rock: rock }, punG, { soilMat: punM });
     punG.visible = false;
     item('punhado', 'punhado', punG, { name: 'Punhado de solo', drag: false, noDrop: true, mat: punM, home0: [0, 0, -400] });
 
@@ -179,28 +160,10 @@
     });
 
     // ================================================= posto 2: placa de cerâmica, pia e pano
-    // placa branca esmaltada, que se leva à pia; sobre ela, as camadas de cada uso
+    // placa branca esmaltada (modelo canônico REC.placaCeramica); sobre ela, as camadas de cada uso
     const placaG = grp(root3, 156, 50, Z);
-    const tileM = new T.MeshPhongMaterial({ color: MT.col('#faf9f5'), shininess: 135, specular: MT.col('#ffffff') });
-    const tileBaseM = MT.lam('#cfc4b2');
-    [[-10.4, -10.4], [10.4, -10.4], [-10.4, 10.4], [10.4, 10.4]].forEach(function (q) { cyl(placaG, q[0], q[1], 0, 0.9, 0.2, M.foot, 14); });
-    function roundRectShape(w, h, r) {
-      const s = new T.Shape(), hw = w / 2, hh = h / 2;
-      s.moveTo(-hw + r, -hh); s.lineTo(hw - r, -hh); s.quadraticCurveTo(hw, -hh, hw, -hh + r);
-      s.lineTo(hw, hh - r); s.quadraticCurveTo(hw, hh, hw - r, hh);
-      s.lineTo(-hw + r, hh); s.quadraticCurveTo(-hw, hh, -hw, hh - r);
-      s.lineTo(-hw, -hh + r); s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
-      return s;
-    }
-    const baseGeo = new T.ExtrudeGeometry(roundRectShape(23.8, 23.8, 0.5), { depth: 0.42, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.08, bevelSegments: 2 });
-    baseGeo.rotateX(-Math.PI / 2);
-    const baseMesh = new T.Mesh(baseGeo, tileBaseM);
-    baseMesh.position.y = 0.22; put(placaG, baseMesh);
-    const topGeo = new T.ExtrudeGeometry(roundRectShape(23.4, 23.4, 0.45), { depth: 0.34, bevelEnabled: true, bevelThickness: 0.10, bevelSize: 0.12, bevelSegments: 3 });
-    topGeo.rotateX(-Math.PI / 2);
-    const topMesh = new T.Mesh(topGeo, tileM);
-    topMesh.position.y = 0.68; put(placaG, topMesh);
-    const PZ = 1.12;
+    const _placa = root.EduSolosModels.recipientes.placaCeramica({ T: T, M: M, MT: MT, cyl: cyl, put: put }, placaG);
+    const PZ = _placa.topZ;
     const plDry = new T.Mesh(new T.CylinderGeometry(1, 1, 0.25, 30).translate(0, 0.125, 0), soilM()); plDry.position.y = PZ; plDry.visible = false; put(placaG, plDry);
     const plHeapM = soilM();
     const plHeap = lathe(placaG, [[0, 0], [4.6, 0], [3.4, 1.1], [1.6, 1.9], [0, 2.1]], plHeapM, 0, 0, PZ, 26); plHeap.visible = false;
@@ -214,132 +177,23 @@
     const plRes = new T.Mesh(new T.CircleGeometry(8.5, 30), plResM); plRes.rotation.x = -Math.PI / 2; plRes.position.y = PZ + 0.03; plRes.visible = false; placaG.add(plRes);
     item('placa', 'placa', placaG, { name: 'Placa de cerâmica', lip: 3, hw: 0, tilt: 0.9, home0: [156, 50, Z] });
 
-    // pia de apoio em inox com a torneira; o jato aparece ao lavar
+    // pia de apoio em inox com a torneira (modelo canônico models/ensaios-prep.js)
     const PX = 200, PY = 44;
     const pia = grp(root3, PX, PY, Z);
-    K.tray(pia, -16, -13, 0, 32, 26, 11, M.steel);
-    // mesa traseira em inox conectada à cuba onde a torneira se apoia
-    bx(pia, -16, -18.5, 0, 32, 5.5, 11, M.steel);
-    cyl(pia, 0, -15.5, 11, 2.6, 0.6, M.steelDark, 20);
-    cyl(pia, 0, 0, 0.85, 1.4, 0.15, M.steelDark, 18);
-    cyl(pia, 0, -15.5, 11.4, 1.3, 10.8, M.chrome, 18);
-    K.rod(pia, [0, -15.5, 22], [0, -7.5, 24.5], 1.0, M.chrome, 14);
-    K.rod(pia, [0, -7.5, 24.5], [0, -5.5, 21.5], 0.9, M.chrome, 14);
-    K.rod(pia, [0.9, -15.5, 18], [4.8, -15.5, 18], 0.6, M.chrome, 10);
-    const jetM = new T.MeshLambertMaterial({ color: MT.col('#d5ecf7'), transparent: true, opacity: 0.55, depthWrite: false });
-    const jet = cyl(pia, 0, -5.5, 2, 0.55, 19.4, jetM, 12);
-    jet.visible = false;
+    const _pia = root.EduSolosModels.prep.piaTorneira({ T: T, M: M, MT: MT, K: K, bx: bx, cyl: cyl }, pia, { jetVisible: false });
+    const jet = _pia.jet;
     station('pia', pia, { name: 'Pia', anchor: [PX, PY - 5.5, Z + 16] });
-    // pano de microfibra dobrado em 3 camadas macias com textura atoalhada e dobras arredondadas
+    // pano de microfibra dobrado em 3 camadas (modelo canônico REC.panoDobrado)
     const panoG = grp(root3, 178, 80, Z);
-    const panoCv = document.createElement('canvas'); panoCv.width = 128; panoCv.height = 128;
-    const pCtx = panoCv.getContext('2d');
-    pCtx.fillStyle = '#dce4ec'; pCtx.fillRect(0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 4) {
-      for (let x = 0; x < 128; x += 4) {
-        pCtx.fillStyle = ((x + y) % 8 === 0) ? 'rgba(255,255,255,0.22)' : 'rgba(60,80,105,0.14)';
-        pCtx.fillRect(x, y, 2, 2);
-      }
-    }
-    pCtx.strokeStyle = 'rgba(255,255,255,0.35)'; pCtx.lineWidth = 2; pCtx.setLineDash([4, 3]);
-    pCtx.strokeRect(5, 5, 118, 118);
-    const panoTex = new T.CanvasTexture(panoCv); panoTex.encoding = T.sRGBEncoding;
-    const panoM1 = new T.MeshLambertMaterial({ color: MT.col('#567ca6'), map: panoTex });
-    const panoM2 = new T.MeshLambertMaterial({ color: MT.col('#668cb8'), map: panoTex });
-    const panoM3 = new T.MeshLambertMaterial({ color: MT.col('#769cc9'), map: panoTex });
-    function clothLayer(w, d, th, y0, mat, waveAmp) {
-      const geo = new T.ExtrudeGeometry(roundRectShape(w, d, 0.7), { depth: th, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.18, bevelSegments: 3 });
-      geo.rotateX(-Math.PI / 2);
-      if (waveAmp) {
-        const gp = geo.attributes.position;
-        for (let i = 0; i < gp.count; i++) {
-          const vx = gp.getX(i), vy = gp.getY(i), vz = gp.getZ(i);
-          gp.setY(i, vy + waveAmp * Math.sin(vx * 0.55) * Math.cos(vz * 0.65));
-        }
-        geo.computeVertexNormals();
-      }
-      const m = new T.Mesh(geo, mat); m.position.y = y0; put(panoG, m); return m;
-    }
-    clothLayer(11.6, 7.6, 0.34, 0.14, panoM1, 0.03);
-    clothLayer(11.2, 7.3, 0.32, 0.68, panoM2, 0.05);
-    clothLayer(10.8, 7.0, 0.30, 1.22, panoM3, 0.07);
-    K.cylY(panoG, -5.85, -3.55, 0.58, 0.44, 7.1, panoM2, 14);
-    K.cylY(panoG, 5.65, -3.4, 1.08, 0.40, 6.8, panoM3, 14);
+    root.EduSolosModels.recipientes.panoDobrado({ T: T, MT: MT, K: K, put: put }, panoG);
     item('pano', 'pano', panoG, { name: 'Pano', lip: 1.8, hw: 0, tilt: 0.3, home0: [178, 80, Z] });
 
-    // pisseta de água destilada: frasco LDPE translúcido com água interna, tubo sifão, graduação mL e rótulo
+    // pisseta de água destilada (modelo canônico REC.pisseta)
     const pis = grp(root3, 136, 74, Z);
-    const PB = new T.MeshPhongMaterial({ color: MT.col('#1f44b8'), shininess: 85, specular: MT.col('#8aa8ff') });
-    const PBD = new T.MeshPhongMaterial({ color: MT.col('#173494'), shininess: 65 });
-    const pisWaterM = new T.MeshPhongMaterial({ color: MT.col('#a8dcf5'), transparent: true, opacity: 0.52, shininess: 140, specular: MT.col('#ffffff'), depthWrite: false });
-    const pisWaterTopM = new T.MeshPhongMaterial({ color: MT.col('#cceeff'), transparent: true, opacity: 0.65, shininess: 160, specular: MT.col('#ffffff'), depthWrite: false });
-    const pisWater = cyl(pis, 0, 0, 0.35, 3.55, 8.2, pisWaterM, 28);
-    pisWater.castShadow = false; pisWater.renderOrder = 1;
-    const pisMen = new T.Mesh(new T.CircleGeometry(3.55, 28), pisWaterTopM);
-    pisMen.rotation.x = -Math.PI / 2; pisMen.position.y = 8.56; pisMen.renderOrder = 2; pis.add(pisMen);
-    // tubo sifão interno mergulhado na água até o fundo
-    const dipC = new T.CatmullRomCurve3([new T.Vector3(0, 15.2, 0), new T.Vector3(0.05, 9.5, 0.05), new T.Vector3(0.45, 3.5, 0.35), new T.Vector3(1.4, 0.55, 0.9)]);
-    const dipM = new T.MeshPhongMaterial({ color: MT.col('#e4eef5'), transparent: true, opacity: 0.62, shininess: 60 });
-    const dipMesh = new T.Mesh(new T.TubeGeometry(dipC, 20, 0.24, 8), dipM);
-    dipMesh.castShadow = false; dipMesh.renderOrder = 2; pis.add(dipMesh);
-    // corpo translúcido do frasco (LDPE semitransparente)
-    const pisBodyM = new T.MeshPhongMaterial({ color: MT.col('#f2f6fa'), transparent: true, opacity: 0.40, shininess: 95, specular: MT.col('#ffffff'), depthWrite: false, side: T.DoubleSide });
-    const pisBody = lathe(pis, [
-      [0.01, 0.12], [2.8, 0.12], [3.35, 0], [3.72, 0.32], [3.84, 1.05], [3.84, 11.4],
-      [3.65, 12.6], [3.02, 13.6], [2.22, 14.2], [2.05, 14.45], [2.05, 15.1]
-    ], pisBodyM, 0, 0, 0, 36);
-    pisBody.castShadow = false; pisBody.renderOrder = 3;
-    // impressão direta no frasco (fundo transparente): nome "ÁGUA DESTILADA / H2O" + escala de nível em mL
-    const pisCv = document.createElement('canvas'); pisCv.width = 512; pisCv.height = 320;
-    const qx = pisCv.getContext('2d');
-    qx.clearRect(0, 0, 512, 320);
-    // faixa frontal com nome e fórmula
-    qx.fillStyle = '#193b9e'; qx.textAlign = 'center'; qx.textBaseline = 'middle';
-    qx.font = 'bold 34px sans-serif'; qx.fillText('ÁGUA', 128, 92);
-    qx.font = 'bold 28px sans-serif'; qx.fillText('DESTILADA', 128, 128);
-    qx.strokeStyle = '#193b9e'; qx.lineWidth = 3;
-    qx.beginPath(); qx.moveTo(46, 150); qx.lineTo(210, 150); qx.stroke();
-    qx.font = 'bold 26px sans-serif'; qx.fillText('H₂O  ·  500 mL', 128, 178);
-    // losango de segurança de laboratório
-    qx.save(); qx.translate(128, 232); qx.rotate(Math.PI / 4);
-    qx.strokeStyle = '#193b9e'; qx.lineWidth = 3; qx.strokeRect(-22, -22, 44, 44);
-    qx.fillStyle = 'rgba(30,90,210,0.85)'; qx.fillRect(-20, -20, 20, 20);
-    qx.fillStyle = 'rgba(215,50,40,0.85)'; qx.fillRect(0, -20, 20, 20);
-    qx.fillStyle = 'rgba(235,190,30,0.85)'; qx.fillRect(0, 0, 20, 20);
-    qx.fillStyle = 'rgba(255,255,255,0.9)'; qx.fillRect(-20, 0, 20, 20);
-    qx.restore();
-    // marcações graduadas de nível (100 a 500 mL) na lateral e verso
-    [320, 440].forEach(function (cx) {
-      qx.strokeStyle = '#193b9e'; qx.fillStyle = '#193b9e'; qx.textAlign = 'left'; qx.font = 'bold 17px sans-serif';
-      qx.lineWidth = 2.5;
-      qx.beginPath(); qx.moveTo(cx, 38); qx.lineTo(cx, 286); qx.stroke();
-      for (let m = 1; m <= 10; m++) {
-        const yy = 286 - m * 24;
-        const major = (m % 2 === 0);
-        qx.lineWidth = major ? 2.8 : 1.6;
-        qx.beginPath(); qx.moveTo(cx, yy); qx.lineTo(cx + (major ? 26 : 14), yy); qx.stroke();
-        if (major) qx.fillText((m * 50) + ' mL', cx + 30, yy + 1);
-      }
-    });
-    const pisPrintTex = new T.CanvasTexture(pisCv); pisPrintTex.encoding = T.sRGBEncoding;
-    const pisPrintM = new T.MeshBasicMaterial({ map: pisPrintTex, transparent: true, depthWrite: false, side: T.DoubleSide });
-    const pisPrint = new T.Mesh(new T.CylinderGeometry(3.88, 3.88, 9.6, 36, 1, true), pisPrintM);
-    pisPrint.position.set(0, 6.2, 0); pisPrint.renderOrder = 4; pis.add(pisPrint);
-    // tampa de rosca azul com frisos verticais + bico curvo afilado
-    cyl(pis, 0, 0, 14.85, 2.42, 2.35, PB, 24);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * Math.PI * 2;
-      const rib = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 2.0, 6), PBD);
-      rib.position.set(Math.cos(a) * 2.43, 16.02, Math.sin(a) * 2.43); pis.add(rib);
-    }
-    cyl(pis, 0, 0, 17.2, 1.65, 0.55, PB, 20);
-    const nz = new T.CatmullRomCurve3([[0, 0, 17.4], [0, 0, 21.2], [0.4, 0, 22.8], [1.8, 0, 23.9], [4.4, 0, 24.3], [7.2, 0, 24.0]].map(function (q) { return new T.Vector3(q[0], q[2], q[1]); }));
-    put(pis, new T.Mesh(new T.TubeGeometry(nz, 28, 0.40, 10), PB));
-    const nzTip = new T.Mesh(new T.ConeGeometry(0.40, 1.1, 10), PB);
-    nzTip.rotation.z = -Math.PI / 2 - 0.12; nzTip.position.set(7.65, 23.92, 0); put(pis, nzTip);
+    const _pis = root.EduSolosModels.recipientes.pisseta({ T: T, MT: MT, put: put }, pis);
     const drops = [], dropG = new T.SphereGeometry(0.45, 8, 6), dropM = MT.lam('#9fd3ef');
     for (let i = 0; i < 8; i++) { const d = new T.Mesh(dropG, dropM); d.visible = false; scene.add(d); drops.push(d); }
-    item('pisseta', 'pisseta', pis, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.9, home0: [136, 74, Z] });
+    item('pisseta', 'pisseta', pis, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.9, home0: [136, 74, Z], sockets: _pis.sockets });
 
     // ================================================= posto 3: provetas de 250 mL com 200 mL de água
     const PROV = [];
@@ -456,10 +310,8 @@
         { n: 'Placa e pia', x: 172, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Provetas', x: 280, y: 150, yaw: 0, pitch: -0.36 }
       ],
-      // onde se pode soltar uma peça: a bancada inteira menos o fundo atrás do suporte das provetas e a pia,
-      // de onde ela não daria para pegar de volta (a tábua do suporte e a cuba ficam na frente)
-      DROPS: [{ z: Z, x0: 4, x1: 182, y0: 30, y1: 86 }, { z: Z, x0: 182, x1: 218, y0: 60, y1: 86 }, { z: Z, x0: 218, x1: 246, y0: 30, y1: 86 },
-        { z: Z, x0: 246, x1: 310, y0: 48, y1: 86 }, { z: Z, x0: 310, x1: BL - 4, y0: 30, y1: 86 }],
+      // bancada completa (usa a largura real de LR.benches.frente — 450 cm); obstáculos (pia, suporte, estufa fixa) são bloqueados via collectObstacles
+      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }],
       FOC: {},
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,
       BAS: BAS, TORR: TORR, POTS: POTS, PROV: PROV, bits: bits,

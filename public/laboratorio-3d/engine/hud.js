@@ -6,7 +6,7 @@
   const KEYS = [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Destorroar / peneirar'], ['Botão direito', 'Aproximar'],
     ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']];
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function keyLi(k) { const a = [].concat(k[0]); return '<li>' + a.map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join('a') + esc(k[1]) + '</li>'; }
+  function keyLi(k) { const a = [].concat(k[0]); return '<li>' + a.map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join(' / ') + ' ' + esc(k[1]) + '</li>'; }
   function createHud(opt) {
     const stage = opt.stage, reduce = opt.reduce, doc = document;
     const ui = doc.createElement('div');
@@ -399,7 +399,7 @@
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       setCursor(false);
-      toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = '';
+      toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = ''; guideKey = '';
       setReticle('', '');
     }
 
@@ -443,7 +443,14 @@
       isTimeOpen: function () { return !elTw.hidden; },
       menu: menu,
       // tira da página a interface e a tela de carregamento do ensaio
-      destroy: function () { clearCurtain(); if (ui.parentNode) ui.parentNode.removeChild(ui); if (load.parentNode) load.parentNode.removeChild(load); },
+      destroy: function () {
+        clearCurtain();
+        root.removeEventListener('keydown', onShiftKey);
+        root.removeEventListener('keyup', onShiftKey);
+        root.removeEventListener('blur', onShiftBlur);
+        if (ui.parentNode) ui.parentNode.removeChild(ui);
+        if (load.parentNode) load.parentNode.removeChild(load);
+      },
       isMenuOpen: function () { return !elMenu.hidden; }
     };
   }

@@ -57,10 +57,10 @@
 
     // ================================================= sala e bancada (engine/models.js)
     // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['amo'], c: 860, front: 940 }) : null;
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['amo'], staticOven: false, c: 860, front: 940 }) : null;
     if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); LR.walk.mark(FX0 - 4, 0, FX1 + 4, 62); }
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[6, 134, 154, 236], [170, 292, 154, 236]], lamps: { xs: [70, 230, 390, 540], ys: [60, 170] } });
-    const bench = P.bench(root3, BL, Z, { pillars: [0, 148, 296, 440] });
+    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 148, 296, 440] });
 
     function mass(l) { return l ? l.md * (1 + l.w) : 0; }
     const IT = {}, ST = {};
@@ -235,36 +235,11 @@
     });
     const estFocus = { eye: [EX + EW / 2, 108, Z + 30], at: [EX + EW / 2, 18, Z + 26] };
 
-    // ---- dessecador de vidro borossilicato com flange esmerilhada, sílica gel azul e placa perfurada
+    // ---- dessecador de vidro borossilicato (modelo canônico REC.dessecador)
     const des = new T.Group(); root3.add(des);
     const DX = 150, DY = 24;
-    const desGlass = new T.MeshPhongMaterial({ color: MT.col('#d4ecf0'), transparent: true, opacity: 0.42, shininess: 145, specular: MT.col('#ffffff'), side: T.DoubleSide, depthWrite: false });
-    const desFrost = new T.MeshPhongMaterial({ color: MT.col('#e4eef0'), transparent: true, opacity: 0.72, shininess: 22, specular: MT.col('#cfdadd') });
-    lathe(des, [[0.01, 0], [7.2, 0], [8.1, 0.45], [8.8, 1.6], [9.1, 3.1], [10.4, 4.6], [10.75, 10.7], [12.7, 11.05], [12.7, 12.15], [10.35, 12.15], [10.1, 11.0], [10.05, 4.8], [8.45, 2.8], [7.6, 1.0], [0.01, 1.0]], desGlass, DX, DY, Z, 48);
-    lathe(des, [[10.4, 12.16], [12.72, 12.16], [12.72, 12.3], [10.4, 12.3]], desFrost, DX, DY, Z, 48);
-    const silTex = MT.draw(128, 128, function (q, W, H) {
-      q.fillStyle = '#3b6db3'; q.fillRect(0, 0, W, H);
-      for (let i = 0; i < 240; i++) {
-        q.fillStyle = i % 3 === 0 ? '#5c93d9' : (i % 3 === 1 ? '#294f87' : '#7cb0ed');
-        q.beginPath(); q.arc((i * 37) % W, (i * 59) % H, 2 + (i % 3), 0, 6.28); q.fill();
-      }
-    });
-    cyl(des, DX, DY, Z + 1.02, 7.8, 1.85, new T.MeshLambertMaterial({ map: silTex }), 36);
-    const plM = new T.MeshPhongMaterial({
-      shininess: 65, specular: MT.col('#e6e4de'),
-      map: MT.draw(256, 256, function (q, W, H) {
-        q.fillStyle = '#f6f4ef'; q.fillRect(0, 0, W, H);
-        q.fillStyle = '#5a5854';
-        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
-          const x = 32 + i * 32, y = 32 + j * 32;
-          if (Math.hypot(x - 128, y - 128) < 102) { q.beginPath(); q.arc(x, y, 6.2, 0, 6.283); q.fill(); }
-        }
-        q.beginPath(); q.arc(128, 128, 12, 0, 6.283); q.fill();
-      })
-    });
-    cyl(des, DX, DY, Z + 4.6, 10.0, 0.65, plM, 44);
-    const lid = K.pivot(des, DX, DY, Z + 12.3);
-    lathe(lid, [[10.4, 0], [12.72, 0], [12.72, 0.85], [11.95, 1.35], [10.85, 3.3], [8.5, 5.5], [4.9, 6.95], [1.9, 7.4], [1.35, 7.9], [1.35, 8.75], [2.15, 9.45], [2.25, 10.2], [1.65, 10.9], [0.01, 11.15]], desGlass, 0, 0, 0, 48);
+    const _des = root.EduSolosModels.recipientes.dessecador({ T: T, MT: MT, K: K, lathe: lathe, cyl: cyl }, des, { x: DX, y: DY, z: Z });
+    const lid = _des.lid;
     const ST_DES = station('des', des, [[DX - 4.5, DY - 2.5, Z + 5.2], [DX + 4.5, DY - 2.5, Z + 5.2], [DX, DY + 4.5, Z + 5.2]], {
       name: 'Dessecador', accepts: 'capsula', open: false, k: 0,
       info: 'Dessecador com sílica. A tampa abre sozinha para pôr ou tirar a cápsula, e a cápsula quente esfria em cerca de 30 min.'
@@ -289,22 +264,14 @@
       info: 'Balança de plataforma de 20 kg com resolução de 5 g.'
     });
 
-    // ---- bandeja grande de aço escovado com borda dobrada e alças laterais cromadas
+    // ---- bandeja grande de aço escovado (modelo canônico REC.bandeja)
     const bandG = grp(root3, 205, 50, Z);
-    K.tray(bandG, -33, -20, 0, 66, 40, 6, M.steel);
-    bx(bandG, -33.7, -20.7, 5.65, 67.4, 0.9, 0.45, M.steel);
-    bx(bandG, -33.7, 19.8, 5.65, 67.4, 0.9, 0.45, M.steel);
-    bx(bandG, -33.7, -19.8, 5.65, 0.9, 39.6, 0.45, M.steel);
-    bx(bandG, 32.8, -19.8, 5.65, 0.9, 39.6, 0.45, M.steel);
-    [-1, 1].forEach(function (sgn) {
-      const h = new T.Mesh(new T.TorusGeometry(4.2, 0.42, 8, 20, Math.PI), M.chrome);
-      h.rotation.set(Math.PI / 2, 0, sgn > 0 ? -Math.PI / 2 : Math.PI / 2);
-      h.position.set(sgn * 33.1, 3.8, 0); put(bandG, h);
-      bx(bandG, sgn > 0 ? 33.0 : -33.3, -5.0, 2.8, 0.3, 10.0, 2.0, M.steelDark, false);
-    });
     const bdM = soilM();
-    const bdSoil = new T.Mesh(new T.BoxGeometry(64, 1, 38).translate(0, 0.5, 0), bdM);
-    bdSoil.position.set(0, 0.8, 0); bandG.add(bdSoil); lvl(bdSoil, 0);
+    const _band = root.EduSolosModels.recipientes.bandeja(
+      { T: T, M: M, K: K, bx: bx, put: put }, bandG,
+      { w: 66, d: 40, h: 6, handles: 'side', soil: true, soilMat: bdM }
+    );
+    const bdSoil = _band.soil; lvl(bdSoil, 0);
     const clods = [];
     [[-22, -5, 3], [-8, 12, 3.6], [8, -2, 2.8], [20, 13, 3.2], [-16, 6, 2.4], [24, -8, 2.6], [2, 10, 2.2], [14, 4, 3], [-26, 10, 2.2], [-4, -11, 2.6]].forEach(function (c) {
       const m = rock(bandG, c[0], c[1], c[2], bdM); m.visible = false; clods.push(m);
@@ -324,13 +291,9 @@
       }
     });
 
-    // ---- almofariz de porcelana, todo branco, com a borda arredondada
+    // ---- almofariz de porcelana (modelo canônico REC.almofariz)
     const morG = grp(root3, 320, 46, Z);
-    lathe(morG, [
-      [0, 0], [6.6, 0], [7.2, 0.4], [7.4, 1.4], [8.6, 2.2], [11.4, 4.6], [13.1, 7.6], [13.7, 10.2], [13.6, 10.9], [13.1, 11.2],
-      [12.5, 11.0], [12.0, 10.4], [11.1, 7.8], [9.3, 4.8], [6.3, 2.4], [3.0, 1.7], [0, 1.6]
-    ], M.porc, 0, 0, 0, 48);
-    // sem o bico solto de antes: ele aparecia como uma lasca separada da borda
+    root.EduSolosModels.recipientes.almofariz({ T: T, M: M, put: put }, morG, { segs: 48 });
     const moM = soilM();
     const moSoil = new T.Mesh(new T.CylinderGeometry(9.4, 5.6, 1, 32).translate(0, 0.5, 0), moM);
     moSoil.position.set(0, 1.8, 0); morG.add(moSoil); lvl(moSoil, 0);
@@ -368,21 +331,10 @@
       }
     });
 
-    // ---- mãos de gral: com borracha preta (cabo madeira) ou totalmente cerâmica branca (porcelana)
+    // ---- mãos de gral (modelo canônico REC.maoGral)
     function pestle(id, x, y, rubber) {
       const g = grp(root3, x, y, Z + 3);
-      if (rubber) {
-        lathe(g, [[0, -6], [1.6, -5.8], [2.6, -5], [3, -3.6], [2.9, -2], [2.3, -0.9], [1.5, -0.4], [0, -0.4]], M.rubber, 0, 0, 0, 32);
-        cyl(g, 0, 0, -0.6, 1.45, 1.2, M.chrome, 20);
-        lathe(g, [[0, 0.5], [1.35, 0.5], [1.25, 6], [1.05, 15], [1.2, 17.2], [1.7, 18.6], [1.6, 20], [0.8, 20.7], [0, 20.8]], M.wood, 0, 0, 0, 24);
-      } else {
-        // Mão de gral 100% cerâmica/porcelana branca esmaltada (peça única contínua)
-        lathe(g, [
-          [0, -6.0], [1.5, -5.85], [2.55, -5.1], [3.05, -3.7], [2.95, -2.1], [2.35, -0.9],
-          [1.6, 0.4], [1.32, 3.5], [1.22, 8.5], [1.18, 13.5], [1.38, 16.5],
-          [1.82, 18.4], [1.76, 19.7], [1.15, 20.55], [0, 20.8]
-        ], M.porc, 0, 0, 0, 36);
-      }
+      root.EduSolosModels.recipientes.maoGral({ T: T, M: M, put: put }, g, { rubber: rubber });
       g.position.y = Z + 3; g.rotation.z = -Math.PI / 2;
       return item(id, 'mao', g, { name: rubber ? 'Mão de gral com borracha' : 'Mão de gral de porcelana', rubber: rubber, lie: true });
     }
@@ -401,20 +353,16 @@
       info: 'Repartidor de amostras, no chão. Divide a amostra em duas metades.'
     });
 
-    // ---- bandejas pequenas
+    // ---- bandejas pequenas (modelo canônico REC.bandeja)
     const PANS = [];
     [[qx, qy - 16, 0], [qx, qy + 16, 0], [qx - 6, 100, 0], [qx + 30, 100, 0]].forEach(function (p, i) {
       const g = grp(root3, p[0], p[1], p[2]);
-      K.tray(g, -15, -6, 0, 30, 12, 6, M.steel);
-      bx(g, -15.45, -6.45, 5.68, 30.9, 0.6, 0.38, M.steel);
-      bx(g, -15.45, 5.85, 5.68, 30.9, 0.6, 0.38, M.steel);
-      bx(g, -15.45, -5.85, 5.68, 0.6, 11.7, 0.38, M.steel);
-      bx(g, 14.85, -5.85, 5.68, 0.6, 11.7, 0.38, M.steel);
-      const ph = new T.Mesh(new T.TorusGeometry(2.6, 0.32, 8, 16, Math.PI), M.chrome);
-      ph.rotation.set(Math.PI / 2, 0, 0); ph.position.set(0, 3.6, 6.05); put(g, ph);
       const m = soilM();
-      const s = new T.Mesh(new T.BoxGeometry(28, 1, 10).translate(0, 0.5, 0), m);
-      s.position.set(0, 0.8, 0); g.add(s); lvl(s, 0);
+      const _pan = root.EduSolosModels.recipientes.bandeja(
+        { T: T, M: M, K: K, bx: bx, put: put }, g,
+        { w: 30, d: 12, h: 6, handles: 'front', soil: true, soilMat: m }
+      );
+      const s = _pan.soil; lvl(s, 0);
       PANS.push(item('pan' + (i + 1), 'pan', g, {
         name: 'Bandeja pequena', lip: 6, hw: 15, tilt: 0.95,
         show: function () { lvl(s, Math.min(4.6, mass(this.lot) / 3.6 * 4.2)); paint(m, this.lot); }
@@ -452,13 +400,12 @@
       info: 'Balança de 10 kg com resolução de 1 g.'
     });
     const fundoG = grp(root3, 394, 60, Z + 7.9);
-    const fuMat = M.aluD;
-    lathe(fundoG, [
-      [0.01, 0.08], [9.4, 0.08], [9.8, 0], [10.25, 0], [10.45, 0.25], [10.45, 2.0],
-      [10.62, 2.15], [10.45, 2.35], [10.45, 3.35], [10.72, 3.52], [10.78, 4.05],
-      [11.02, 4.2], [11.0, 4.48], [10.68, 4.56], [10.46, 4.32], [10.42, 3.55],
-      [10.15, 3.35], [10.1, 0.45], [0.01, 0.45]
-    ], fuMat, 0, 0, 0, 52);
+    const _CARf = root.EduSolosModels && root.EduSolosModels.car;
+    if (_CARf && _CARf.buildFundo) {
+      _CARf.buildFundo({ T: T, M: M, MT: MT, P: P, lathe: lathe, cyl: cyl }, fundoG, { r: 10.68, h: 4.5, segs: 52, finish: 'brass' });
+    } else {
+      root.EduSolosModels.prep.peneiraLatao({ T: T, M: M, MT: MT, lathe: lathe, cyl: cyl }, fundoG, { r: 10.68, h: 4.5, segs: 52, finish: 'brass', solidBottom: true, noLabel: true });
+    }
     const fuM = soilM();
     const fuSoil = new T.Mesh(new T.CylinderGeometry(10, 10, 1, 32).translate(0, 0.5, 0), fuM);
     fuSoil.position.set(0, 0.55, 0); fundoG.add(fuSoil); lvl(fuSoil, 0);

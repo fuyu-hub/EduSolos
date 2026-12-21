@@ -44,7 +44,7 @@
     const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['umi'], c: 860, front: 940 }) : null;
     if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
-    P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
+    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
     const IT = {}, ST = {};
     // poses na mão centralizadas em engine/poses.js
@@ -75,41 +75,9 @@
       p.add(o);
       return o;
     }
-    // espátula de aço inox com cabo de madeira clara natural (2 talas rebitadas em espiga completa)
-    const espM = M.inoxD || M.steel;
-    const espWoodCv = document.createElement('canvas'); espWoodCv.width = 128; espWoodCv.height = 64;
-    const ewCtx = espWoodCv.getContext('2d');
-    ewCtx.fillStyle = '#dcb074'; ewCtx.fillRect(0, 0, 128, 64);
-    for (let y = 0; y < 64; y += 3) {
-      ewCtx.fillStyle = (y % 6 === 0) ? 'rgba(145,92,38,0.16)' : 'rgba(255,236,195,0.12)';
-      ewCtx.fillRect(0, y, 128, 1.5);
-    }
-    const espWoodTex = new T.CanvasTexture(espWoodCv); espWoodTex.encoding = T.sRGBEncoding;
-    const caboM = new T.MeshPhongMaterial({ color: MT.col('#e4bc82'), map: espWoodTex, shininess: 28, specular: MT.col('#6b4f2b') });
+    // espátula refinada compartilhada (models/recipientes.js)
     function espatulaG(p) {
-      const g = new T.Group(); p.add(g);
-      // lâmina reta em aço inox com ponta semicircular arredondada + espiga interna atravessando o cabo
-      const sh = new T.Shape();
-      sh.moveTo(8.6, -0.68); sh.lineTo(-7.2, -0.88);
-      sh.absarc(-7.2, 0, 0.88, -Math.PI / 2, Math.PI / 2, true);
-      sh.lineTo(8.6, 0.68); sh.lineTo(8.6, -0.68);
-      const bl = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 }), espM);
-      bl.rotation.x = -Math.PI / 2; bl.position.y = 0.24; put(g, bl);
-      // duas talas planas chanfradas de madeira clara (superior e inferior) deixando a espiga metálica aparente na fenda lateral
-      const hSh = new T.Shape();
-      hSh.moveTo(1.2, -0.92); hSh.lineTo(8.4, -0.96);
-      hSh.absarc(8.4, 0, 0.96, -Math.PI / 2, Math.PI / 2, false);
-      hSh.lineTo(1.2, 0.92); hSh.lineTo(1.2, -0.92);
-      const scaleGeo = new T.ExtrudeGeometry(hSh, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.10, bevelSize: 0.10, bevelSegments: 2 });
-      scaleGeo.rotateX(-Math.PI / 2);
-      const topScale = new T.Mesh(scaleGeo, caboM); topScale.position.y = 0.44; put(g, topScale);
-      const botScale = new T.Mesh(scaleGeo, caboM); botScale.position.y = -0.22; put(g, botScale);
-      // dois rebites metálicos prateados embutidos nas duas faces
-      [3.4, 6.6].forEach(function (rx) {
-        cyl(g, rx, 0, 0.84, 0.22, 0.08, M.chrome, 14);
-        cyl(g, rx, 0, -0.36, 0.22, 0.08, M.chrome, 14);
-      });
-      return g;
+      return root.EduSolosModels.recipientes.espatula({ T: T, M: M, put: put }, p, { scale: 1 });
     }
     // camada de solo dentro de um recipiente: um disco que sobe com a massa e muda de cor ao secar
     function soilLayer(p, r, z0) {
@@ -129,9 +97,8 @@
 
     // ================================================= posto 1: amostra e balança de precisão
     const bacia = grp(root3, 28, 50, Z);
-    root.EduSolosModels.recipientes.bacia({ M: M, lathe: lathe }, bacia, { scale: 0.72, segs: 52 });
     const baciaM = new T.MeshLambertMaterial({ color: COR_UMIDO.clone(), map: soilTex });
-    lathe(bacia, [[0.01, 0.45], [8.2, 0.45], [10.8, 3.6], [9.5, 4.4], [5.4, 5.05], [0.01, 5.25]], baciaM, 0, 0, 0, 40);
+    root.EduSolosModels.recipientes.baciaComSolo({ M: M, lathe: lathe }, bacia, { scale: 0.72, segs: 52, soilMat: baciaM });
     station('bacia', bacia, { name: 'Amostra úmida (' + SOIL.n.toLowerCase() + ')', anchor: [28, 50, Z + 7] });
     const balP = new T.Group(); root3.add(balP);
     const BALP = balancaBancada(balP, 52, 24, 24, 30, Z + 6.8, 0, { digits: 6, unit: 'g' });
@@ -169,13 +136,9 @@
     for (let i = 0; i < 3; i++) { const b = K.sphere(scene, 0, 0, 0, 0.7, M.chrome); b.visible = false; spheresFly.push(b); }
     // a cápsula de carbureto que vai do estojo para a garrafa
     const capFly = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 2.6, 10), MT.lam('#8a6a52')); capFly.visible = false; scene.add(capFly);
-    // recipiente metálico de alumínio escovado para pesar a amostra do speedy (base estampada e borda virada)
+    // recipiente metálico de alumínio escovado para pesar a amostra do speedy (modelo canônico REC.recipienteSpeedy)
     const recG = grp(root3, 108, 76, Z);
-    lathe(recG, [
-      [0.01, 0.06], [2.45, 0.06], [2.62, 0], [2.92, 0.04], [3.06, 0.28], [3.16, 1.2],
-      [3.24, 1.35], [3.18, 1.5], [3.26, 2.28], [3.42, 2.42], [3.34, 2.55], [3.15, 2.48],
-      [3.04, 2.28], [2.9, 0.45], [2.65, 0.28], [0.01, 0.28]
-    ], M.aluD || M.steel, 0, 0, 0, 40);
+    root.EduSolosModels.recipientes.recipienteSpeedy({ M: M, lathe: lathe }, recG);
     const recS = soilLayer(recG, 2.7, 0.3);
     item('rec', 'rec', recG, { name: 'Recipiente do speedy', lip: 2.4, hw: 3, tilt: 1.6, tare: 14.62, home0: [108, 76, Z], snd: 'capsula', sl: recS, cap: 'speedy' });
 
@@ -191,54 +154,10 @@
     );
     const poteS = _pote.poteS, poteAlc = _pote.poteAlc, fA = _pote.fA;
     item('pote', 'pote', poteG, { name: 'Pote do álcool', lip: 4.8, hw: 5, tilt: 1.6, tare: 62.37, home0: [196, 52, Z + 3.4], home: 'supA', snd: 'capsula', sl: poteS, alc: poteAlc, fl: fA, cap: 'pote' });
-    // frasco de álcool etílico
+    // frasco de álcool etílico (modelo canônico REC.frascoAlcool)
     const alG = grp(root3, 212, 70, Z);
-    // frasco de álcool etílico: HDPE translúcido com líquido interno, rótulo técnico + marcação de nível e tampa vermelha com lacre
-    const alLiqM = new T.MeshPhongMaterial({ color: MT.col('#d8ecfa'), transparent: true, opacity: 0.45, shininess: 130, depthWrite: false });
-    const alLiq = cyl(alG, 0, 0, 0.35, 3.35, 7.6, alLiqM, 28); alLiq.castShadow = false; alLiq.renderOrder = 1;
-    const alPl = new T.MeshPhongMaterial({ color: MT.col('#f2f5f8'), transparent: true, opacity: 0.62, shininess: 80, specular: MT.col('#ffffff'), depthWrite: false, side: T.DoubleSide });
-    const alBody = lathe(alG, [
-      [0.01, 0.1], [2.9, 0.1], [3.35, 0], [3.62, 0.4], [3.62, 10.4],
-      [3.42, 11.4], [2.5, 12.7], [1.72, 13.15], [1.62, 13.4], [1.62, 14.4]
-    ], alPl, 0, 0, 0, 36);
-    alBody.castShadow = false; alBody.renderOrder = 2;
-    const alCv = document.createElement('canvas'); alCv.width = 512; alCv.height = 256;
-    const ac = alCv.getContext('2d');
-    ac.clearRect(0, 0, 512, 256);
-    ac.fillStyle = 'rgba(255,255,255,0.92)'; ac.fillRect(24, 24, 240, 208);
-    ac.strokeStyle = '#c0392b'; ac.lineWidth = 4; ac.strokeRect(28, 28, 232, 200);
-    ac.fillStyle = '#c0392b'; ac.fillRect(28, 28, 232, 46);
-    ac.fillStyle = '#ffffff'; ac.textAlign = 'center'; ac.textBaseline = 'middle';
-    ac.font = 'bold 24px sans-serif'; ac.fillText('ÁLCOOL ETÍLICO', 144, 52);
-    ac.fillStyle = '#222a30'; ac.font = 'bold 22px sans-serif'; ac.fillText('92,8° INPM', 144, 106);
-    ac.font = '16px sans-serif'; ac.fillText('HIDRATADO · 1000 mL', 144, 136);
-    // losango inflamável vermelho
-    ac.save(); ac.translate(144, 186); ac.rotate(Math.PI / 4);
-    ac.fillStyle = '#d93829'; ac.fillRect(-18, -18, 36, 36);
-    ac.strokeStyle = '#ffffff'; ac.lineWidth = 2; ac.strokeRect(-14, -14, 28, 28);
-    ac.restore();
-    // marcações de volume na lateral transparente
-    ac.strokeStyle = '#8b2d23'; ac.fillStyle = '#8b2d23'; ac.textAlign = 'left'; ac.font = 'bold 14px sans-serif';
-    ac.lineWidth = 2; ac.beginPath(); ac.moveTo(350, 36); ac.lineTo(350, 224); ac.stroke();
-    for (let m = 1; m <= 4; m++) {
-      const yy = 224 - m * 44;
-      ac.beginPath(); ac.moveTo(350, yy); ac.lineTo(374, yy); ac.stroke();
-      ac.fillText((m * 250) + ' mL', 380, yy + 4);
-    }
-    const alLabTex = new T.CanvasTexture(alCv); alLabTex.encoding = T.sRGBEncoding;
-    const alLabMesh = new T.Mesh(new T.CylinderGeometry(3.66, 3.66, 7.6, 36, 1, true), new T.MeshBasicMaterial({ map: alLabTex, transparent: true, depthWrite: false, side: T.DoubleSide }));
-    alLabMesh.position.y = 5.6; alLabMesh.renderOrder = 3; alG.add(alLabMesh);
-    const alCap = new T.Group(); alCap.position.y = 14.0; alG.add(alCap);
-    const alCapM = new T.MeshPhongMaterial({ color: MT.col('#d93829'), shininess: 80, specular: MT.col('#ff9c90') });
-    const alRibM = new T.MeshPhongMaterial({ color: MT.col('#b0281c'), shininess: 60 });
-    cyl(alCap, 0, 0, 0, 1.88, 0.36, alRibM, 24);
-    cyl(alCap, 0, 0, 0.38, 1.78, 1.52, alCapM, 24);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * Math.PI * 2;
-      const r = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 1.38, 6), alRibM);
-      r.position.set(Math.cos(a) * 1.79, 1.12, Math.sin(a) * 1.79); alCap.add(r);
-    }
-    item('alcool', 'alcool', alG, { name: 'Álcool etílico', lip: 14.4, hw: 1.6, tilt: 1.9, home0: [212, 70, Z], snd: 'pisseta', capG: alCap });
+    const _alc = root.EduSolosModels.recipientes.frascoAlcool({ T: T, MT: MT, put: put }, alG);
+    item('alcool', 'alcool', alG, { name: 'Álcool etílico', lip: 14.4, hw: 1.6, tilt: 1.9, home0: [212, 70, Z], snd: 'pisseta', capG: _alc.capG, sockets: _alc.sockets });
     // caixa de fósforos (geometria 3D centralizada em models/termicos.js)
     const foG = grp(root3, 180, 80, Z);
     const _fo = root.EduSolosModels.termicos.caixaFosforos(
@@ -249,7 +168,7 @@
     item('fosforo', 'fosforo', foG, { name: 'Fósforos', lip: 2, hw: 4.3, tilt: 0.4, home0: [180, 80, Z], snd: 'saco', fl: fM, cabeca: cabeca, gaveta: gaveta, palito: palito });
     // espátula de aço inox com cabo de madeira, uma só para o pote e para a frigideira
     const espG = grp(root3, 236, 82, Z);
-    const espM2 = espatulaG(espG); espM2.position.y = 0.5;
+    const espM2 = espatulaG(espG); espM2.position.y = 0.14;
     item('esp', 'esp', espG, { name: 'Espátula', lip: 0.5, hw: -6, tilt: 0.6, home0: [236, 82, Z], snd: 'concha', inC: null, mass: 38.4 });
 
     // ================================================= posto 4: frigideira, fogareiro, balança de 1,5 kg e vidro
@@ -270,52 +189,10 @@
     const balG = new T.Group(); root3.add(balG);
     const BALG = balancaBancada(balG, 286, 20, 28, 34, Z + 7.9, 11, { digits: 6, unit: 'g' });
     station('balG', balG, { name: 'Balança de 1,5 kg (0,1 g)', anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
-    // placa de vidro borossilicato lapidada com bordas chanfradas esverdeadas (teste de vapor)
+    // placa de vidro borossilicato lapidada (modelo canônico REC.vidroVapor)
     const viG = grp(root3, 300, 76, Z);
-    const vidroM = new T.MeshPhongMaterial({ color: MT.col('#d4f0ec'), transparent: true, opacity: 0.42, shininess: 165, specular: MT.col('#ffffff'), depthWrite: false });
-    const vidroEdgeM = new T.MeshPhongMaterial({ color: MT.col('#7eb8ad'), transparent: true, opacity: 0.78, shininess: 140, specular: MT.col('#e4fffb') });
-    const vSh = new T.Shape();
-    vSh.moveTo(-5.6, -4.2); vSh.lineTo(5.6, -4.2); vSh.quadraticCurveTo(5.9, -4.2, 5.9, -3.9);
-    vSh.lineTo(5.9, 3.9); vSh.quadraticCurveTo(5.9, 4.2, 5.6, 4.2);
-    vSh.lineTo(-5.6, 4.2); vSh.quadraticCurveTo(-5.9, 4.2, -5.9, 3.9);
-    vSh.lineTo(-5.9, -3.9); vSh.quadraticCurveTo(-5.9, -4.2, -5.6, -4.2);
-    const vGeo = new T.ExtrudeGeometry(vSh, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
-    vGeo.rotateX(-Math.PI / 2);
-    const vPlate = new T.Mesh(vGeo, vidroM);
-    vPlate.position.y = 0.08; vPlate.castShadow = false; vPlate.renderOrder = 2; viG.add(vPlate);
-    // moldura periférica translúcida simulando a refração esverdeada típica da borda do vidro
-    const vOut = new T.Shape();
-    vOut.moveTo(-5.7, -4.3); vOut.lineTo(5.7, -4.3); vOut.lineTo(6.0, -4.0); vOut.lineTo(6.0, 4.0);
-    vOut.lineTo(5.7, 4.3); vOut.lineTo(-5.7, 4.3); vOut.lineTo(-6.0, 4.0); vOut.lineTo(-6.0, -4.0); vOut.closePath();
-    const vHole = new T.Path();
-    vHole.moveTo(-5.55, -4.15); vHole.lineTo(5.55, -4.15); vHole.lineTo(5.82, -3.88); vHole.lineTo(5.82, 3.88);
-    vHole.lineTo(5.55, 4.15); vHole.lineTo(-5.55, 4.15); vHole.lineTo(-5.82, 3.88); vHole.lineTo(-5.82, -3.88); vHole.closePath();
-    vOut.holes.push(vHole);
-    const vEdgeGeo = new T.ExtrudeGeometry(vOut, { depth: 0.44, bevelEnabled: false });
-    vEdgeGeo.rotateX(-Math.PI / 2);
-    const vEdge = new T.Mesh(vEdgeGeo, vidroEdgeM);
-    vEdge.position.y = 0.03; vEdge.castShadow = false; vEdge.renderOrder = 1; viG.add(vEdge);
-    // textura procedural de condensação (névoa radial + microgotículas de vapor d'água)
-    const fogTex = MT.draw(256, 256, function (g, w, h) {
-      g.clearRect(0, 0, w, h);
-      const gr = g.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.46);
-      gr.addColorStop(0, 'rgba(242,250,255,0.92)');
-      gr.addColorStop(0.55, 'rgba(232,245,252,0.68)');
-      gr.addColorStop(0.88, 'rgba(225,242,250,0.22)');
-      gr.addColorStop(1, 'rgba(225,242,250,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      let s = 913;
-      const r0 = function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-      for (let i = 0; i < 140; i++) {
-        const a = r0() * Math.PI * 2, d = Math.sqrt(r0()) * w * 0.42;
-        const x = w * 0.5 + Math.cos(a) * d, y = h * 0.5 + Math.sin(a) * d;
-        const rad = 1.2 + r0() * 3.2;
-        g.fillStyle = 'rgba(255,255,255,' + (0.35 + r0() * 0.45).toFixed(2) + ')';
-        g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
-      }
-    });
-    const embM = new T.MeshBasicMaterial({ map: fogTex, transparent: true, opacity: 0, depthWrite: false });
-    const emb = new T.Mesh(new T.PlaneGeometry(10.8, 7.8), embM); emb.rotation.x = -Math.PI / 2; emb.position.y = 0.52; emb.renderOrder = 3; viG.add(emb);
+    const _vi = root.EduSolosModels.recipientes.vidroVapor({ T: T, MT: MT }, viG);
+    const emb = _vi.emb, embM = _vi.embM;
     item('vidro', 'vidro', viG, { name: 'Placa de vidro', lip: 1, hw: 0, tilt: 0.3, home0: [300, 76, Z], snd: 'placa', embM: embM });
 
     // ---- grãos caindo (concha)
@@ -354,8 +231,8 @@
         { n: 'Álcool', x: 200, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Frigideira', x: 280, y: 146, yaw: 0, pitch: -0.56 }
       ],
-      // onde se pode soltar uma peça: a bancada da frente, fora do speedy e do fogareiro
-      DROPS: [{ z: Z, x0: 4, x1: BL - 4, y0: 60, y1: 86 }],
+      // bancada completa (usa a largura real de LR.benches.frente — 450 cm); speedy, fogareiro e estufa fixa são bloqueados via collectObstacles
+      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }],
       // vista de perto do speedy: de cima do manômetro
       FOC: { speedy: { eye: [SPX + 6, SPY + 26, Z + 50], at: [SPX + 4, SPY, Z + 20] } },
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,

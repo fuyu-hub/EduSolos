@@ -3,6 +3,7 @@
   'use strict';
 
   root.EduSolosModels = root.EduSolosModels || {};
+  const _mobTexCache = {};
 
   // ---- Conteúdo dinâmico do quadro branco conforme o ensaio ativo ('amo' | 'tat' | 'umi' | 'geral')
   const BOARD_CONTENT = {
@@ -54,9 +55,11 @@
 
   function makeBoardTex(T, ensaio) {
     const info = BOARD_CONTENT[ensaio] || BOARD_CONTENT.geral;
+    if (typeof document === 'undefined' || !document.createElement) return null;
     const cv = document.createElement('canvas');
     cv.width = 768; cv.height = 480;
     const gc = cv.getContext('2d');
+    if (!gc) return null;
     gc.fillStyle = '#fbfcfd'; gc.fillRect(0, 0, 768, 480);
     // leve brilho / reflexo de quadro melamínico limpo
     const grad = gc.createLinearGradient(0, 0, 768, 480);
@@ -91,8 +94,8 @@
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT;
     const o = opts || {};
     const W = 186, H = 114;
-    const aluM = new T.MeshPhongMaterial({ color: MT.col('#c7ced4'), shininess: 90, specular: MT.col('#ffffff') });
-    const cornerM = MT.lam('#3b4248');
+    const aluM = MT.phoShared('#c7ced4', 90, '#ffffff');
+    const cornerM = MT.lamShared('#3b4248');
 
     // moldura periférica em 4 perfis + 4 cantoneiras escuras (frente em +Z)
     B(g, -W / 2, 0, 0, W, 2.4, 3.2, aluM, false);
@@ -103,22 +106,22 @@
       B(g, q[0], -0.1, q[1], 3.6, 2.8, 3.6, cornerM, false);
     });
     // fundo + superfície melamínica impressa com o roteiro do ensaio
-    B(g, -W / 2 + 3.2, 0.2, 3.2, W - 6.4, 1.4, H - 6.4, MT.lam('#eef1f4'), false);
+    B(g, -W / 2 + 3.2, 0.2, 3.2, W - 6.4, 1.4, H - 6.4, MT.lamShared('#eef1f4'), false);
     const tex = makeBoardTex(T, o.ensaio || 'geral');
-    const face = new T.Mesh(new T.PlaneGeometry(W - 7, H - 7), new T.MeshLambertMaterial({ map: tex }));
+    const face = new T.Mesh(new T.PlaneGeometry(W - 7, H - 7), new T.MeshLambertMaterial(tex ? { map: tex } : { color: 0xfbfcfd }));
     face.position.set(0, H / 2, 2.0); g.add(face);
 
     // calha porta-marcadores + apagador + 3 marcadores coloridos (azul, preto, vermelho)
     B(g, -W / 2 + 10, 0, -2.2, W - 20, 7.6, 2.2, aluM, false);
     B(g, -W / 2 + 10, 6.8, -0.2, W - 20, 0.8, 1.8, aluM, false);
     // apagador retangular (corpo cinza + feltro escuro)
-    B(g, -54, 1.6, 0.0, 14, 4.6, 2.2, MT.lam('#343c44'), false);
-    B(g, -54, 1.6, 2.2, 14, 4.6, 1.8, MT.lam('#2563eb'), false);
+    B(g, -54, 1.6, 0.0, 14, 4.6, 2.2, MT.lamShared('#343c44'), false);
+    B(g, -54, 1.6, 2.2, 14, 4.6, 1.8, MT.lamShared('#2563eb'), false);
     // 3 marcadores com corpo branco e tampa colorida
     [['#1d4ed8', -24], ['#181c20', -6], ['#b91c1c', 12]].forEach(function (mk) {
-      const body = K.cyl(g, mk[1], 4.2, 0.9, 0.82, 9.2, MT.lam('#f4f6f8'), 12);
+      const body = K.cyl(g, mk[1], 4.2, 0.9, 0.82, 9.2, MT.lamShared('#f4f6f8'), 12);
       if (body) { body.rotation.z = Math.PI / 2; }
-      const cap = K.cyl(g, mk[1] + 5.8, 4.2, 0.9, 0.88, 3.2, MT.lam(mk[0]), 12);
+      const cap = K.cyl(g, mk[1] + 5.8, 4.2, 0.9, 0.88, 3.2, MT.lamShared(mk[0]), 12);
       if (cap) { cap.rotation.z = Math.PI / 2; }
     });
   }
@@ -126,57 +129,71 @@
   // ---- 2. Mural de cortiça com avisos + relógio analógico de parede
   function buildMuralRelogio(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, M = ctx.M, MT = ctx.MT;
-    const woodM = M.wood || MT.lam('#8a6b47');
+    const woodM = M.wood || MT.lamShared('#8a6b47');
 
     // moldura de madeira chanfrada + painel de cortiça com avisos e tachinhas
     B(g, -57, 0, 0, 114, 2.6, 86, woodM);
-    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 288;
-    const gc = cv.getContext('2d');
-    gc.fillStyle = '#b98a57'; gc.fillRect(0, 0, 384, 288);
-    let sd = 42;
-    function rn() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-    for (let i = 0; i < 3500; i++) {
-      gc.fillStyle = i % 2 ? 'rgba(110,70,30,0.24)' : 'rgba(235,195,145,0.24)';
-      gc.fillRect(rn() * 384, rn() * 288, 2, 2);
+    let mt = _mobTexCache.cork || null;
+    if (!mt && typeof document !== 'undefined' && document.createElement) {
+      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 288;
+      const gc = cv.getContext('2d');
+      if (gc) {
+        gc.fillStyle = '#b98a57'; gc.fillRect(0, 0, 384, 288);
+        let sd = 42;
+        function rn() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+        for (let i = 0; i < 3500; i++) {
+          gc.fillStyle = i % 2 ? 'rgba(110,70,30,0.24)' : 'rgba(235,195,145,0.24)';
+          gc.fillRect(rn() * 384, rn() * 288, 2, 2);
+        }
+        [
+          [24, 22, 102, 134, '#ffffff', 'NORMAS EPI'],
+          [144, 34, 90, 104, '#fef08a', 'AVISO'],
+          [252, 20, 104, 132, '#ffffff', 'HORÁRIOS'],
+          [40, 174, 136, 86, '#dbeafe', 'CALENDÁRIO'],
+          [204, 168, 144, 92, '#ffffff', 'CONTATOS']
+        ].forEach(function (q, idx) {
+          gc.fillStyle = 'rgba(0,0,0,0.16)'; gc.fillRect(q[0] + 4, q[1] + 4, q[2], q[3]);
+          gc.fillStyle = q[4]; gc.fillRect(q[0], q[1], q[2], q[3]);
+          gc.fillStyle = '#1e3a8a'; gc.font = 'bold 13px sans-serif'; gc.fillText(q[5], q[0] + 10, q[1] + 22);
+          gc.fillStyle = 'rgba(60,70,80,0.5)';
+          for (let k = 0; k < 5; k++) gc.fillRect(q[0] + 10, q[1] + 32 + k * 12, q[2] - 22 - (k % 2) * 14, 3);
+          gc.fillStyle = ['#dc2626', '#2563eb', '#16a34a'][idx % 3];
+          gc.beginPath(); gc.arc(q[0] + q[2] / 2, q[1] + 7, 4.5, 0, Math.PI * 2); gc.fill();
+        });
+        mt = new T.CanvasTexture(cv); mt.encoding = T.sRGBEncoding;
+        mt.userData = { shared: true };
+        _mobTexCache.cork = mt;
+      }
     }
-    [
-      [24, 22, 102, 134, '#ffffff', 'NORMAS EPI'],
-      [144, 34, 90, 104, '#fef08a', 'AVISO'],
-      [252, 20, 104, 132, '#ffffff', 'HORÁRIOS'],
-      [40, 174, 136, 86, '#dbeafe', 'CALENDÁRIO'],
-      [204, 168, 144, 92, '#ffffff', 'CONTATOS']
-    ].forEach(function (q, idx) {
-      gc.fillStyle = 'rgba(0,0,0,0.16)'; gc.fillRect(q[0] + 4, q[1] + 4, q[2], q[3]);
-      gc.fillStyle = q[4]; gc.fillRect(q[0], q[1], q[2], q[3]);
-      gc.fillStyle = '#1e3a8a'; gc.font = 'bold 13px sans-serif'; gc.fillText(q[5], q[0] + 10, q[1] + 22);
-      gc.fillStyle = 'rgba(60,70,80,0.5)';
-      for (let k = 0; k < 5; k++) gc.fillRect(q[0] + 10, q[1] + 32 + k * 12, q[2] - 22 - (k % 2) * 14, 3);
-      gc.fillStyle = ['#dc2626', '#2563eb', '#16a34a'][idx % 3];
-      gc.beginPath(); gc.arc(q[0] + q[2] / 2, q[1] + 7, 4.5, 0, Math.PI * 2); gc.fill();
-    });
-    const mt = new T.CanvasTexture(cv); mt.encoding = T.sRGBEncoding;
-    const cork = new T.Mesh(new T.PlaneGeometry(107, 79), new T.MeshLambertMaterial({ map: mt }));
+    const cork = new T.Mesh(new T.PlaneGeometry(107, 79), mt ? MT.lamShared('#ffffff', mt) : MT.lamShared('#b98a57'));
     cork.position.set(0, 43, 2.75); g.add(cork);
 
     // relógio analógico redondo acima do mural
-    const rim = new T.Mesh(new T.CylinderGeometry(16, 16, 3.6, 32), MT.lam('#272e35'));
+    const rim = new T.Mesh(new T.CylinderGeometry(16, 16, 3.6, 32), MT.lamShared('#272e35'));
     rim.rotation.x = Math.PI / 2; rim.position.set(0, 108, 1.8); g.add(rim);
-    const cv2 = document.createElement('canvas'); cv2.width = 256; cv2.height = 256;
-    const g2 = cv2.getContext('2d');
-    g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(128, 128, 122, 0, Math.PI * 2); g2.fill();
-    g2.strokeStyle = '#1e293b';
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2;
-      g2.lineWidth = i % 3 === 0 ? 6 : 3;
-      g2.beginPath(); g2.moveTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96);
-      g2.lineTo(128 + Math.sin(a) * 114, 128 - Math.cos(a) * 114); g2.stroke();
+    let ct = _mobTexCache.clock || null;
+    if (!ct && typeof document !== 'undefined' && document.createElement) {
+      const cv2 = document.createElement('canvas'); cv2.width = 256; cv2.height = 256;
+      const g2 = cv2.getContext('2d');
+      if (g2) {
+        g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(128, 128, 122, 0, Math.PI * 2); g2.fill();
+        g2.strokeStyle = '#1e293b';
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2;
+          g2.lineWidth = i % 3 === 0 ? 6 : 3;
+          g2.beginPath(); g2.moveTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96);
+          g2.lineTo(128 + Math.sin(a) * 114, 128 - Math.cos(a) * 114); g2.stroke();
+        }
+        g2.lineWidth = 8; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + 52, 128 + 34); g2.stroke();
+        g2.lineWidth = 5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 18, 128 - 84); g2.stroke();
+        g2.strokeStyle = '#dc2626'; g2.lineWidth = 2.5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 70, 128 + 40); g2.stroke();
+        g2.fillStyle = '#111827'; g2.beginPath(); g2.arc(128, 128, 7, 0, Math.PI * 2); g2.fill();
+        ct = new T.CanvasTexture(cv2); ct.encoding = T.sRGBEncoding;
+        ct.userData = { shared: true };
+        _mobTexCache.clock = ct;
+      }
     }
-    g2.lineWidth = 8; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + 52, 128 + 34); g2.stroke();
-    g2.lineWidth = 5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 18, 128 - 84); g2.stroke();
-    g2.strokeStyle = '#dc2626'; g2.lineWidth = 2.5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 70, 128 + 40); g2.stroke();
-    g2.fillStyle = '#111827'; g2.beginPath(); g2.arc(128, 128, 7, 0, Math.PI * 2); g2.fill();
-    const ct = new T.CanvasTexture(cv2); ct.encoding = T.sRGBEncoding;
-    const dial = new T.Mesh(new T.CircleGeometry(14.4, 32), new T.MeshBasicMaterial({ map: ct }));
+    const dial = new T.Mesh(new T.CircleGeometry(14.4, 32), ct ? MT.basicShared('#ffffff', { map: ct }) : MT.basicShared('#ffffff'));
     dial.position.set(0, 108, 3.7); g.add(dial);
   }
 
@@ -184,23 +201,30 @@
   function buildEstanteAco(ctx, g) {
     const B = ctx.K.box, K = ctx.K, M = ctx.M, MT = ctx.MT;
     const W = 124, D = 44;
-    const azuM = new ctx.T.MeshPhongMaterial({ color: MT.col('#2b5ca6'), shininess: 50, specular: MT.col('#9ec0f5') });
-    const acoM = M.steel || MT.lam('#bfc6cc');
-    const vidM = MT.pho ? MT.pho('#dff0f5', 110, '#ffffff', { transparent: true, opacity: 0.36, depthWrite: false }) : M.glass;
+    const azuM = MT.phoShared('#2b5ca6', 50, '#9ec0f5');
+    const acoM = M.steel || MT.lamShared('#bfc6cc');
+    const vidM = MT.phoShared('#dff0f5', 110, '#ffffff', { transparent: true, opacity: 0.36, depthWrite: false });
 
     // 4 cantoneiras perfuradas + sapatas plásticas + 5 prateleiras dobradas
     [[0, 0], [W - 4, 0], [0, D - 4], [W - 4, D - 4]].forEach(function (q) {
-      B(g, q[0], q[1], 0, 4.4, 4.4, 1.8, M.foot || MT.lam('#222'), false);
+      B(g, q[0], q[1], 0, 4.4, 4.4, 1.8, M.foot || MT.lamShared('#222222'), false);
       B(g, q[0], q[1], 1.8, 4, 4, 196.2, azuM);
     });
-    [10, 54, 98, 142, 186].forEach(function (z) {
+    const sockets = {};
+    [10, 54, 98, 142, 186].forEach(function (z, si) {
       B(g, 0, 0, z, W, D, 2.2, azuM);
       B(g, 0, D - 0.6, z - 2.6, W, 1.0, 4.8, azuM, false);
+      const sk = new ctx.T.Object3D();
+      sk.name = 'socket_prat_' + si;
+      sk.userData = { socket: 'prat_' + si };
+      sk.position.set(W / 2, z + 2.2, D / 2);
+      g.add(sk);
+      sockets['prat_' + si] = sk;
     });
 
     // nível 1: caixas plásticas organizadoras (amarela e marrom)
-    B(g, 6, 4, 12.2, 52, 36, 30, MT.lam('#e2b52b'));
-    B(g, 64, 4, 12.2, 52, 36, 30, MT.lam('#7a4f2c'));
+    B(g, 6, 4, 12.2, 52, 36, 30, MT.lamShared('#e2b52b'));
+    B(g, 64, 4, 12.2, 52, 36, 30, MT.lamShared('#7a4f2c'));
     // nível 2: béqueres e provetas de vidro
     [[14, 8.5], [32, 6.8], [49, 10.2], [67, 7.6]].forEach(function (q) {
       K.lathe(g, q[0], 20, 56.2, [[0.01, 0], [q[1], 0], [q[1], q[1] * 1.5], [q[1] + 0.7, q[1] * 1.5 + 1], [q[1] - 0.4, q[1] * 1.5 + 1], [q[1] - 0.4, 0.5], [0.01, 0.5]], vidM, 18);
@@ -209,27 +233,42 @@
       K.cyl(g, x, 24, 56.2, 5, 1.5, vidM, 12);
       K.cyl(g, x, 24, 57.7, 3.1, 32 + i * 3, vidM, 12);
     });
-    // nível 3: 2 pilhas de peneiras de latão e inox
-    for (let k = 0; k < 5; k++) K.cyl(g, 32, 22, 100.2 + k * 6, 15, 6, k % 2 ? (M.brass || MT.lam('#c99a45')) : acoM, 24, null, true);
-    for (let k = 0; k < 4; k++) K.cyl(g, 82, 22, 100.2 + k * 6, 13, 6, acoM, 24, null, true);
+    // nível 3: 2 pilhas de peneiras canônicas (latão e inox variados)
+    const PREP = root.EduSolosModels && root.EduSolosModels.prep;
+    const S_LAB1 = ['4,8 mm', '2,0 mm', '1,2 mm', '0,60 mm', '0,42 mm'];
+    const S_LAB2 = ['0,25 mm', '0,15 mm', '0,075 mm', '2,0 mm'];
+    if (PREP && PREP.peneiraLatao) {
+      for (let k = 0; k < 5; k++) {
+        const sg = new ctx.T.Group(); sg.position.set(32, 100.2 + k * 6, 22); g.add(sg);
+        PREP.peneiraLatao({ T: ctx.T, M: M, MT: MT, K: K }, sg, { r: 15, h: 6.0, segs: 24, finish: k % 2 === 0 ? 'brass' : 'inox', sizeLabel: S_LAB1[k], idx: k % 3 });
+      }
+      for (let k = 0; k < 4; k++) {
+        const sg = new ctx.T.Group(); sg.position.set(82, 100.2 + k * 6, 22); g.add(sg);
+        PREP.peneiraLatao({ T: ctx.T, M: M, MT: MT, K: K }, sg, { r: 13, h: 6.0, segs: 24, finish: k % 2 === 0 ? 'inox' : 'brass', sizeLabel: S_LAB2[k], idx: k % 3 });
+      }
+    } else {
+      for (let k = 0; k < 5; k++) K.cyl(g, 32, 22, 100.2 + k * 6, 15, 6, k % 2 ? (M.brass || MT.lamShared('#c99a45')) : acoM, 24, null, true);
+      for (let k = 0; k < 4; k++) K.cyl(g, 82, 22, 100.2 + k * 6, 13, 6, acoM, 24, null, true);
+    }
     // nível 4: estojos de madeira + frascos âmbar de reagentes
-    B(g, 6, 6, 144.2, 46, 30, 18, M.wood || MT.lam('#8a6b47'));
-    B(g, 56, 8, 144.2, 30, 26, 14, M.wood || MT.lam('#8a6b47'));
+    B(g, 6, 6, 144.2, 46, 30, 18, M.wood || MT.lamShared('#8a6b47'));
+    B(g, 56, 8, 144.2, 30, 26, 14, M.wood || MT.lamShared('#8a6b47'));
     [96, 106, 116].forEach(function (x) {
-      K.cyl(g, x, 20, 144.2, 3.8, 14, MT.lam('#7a3f16'), 14);
-      K.cyl(g, x, 20, 158.2, 2.2, 3.2, MT.lam('#1e2226'), 12);
+      K.cyl(g, x, 20, 144.2, 3.8, 14, MT.lamShared('#7a3f16'), 14);
+      K.cyl(g, x, 20, 158.2, 2.2, 3.2, MT.lamShared('#1e2226'), 12);
     });
     // nível 5: caixas de arquivo / papelão
-    B(g, 4, 4, 188.2, 56, 36, 22, MT.lam('#c49a63'));
-    B(g, 64, 6, 188.2, 50, 32, 16, MT.lam('#b88d58'));
+    B(g, 4, 4, 188.2, 56, 36, 22, MT.lamShared('#c49a63'));
+    B(g, 64, 6, 188.2, 50, 32, 16, MT.lamShared('#b88d58'));
+    return { g: g, sockets: sockets };
   }
 
   // ---- 4. Extintor de incêndio PQS 6 kg com válvula, manômetro, mangueira e placa fotoluminescente
   function buildExtintor(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const redM = new T.MeshPhongMaterial({ color: MT.col('#c81e1e'), shininess: 75, specular: MT.col('#ffaaaa') });
-    const darkM = MT.lam('#202428');
-    const brassM = M.brass || MT.lam('#c89c42');
+    const redM = MT.phoShared('#c81e1e', 75, '#ffaaaa');
+    const darkM = MT.lamShared('#202428');
+    const brassM = M.brass || MT.lamShared('#c89c42');
 
     // suporte de parede + cilindro pressurizado torneado
     B(g, -6, 0, 44, 12, 2.4, 12, darkM, false);
@@ -248,7 +287,7 @@
     K.cyl(g, 0, 10, 76, 2.1, 4.5, brassM, 14);
     B(g, -2.2, 8, 80, 4.4, 7.5, 2.4, darkM, false);
     K.rod(g, [0, 10, 81.5], [0, 19, 85], 0.9, darkM, 8);
-    K.cyl(g, -2.5, 11.5, 78, 1.5, 1.0, MT.lam('#e8f5e9'), 12);
+    K.cyl(g, -2.5, 11.5, 78, 1.5, 1.0, MT.lamShared('#e8f5e9'), 12);
     K.rod(g, [2.2, 10, 78], [10.5, 12, 68], 1.05, darkM, 10);
     K.rod(g, [10.5, 12, 68], [10.5, 14, 34], 1.05, darkM, 10);
     K.cyl(g, 10.5, 14, 28, 1.9, 6.5, darkM, 12);
@@ -263,13 +302,17 @@
   // ---- 5. Conjunto de lixeiras (comum cinza + resíduo de solo verde) com tampa articulada, pedal antiderrapante e rótulo curvo
   function buildLixeirasLab(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const chromeM = M.chrome || MT.pho('#dce2e8', 120, '#ffffff');
-    const lidM = new T.MeshPhongMaterial({ color: MT.col('#262c32'), shininess: 46, specular: MT.col('#6b7785') });
-    const darkM = MT.lam('#1a1f24');
+    const chromeM = M.chrome || MT.phoShared('#dce2e8', 120, '#ffffff');
+    const lidM = MT.phoShared('#262c32', 46, '#6b7785');
+    const darkM = MT.lamShared('#1a1f24');
 
     function binLabelTex(title, sub, accent) {
+      const k = 'bin|' + title + '|' + sub + '|' + accent;
+      if (_mobTexCache[k]) return _mobTexCache[k];
+      if (typeof document === 'undefined' || !document.createElement) return null;
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 112;
       const c = cv.getContext('2d');
+      if (!c) return null;
       c.fillStyle = '#f8fafc'; c.fillRect(0, 0, 256, 112);
       c.strokeStyle = accent; c.lineWidth = 6; c.strokeRect(5, 5, 246, 102);
       c.fillStyle = accent; c.fillRect(8, 8, 240, 32);
@@ -279,11 +322,13 @@
       c.fillText(sub, 128, 80);
       const tx = new T.CanvasTexture(cv);
       if (T.sRGBEncoding) tx.encoding = T.sRGBEncoding;
+      tx.userData = { shared: true };
+      _mobTexCache[k] = tx;
       return tx;
     }
 
     [[-24, '#475569', 'RESÍDUO', 'COMUM'], [24, '#2b7a40', 'DESCARTE', 'SOLO']].forEach(function (q) {
-      const m = new T.MeshPhongMaterial({ color: MT.col(q[1]), shininess: 42 });
+      const m = MT.phoShared(q[1], 42);
       const bx = q[0];
       // anel de base antiderrapante + corpo cônico + colar superior reforçado
       K.cyl(g, bx, 0, 0, 15.8, 1.4, darkM, 26);
@@ -315,9 +360,9 @@
   // ---- 6. Banqueta giratória de laboratório (assento acolchoado, pistão cromado, aro apoia-pés e base 5 pontas)
   function buildBanquetaLab(ctx, g) {
     const T = ctx.T, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const seatM = new T.MeshPhongMaterial({ color: MT.col('#262c32'), shininess: 35 });
-    const chromeM = M.chrome || MT.pho('#dce2e8', 130, '#ffffff');
-    const footM = M.foot || MT.lam('#1a1e22');
+    const seatM = MT.phoShared('#262c32', 35);
+    const chromeM = M.chrome || MT.phoShared('#dce2e8', 130, '#ffffff');
+    const footM = M.foot || MT.lamShared('#1a1e22');
 
     // assento estofado chanfrado
     const pts = [[0.01, 0], [15.5, 0], [16.8, 1.5], [16.8, 5.0], [15.2, 6.2], [0.01, 6.4]].map(function (q) { return new T.Vector2(q[0], q[1]); });
@@ -344,12 +389,12 @@
   // ---- 7. Jaleco de laboratório pendurado em cabideiro metálico (normais para fora, mangas, gola, bolsos e botões)
   function buildJalecoCabide(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const coatM = new T.MeshLambertMaterial({ color: MT.col('#f2f5f7') });
-    const lapelM = MT.lam('#dde3e8');
-    const hookM = M.steel || MT.lam('#8f98a0');
+    const coatM = MT.lamShared('#f2f5f7');
+    const lapelM = MT.lamShared('#dde3e8');
+    const hookM = M.steel || MT.lamShared('#8f98a0');
 
     // barra cabideiro de parede + gancho metálico + cabide
-    B(g, -18, 0, 94, 36, 2.0, 6.5, M.wood || MT.lam('#7a5b3e'), false);
+    B(g, -18, 0, 94, 36, 2.0, 6.5, M.wood || MT.lamShared('#7a5b3e'), false);
     K.cyl(g, 0, 2.0, 97, 1.1, 5.5, hookM, 10);
     K.rod(g, [-15, 11, 86], [0, 10, 95], 0.7, hookM, 8);
     K.rod(g, [15, 11, 86], [0, 10, 95], 0.7, hookM, 8);
@@ -368,7 +413,7 @@
     [-9.5, 9.5].forEach(function (xx) { B(g, xx - 3.8, 18.2, 22, 7.6, 1.0, 9.5, lapelM, false); });
     B(g, 5.5, 18.1, 64, 6.2, 0.9, 7.2, lapelM, false);
     [46, 58, 70].forEach(function (zz) {
-      const bt = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 0.7, 12), MT.lam('#94a3b8'));
+      const bt = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 0.7, 12), MT.lamShared('#94a3b8'));
       bt.rotation.x = Math.PI / 2; bt.position.set(0, zz, 19.2); g.add(bt);
     });
   }
@@ -376,10 +421,10 @@
   // ---- 8. Estrado de madeira com blocos parafinados e sacos de amostra
   function buildEstradoAmostras(ctx, g) {
     const B = ctx.K.box, K = ctx.K, M = ctx.M, MT = ctx.MT;
-    const woodM = M.wood || MT.lam('#9b7a52');
-    const woodDark = MT.lam('#7a5d3b');
-    const waxM = MT.lam('#efe6cf');
-    const sackM = MT.lam('#d8ccb0');
+    const woodM = M.wood || MT.lamShared('#9b7a52');
+    const woodDark = MT.lamShared('#7a5d3b');
+    const waxM = MT.lamShared('#efe6cf');
+    const sackM = MT.lamShared('#d8ccb0');
 
     // estrado ripado de madeira (3 barrotes inferiores + 6 ripas superiores)
     [4, 48, 92].forEach(function (xx) { B(g, xx, 2, 0, 6, 60, 8, woodDark); });
@@ -388,7 +433,7 @@
     // 3 blocos indeformados parafinados empilhados com etiqueta de amostra
     [[10, 8, 11.2], [54, 8, 11.2], [32, 32, 41.2]].forEach(function (q) {
       B(g, q[0], q[1], q[2], 30, 26, 30, waxM);
-      B(g, q[0] + 9, q[1] - 0.35, q[2] + 17, 12, 0.3, 5.5, MT.lam('#ffffff'), false);
+      B(g, q[0] + 9, q[1] - 0.35, q[2] + 17, 12, 0.3, 5.5, MT.lamShared('#ffffff'), false);
     });
 
     // 2 sacos de lona amarrados com barbante ao lado do estrado
@@ -396,7 +441,7 @@
       K.lathe(g, q[0], q[1], 0, [
         [0.01, 0], [14, 0], [16.2, 8], [15.5, 30], [11.8, 40], [4.2, 46], [5.8, 50], [3.2, 50], [0.01, 46]
       ].map(function (v) { return [v[0] * q[2], v[1] * q[2]]; }), sackM, 20);
-      K.cyl(g, q[0], q[1], 44.5 * q[2], 4.5 * q[2], 1.6, MT.lam('#7a5a3a'), 14);
+      K.cyl(g, q[0], q[1], 44.5 * q[2], 4.5 * q[2], 1.6, MT.lamShared('#7a5a3a'), 14);
     });
   }
 
@@ -404,7 +449,7 @@
   // ---- 9. Balcão de amostras indeformadas (tampo granito 400 cm, alvenaria azulejada, 6 bandejas com blocos de solo e prateleira)
   function buildBalcaoIndeformadas(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, M = ctx.M, MT = ctx.MT, P = ctx.P;
-    const AZ = M.azulejo || M.masonry || MT.lam('#ece5d6');
+    const AZ = M.azulejo || M.masonry || MT.lamShared('#ece5d6');
     const L = 400, D = 90, H = 92;
     B(g, 0, 0, H - 4, L, D, 4, M.granite || '#8d8b85');
     B(g, 0, D - 4, H - 7, L, 4, 3, M.graniteEdge || M.granite || '#8d8b85');
@@ -414,15 +459,26 @@
 
     let sd = 77;
     function rn() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-    const gc = cv.getContext('2d');
-    gc.fillStyle = '#ffffff'; gc.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 1400; i++) {
-      const r = 0.6 + rn() * 2.6;
-      gc.fillStyle = rn() < 0.55 ? 'rgba(70,30,15,.28)' : 'rgba(255,235,200,.35)';
-      gc.beginPath(); gc.ellipse(rn() * 256, rn() * 256, r, r * 0.75, rn() * 3, 0, 6.2832); gc.fill();
+    let stx = _mobTexCache.soilBlock || null;
+    if (!stx && typeof document !== 'undefined' && document.createElement) {
+      let sdTex = 77;
+      function rnTex() { sdTex = (sdTex * 16807) % 2147483647; return sdTex / 2147483647; }
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+      const gc = cv.getContext('2d');
+      if (gc) {
+        gc.fillStyle = '#ffffff'; gc.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1400; i++) {
+          const r = 0.6 + rnTex() * 2.6;
+          gc.fillStyle = rnTex() < 0.55 ? 'rgba(70,30,15,.28)' : 'rgba(255,235,200,.35)';
+          gc.beginPath(); gc.ellipse(rnTex() * 256, rnTex() * 256, r, r * 0.75, rnTex() * 3, 0, 6.2832); gc.fill();
+        }
+        stx = new T.CanvasTexture(cv);
+        if (T.sRGBEncoding) stx.encoding = T.sRGBEncoding;
+        stx.wrapS = stx.wrapT = T.RepeatWrapping;
+        stx.userData = { shared: true };
+        _mobTexCache.soilBlock = stx;
+      }
     }
-    const stx = new T.CanvasTexture(cv); stx.wrapS = stx.wrapT = T.RepeatWrapping;
 
     function bloco(cx, cy, z, w, d, h, cor, amp, phase) {
       const ph = phase || 0;
@@ -439,13 +495,19 @@
         pa.setXYZ(i, x * (1 + 0.028 * n * sideK), y + dy, zz * (1 + 0.028 * n * sideK));
       }
       geo.computeVertexNormals();
-      const bm = new T.Mesh(geo, new T.MeshLambertMaterial({ color: MT.col(cor), map: stx }));
+      const bm = new T.Mesh(geo, MT.lamShared(cor, stx));
       bm.position.set(cx, z + h / 2, cy); bm.castShadow = true; g.add(bm);
     }
 
     function tagMat(code, sub) {
+      const k = 'tag|' + code + '|' + sub;
+      if (_mobTexCache[k]) return _mobTexCache[k];
+      if (typeof document === 'undefined' || !document.createElement) {
+        return new T.MeshLambertMaterial({ color: 0xfffdf7 });
+      }
       const cv = document.createElement('canvas'); cv.width = 160; cv.height = 64;
       const c = cv.getContext('2d');
+      if (!c) return new T.MeshLambertMaterial({ color: 0xfffdf7 });
       c.fillStyle = '#fffdf7'; c.fillRect(0, 0, 160, 64);
       c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(3, 3, 154, 58);
       c.fillStyle = '#14213d'; c.font = 'bold 24px sans-serif'; c.textAlign = 'center';
@@ -454,7 +516,11 @@
       c.fillText(sub, 80, 50);
       const tx = new T.CanvasTexture(cv);
       if (T.sRGBEncoding) tx.encoding = T.sRGBEncoding;
-      return new T.MeshLambertMaterial({ map: tx });
+      tx.userData = { shared: true };
+      const m = new T.MeshLambertMaterial({ map: tx });
+      m.userData = { shared: true };
+      _mobTexCache[k] = m;
+      return m;
     }
 
     const blocks = [
@@ -466,9 +532,17 @@
       { x: 324, w: 34, d: 28, h: 26, c: '#a24e33', id: 'AM-06', sub: '4,0 m' }
     ];
     const steelM = M.steel || '#c9d1d6';
+    const sockets = {};
     blocks.forEach(function (bk, bi) {
       const ty0 = 18;
       K.tray(g, bk.x - 25, ty0, H, 50, 44, 4, steelM);
+      // socket de topo para cada bandeja no balcão
+      const sk = new T.Object3D();
+      sk.name = 'socket_band_' + bi;
+      sk.userData = { socket: 'band_' + bi };
+      sk.position.set(bk.x, H, ty0 + 22);
+      g.add(sk);
+      sockets['band_' + bi] = sk;
       // plaquinha de identificação presa na borda frontal da bandeja
       const tTag = new T.Mesh(new T.PlaneGeometry(11.5, 4.4), tagMat(bk.id, bk.sub));
       tTag.position.set(bk.x, H + 2.2, ty0 + 44.15);
@@ -476,7 +550,7 @@
       if (bk.par) {
         // bloco indeformado parafinado (textura orgânica suave de parafina + faixa de gaze + etiqueta frontal)
         bloco(bk.x, ty0 + 22, H + 1, bk.w, bk.d, bk.h, '#e6dcc4', 0.9, bi * 1.7 + 0.4);
-        B(g, bk.x - bk.w / 2 - 0.35, ty0 + 22 - bk.d / 2 - 0.35, H + 9, bk.w + 0.7, bk.d + 0.7, 9, MT.lam('#d8ccb0'), false);
+        B(g, bk.x - bk.w / 2 - 0.35, ty0 + 22 - bk.d / 2 - 0.35, H + 9, bk.w + 0.7, bk.d + 0.7, 9, MT.lamShared('#d8ccb0'), false);
         const pTag = new T.Mesh(new T.PlaneGeometry(12, 5), tagMat('AM-04', 'PARAFINADO'));
         pTag.position.set(bk.x, H + 15, ty0 + 22 + bk.d / 2 + 0.55);
         g.add(pTag);
@@ -485,25 +559,34 @@
       bloco(bk.x, ty0 + 22, H + 1, bk.w, bk.d, bk.h, bk.c, 2.0, bi * 1.7 + 0.4);
       if (bk.film) {
         // envoltório justo de filme plástico transparente ao redor da base do bloco
-        const fm = new T.MeshLambertMaterial({ color: MT.col('#e2eef5'), transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false });
+        const fm = MT.lamShared('#e2eef5', null, { transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false });
         B(g, bk.x - bk.w / 2 - 0.9, ty0 + 22 - bk.d / 2 - 0.9, H + 1.2, bk.w + 1.8, bk.d + 1.8, 11, fm, false);
       }
       if (P && P.rock) {
-        const rm = new T.MeshLambertMaterial({ color: MT.col(bk.c), map: stx });
+        const rm = MT.lamShared(bk.c, stx);
         for (let k = 0; k < 6; k++) {
-          const r = P.rock(g, 0, 0, 1 + rn() * 1.4, rm);
+          const r = P.rock(g, 0, 0, 1 + rn() * 1.4, rm, { detail: 1 });
           r.position.set(bk.x - 19 + rn() * 38, H + 1.5, ty0 + 4 + rn() * 36);
         }
       }
     });
 
     // prateleira inferior detalhada:
-    // 1) pilha de 5 peneiras de latão/inox com aro de reforço e tela
-    for (let k = 0; k < 5; k++) {
-      const sm = k % 2 ? (M.brass || '#c99a45') : steelM;
-      K.cyl(g, 38, 45, 26 + k * 5.6, 10.5, 5.4, sm, 26, null, true);
-      K.cyl(g, 38, 45, 26 + k * 5.6 + 4.8, 10.9, 0.55, sm, 26, null, true);
-      K.disc(g, 38, 45, 26 + k * 5.6 + 1.1, 10.2, '#7d868c');
+    // 1) pilha de 5 peneiras canônicas (latão e inox variados)
+    const PREPb = root.EduSolosModels && root.EduSolosModels.prep;
+    const B_LABS = ['4,8 mm', '2,0 mm', '0,42 mm', '0,15 mm', '0,075 mm'];
+    if (PREPb && PREPb.peneiraLatao) {
+      for (let k = 0; k < 5; k++) {
+        const sg = new T.Group(); sg.position.set(38, 26 + k * 5.6, 45); g.add(sg);
+        PREPb.peneiraLatao({ T: T, M: M, MT: MT, K: K }, sg, { r: 10.5, h: 5.4, segs: 24, finish: k % 2 === 0 ? 'brass' : 'inox', sizeLabel: B_LABS[k], idx: k % 3 });
+      }
+    } else {
+      for (let k = 0; k < 5; k++) {
+        const sm = k % 2 ? (M.brass || '#c99a45') : steelM;
+        K.cyl(g, 38, 45, 26 + k * 5.6, 10.5, 5.4, sm, 26, null, true);
+        K.cyl(g, 38, 45, 26 + k * 5.6 + 4.8, 10.9, 0.55, sm, 26, null, true);
+        K.disc(g, 38, 45, 26 + k * 5.6 + 1.1, 10.2, '#7d868c');
+      }
     }
     // 2) 3 discos de madeira de moldagem + 2 tubos amostradores PVC/Shelby com tampas
     for (let k = 0; k < 3; k++) K.cyl(g, 92, 46, 26 + k * 4.6, 13.5, 4.4, M.wood || '#8a6b47', 24);
@@ -513,35 +596,45 @@
       K.cylX(g, tp[0] + 15.4, tp[1], 30.5, 4.45, 1.8, '#dc2626', 20);
     });
     // 3) balde amarelo de 20 L com aros de reforço e alça metálica arqueada
-    const yBuck = new T.MeshPhongMaterial({ color: MT.col('#e2be3c'), shininess: 44 });
+    const yBuck = MT.phoShared('#e2be3c', 44);
     K.cyl(g, 174, 46, 26, 13.2, 30, yBuck, 24, 15.8);
     K.cyl(g, 174, 46, 54.8, 16.6, 1.8, yBuck, 24);
     K.cyl(g, 174, 46, 48.0, 15.4, 0.9, yBuck, 24);
     const bHand = new T.Mesh(new T.TorusGeometry(16.0, 0.45, 8, 24, Math.PI), M.chrome || steelM);
     bHand.position.set(174, 55.2, 46); bHand.rotation.x = 0.5; g.add(bHand);
     // 4) maleta técnica grafite com tampa, fechos metálicos e alça
-    B(g, 214, 22, 26, 44, 38, 22, MT.lam('#3b444d'));
-    B(g, 213.4, 21.4, 47.5, 45.2, 39.2, 4.2, MT.lam('#2d353d'));
+    B(g, 214, 22, 26, 44, 38, 22, MT.lamShared('#3b444d'));
+    B(g, 213.4, 21.4, 47.5, 45.2, 39.2, 4.2, MT.lamShared('#2d353d'));
     [224, 248].forEach(function (lx) { B(g, lx, 60.4, 45.5, 4.2, 1.0, 4.5, steelM, false); });
-    B(g, 230, 60.6, 36, 12, 1.6, 2.2, MT.lam('#1e242a'), false);
+    B(g, 230, 60.6, 36, 12, 1.6, 2.2, MT.lamShared('#1e242a'), false);
     // 5) duas caixas arquivo de amostras com tampa e etiqueta frontal
     [[292, 24, 38, 34, 20, 'AMOSTRAS A'], [340, 26, 38, 32, 18, 'AMOSTRAS B']].forEach(function (bx) {
-      B(g, bx[0], bx[1], 26, bx[2], bx[3], bx[4], MT.lam('#e7e3d8'));
-      B(g, bx[0] - 0.8, bx[1] - 0.8, 26 + bx[4], bx[2] + 1.6, bx[3] + 1.6, 3.2, MT.lam('#d8d2c3'));
+      B(g, bx[0], bx[1], 26, bx[2], bx[3], bx[4], MT.lamShared('#e7e3d8'));
+      B(g, bx[0] - 0.8, bx[1] - 0.8, 26 + bx[4], bx[2] + 1.6, bx[3] + 1.6, 3.2, MT.lamShared('#d8d2c3'));
       const cTag = new T.Mesh(new T.PlaneGeometry(14, 5.5), tagMat(bx[5], 'ARQUIVO'));
       cTag.position.set(bx[0] + bx[2] / 2, 26 + bx[4] * 0.55, bx[1] + bx[3] + 0.15);
       g.add(cTag);
     });
+    // sockets na prateleira inferior
+    [['prat_esq', 65], ['prat_centro', 200], ['prat_dir', 330]].forEach(function (s) {
+      const sk = new T.Object3D();
+      sk.name = 'socket_' + s[0];
+      sk.userData = { socket: s[0] };
+      sk.position.set(s[1], 26, 45);
+      g.add(sk);
+      sockets[s[0]] = sk;
+    });
+    return { g: g, sockets: sockets };
   }
 
   // ---- 10. Mangueira enrolada em suporte de parede + balde azul com alça
   function buildMangueiraBalde(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const hoseM = MT.lam('#2f8545');
-    const buckM = new T.MeshPhongMaterial({ color: MT.col('#265bb5'), shininess: 48, specular: MT.col('#a5c8ff') });
-    const steelM = M.steel || MT.lam('#c4cbd1');
+    const hoseM = MT.lamShared('#2f8545');
+    const buckM = MT.phoShared('#265bb5', 48, '#a5c8ff');
+    const steelM = M.steel || MT.lamShared('#c4cbd1');
     // suporte de parede + 5 voltas de mangueira + esguicho cromado
-    B(g, -6, 0, 138, 12, 8, 16, MT.lam('#3a424a'), false);
+    B(g, -6, 0, 138, 12, 8, 16, MT.lamShared('#3a424a'), false);
     for (let k = 0; k < 5; k++) {
       const t = new T.Mesh(new T.TorusGeometry(13.5 - k * 0.55, 1.0, 8, 28), hoseM);
       t.position.set(0, 146 - k * 1.1, 4.5 + k * 0.7); g.add(t);
@@ -573,21 +666,24 @@
   const CAT = 'Mobiliário & Apoio (LabRoom)';
 
   C.register('quadro_branco', {
+    anchor: 'wall',
     name: 'Quadro branco (dinâmico por ensaio)', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildQuadroBranco(ctx, g, { ensaio: 'geral' }); return { g: g }; }
   });
 
   C.register('mural_relogio', {
+    anchor: 'wall',
     name: 'Mural de cortiça e relógio', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildMuralRelogio(ctx, g); return { g: g }; }
   });
 
   C.register('estante_aco', {
     name: 'Estante de aço azul (almoxarifado)', cat: CAT,
-    build: function (ctx) { const g = new ctx.T.Group(); buildEstanteAco(ctx, g); return { g: g }; }
+    build: function (ctx) { const g = new ctx.T.Group(); return buildEstanteAco(ctx, g); }
   });
 
   C.register('extintor_incendio', {
+    anchor: 'wall',
     name: 'Extintor de incêndio ABC + placa', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildExtintor(ctx, g); return { g: g }; }
   });
@@ -603,6 +699,7 @@
   });
 
   C.register('jaleco_cabide', {
+    anchor: 'wall',
     name: 'Jaleco de laboratório no cabide', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildJalecoCabide(ctx, g); return { g: g }; }
   });
@@ -614,11 +711,50 @@
 
   C.register('balcao_indeformadas', {
     name: 'Balcão de amostras indeformadas', cat: CAT,
-    build: function (ctx) { const g = new ctx.T.Group(); buildBalcaoIndeformadas(ctx, g); return { g: g }; }
+    build: function (ctx) { const g = new ctx.T.Group(); return buildBalcaoIndeformadas(ctx, g); }
   });
 
   C.register('mangueira_balde', {
     name: 'Mangueira enrolada e balde azul', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildMangueiraBalde(ctx, g); return { g: g }; }
+  });
+
+  // Piloto de bancada modular com sockets e superfície declarativa (base em y = 0, origem no canto frontal-esquerdo)
+  C.register('bancada_frente', {
+    name: 'Bancada principal da frente (450 cm)', cat: CAT,
+    collider: { type: 'box', size: [450, 90, 90], offset: [225, 45, 0], blocksWalk: true, blocksDrop: true },
+    build: function (ctx, opt) {
+      opt = opt || {};
+      const T = ctx.T;
+      const len = opt.len || 450;
+      const depth = opt.depth || 90;
+      const h = 90;
+      const g = new T.Group();
+      g.name = 'bancada_frente';
+      if (ctx.P && ctx.P.bench) {
+        ctx.P.bench(g, len, depth, { pillars: opt.pillars || [0, 148, 296, len - 10] });
+      }
+      const sockDefs = {
+        slot_esq:    [64, 35, h],
+        slot_centro: [Math.round(len * 0.5), 45, h],
+        slot_dir:    [Math.max(180, len - 110), 45, h],
+        slot_estufa: [Math.max(200, len - 33), 22, h]
+      };
+      const sockets = {};
+      Object.keys(sockDefs).forEach(function (k) {
+        const s = new T.Object3D();
+        s.name = 'socket_' + k;
+        s.userData = { socket: k };
+        const p = sockDefs[k];
+        s.position.set(p[0], p[2], p[1]);
+        g.add(s);
+        sockets[k] = s;
+      });
+      return {
+        g: g,
+        sockets: sockets,
+        surfaces: [{ id: 'frente', x0: 0, x1: len, y0: 0, y1: depth, z: h }]
+      };
+    }
   });
 })(this);

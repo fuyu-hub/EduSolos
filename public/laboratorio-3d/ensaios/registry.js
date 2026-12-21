@@ -8,8 +8,8 @@
 //   factory    nome da função global que o último arquivo define: factory(ctx) devolve { enter, exit, destroy }
 //   soilConfig o solo ou os solos que o ensaio usa (veja engine/soil.js, resolve)
 //
-// Para pôr um ensaio novo: crie ensaios/<id>/ com os arquivos dele e registre aqui com o id do laboratório
-// (o mesmo de TESTS em lab3d.js, como 'tat' ou 'umi').
+// Para pôr um ensaio novo: crie ensaios/<nome>/ (uma palavra inteira, ex.: limites/)
+// e registre aqui com o id do laboratório (o mesmo de TESTS em lab3d.js, como 'tat' ou 'umi').
 (function (root) {
   const REG = {};
   const loading = {};
@@ -54,28 +54,43 @@
 
   register('amo', {
     n: 'Amostragem e preparação',
-    files: ['ensaios/amo/scene.js', 'ensaios/amo/rules.js', 'ensaios/amo/notebook.js', 'ensaios/amo/index.js'],
+    files: [
+      'ensaios/amostragem/scene.js',
+      'ensaios/amostragem/rules.js',
+      'ensaios/amostragem/notebook.js',
+      'ensaios/amostragem/index.js'
+    ],
     factory: 'EduSolosEnsaioAmo',
     // amostra padrão curada: abre direto com a areia argilosa, que serve a todas as porções da preparação
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
   register('tat', {
     n: 'Identificação tátil-visual',
-    files: ['ensaios/tat/scene.js', 'ensaios/tat/rules.js', 'ensaios/tat/notebook.js', 'ensaios/tat/lupa.js', 'ensaios/tat/index.js'],
+    files: [
+      'ensaios/tatil/scene.js',
+      'ensaios/tatil/rules.js',
+      'ensaios/tatil/notebook.js',
+      'ensaios/tatil/lupa.js',
+      'ensaios/tatil/index.js'
+    ],
     factory: 'EduSolosEnsaioTat',
     // três solos contrastantes ao mesmo tempo, como no vídeo de referência: viram as amostras cegas A, B e C
     soilConfig: { modo: 'conjunto', solos: ['arenoso', 'siltoso', 'argiloso'] }
   });
   register('umi', {
     n: 'Umidade por métodos rápidos',
-    files: ['ensaios/umi/scene.js', 'ensaios/umi/rules.js', 'ensaios/umi/notebook.js', 'ensaios/umi/index.js'],
+    files: [
+      'ensaios/umidade/scene.js',
+      'ensaios/umidade/rules.js',
+      'ensaios/umidade/notebook.js',
+      'ensaios/umidade/index.js'
+    ],
     factory: 'EduSolosEnsaioUmi',
     // a mesma areia argilosa úmida nos três métodos; a referência é a umidade em estufa dela (W0)
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
   // os próximos, quando existirem:
-  // register('lim', { n: 'Limites de liquidez e plasticidade', files: [...], factory: 'EduSolosEnsaioLim',
-  //   soilConfig: { modo: 'filtrado', opcoes: ['argila_mole', 'areia_argilosa'], solo: 'areia_argilosa' } });
+  // register('lim', { n: 'Limites de liquidez e plasticidade', files: ['ensaios/limites/...'], factory: 'EduSolosEnsaioLim', ... });
 
   root.EduSolosAssays = { register: register, has: has, get: get, list: list, ready: ready, load: load, preload: preload,
     create: create };

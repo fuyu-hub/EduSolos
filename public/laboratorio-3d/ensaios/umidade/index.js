@@ -10,20 +10,23 @@
 
     const soils = root.EduSolosSoil.resolve(o.soilConfig, o.soilChoice);
     const sc = root.EduSolosUmiScene({ T: T, kit: K, soils: soils, B: o.B, labOpt: o.labOpt });
-    const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
+    const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam, scene: sc.scene });
     const NB = root.EduSolosUmiNotebook;
     const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops, cam: sc.cam, scene: sc.root3 });
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
+    const AR = root.EduSolosAssayRunner;
+    const coffee = root.EduSolosCoffee ? root.EduSolosCoffee.mount({ T: T, sc: sc, MT: sc.mats, gx: 354, gy: 58, px: 372, py: 68 }) : null;
 
-    let stepN = 0, rubDx = 0, rubLast = 0;
-    let back = null, open = false, raf = 0, lastT = 0;
+    let rubDx = 0, rubLast = 0;
+    let open = false;
     // um só relógio para o som de atrito que acaba sozinho: um novo cancela o anterior, e sair do ensaio cancela
     let rubT = 0;
     function rubFor(kind, ms) { clearTimeout(rubT); SND.rub(kind); rubT = setTimeout(function () { SND.stopRub(); }, ms); }
     let held = null, hold = null;   // hold: { tg, hk, t, u, inHand } enquanto o clique fica apertado
-    let holdClockKey = false, holdClockT = 0, timeQueue = 0, timeSpeed = 0;
     let focusMode = null, focusTarget = null, selfUnlock = false, focusT = 0;
-    let curX = 0, curY = 0, pendLabel = '', pendT = 0, lastTarget = null;
+    let curX = 0, curY = 0, lastTarget = null;
+    const retFilter = AR.createReticleFilter(0.3);
+    const ringCtrl = AR.createRing(T, sc);
     const HOLD_MIN = 0.22;
 
     function renderCad() { const S = rules.getState(); hud.setNotebook(NB.html(S, sc, rules), S.logs.length); }
@@ -36,12 +39,12 @@
       onExit: function () { exit(); },
       onCad: function () { hud.toggleCad(renderCad); },
       onFull: function () { io.toggleFull(); },
-      onTime: function (dh) { timeQueue += dh; },
+      onTime: function (dh) { clock.queue(dh); },
       onTimeWin: function (on) { timeWin(on); },
       onFocusBack: function () { leaveFocus(); },
       onResultClose: function () { resume(); },
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
-      onMenu: function (on) { if (!open) return; fps.state.paused = on; holdClockKey = false; if (!on) resume(); },
+      onMenu: function (on) { if (!lc.isOpen()) return; fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
       guide: function () { return { now: rules.hintText(held, fps ? fps.state.spotIndex : 0), steps: rules.steps(), issues: rules.issues() }; },
       onReset: function () { reset(); }
     });
@@ -51,11 +54,13 @@
       sound: function (k, a) {
         if (!SND) return;
         if (k === 'put') SND.put(a); else if (k === 'agua') SND.agua(0.9, a || 'jato');
-        else if (k === 'fosforo') SND.hit('madeira', 0.7);
-        else if (k === 'fogo') rubFor('suave', 900);
-        else if (k === 'rosca') rubFor('suave', 850);
+        else if (k === 'fosforo') { if (SND.fosforo) SND.fosforo(); else SND.hit('madeira', 0.7); }
+        else if (k === 'fogo') { if (SND.fogo) SND.fogo(1.0); else rubFor('suave', 900); }
+        else if (k === 'frigideira') { if (SND.frigideira) SND.frigideira(1.05); else rubFor('suave', 900); }
+        else if (k === 'rosca') { if (SND.rosca) SND.rosca(a !== 'fechar'); else rubFor('suave', 850); }
         else if (k === 'agitar') rubFor('peneira', 3500);
-        else if (k === 'esferas') { SND.hit('aluminio_fino', 0.8); setTimeout(function () { SND.hit('aluminio_fino', 0.6); }, 180); }
+        else if (k === 'esferas') { if (SND.esferas) SND.esferas(); else SND.hit('aluminio_fino', 0.8); }
+        else if (k === 'tara') { if (SND.tara) SND.tara(); else SND.beep(); }
       },
       // a vista desce um instante sobre uma estação (o manômetro do speedy depois de sacudir) e volta sozinha
       onFocus: function (tg, secs) { enterFocus(tg); focusT = secs; },
@@ -83,9 +88,9 @@
       T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS, blocked: sc.BLOCKED,
       onSpot: function (idx, spot) { hud.setSpot(idx, spot, fps.spots.length); },
       onLock: function (locked) {
-        if (!open || locked) return;
+        if (!lc.isOpen() || locked) return;
         if (selfUnlock) { selfUnlock = false; return; }
-        holdClockKey = false;
+        clock.setHold(false);
         if (hud.isResultOpen()) return;
         if (hud.isTimeOpen()) hud.closeTime();
         hud.menu(true);
@@ -94,10 +99,8 @@
       size: function () { return io.size(); },
       onCursor: function (on, x, y) { hud.setCursor(on, x, y); if (on) { curX = x; curY = y; } }
     });
-    function resume() {
-      if (!open) return;
-      if (!fps.state.locked) { fps.requestLock(); if (!fps.state.locked) hud.toast('Clique na tela para voltar a olhar em volta.', 'info'); }
-    }
+    const clock = AR.createClock({ hud: hud, rules: rules, onResume: resume });
+    function resume() { if (lc) lc.resume(); }
     function needCursor() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || hud.isCadOpen() || !!focusMode; }
 
     function pickRay(sx, sy, skip) {
@@ -133,24 +136,26 @@
     }
     function pickCenter(skip) { return pickRay(0, 0, skip); }
 
-    let ringFor = null;
-    function showRing(tg, ok) {
-      if (!tg) { sc.ring.visible = false; ringFor = null; return; }
-      if (ringFor !== tg) {
-        ringFor = tg;
-        const t = sc.IT[tg] || sc.ST[tg];
-        const bb = new T.Box3().setFromObject(t.g);
-        const rr = Math.max(5, Math.min(30, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 2));
-        const a = t.anchor;
-        sc.ring.position.set(a ? a[0] : (bb.min.x + bb.max.x) / 2, (a ? Math.min(a[2], bb.min.y + 1) : bb.min.y) + 0.4, a ? a[1] : (bb.min.z + bb.max.z) / 2);
-        sc.ring.scale.set(rr, rr, rr);
-      }
-      sc.ringM.color.set(ok ? '#3ecf6e' : '#9aa5ab');
-      sc.ring.visible = true;
-    }
+    function showRing(tg, ok) { ringCtrl.show(tg, ok); }
 
-    function heldCard() { if (!held) { hud.setHeldCard(null); return; } hud.setHeldCard(rules.infoText(held.id)); }
+    function heldCard() {
+      if (!held) { hud.setHeldCard(null); return; }
+      if (coffee && held === coffee.xItem) {
+        const msg = coffee.xItem.coffeeLevel > 0.05 ? 'Segure o clique para beber. Clique curto pousa no balcão; Q devolve ao pires.' : 'Clique na garrafa de café aberta para servir. Q devolve emborcada ao pires.';
+        hud.setHeldCard(['Xícara de café', msg]);
+        return;
+      }
+      hud.setHeldCard(rules.infoText(held.id));
+    }
     function pickUp(it) {
+      if (coffee && it === coffee.xItem) {
+        held = it;
+        it.origin = { p: sc.posOf(it), rot: [it.g.rotation.x, it.g.rotation.y, it.g.rotation.z] };
+        coffee.onPick(it);
+        if (SND) SND.pick('xicara');
+        heldCard();
+        return;
+      }
       const no = rules.onPick(it);
       if (no) { hud.toast(no); if (SND) SND.no(); return; }
       held = it;
@@ -161,12 +166,21 @@
     function putBack() {
       if (!held) return;
       const it = held; held = null; heldCard(); showRing(null);
+      if (coffee && it === coffee.xItem) {
+        coffee.onReturn(it, true);
+        an.glide(it, it.home0.slice(0, 3), [0, 0, 0], 0.3, function () { if (SND) SND.put('xicara'); });
+        return;
+      }
       rules.onDrop(it, true);
       const hp0 = io.freeSpotNear ? io.freeSpotNear(it.home0, it, sc, sc.DROPS) : it.home0;
       an.glide(it, hp0, [0, 0, 0], 0.3, function () { if (SND) SND.put(it.snd || it.kind); });
     }
     function useHeld(tg, sx, sy) {
       const it = held;
+      if (coffee && it === coffee.xItem) {
+        if (tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; }
+        if (tg === 'pires') { putBack(); return; }
+      }
       const r = rules.resolve(it, tg);
       if (r && r.go) {
         // a peça sai da mão durante a animação e volta no fim (onRegrab), como no ensaio 1
@@ -177,20 +191,18 @@
       }
       if (r && r.msg) { hud.toast(r.msg); if (SND) SND.no(); return; }
       const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc });
-      if (dp) { held = null; heldCard(); rules.onDrop(it); an.glide(it, [dp[0], dp[1], dp[2]], [0, 0, 0], 0.22, function () { if (SND) SND.put(it.snd || it.kind); }); }
+      if (dp) {
+        held = null; heldCard();
+        if (coffee && it === coffee.xItem) coffee.onReturn(it, false);
+        else rules.onDrop(it);
+        an.glide(it, [dp[0], dp[1], dp[2]], [0, 0, 0], 0.22, function () { if (SND) SND.put(it.snd || it.kind); });
+      }
       else if (io.wasDropBlocked && io.wasDropBlocked()) { hud.toast('Sem espaço livre aqui — aponte para uma área vazia ou aperte Q para devolver.'); if (SND) SND.no(); }
       else hud.toast('Aponte para a bancada para soltar. Q devolve ao lugar.');
     }
 
-    // ---- vistas de perto
-    function lookPose(tg) {
-      const t = sc.IT[tg] || sc.ST[tg];
-      const bb = new T.Box3().setFromObject(t.g);
-      const c = [(bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, (bb.min.y + bb.max.y) / 2];
-      const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-      const dist = Math.max(28, Math.min(80, size * 2.4));
-      return { eye: [c[0], c[1] + dist * 0.8, c[2] + dist * 0.6], at: c };
-    }
+    // ---- vistas de perto e tempo (helpers em engine/assay-runner.js)
+    function lookPose(tg) { return AR.lookPose(T, sc, tg); }
     function enterFocus(tg) {
       if (!tg || (!sc.IT[tg] && !sc.ST[tg])) return;
       if (focusMode) leaveFocus();
@@ -207,32 +219,25 @@
       cv.style.cursor = '';
     }
 
-    // ---- tempo
-    function timeWin(on) {
-      if (on) { if (hud.isTimeOpen()) return; holdClockKey = false; hud.openTime(rules.hm(rules.clockInfo().h + timeQueue), rules.timeSugs()); }
-      else { if (!hud.isTimeOpen()) return; hud.closeTime(); resume(); }
-    }
-    function stepTime(dt) {
-      timeSpeed = 0;
-      if (holdClockKey) { holdClockT += dt; timeSpeed = 0.5 * Math.pow(24, Math.min(1, holdClockT / 2.5)); rules.advance(dt * timeSpeed); } else holdClockT = 0;
-      if (timeQueue > 1e-6) {
-        const step = Math.min(timeQueue, Math.max(timeQueue * dt * 5, dt * 3));
-        timeQueue -= step; timeSpeed = Math.max(timeSpeed, step / dt); rules.advance(step);
-      }
-    }
+    function timeWin(on) { clock.win(on); }
+    function stepTime(dt) { return clock.step(dt); }
 
     // ---- ponteiro
     const on = io.on;
     on(cv, 'contextmenu', function (e) { if (open) e.preventDefault(); });
     // clique (curto): pega, usa o que está na mão, ou observa; segurar começa um gesto
     function press(tg, sx, sy) {
-      if (held) { useHeld(tg, sx, sy); return; }
+      if (held) {
+        if (coffee && coffee.pointerDown(tg, sx, sy, held, function (t2, x2, y2) { useHeld(t2, x2, y2); }, hud, SND)) return;
+        useHeld(tg, sx, sy); return;
+      }
       if (!tg) return;
       const hk = rules.holdKind(tg);
       if (hk) { hold = { tg: tg, hk: hk, t: 0, u: 0 }; return; }
       const it = sc.IT[tg];
       if (it && it.drag) { pickUp(it); return; }
-      if (tg === 'caderno') { hud.toggleCad(renderCad); return; }
+      if (coffee && tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; }
+      if (tg === 'caderno') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
       if (!rules.tap(tg)) hud.showInfo(rules.infoText(tg), 5);
       else if (SND) SND.tap(tg);
     }
@@ -249,7 +254,7 @@
       rules.holdEnd(h.tg, h.hk);
       if (SND) SND.stopRub();
     }
-    function release() { endHold(); }
+    function release() { if (coffee) coffee.pointerUp(); endHold(); }
     // um passo do gesto segurado (o laço de quadros e o gancho de teste usam o mesmo)
     function holdStep(dt) {
       if (!hold) return;
@@ -257,7 +262,7 @@
       if (hold.t < HOLD_MIN) return;
       const first = hold.t - dt < HOLD_MIN;
       hold.u = Math.min(1, (hold.t - HOLD_MIN) / hold.hk.dur);
-      if (first && SND) { if (hold.hk.k === 'agitarSpeedy') SND.rub('forte'); else SND.rub('suave'); }
+      if (first && SND) { if (hold.hk.k === 'agitarSpeedy') SND.rub('forte'); else if (hold.tg === 'frig' && SND.frigideira) { SND.frigideira(1.3); SND.rub('suave'); } else SND.rub('suave'); }
       rules.holdStep(hold.tg, hold.hk, dt, hold.t);
       if (hold.u >= 1 && hold.hk.k === 'agitarSpeedy') { const h = hold; hold = null; rules.holdEnd(h.tg, h.hk); if (SND) SND.stopRub(); }
     }
@@ -311,15 +316,20 @@
       if (k === 'r') { timeWin(true); return; }
       if (k === 'q') { if (held) putBack(); else if (focusMode) leaveFocus(); return; }
       if (k === 'c') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
-      if (k === '1' || k === '2' || k === '3' || k === '4') { timeQueue += [0, 1 / 6, 1, 6, 24][parseInt(k, 10)]; return; }
-      if (k === 't') { holdClockKey = true; e.preventDefault(); }
+      if (k === '1' || k === '2' || k === '3' || k === '4') { clock.queue([0, 1 / 6, 1, 6, 24][parseInt(k, 10)]); return; }
+      if (k === 't') { clock.setHold(true); e.preventDefault(); }
     });
-    on(doc, 'keyup', function (e) { const k = e.key.toLowerCase(); if (k === 't') holdClockKey = false; });
-    on(root, 'blur', function () { holdClockKey = false; release(); });
+    on(doc, 'keyup', function (e) { const k = e.key.toLowerCase(); if (k === 't') clock.setHold(false); });
+    on(root, 'blur', function () { clock.setHold(false); release(); });
     io.observe(function () { return open; });
 
     // rótulo do que está na mira
     function labelFor(tg, sx, sy) {
+      if (coffee) {
+        const clb = coffee.labelFor(tg, held);
+        if (clb) return clb;
+        if (!tg && coffee.canDrink(held)) return { kind: 'ok', text: 'Segure o clique para beber · Clique curto pousa no balcão' };
+      }
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
@@ -354,29 +364,20 @@
       if (hold && hold.hk && hold.t >= HOLD_MIN) {
         hud.setReticle(hold.hk.label ? 'ok' : '', hold.hk.label || '', null); showRing(null); return;
       }
-      if (an.isBusy()) { pendLabel = ''; pendT = 0; showRing(null); hud.setReticle('', ''); return; }
+      if (an.isBusy()) { retFilter.reset(); showRing(null); hud.setReticle('', ''); return; }
       const tg = pickCenter(held);
       lastTarget = tg;
       const lb = labelFor(tg);
       showRing(held && lb.ring ? tg : null, lb.kind === 'ok');
-      if (lb.text !== pendLabel) { pendLabel = lb.text; pendT = 0; }
-      pendT += dt;
-      if (!lb.text || pendT < 0.3) hud.setReticle(lb.text ? lb.kind : '', '');
+      if (!retFilter.push(lb.text, dt)) hud.setReticle(lb.text ? lb.kind : '', '');
       else hud.setReticle(lb.kind, lb.text);
     }
 
-    function frame(now) {
-      raf = 0;
-      if (!open) return;
-      const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
-      lastT = now;
-      fps.update(dt);
-      if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
-      // passos: um som baixo a cada meio ciclo do balanço da câmera enquanto a pessoa anda
-      if (SND && fps.state.bobAmt > 0.35) { const sn = Math.floor(fps.state.bobPhase / Math.PI); if (sn !== stepN) { stepN = sn; SND.passo(); } }
+    function onFrame(dt) {
       an.step(dt);
-      if (held) an.updateHeldSlot(held, sc.cam, dt, fps.state.bobPhase, fps.state.bobAmt, 0);
-      stepTime(dt);
+      if (coffee) coffee.step(dt, sc.cam, held);
+      if (held && !(coffee && held === coffee.xItem && (coffee.isPouring() || coffee.isDrinking()))) an.updateHeldSlot(held, sc.cam, dt, fps.state.bobPhase, fps.state.bobAmt, 0);
+      const timeSpeed = stepTime(dt);
       holdStep(dt);
       fps.setCursor(needCursor() && fps.state.locked);
       if (!fps.state.paused && !hud.isMenuOpen() && !hud.isTimeOpen() && !hud.isResultOpen()) rules.tickReal(dt);
@@ -384,57 +385,40 @@
       updateReticle(dt);
       hud.tick(dt, rules.hintText(held, fps.state.spotIndex));
       hud.updateClock(rules.clockInfo(), timeSpeed);
-      renderer.render(sc.scene, sc.cam);
-      raf = requestAnimationFrame(frame);
     }
 
     function reset() {
-      an.reset(); leaveFocus(); hud.reset();
+      an.reset(); leaveFocus(); hud.reset(); ringCtrl.reset();
       rules.reset();
       Object.keys(sc.IT).forEach(function (k) { const it = sc.IT[k]; sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); it.g.scale.set(1, 1, 1); });
-      held = null; hold = null; holdClockKey = false; timeQueue = 0; pendLabel = '';
+      if (coffee) coffee.reset();
+      held = null; hold = null; clock.reset(); retFilter.reset();
       fps.state.paused = false; fps.teleport(0);
       hud.setSpot(0, fps.spots[0], fps.spots.length);
       renderCad();
     }
 
-    function enter(onBack) {
-      back = onBack;
-      io.goFull();
-      fps.enable(true);
-      fps.requestLock();
-      hud.curtain('Preparando a bancada de umidade…', function () {
-        stage.classList.add('ens-on');
-        hud.ui.hidden = false;
-        open = true; lastT = 0;
-        io.resize(); io.setRender(true); fps.enable(true);
-        reset();
-        if (SND) SND.enter();
-        if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) touchPosts();
-        else if (!fps.state.locked) hud.menu(true);
-        hud.toast('A mesma amostra úmida por três métodos rápidos: speedy, álcool e frigideira. O caderno (C) compara com a estufa.', 'info');
-        if (!raf) raf = requestAnimationFrame(frame);
-      });
-    }
-    function exit() {
-      clearTimeout(rubT);
-      hud.curtain('Voltando ao laboratório…', function () {
-        open = false;
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        leaveFocus();
-        selfUnlock = fps.state.locked;
-        fps.enable(false); io.leaveFull(); io.setRender(false);
-        hud.ui.hidden = true; stage.classList.remove('ens-on');
-        if (SND) SND.leave();
-        if (back) back();
-      });
-    }
+    const lc = AR.createLifecycle({
+      stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND,
+      enterText: 'Preparando a bancada de umidade…',
+      enterToast: 'A mesma amostra úmida por três métodos rápidos: speedy, álcool e frigideira. O caderno (C) compara com a estufa.',
+      onReset: function () { open = true; reset(); },
+      onTouchPosts: touchPosts,
+      onLeaveFocus: leaveFocus,
+      onSelfUnlock: function (v) { selfUnlock = v; },
+      onBeforeExit: function () { clearTimeout(rubT); open = false; },
+      onBeforeDestroy: function () { clearTimeout(rubT); open = false; },
+      onFrame: onFrame
+    });
+    function enter(onBack) { lc.enter(onBack); }
+    function exit() { lc.exit(); }
+    function destroy() { lc.destroy(); }
 
     const _t = {
       IT: sc.IT, ST: sc.ST, S: rules.getState, sc: sc, fps: fps, hud: hud, rules: rules,
       hint: rules.hintText, advance: rules.advance, steps: rules.steps, look: function (i) { leaveFocus(); fps.teleport(i); },
       focusOn: function (tg) { enterFocus(tg); }, held: function () { return held ? held.id : null; },
-      aim: function (p) { const s = fps.state, dx = p[0] - s.x, dy = p[1] - s.y, dz = p[2] - s.z; s.yaw = Math.atan2(-dx, -dy); s.pitch = Math.atan2(dz, Math.hypot(dx, dy)); fps.applyCamera(); },
+      aim: function (p) { AR.aimAt(fps, p); },
       // pega a peça de onde ela estiver (devolve o que está na mão antes)
       grab: function (id) { if (held) putBack(); for (let i = 0; i < 400 && an.isBusy(); i++) an.step(0.016); pickUp(sc.IT[id]); for (let i = 0; i < 30; i++) { sc.cam.updateMatrixWorld(); an.updateHeldSlot(held || sc.IT[id], sc.cam, 0.016, 0, 0, 0); } return held && held.id; },
       use: function (tg) {
@@ -461,23 +445,7 @@
       step: function (dt) { an.step(dt); rules.tickReal(dt); }
     };
 
-    let gone = false;
-    function destroy() {
-      if (gone) return;
-      gone = true;
-      clearTimeout(rubT);
-      if (open) { open = false; leaveFocus(); selfUnlock = fps.state.locked; io.leaveFull(); io.setRender(false); stage.classList.remove('ens-on'); if (SND) SND.leave(); }
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      io.destroy(); fps.enable(false);
-      if (fps.destroy) fps.destroy();
-      if (hud.destroy) hud.destroy();
-      sc.scene.traverse(function (o) {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
-      });
-    }
-
-    return { enter: enter, exit: exit, destroy: destroy, isOpen: function () { return open; }, _s: rules.getState, _scene: sc.scene, _cam: sc.cam, _ui: hud.ui, _t: _t };
+    return { enter: enter, exit: exit, destroy: destroy, isOpen: function () { return lc.isOpen(); }, _s: rules.getState, _scene: sc.scene, _cam: sc.cam, _ui: hud.ui, _t: _t };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

@@ -45,9 +45,10 @@
         fundo: [394, 60, Z + 7.9, 'balS', 0]
       };
       SIEVES.forEach(function (s) { H0[s.id] = s.home; });
-      Object.keys(ST).forEach(function (k) { ST[k].slots.forEach(function (s) { s.it = null; }); });
+      Object.keys(ST).forEach(function (k) { if (ST[k].slots) ST[k].slots.forEach(function (s) { s.it = null; }); });
       Object.keys(IT).forEach(function (k) {
         const it = IT[k], h = H0[k];
+        if (!h) return;
         it.lot = null; it.slot = null; it.g.rotation.set(0, 0, 0); it.home0 = h;
         setPos(it, h[0], h[1], h[2]);
         if (h[3]) { ST[h[3]].slots[h[4]].it = it; it.slot = [h[3], h[4]]; }
@@ -66,7 +67,7 @@
     }
 
     function showAll() {
-      Object.keys(IT).forEach(function (k) { IT[k].show(); });
+      Object.keys(IT).forEach(function (k) { if (IT[k].show) IT[k].show(); });
       readouts();
     }
 

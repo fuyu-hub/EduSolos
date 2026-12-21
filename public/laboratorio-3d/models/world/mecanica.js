@@ -5,6 +5,7 @@
   'use strict';
   const EM = root.EduSolosModels = root.EduSolosModels || {};
   const ES = EM.estacoes = EM.estacoes || {};
+  const _mecCache = {};
 
   function makeCanvasTex(T, w, h, drawFn) {
     if (typeof document === 'undefined' || !document.createElement) return null;
@@ -20,6 +21,8 @@
   }
 
   function dialGaugeMat(T, title, unit) {
+    const k = 'dial|' + (title || '') + '|' + (unit || '');
+    if (_mecCache[k]) return _mecCache[k];
     const tx = makeCanvasTex(T, 256, 256, function (c, w, h) {
       const cx = w / 2, cy = h / 2, R = 114;
       c.fillStyle = '#fafbfc';
@@ -48,7 +51,12 @@
       c.fillStyle = '#64748b'; c.font = 'bold 13px sans-serif';
       c.fillText(unit || 'DIV', cx, cy + 66);
     });
-    return tx ? new T.MeshLambertMaterial({ map: tx }) : new T.MeshLambertMaterial({ color: '#fafbfc' });
+    if (!tx) return new T.MeshLambertMaterial({ color: '#fafbfc' });
+    tx.userData = { shared: true };
+    const m = new T.MeshLambertMaterial({ map: tx });
+    m.userData = { shared: true };
+    _mecCache[k] = m;
+    return m;
   }
 
   function makeDial(ctx, p, cx, cy, cz, r, faceMat) {
@@ -69,6 +77,8 @@
   }
 
   function pressPanelMat(T, title, sub) {
+    const k = 'panel|' + (title || '') + '|' + (sub || '');
+    if (_mecCache[k]) return _mecCache[k];
     const tx = makeCanvasTex(T, 384, 160, function (c, w, h) {
       c.fillStyle = '#25343f'; c.fillRect(0, 0, w, h);
       c.strokeStyle = '#94a3b8'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
@@ -80,10 +90,16 @@
       c.fillStyle = '#cbd5e1'; c.font = 'bold 13px sans-serif';
       c.fillText('SUBIR      PARAR      DESCER', w / 2, 138);
     });
-    return tx ? new T.MeshLambertMaterial({ map: tx }) : new T.MeshLambertMaterial({ color: '#25343f' });
+    if (!tx) return new T.MeshLambertMaterial({ color: '#25343f' });
+    tx.userData = { shared: true };
+    const m = new T.MeshLambertMaterial({ map: tx });
+    m.userData = { shared: true };
+    _mecCache[k] = m;
+    return m;
   }
 
   function rulerMat(T) {
+    if (_mecCache.ruler) return _mecCache.ruler;
     const tx = makeCanvasTex(T, 64, 512, function (c, w, h) {
       c.fillStyle = '#f1f5f9'; c.fillRect(0, 0, w, h);
       c.strokeStyle = '#1e293b'; c.fillStyle = '#1e293b';
@@ -96,7 +112,12 @@
         if (maj) c.fillText(String(i * 2), 58, y + 4);
       }
     });
-    return tx ? new T.MeshLambertMaterial({ map: tx }) : new T.MeshLambertMaterial({ color: '#f1f5f9' });
+    if (!tx) return new T.MeshLambertMaterial({ color: '#f1f5f9' });
+    tx.userData = { shared: true };
+    const m = new T.MeshLambertMaterial({ map: tx });
+    m.userData = { shared: true };
+    _mecCache.ruler = m;
+    return m;
   }
 
   // =========================================================================
@@ -226,14 +247,18 @@
     const drop = sphere(g, cx + 22, cy + 6, z + 20, 0.5, WATER, 1.4);
     drop.visible = false;
 
+    const baseWlY = wl.position.y, basePlY = pl.position.y, baseDropY = drop.position.y;
+    const wlH0 = 40, plH0 = 20 * 0.35;
     return function (t, a) {
       const k = loop(t * 0.15) * a, on = a > 0.6;
-      wl.scale.y = 1 - k * 0.6;
-      wl.position.y = z + 26 + 20 * (1 - k * 0.6);
-      pl.scale.y = 1 + k * 0.8;
-      pl.position.y = z + 0.8 + 3.5 * (1 + k * 0.8);
+      const syW = 1 - k * 0.6;
+      wl.scale.y = syW;
+      wl.position.y = baseWlY + (wlH0 * (syW - 1)) / 2;
+      const syP = 1 + k * 0.8;
+      pl.scale.y = syP;
+      pl.position.y = basePlY + (plH0 * (syP - 1)) / 2;
       drop.visible = on;
-      if (on) drop.position.y = z + 21 - ((t * 1.6) % 1) * 12;
+      if (on) drop.position.y = baseDropY + 1 - ((t * 1.6) % 1) * 12;
     };
   };
 
@@ -248,12 +273,14 @@
 
     const x = ox, y = 28, z = 0;
     const W = 40, D = 46, H = 78, x0 = x - W / 2, y0 = y - D / 2;
-    mesa(g, x0, y0, W, D, H);
+    const mesaG = new T.Group(); mesaG.name = 'base_mesa'; g.add(mesaG);
+    const eqG = new T.Group(); eqG.name = 'equipamento'; g.add(eqG);
+    mesa(mesaG, x0, y0, W, D, H);
     const zt = z + H, arm = y0 + D + 22;
     const dFace = dialGaugeMat(T, flood ? 'EXPANSÃO' : 'RECALQUE', '0,01 mm');
 
     // pendural traseiro + pesos fatiados metálicos com anel de apoio
-    const wt = pivot(g, x, arm, 0);
+    const wt = pivot(eqG, x, arm, 0);
     rod(wt, [0, 0, zt + 26], [0, 0, zt - 42], 0.45, '#5d6b74', 10);
     for (let k = 0; k < 5; k++) {
       cyl(wt, 0, 0, zt - 42 + k * 2.6, 8.6 - k * 0.35, 2.35, k % 2 ? '#8a959c' : '#69767e', 28);
@@ -262,37 +289,37 @@
 
     // pórtico cromado com porcas + célula edométrica (seca ou inundada)
     [-10, 10].forEach(function (dx) {
-      cyl(g, x + dx, y - 6, zt, 1.3, 45, STEEL2, 14);
-      cyl(g, x + dx, y - 6, zt + 48.2, 2.1, 1.6, '#7d8790', 6);
+      cyl(eqG, x + dx, y - 6, zt, 1.3, 45, STEEL2, 14);
+      cyl(eqG, x + dx, y - 6, zt + 48.2, 2.1, 1.6, '#7d8790', 6);
     });
-    box(g, x - 12.5, y - 9, zt + 44, 25, 6.2, 4.2, STEEL);
-    cyl(g, x, y, zt, 9.2, 3.0, STEEL, 32);
+    box(eqG, x - 12.5, y - 9, zt + 44, 25, 6.2, 4.2, STEEL);
+    cyl(eqG, x, y, zt, 9.2, 3.0, STEEL, 32);
     // dreno lateral com válvula de latão
-    cylX(g, x + 8.6, y, zt + 1.5, 0.7, 2.2, BRASS, 10);
+    cylX(eqG, x + 8.6, y, zt + 1.5, 0.7, 2.2, BRASS, 10);
     if (flood) {
-      cyl(g, x, y, zt + 3, 8.0, 7.2, waterMat, 28);
-      cyl(g, x, y, zt + 3, 8.25, 7.2, glassMat, 28);
-      cyl(g, x, y, zt + 4, 4.4, 3.2, soilMat, 22);
+      cyl(eqG, x, y, zt + 3, 8.0, 7.2, waterMat, 28);
+      cyl(eqG, x, y, zt + 3, 8.25, 7.2, glassMat, 28);
+      cyl(eqG, x, y, zt + 4, 4.4, 3.2, soilMat, 22);
     } else {
-      cyl(g, x, y, zt + 3, 8.1, 7.2, BRASS, 32);
-      disc(g, x, y, zt + 10.2, 6.5, '#94692a');
-      disc(g, x, y, zt + 10.3, 4.7, soilMat);
+      cyl(eqG, x, y, zt + 3, 8.1, 7.2, BRASS, 32);
+      disc(eqG, x, y, zt + 10.2, 6.5, '#94692a');
+      disc(eqG, x, y, zt + 10.3, 4.7, soilMat);
     }
 
     // cabeçote de carga com esfera centralizadora + haste
-    const cap = pivot(g, x, y, 0);
+    const cap = pivot(eqG, x, y, 0);
     cyl(cap, 0, 0, zt + 10.2, 4.7, 2.4, STEEL2, 24);
     sphere(cap, 0, 0, zt + 13.0, 0.9, '#c8d0d6', 1);
     cyl(cap, 0, 0, zt + 13.2, 1.05, 11.8, STEEL2, 12);
 
     // braço de alavanca com contrapeso traseiro
-    const beam = pivot(g, x, y - 14, zt + 25.5);
+    const beam = pivot(eqG, x, y - 14, zt + 25.5);
     box(beam, -1.6, -12, -1.6, 3.2, arm - y + 28, 3.2, '#8b98a0');
     cyl(beam, 0, -10.5, -3.5, 3.8, 7.0, '#46525a', 20);
 
     // extensômetro graduado em canvas
-    const dl = makeDial(ctx, g, x, y - 4 + 1.2, zt + 36, 4.4, dFace);
-    rod(g, [x, y - 4, zt + 31.2], [x, y - 4, zt + 26], 0.35, STEEL2, 8);
+    const dl = makeDial(ctx, eqG, x, y - 4 + 1.2, zt + 36, 4.4, dFace);
+    rod(eqG, [x, y - 4, zt + 31.2], [x, y - 4, zt + 26], 0.35, STEEL2, 8);
 
     return function (t, a) {
       const k = ((1 - Math.cos(t * 1.1)) / 2) * a;
@@ -316,29 +343,31 @@
 
     const x = 350, y = 28, z = 0;
     const W = 110, D = 46, H = 78, x0 = x - W / 2, y0 = y - D / 2;
-    mesa(g, x0, y0, W, D, H);
+    const mesaG = new T.Group(); mesaG.name = 'base_mesa'; g.add(mesaG);
+    const eqG = new T.Group(); eqG.name = 'equipamento'; g.add(eqG);
+    mesa(mesaG, x0, y0, W, D, H);
     const zt = z + H;
     const dVert = dialGaugeMat(T, 'RECALQUE', '0,01 mm');
     const dHorz = dialGaugeMat(T, 'FORÇA H', 'kN');
 
     // pendural de carga normal com pesos fatiados embaixo da mesa
-    const wt = pivot(g, x, y, 0);
+    const wt = pivot(eqG, x, y, 0);
     rod(wt, [0, 0, zt - 4], [0, 0, zt - 38], 0.45, '#5d6b74', 10);
     for (let k = 0; k < 4; k++) {
       cyl(wt, 0, 0, zt - 48 + k * 2.6, 8.2 - k * 0.35, 2.35, k % 2 ? '#8a959c' : '#69767e', 28);
     }
 
     // base usinada + unidade motora com painel e display 0,5 mm/min
-    box(g, x0 + 6, y - 10, zt, W - 12, 20, 8, '#e4e8ea');
-    box(g, x0 + 6, y - 10, zt + 8, 22, 20, 16.5, BLUEG);
-    display(g, x0 + 9.5, x0 + 24.5, y + 10.1, zt + 13.0, zt + 19.0, '0,5', '#4ade80');
+    box(eqG, x0 + 6, y - 10, zt, W - 12, 20, 8, '#e4e8ea');
+    box(eqG, x0 + 6, y - 10, zt + 8, 22, 20, 16.5, BLUEG);
+    display(eqG, x0 + 9.5, x0 + 24.5, y + 10.1, zt + 13.0, zt + 19.0, '0,5', '#4ade80');
     [x0 + 11, x0 + 17, x0 + 23].forEach(function (bx2, bi) {
-      box(g, bx2 - 1.2, y + 10.1, zt + 9.6, 2.4, 0.5, 2.0, bi === 0 ? '#16a34a' : bi === 1 ? '#dc2626' : '#eab308');
+      box(eqG, bx2 - 1.2, y + 10.1, zt + 9.6, 2.4, 0.5, 2.0, bi === 0 ? '#16a34a' : bi === 1 ? '#dc2626' : '#eab308');
     });
 
     // coluna direita + volante manual com manopla
-    box(g, x0 + W - 16, y - 8, zt + 8, 8, 16, 26, STEEL);
-    const hw = pivot(g, x0 + W - 8, y, zt + 26);
+    box(eqG, x0 + W - 16, y - 8, zt + 8, 8, 16, 26, STEEL);
+    const hw = pivot(eqG, x0 + W - 8, y, zt + 26);
     cylX(hw, 0, 0, 0, 2.2, 1.5, STEEL2, 18);
     for (let k = 0; k < 3; k++) {
       const a = (k * 2 * Math.PI) / 3;
@@ -349,27 +378,27 @@
     cylX(hw, 2.0, 6.0, 0, 0.6, 3.6, '#1b2024', 10);
 
     // anel dinamométrico horizontal + hastes de transmissão
-    ring(g, x + 30, y, zt + 20, 6.3, 0.85, '#c4cdd2');
-    cylX(g, x + 10, y, zt + 20, 0.9, 13.8, STEEL2, 12);
-    cylX(g, x + 36.2, y, zt + 20, 0.9, 16.8, STEEL2, 12);
+    ring(eqG, x + 30, y, zt + 20, 6.3, 0.85, '#c4cdd2');
+    cylX(eqG, x + 10, y, zt + 20, 0.9, 13.8, STEEL2, 12);
+    cylX(eqG, x + 36.2, y, zt + 20, 0.9, 16.8, STEEL2, 12);
 
     // caixa bipartida de latão (inferior móvel + superior fixa com parafusos)
-    const low = pivot(g, 0, 0, 0);
+    const low = pivot(eqG, 0, 0, 0);
     box(low, x - 10, y - 10, zt + 8, 20, 20, 7, BRASS);
-    box(g, x - 8.2, y - 8.2, zt + 15, 16.4, 16.4, 6, '#e5c16d');
+    box(eqG, x - 8.2, y - 8.2, zt + 15, 16.4, 16.4, 6, '#e5c16d');
     [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]].forEach(function (sc) {
-      cyl(g, x + sc[0], y + sc[1], zt + 21, 0.55, 0.8, STEEL2, 8);
+      cyl(eqG, x + sc[0], y + sc[1], zt + 21, 0.55, 0.8, STEEL2, 8);
     });
-    box(g, x - 6.5, y - 6.5, zt + 21, 13, 13, 0.14, soilMat, false);
-    cyl(g, x, y, zt + 21.1, 5.1, 2.0, STEEL, 24);
-    cyl(g, x, y, zt + 23.1, 1.05, 14, STEEL2, 12);
-    box(g, x - 14.5, y - 2.2, zt + 37, 29, 4.4, 3.2, STEEL);
-    [-13, 12].forEach(function (dx) { cyl(g, x + dx, y, zt + 8, 0.85, 29.5, STEEL2, 10); });
+    box(eqG, x - 6.5, y - 6.5, zt + 21, 13, 13, 0.14, soilMat, false);
+    cyl(eqG, x, y, zt + 21.1, 5.1, 2.0, STEEL, 24);
+    cyl(eqG, x, y, zt + 23.1, 1.05, 14, STEEL2, 12);
+    box(eqG, x - 14.5, y - 2.2, zt + 37, 29, 4.4, 3.2, STEEL);
+    [-13, 12].forEach(function (dx) { cyl(eqG, x + dx, y, zt + 8, 0.85, 29.5, STEEL2, 10); });
 
     // 2 extensômetros graduados (recalque vertical + força horizontal)
-    const d1 = makeDial(ctx, g, x - 6, y + 4, zt + 44, 3.6, dVert);
-    rod(g, [x - 6, y + 2, zt + 40.4], [x - 6, y + 2, zt + 40], 0.3, STEEL2, 8);
-    const d2 = makeDial(ctx, g, x + 30, y + 1.6, zt + 34, 3.6, dHorz);
+    const d1 = makeDial(ctx, eqG, x - 6, y + 4, zt + 44, 3.6, dVert);
+    rod(eqG, [x - 6, y + 2, zt + 40.4], [x - 6, y + 2, zt + 40], 0.3, STEEL2, 8);
+    const d2 = makeDial(ctx, eqG, x + 30, y + 1.6, zt + 34, 3.6, dHorz);
 
     return function (t, a) {
       const k = loop(t * 0.25) * a;
@@ -433,12 +462,14 @@
     const rope = rod(hm, [0, 0, z + 150], [0, 0, z + 470], 0.7, '#d9cfa8', 8);
     cylY(g, x, y - 3.5, z + 474, 9.5, 7, '#5d6b74', 22);
 
+    const baseHmY = hm.position.y, baseRopeY = rope.position.y;
     return function (t, a) {
       const ph = (t * 0.5) % 1;
       const h = (ph < 0.7 ? Math.sin((ph / 0.7) * Math.PI / 2) * 75 : 75 * (1 - Math.pow((ph - 0.7) / 0.3, 2))) * a;
-      hm.position.y = h;
-      rope.scale.y = (320 - h) / 320;
-      rope.position.y = z + 150 + (320 - h) / 2;
+      hm.position.y = baseHmY + h;
+      const sc = (320 - h) / 320;
+      rope.scale.y = sc;
+      rope.position.y = baseRopeY - h / 2;
     };
   };
 
@@ -471,10 +502,12 @@
     cyl(g, x - 36, y - 18, z, 7.2, 10.5, '#d8d0b8', 16, 5.5);
     cyl(g, x - 36, y - 18, z + 10.5, 3.0, 1.6, '#8b6844', 12);
 
+    const baseSandY = sand.position.y, sandH0 = 12.0;
     return function (t, a) {
       const k = loop(t * 0.2) * a;
-      sand.scale.y = 1 - k * 0.7;
-      sand.position.y = z + 24.5 + 6 * (1 - k * 0.7);
+      const sc = 1 - k * 0.7;
+      sand.scale.y = sc;
+      sand.position.y = baseSandY + (sandH0 * (sc - 1)) / 2;
     };
   };
 
@@ -521,11 +554,13 @@
       box(pl, 468.1, FY + 0.48, 12 + k * 18, 3.8, 0.35, 8, '#dc2626', false);
     }
 
+    const baseWatY = wat.position.y, basePlY = pl.position.y, watH0 = 102;
     return function (t, a) {
       const k = ((1 - Math.cos(t * 0.9)) / 2) * a;
-      wat.scale.y = 1 - 0.25 * k;
-      wat.position.y = -92 + (102 * (1 - 0.25 * k)) / 2;
-      pl.position.y = -k * 2;
+      const sc = 1 - 0.25 * k;
+      wat.scale.y = sc;
+      wat.position.y = baseWatY + (watH0 * (sc - 1)) / 2;
+      pl.position.y = basePlY - k * 2;
     };
   };
 })(this);

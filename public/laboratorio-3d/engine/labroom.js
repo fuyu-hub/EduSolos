@@ -16,12 +16,11 @@
 // laboratório e y do ensaio = x do laboratório. Com C = 860, o balcão de 450 cm do ensaio 1 termina antes da
 // porta (y 150 a 290 do laboratório), e a sala ganha uma parede da frente em y = 940 do laboratório.
 (function (root) {
-  function mergeStatic(T, src, rel, skip, onGeo) {
-    // src: objetos a juntar; rel(mesh) devolve a matriz da malha no sistema do destino; skip(objeto) pula um ramo
+  // Acumulador de malhas estáticas em passada única (evita duplo mergeStatic e cópia duplicada de vértices)
+  function createMerger(T) {
     const buckets = new Map();
     const tmp = new T.Matrix4();
-    function add(mat, geo, start, count, ns) {
-      // ns: o ramo marcado com userData.ns não faz sombra; vai para uma malha à parte
+    function addGeo(mat, geo, start, count, ns) {
       const key = mat.uuid + (ns ? '|ns' : '');
       let b = buckets.get(key);
       if (!b) { b = { m: mat, p: [], n: [], u: [], ns: !!ns }; buckets.set(key, b); }
@@ -32,36 +31,41 @@
         if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
       }
     }
-    function walk(o, nsUp) {
-      if (!o.visible || (skip && skip(o))) return;
-      const ns = nsUp || !!(o.userData && o.userData.ns);
-      if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        tmp.copy(rel(o));
-        geo.applyMatrix4(tmp);
-        if (onGeo) onGeo(geo, o);
-        if (Array.isArray(o.material) && geo.groups.length) {
-          geo.groups.forEach(function (gr) { const m = mats[gr.materialIndex]; if (m && m.visible !== false) add(m, geo, gr.start, Math.min(gr.count, geo.attributes.position.count - gr.start), ns); });
-        } else if (mats[0] && mats[0].visible !== false) add(mats[0], geo, 0, geo.attributes.position.count, ns);
-        geo.dispose();
+    function append(src, rel, skip, onGeo) {
+      function walk(o, nsUp) {
+        if (!o.visible || (skip && skip(o))) return;
+        const ns = nsUp || !!(o.userData && o.userData.ns);
+        if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+          tmp.copy(rel(o));
+          geo.applyMatrix4(tmp);
+          if (onGeo) onGeo(geo, o);
+          if (Array.isArray(o.material) && geo.groups.length) {
+            geo.groups.forEach(function (gr) { const m = mats[gr.materialIndex]; if (m && m.visible !== false) addGeo(m, geo, gr.start, Math.min(gr.count, geo.attributes.position.count - gr.start), ns); });
+          } else if (mats[0] && mats[0].visible !== false) addGeo(mats[0], geo, 0, geo.attributes.position.count, ns);
+          geo.dispose();
+        }
+        o.children.forEach(function (c) { walk(c, ns); });
       }
-      o.children.forEach(function (c) { walk(c, ns); });
+      src.forEach(function (o) { walk(o, false); });
     }
-    src.forEach(function (o) { walk(o, false); });
-    const out = [];
-    buckets.forEach(function (b) {
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
-      g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3));
-      g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2));
-      g.computeBoundingSphere();
-      const m = new T.Mesh(g, b.m);
-      m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false;
-      m.userData.ns = b.ns;
-      out.push(m);
-    });
-    return out;
+    function finish() {
+      const out = [];
+      buckets.forEach(function (b) {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
+        g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3));
+        g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2));
+        g.computeBoundingSphere();
+        const m = new T.Mesh(g, b.m);
+        m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false;
+        m.userData.ns = b.ns;
+        out.push(m);
+      });
+      return out;
+    }
+    return { append: append, finish: finish };
   }
 
   function buildLabRoom(o) {
@@ -73,96 +77,16 @@
     const xs = [], ys = [];
     for (let x = R.x0 + 90; x < R.x1 - 40; x += 170) xs.push(x);
     for (let y = 60; y < R.y1 - 40; y += 210) ys.push(y);
-    const room = P.room(g, R, { lamps: { xs: xs, ys: ys }, noWalls: true });
-    // ---- paredes feitas aqui, com vão de verdade na porta (parede do fundo) e nas janelas (parede da direita).
-    // Cada caixa leva duas cores: a pintura de dentro e a fachada de fora.
+    const room = P.room(g, R, { lamps: { xs: xs, ys: ys }, noWalls: true, MT: MT });
+    // ---- casca arquitetônica delegada a models/labroom/casca.js
     const d0 = C - 290, d1 = C - 150, DH = 215;
     const WIN = [20, 440, 640, 800], WZ0 = 140, WZ1 = 220, WW = 120;
-    const FACH = MT.lam('#ece2cc', MT.tex.reboco), BARRA = MT.lam('#8f8473', MT.tex.reboco);
-    // pedaços de uma parede com vãos: [a, b, z0, z1] ao longo do comprimento
-    function pieces(a0, a1, h, holes) {
-      const out = []; let cur = a0;
-      holes.slice().sort(function (p, q) { return p[0] - q[0]; }).forEach(function (o) {
-        if (o[0] > cur) out.push([cur, o[0], 0, h]);
-        if (o[2] > 0) out.push([o[0], o[1], 0, o[2]]);
-        if (o[3] < h) out.push([o[0], o[1], o[3], h]);
-        cur = o[1];
-      });
-      if (a1 > cur) out.push([cur, a1, 0, h]);
-      return out;
-    }
-    // caixa com material por face (ordem do three: +x, -x, topo, base, +y do mundo, -y do mundo)
-    function bxm(p, x, y, z, w, d, h, mats) {
-      const ge = new T.BoxGeometry(w, h, d), uv = ge.attributes.uv;
-      // coordenadas de textura em metros de verdade (repete a cada 2 m), para a pintura não esticar nas paredes compridas
-      const fs = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-      for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fs[f][0] / 200 + (x + y) / 200, uv.getY(i) * fs[f][1] / 200 + z / 200); }
-      const m = new T.Mesh(ge, mats);
-      m.position.set(x + w / 2, z + h / 2, y + d / 2); p.add(m); return m;
-    }
-    function wallX(y, outNeg, mIn, holes) {     // parede que corre em x (fundo e frente), 16 de espessura
-      pieces(R.x0 - 16, R.x1 + 16, R.h, holes).forEach(function (q) {
-        const f = [mIn, mIn, mIn, mIn, outNeg ? mIn : FACH, outNeg ? FACH : mIn];
-        bxm(room, q[0], y, q[2], q[1] - q[0], 16, q[3] - q[2], f);
-      });
-    }
-    function wallY(x, outNeg, mIn, holes) {     // parede que corre em y (entre as paredes X, sem sobrepor nas 4 quinas)
-      pieces(R.y0 + 16, R.y1 - 16, R.h, holes).forEach(function (q) {
-        const f = [outNeg ? mIn : FACH, outNeg ? FACH : mIn, mIn, mIn, mIn, mIn];
-        bxm(room, x, q[0], q[2], 16, q[1] - q[0], q[3] - q[2], f);
-      });
-    }
-    wallX(R.y0, true, M.wall, [[d0, d1, 0, DH]]);
-    wallX(R.y1 - 16, false, M.wall, []);
-    wallY(R.x0 - 16, true, M.wallSide, []);
-    wallY(R.x1, false, M.wallSide, WIN.map(function (wx) { return [wx, wx + WW, WZ0, WZ1]; }));
-    // rodapé de granito por dentro (sem cruzar nos cantos) e barra externa saliente (sem Z-fighting com FACH)
-    P.bx(room, R.x0, 0.1, 0, d0 - 8 - R.x0, 1.3, 8, M.graniteEdge, false);
-    P.bx(room, d1 + 8, 0.1, 0, R.x1 - d1 - 8, 1.3, 8, M.graniteEdge, false);
-    P.bx(room, R.x0, R.y1 - 17.4, 0, R.x1 - R.x0, 1.3, 8, M.graniteEdge, false);
-    P.bx(room, R.x0 + 0.1, 1.5, 0, 1.3, R.y1 - 19.0, 8, M.graniteEdge, false);
-    P.bx(room, R.x1 - 1.4, 1.5, 0, 1.3, R.y1 - 19.0, 8, M.graniteEdge, false);
-    const BX0 = R.x0 - 16, BX1 = R.x1 + 16, BY0 = R.y0, BY1 = R.y1;
-    const bt = 1.8, bg = 0.2;
-    P.bx(room, BX0 - bt - bg, BY0 - bt - bg, 0, (d0 - 8) - (BX0 - bt - bg), bt, 60, BARRA, false);
-    P.bx(room, d1 + 8, BY0 - bt - bg, 0, (BX1 + bt + bg) - (d1 + 8), bt, 60, BARRA, false);
-    P.bx(room, BX0 - bt - bg, BY1 + bg, 0, (BX1 - BX0) + 2 * (bt + bg), bt, 60, BARRA, false);
-    P.bx(room, BX0 - bt - bg, BY0 - bg, 0, bt, (BY1 - BY0) + 2 * bg, 60, BARRA, false);
-    P.bx(room, BX1 + bg, BY0 - bg, 0, bt, (BY1 - BY0) + 2 * bg, 60, BARRA, false);
-    // laje, platibanda e rufo metálico de acabamento no telhado (sem sobreposição nas 4 quinas)
-    const PX0 = BX0 - 7, PX1 = BX1 + 7, PY0 = BY0 - 7, PY1 = BY1 + 7;
-    const RUFO = MT.lam('#7d858c');
-    P.bx(room, PX0, PY0, R.h + 3, PX1 - PX0, PY1 - PY0, 14, MT.lam('#d6d0c4'), false);
-    [[PX0, PY0, PX1 - PX0, 14], [PX0, PY1 - 14, PX1 - PX0, 14], [PX0, PY0 + 14, 14, PY1 - PY0 - 28], [PX1 - 14, PY0 + 14, 14, PY1 - PY0 - 28]].forEach(function (q) {
-      P.bx(room, q[0], q[1], R.h + 17, q[2], q[3], 36, FACH, false);
-      P.bx(room, q[0] - 1, q[1] - 1, R.h + 53, q[2] + 2, q[3] + 2, 3.5, RUFO, false);
-    });
-    // marco da porta (envolve 1.5 cm para dentro do vão e 1.6 cm fora da parede para eliminar Z-fighting) + marquise e placa
-    P.bx(room, d0 - 8, -17.6, 0, 9.5, 19.2, DH + 8, M.frame, false);
-    P.bx(room, d1 - 1.5, -17.6, 0, 9.5, 19.2, DH + 8, M.frame, false);
-    P.bx(room, d0 + 1.5, -17.6, DH - 1.5, d1 - d0 - 3, 19.2, 9.5, M.frame, false);
-    P.bx(room, d0 - 8, -40, 0.05, d1 - d0 + 16, 22.3, 0.8, M.graniteEdge, false);   // soleira
+    const VIDRO = MT.phoShared ? MT.phoShared('#dfeef3', 90, '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false }) : (MT.pho ? MT.pho('#dfeef3', 90, '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false }) : (M.glass || M.frosted));
     const LM0 = root.EduSolosModels && root.EduSolosModels.labroom;
-    if (LM0 && LM0.marquisePlaca) {
-      const mq = new T.Group();
-      LM0.marquisePlaca({ T: T, K: K, M: M, MT: MT }, mq);
-      mq.rotation.y = Math.PI;
-      mq.position.set((d0 + d1) / 2, DH + 10, -16.2);
-      room.add(mq);
-    }
-    // janelas basculantes refinadas (sem Z-fighting): marco, peitoril+pingadeira granito, lâminas e haste
-    const VIDRO = MT.pho ? MT.pho('#dfeef3', 90, '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false }) : (M.glass || M.frosted);
-    WIN.forEach(function (wx) {
-      if (LM0 && LM0.janelaBasculante) {
-        const jg = new T.Group();
-        LM0.janelaBasculante({ T: T, K: K, M: M, MT: MT }, jg, { w: WW, h: WZ1 - WZ0, wallT: 16 });
-        jg.rotation.y = -Math.PI / 2;
-        jg.position.set(C + 8, WZ0 - 4, wx + WW / 2);
-        room.add(jg);
-      } else {
-        P.bx(room, C - 1.6, wx - 4, WZ0 - 4, 19.2, WW + 8, 4, M.frame, false);
-      }
-    });
+    const shellBounds = (LM0 && LM0.casca)
+      ? LM0.casca({ T: T, P: P, M: M, MT: MT, K: K }, room, { R: R, C: C, d0: d0, d1: d1, DH: DH, WIN: WIN, WZ0: WZ0, WZ1: WZ1, WW: WW })
+      : { BX0: R.x0 - 16, BX1: R.x1 + 16, BY0: R.y0, BY1: R.y1 };
+    const BX0 = shellBounds.BX0, BX1 = shellBounds.BX1, BY0 = shellBounds.BY0, BY1 = shellBounds.BY1;
 
     // ---- onde se pode pisar: grade de 10 cm sobre a planta da sala; 1 = ocupado (bancada, móvel, caixa no chão)
     // a grade cobre o pátio inteiro (dentro da grade de fora); as paredes ficam marcadas, menos o vão da porta,
@@ -196,10 +120,10 @@
     // uma peça do laboratório (coordenadas do laboratório no three: x, altura, y) ocupa o chão se desce abaixo
     // de 1 m e tem mais de 8 cm de altura (fica de fora o que está pendurado na parede e o que é só um tapete)
     const _bb = new T.Box3();
-    function footLab(geo) {
+    function footEnsGeo(geo) {
       geo.computeBoundingBox(); const b = geo.boundingBox;
       if (b.min.y > 100 || b.max.y < 8) return;
-      mark(C - b.max.z, b.min.x, C - b.min.z, b.max.x);
+      mark(b.min.x, b.min.z, b.max.x, b.max.z);
     }
     function footEnsMesh(q) {
       _bb.setFromObject(q);
@@ -216,29 +140,66 @@
       });
     }
 
-    // ---- o laboratório: uma cópia nova, as outras bancadas paradas e juntadas
-    const lab = o.B(T, o.labOpt || {});
+    // ---- o laboratório: uma cópia nova, as outras bancadas paradas acumuladas em passada única
+    const merger = createMerger(T);
+    const lab = o.B(T, Object.assign({}, o.labOpt || {}, { mats: MT }));
     lab.scene.updateMatrixWorld(true);
     const labG = new T.Group();
     labG.rotation.y = -Math.PI / 2; labG.position.x = C;
     g.add(labG);
+    labG.updateMatrixWorld(true);
+    const labMat = labG.matrixWorld.clone();
     const keep = (o.zones || ['car', 'com', 'agu']).map(function (k) { return lab.zones[k]; }).filter(Boolean);
     const inv = new T.Matrix4();
-    function relLab(m) { return m.matrixWorld; }
-    const statics = mergeStatic(T, keep, relLab, null, footLab);
-    statics.forEach(function (m) { labG.add(m); });
+    const relLabMat = new T.Matrix4();
+    function relLab(m) { return relLabMat.multiplyMatrices(labMat, m.matrixWorld); }
+    // o que o ensaio constrói por conta própria (os aparelhos ativos e o que o ensaio pedir em o.hide) sai também
+    // das bancadas paradas: assim um ensaio pode ficar na bancada de verdade (o peneiramento, na de caracterização)
+    const active = (o.active || []).map(function (k) { return lab.eq[k]; }).filter(Boolean)
+      .concat(typeof o.hide === 'function' ? (o.hide(lab) || []) : []);
+    function isActive(q) { return active.indexOf(q) >= 0; }
+    merger.append(keep, relLab, isActive, footEnsGeo);
 
-    // ---- balcão extra na parede da frente: a bancada do ensaio (zona prep) inteira, sem o aparelho do ensaio
-    // ativo, virada para dentro da sala
-    const zp = lab.zones[o.zone || 'prep'];
-    const XB = 540, YB = FRONT;   // canto do balcão no laboratório: corre de x 540 para x 240, de frente para −y
-    const place = new T.Matrix4().compose(new T.Vector3(XB, 0, YB), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI), new T.Vector3(1, 1, 1));
-    inv.copy(zp.matrixWorld).invert();
-    const relM = new T.Matrix4();
-    const active = (o.active || []).map(function (k) { return lab.eq[k]; }).filter(Boolean);
-    const extra = mergeStatic(T, [zp], function (m) { return relM.multiplyMatrices(place, new T.Matrix4().multiplyMatrices(inv, m.matrixWorld)); },
-      function (q) { return active.indexOf(q) >= 0; }, footLab);
-    extra.forEach(function (m) { labG.add(m); });
+    // ---- bancada da esquerda (300 × 90 cm na parede da frente): composta declarativamente
+    // via EduSolosSceneComposer + scenes/labroom.layout.js usando modelos canônicos refinados
+    // do EduSolosCatalog (sem copiar lab.zones.prep do world.js).
+    const useExtra = o.extraBench !== undefined ? !!o.extraBench : (o.zone !== false);
+    const _validEnsaio = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const activeAssayKey = (o.ensaio && _validEnsaio[o.ensaio]) ? o.ensaio : ((o.active && _validEnsaio[o.active[0]]) ? o.active[0] : 'geral');
+    let leftBenchComposed = null;
+    if (useExtra) {
+      const XB = 540, YB = FRONT;   // canto do balcão no laboratório: corre de x 540 para x 240, de frente para −y
+      const lbGroup = new T.Group();
+      lbGroup.name = 'bancada_esquerda';
+      lbGroup.position.set(XB, 0, YB);
+      lbGroup.rotation.y = Math.PI;
+      labG.add(lbGroup);
+      const SC_L = root.EduSolosSceneComposer;
+      const LAY = root.EduSolosLayouts;
+      if (SC_L && LAY && LAY.leftBench) {
+        const leftManifest = LAY.leftBench.concat(LAY.leftBenchFloor || []);
+        leftBenchComposed = SC_L.compose(leftManifest, { T: T, P: P, M: M, MT: MT, K: K }, {
+          parent: lbGroup,
+          ensaio: activeAssayKey,
+          active: o.active || []
+        });
+        lbGroup.updateMatrixWorld(true);
+        // marca a pegada da bancada da esquerda e do repartidor na grade occ (no espaço final de labroom)
+        leftBenchComposed.dynamicRoots.concat(leftBenchComposed.staticRoots).forEach(function (node) {
+          if (node.name === 'esq_bancada') footEns(node);
+          else if (node.name === 'esq_repartidor') footEns(node);
+        });
+      } else {
+        const zp = lab.zones[o.zone || 'prep'];
+        if (zp) {
+          const place = new T.Matrix4().compose(new T.Vector3(XB, 0, YB), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI), new T.Vector3(1, 1, 1));
+          inv.copy(zp.matrixWorld).invert();
+          const extraBase = new T.Matrix4().multiplyMatrices(labMat, place).multiply(inv);
+          const relM = new T.Matrix4();
+          merger.append([zp], function (m) { return relM.multiplyMatrices(extraBase, m.matrixWorld); }, isActive, footEnsGeo);
+        }
+      }
+    }
 
     // ---- decorações e móveis (coordenadas do laboratório, dentro de labG)
     const deco = new T.Group(); labG.add(deco);
@@ -299,10 +260,47 @@
     footEns(deco);
     labG.traverse(function (q) { if (q.isGroup && q.parent === labG && q !== deco) footEns(q); });
 
+    // ---- bancada principal da frente (450 cm, composta via EduSolosSceneComposer com sockets e superfície)
+    // Os ensaios que trabalham aqui (amostragem, tatil, umidade, granulometria, etc.) apenas colocam
+    // seus equipamentos portáteis sobre este tampo, sem reconstruir a bancada do zero.
+    const FRONT_BL = o.frontBenchLen || 450;
+    let frontBench = null, staticOven = null;
+    const composedSockets = {};
+    const composedSurfaces = [];
+    if (o.frontBench !== false && P && P.bench) {
+      const SC = root.EduSolosSceneComposer;
+      if (SC && root.EduSolosCatalog && root.EduSolosCatalog.get('bancada_frente')) {
+        const comp = SC.compose([
+          { id: 'bancada_frente', asset: 'bancada_frente', opt: { len: FRONT_BL, depth: 90, pillars: [0, 148, 296, FRONT_BL - 10] }, pos: [0, 0, 0], static: true }
+        ], { T: T, P: P, M: M, MT: MT, K: K }, { parent: g, mark: mark });
+        frontBench = comp.items.bancada_frente ? comp.items.bancada_frente.g : null;
+        Object.keys(comp.sockets).forEach(function (k) { composedSockets[k] = comp.sockets[k].pos.slice(); });
+        comp.surfaces.forEach(function (sf) { composedSurfaces.push(sf); });
+      } else {
+        frontBench = P.bench(g, FRONT_BL, 90, { pillars: [0, 148, 296, FRONT_BL - 10] });
+        mark(0, 0, FRONT_BL, 90);
+        composedSurfaces.push({ id: 'frente', x0: 0, x1: FRONT_BL, y0: 0, y1: 90, z: 90 });
+      }
+    }
+    // estufa de secagem fixa no canto direito da bancada da frente (x = 394..440, y = 2..42, Z = 90)
+    // fica visível em todos os ensaios e na Sala Completa; ensaios que ativam a própria estufa passam staticOven: false
+    const wantOven = o.staticOven !== false && (!o.active || o.active.indexOf('estufa') < 0);
+    if (wantOven && o.frontBench !== false) {
+      const SC2 = root.EduSolosSceneComposer;
+      if (SC2 && root.EduSolosCatalog && root.EduSolosCatalog.get('estufa_secagem')) {
+        const ovenPos = composedSockets['bancada_frente.slot_estufa'] || [417, 22, 90];
+        const compO = SC2.compose([
+          { id: 'estufa_fixa', asset: 'estufa_secagem', pos: ovenPos, static: true }
+        ], { T: T, P: P, M: M, MT: MT, K: K }, { parent: g });
+        staticOven = compO.items.estufa_fixa ? compO.items.estufa_fixa.g : null;
+        if (staticOven) staticOven.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
+      }
+    }
+
     // ================= móveis e objetos da sala, pelas fotos do Samuel (coordenadas do ensaio) =================
     const mob = new T.Group(); g.add(mob);
     const LCm = {};
-    function cor(c) { return LCm[c] || (LCm[c] = MT.lam(c)); }
+    function cor(c) { return MT.lamShared ? MT.lamShared(c) : (LCm[c] || (LCm[c] = MT.lam(c))); }
     const ACO = M.steel || cor('#b9c0c4'), VID = M.glass || VIDRO;
     // ar-condicionado split na parede da direita, entre as janelas (as condensadoras ficam lá fora, na mesma altura)
     [[250, 92], [563, 74]].forEach(function (a) {
@@ -322,7 +320,8 @@
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const activeEnsaio = (o.active && o.active[0]) || o.ensaio || 'geral';
+    const _validBoard = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
     // quadro branco dinâmico por ensaio na parede da esquerda
     if (MB && MB.quadroBranco) {
       const qb = new T.Group();
@@ -363,6 +362,7 @@
       MB.extintor(mCtx, ex);
       ex.position.set(740, 0, 0.2);
       mob.add(ex);
+      footEns(ex);
     }
     // jalecos pendurados no fundo, perto do canto da direita
     if (MB && MB.jalecoCabide) {
@@ -429,167 +429,47 @@
     function lamC(c) { return LC[c] || (LC[c] = MT.lam(c)); }
     let sd2 = 4242;
     function rnd() { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; }
-    // grama: verde misturado com manchas secas (dezembro no sertão), em ladrilho de 2 m
-    const gtex = P.canvasTex(256, 256, function (gc, w, h) {
-      gc.fillStyle = '#7f9a4c'; gc.fillRect(0, 0, w, h);
-      for (let i = 0; i < 90; i++) {
-        const x = rnd() * w, y = rnd() * h, r = 10 + rnd() * 34;
-        const cs = ['#8fa955', '#6f8c43', '#9aa45a', '#a9a565', '#7d9448'];
-        gc.globalAlpha = 0.35; gc.fillStyle = cs[i % cs.length];
-        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) { gc.beginPath(); gc.arc(x + dx, y + dy, r, 0, 7); gc.fill(); }
-      }
-      gc.globalAlpha = 0.55;
-      for (let i = 0; i < 1600; i++) {
-        const x = rnd() * w, y = rnd() * h, l = 2 + rnd() * 5;
-        gc.strokeStyle = rnd() < 0.5 ? '#5d7a35' : (rnd() < 0.6 ? '#a3b46a' : '#b8ad74');
-        gc.lineWidth = 1; gc.beginPath(); gc.moveTo(x, y); gc.lineTo(x + (rnd() - 0.5) * 2, y - l); gc.stroke();
-      }
-      gc.globalAlpha = 1;
-    });
-    gtex.wrapS = gtex.wrapT = T.RepeatWrapping; gtex.repeat.set(44, 44);
-    const GRAMA = new T.MeshLambertMaterial({ map: gtex });
-    const CX = (R.x0 + R.x1) / 2, CY = 220;
-    const chao = new T.Mesh(new T.CircleGeometry(4200, 48), GRAMA);
-    chao.rotation.x = -Math.PI / 2; chao.position.set(CX, -0.8, CY); far.add(chao);
-    // calçada de concreto em volta do prédio
-    const CALC = new T.MeshLambertMaterial({ map: (MT.tex && MT.tex.concrete) ? (function () { const t = MT.tex.concrete.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(10, 10); t.needsUpdate = true; return t; })() : null, color: MT.col('#cfcbc2') });
-    P.bx(ext, BX0 - 100, BY0 - 100, -2.1, BX1 - BX0 + 200, BY1 - BY0 + 200, 2, CALC, false);
-    // terreno de terra batida em volta do SPT e caminho de placas da porta até ele
+    // ---- pátio externo, gradil, céu e entorno delegados a models/labroom/patio.js
     const SPX = 300, SPY = -390;
-    const terra = new T.Mesh(new T.CircleGeometry(240, 40), lamC('#9b6b45'));
-    terra.rotation.x = -Math.PI / 2; terra.position.set(SPX, -0.5, SPY); terra.scale.set(1, 0.78, 1); ext.add(terra);
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6, x = 640 + (SPX + 150 - 640) * t, y = -150 - t * 200;
-      P.bx(ext, x - 30, y - 18, -0.6, 60, 36, 1.0, i % 2 ? lamC('#bdb8ac') : lamC('#b2ad9f'), false);
-    }
+    const patioRes = (LM0 && LM0.patio)
+      ? LM0.patio({ T: T, P: P, M: M, MT: MT, K: K }, ext, far, { R: R, YD: YD, BX0: BX0, BX1: BX1, BY0: BY0, BY1: BY1, SPX: SPX, SPY: SPY, mark: mark, footEns: footEns })
+      : { GRAMA: null, ceu: { material: null } };
+    const GRAMA = patioRes.GRAMA, ceu = patioRes.ceu;
     // sondagem SPT montada: o tripé do laboratório, sem o corte do terreno (só o que fica acima do chão)
     if (lab.eq.spt) {
       const sp = lab.eq.spt, bb = new T.Box3();
       const keepM = function (q) { bb.setFromObject(q); return bb.max.y < 1.5; };
       const sb = new T.Box3();
       sp.traverse(function (q) { if (q.isMesh && !keepM(q)) sb.expandByObject(q); });
-      // o tripé vai para (SPX, SPY) do ensaio: em coordenadas do laboratório, x = SPY e y = C − SPX
       const shift = new T.Matrix4().makeTranslation(SPY - (sb.min.x + sb.max.x) / 2, 0, (C - SPX) - (sb.min.z + sb.max.z) / 2);
+      const spBase = new T.Matrix4().multiplyMatrices(labMat, shift);
       const relS = new T.Matrix4();
-      const sm = mergeStatic(T, [sp], function (m) { return relS.multiplyMatrices(shift, m.matrixWorld); }, keepM);
-      const spG = new T.Group(); labG.add(spG); sm.forEach(function (m) { spG.add(m); });
-      spT = spG;
+      merger.append([sp], function (m) { return relS.multiplyMatrices(spBase, m.matrixWorld); }, keepM, footEnsGeo);
     }
-    // árvores e arbustos do pátio (models/labroom/sala.js e models/labroom/externo.js)
-    const LMa = root.EduSolosModels && root.EduSolosModels.labroom;
-    const EMa = root.EduSolosModels && root.EduSolosModels.externo;
-    [[1060, -430, 1.45, 0.4], [-250, 120, 0.92, 1.7], [1120, 640, 1.32, 2.9], [-255, 880, 0.88, 4.1]].forEach(function (q) {
-      if (LMa && LMa.arvorePatio) {
-        const ag = new T.Group();
-        LMa.arvorePatio({ T: T, K: K, M: M, MT: MT }, ag);
-        ag.scale.setScalar(q[2]);
-        ag.rotation.y = q[3];
-        ag.position.set(q[0], 0, q[1]);
-        ext.add(ag);
-      }
-    });
-    [[-280, -560], [-140, -590], [880, -590], [1200, -100], [1200, 300], [-290, 480], [500, 1090], [800, 1090]].forEach(function (q, i) {
-      if (EMa && EMa.arbustoPatio) {
-        const ab = new T.Group();
-        EMa.arbustoPatio({ T: T, K: K, M: M, MT: MT }, ab);
-        ab.rotation.y = i * 1.3;
-        ab.position.set(q[0], 0, q[1]);
-        ext.add(ab);
-      }
-    });
-    // condensadoras do ar-condicionado na fachada da direita, sobre pés de borracha (sem Z-fighting)
-    const acPipeM = lamC('#d8d8d2');
-    [300, 560].forEach(function (yy) {
-      const LM = root.EduSolosModels && root.EduSolosModels.labroom;
-      if (LM && LM.condensadoraAC) {
-        const cg = new T.Group();
-        LM.condensadoraAC({ T: T, K: K, M: M, MT: MT }, cg);
-        cg.rotation.y = Math.PI / 2;
-        cg.position.set(BX1 + 5, 0, yy + 84);
-        ext.add(cg);
-        footEns(cg);
-      }
-      K.rod(ext, [BX1 + 12, yy + 80, 62], [BX1 + 2.5, yy + 80, 150], 1.2, acPipeM);
-    });
-    // grade em volta do pátio (sem castShadow para não pesar nos dois shadow maps 2048x2048)
-    const fenceG = new T.Group(); fenceG.userData.ns = true; ext.add(fenceG);
-    const TUBO = lamC('#353f3a'), BARRA_G = lamC('#3f4a44');
-    const FZ = 190;
-    function lado(xa, ya, xb, yb) {
-      const L = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / L, uy = (yb - ya) / L;
-      const n = Math.ceil(L / 250);
-      for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = ya + (yb - ya) * i / n; P.bx(fenceG, x - 3, y - 3, 0, 6, 6, FZ + 10, TUBO, false); }
-      [6, 100, FZ - 4].forEach(function (z) {
-        if (Math.abs(ux) > 0.5) P.bx(fenceG, Math.min(xa, xb), ya - 1.5, z, L, 3, 4, BARRA_G, false);
-        else P.bx(fenceG, xa - 1.5, Math.min(ya, yb), z, 3, L, 4, BARRA_G, false);
-      });
-      for (let d = 7.5; d < L; d += 15) {
-        const x = xa + ux * d, y = ya + uy * d;
-        P.bx(fenceG, x - 1, y - 1, 6, 2, 2, FZ - 8, BARRA_G, false);
-      }
-      mark(Math.min(xa, xb) - 4, Math.min(ya, yb) - 4, Math.max(xa, xb) + 4, Math.max(ya, yb) + 4);
-    }
-    const FX0g = YD.x0 + 6, FX1g = YD.x1 - 6, FY0g = YD.y0 + 6, FY1g = YD.y1 - 6;
-    lado(FX0g, FY0g, FX1g, FY0g); lado(FX1g, FY0g, FX1g, FY1g); lado(FX1g, FY1g, FX0g, FY1g); lado(FX0g, FY1g, FX0g, FY0g);
-    // céu: domo com degradê e nuvens; no horizonte, de um lado, uma chapada azulada e baixa
-    const stex = P.canvasTex(1024, 512, function (gc, w, h) {
-      const gr = gc.createLinearGradient(0, 0, 0, h / 2);
-      gr.addColorStop(0, '#3a78c8'); gr.addColorStop(0.6, '#79abe0'); gr.addColorStop(0.9, '#b9d4ea'); gr.addColorStop(1, '#d6e5ee');
-      gc.fillStyle = gr; gc.fillRect(0, 0, w, h / 2);
-      gc.fillStyle = '#d6e5ee'; gc.fillRect(0, h / 2, w, h / 2);
-      sd2 = 777;
-      for (let i = 0; i < 17; i++) {
-        const cx = rnd() * w, cy = 110 + rnd() * 128, sc = 0.6 + rnd() * 1.2;
-        for (let k = 0; k < 9; k++) {
-          const ox = (rnd() - 0.5) * 120 * sc, oy = (rnd() - 0.5) * 22 * sc, r = (16 + rnd() * 26) * sc;
-          for (let dx = -w; dx <= w; dx += w) {
-            const rg = gc.createRadialGradient(cx + ox + dx, cy + oy, 0, cx + ox + dx, cy + oy, r);
-            rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.55, 'rgba(248,250,253,0.6)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-            gc.fillStyle = rg; gc.beginPath(); gc.arc(cx + ox + dx, cy + oy, r, 0, 7); gc.fill();
-          }
-        }
-      }
-      // chapada: topo quase reto, encostas suaves, cor de distância
-      gc.fillStyle = 'rgba(132,150,170,0.55)'; gc.beginPath(); gc.moveTo(120, h / 2);
-      for (let x = 120; x <= 620; x += 10) { const e = Math.min(1, (x - 120) / 60, (620 - x) / 60); gc.lineTo(x, h / 2 - 14 * e - Math.sin(x * 0.05) * 0.8); }
-      gc.lineTo(620, h / 2); gc.closePath(); gc.fill();
-    });
-    const ceu = new T.Mesh(new T.SphereGeometry(4600, 32, 16), new T.MeshBasicMaterial({ map: stex, side: T.BackSide, fog: false, depthWrite: false }));
-    ceu.position.set(CX, 0, CY); ceu.renderOrder = -1; far.add(ceu);
-    // fileira de árvores ao longe, fora da grade (copa simples, para a névoa apagar aos poucos)
-    sd2 = 3131;
-    for (let i = 0; i < 80; i++) {
-      const a = (i / 80) * 6.283 + rnd() * 0.05, rr = 1700 + rnd() * 1100, s = 0.9 + rnd() * 1.1;
-      const x = CX + Math.cos(a) * rr, y = CY + Math.sin(a) * rr;
-      K.cyl(far, x, y, 0, 10 * s, 160 * s, lamC('#6a5038'), 6);
-      const ge = new T.IcosahedronGeometry(110 * s, 0); const m = new T.Mesh(ge, lamC(['#4c7333', '#5b8338', '#557a35'][i % 3]));
-      m.scale.set(1, 0.8, 1); m.position.set(x, 220 * s, y); far.add(m);
-    }
-    // dois blocos acadêmicos detalhados ao longe, atrás das árvores
-    const EM2 = root.EduSolosModels && root.EduSolosModels.externo;
-    [[CX - 1500, CY - 1900, 900, 320, 760, 0], [CX + 1900, CY + 600, 1000, 340, 680, Math.PI / 2]].forEach(function (b) {
-      if (EM2 && EM2.blocoAcademico) {
-        const pg = new T.Group();
-        EM2.blocoAcademico({ T: T, K: K, M: M, MT: MT }, pg, { w: b[2], d: b[3], h: b[4] });
-        pg.position.set(b[0], 0, b[1]);
-        pg.rotation.y = b[5];
-        far.add(pg);
-      } else {
-        P.bx(far, b[0], b[1], 0, b[2], b[3], b[4], lamC('#ddd5c4'), false);
-      }
-    });
     ext.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
 
     g.updateMatrixWorld(true);
     ext.children.forEach(function (q) { if (q.isMesh && q.geometry.type !== 'PlaneGeometry' && q.geometry.type !== 'CircleGeometry') footEnsMesh(q); });
-    if (spT) footEns(spT);
     mob.children.forEach(function (q) { if (q.isMesh) footEnsMesh(q); });
     footEns(obra);
-    // tudo aqui é parado: a casca, as bancadas e as decorações viram uma malha por material
+    // tudo aqui é parado: a casca, as bancadas e as decorações viram uma malha por material numa passada única,
+    // preservando malhas dinâmicas (ex.: visor_lcd ou userData.dynamic) fora do mergeStatic sem clonar geometria
     g.updateMatrixWorld(true);
-    const all = mergeStatic(T, g.children.slice(), function (m) { return m.matrixWorld; }, null);
-    // as geometrias originais já foram copiadas para as malhas mescladas: libera as da GPU antes de tirar os grupos
-    g.traverse(function (q) { if (q.geometry) q.geometry.dispose(); });
+    const dynSkip = (root.EduSolosSceneComposer && root.EduSolosSceneComposer.isDynamicNode)
+      ? root.EduSolosSceneComposer.isDynamicNode
+      : function (q) { return !!(q && (q.name === 'visor_lcd' || (q.userData && q.userData.dynamic))); };
+    const keptDynamic = [];
+    const dynGeos = new Set();
+    g.traverse(function (q) {
+      if (q.isMesh && dynSkip(q)) {
+        keptDynamic.push({ mesh: q, mw: q.matrixWorld.clone() });
+        if (q.geometry) dynGeos.add(q.geometry);
+      }
+    });
+    merger.append(g.children.slice(), function (m) { return m.matrixWorld; }, dynSkip);
+    const all = merger.finish();
+    // libera apenas as geometrias originais já mescladas (preserva geometrias dos nós dinâmicos vivos)
+    g.traverse(function (q) { if (q.geometry && !dynGeos.has(q.geometry)) q.geometry.dispose(); });
     g.children.slice().forEach(function (c) { g.remove(c); });
     lab.scene.traverse(function (q) { if (q.geometry) q.geometry.dispose(); });
     const out = new T.Group();
@@ -602,39 +482,41 @@
       m.receiveShadow = true;
     });
     g.add(out);
-    // ---- porta de duas folhas que abrem para fora quando a pessoa chega perto (e fecham quando ela se afasta)
-    const FOLHA = new T.MeshPhongMaterial({ color: MT.col('#dce2e7'), shininess: 48, specular: MT.col('#ffffff') });
-    const CHAPA = M.steel || new T.MeshPhongMaterial({ color: MT.col('#b8c0c7'), shininess: 95 });
-    const CHROME = M.chrome || MT.pho('#e0e6ec', 130, '#ffffff');
-    const LW = (d1 - d0 - 3.6) / 2, LH = DH - 2.2;
-    const leaves = [[d0 + 1.6, 1], [d1 - 1.6, -1]].map(function (q) {
-      const pv = new T.Group(); pv.position.set(q[0], 0.2, -12); g.add(pv);
-      const isR = q[1] < 0;
-      const x0 = isR ? -LW : 0;
-      const hx = isR ? (-LW + 7.5) : (LW - 7.5);
-      P.bx(pv, x0, -2.2, 0, LW, 4.4, 96, FOLHA, false);
-      P.bx(pv, x0 + 2, -2.55, 2, LW - 4, 0.3, 24, CHAPA, false);
-      P.bx(pv, x0 + 2, 2.25, 2, LW - 4, 0.3, 24, CHAPA, false);
-      P.bx(pv, x0, -2.2, 96, 10, 4.4, LH - 96, FOLHA, false);
-      P.bx(pv, x0 + LW - 10, -2.2, 96, 10, 4.4, LH - 96, FOLHA, false);
-      P.bx(pv, x0 + 10, -2.2, LH - 14, LW - 20, 4.4, 14, FOLHA, false);
-      P.bx(pv, x0 + 10, -0.4, 96, LW - 20, 0.8, LH - 110, VIDRO, false);
-      [-3.8, 3.8].forEach(function (hy) {
-        K.rod(pv, [hx, hy, 96], [hx, hy, 126], 0.9, CHROME, 12);
-        K.rod(pv, [hx, hy > 0 ? 2.2 : -2.2, 99], [hx, hy, 99], 0.55, CHROME, 8);
-        K.rod(pv, [hx, hy > 0 ? 2.2 : -2.2, 123], [hx, hy, 123], 0.55, CHROME, 8);
-      });
-      P.bx(pv, isR ? -24 : 6, 2.3, LH - 10, 18, 3.2, 4.5, M.steelDark, false);
-      pv.traverse(function (q2) { if (q2.isMesh) { q2.castShadow = !q2.material.transparent; q2.receiveShadow = true; } });
-      pv.userData.dir = q[1];
-      return pv;
+    const gInv = g.matrixWorld.clone().invert();
+    const relDyn = new T.Matrix4();
+    keptDynamic.forEach(function (rec) {
+      relDyn.multiplyMatrices(gInv, rec.mw);
+      relDyn.decompose(rec.mesh.position, rec.mesh.quaternion, rec.mesh.scale);
+      g.add(rec.mesh);
     });
+    // ---- porta de duas folhas delegada a models/labroom/sala.js (portaDupla sem marco duplicado)
+    const LW = (d1 - d0 - 3.6) / 2;
+    let leaves = [];
+    if (LM0 && LM0.portaDupla) {
+      const doorG = new T.Group();
+      doorG.name = 'porta_lab';
+      doorG.position.set((d0 + d1) / 2, 0.2, -12);
+      const pr = LM0.portaDupla({ T: T, K: K, M: M, MT: MT }, doorG, { noFrame: true, W: d1 - d0, H: DH - 2.2 });
+      doorG.traverse(function (q2) { if (q2.isMesh) { q2.castShadow = !q2.material.transparent; q2.receiveShadow = true; } });
+      g.add(doorG);
+      leaves = [pr.pL, pr.pR];
+    }
+    let sunLight = null;
+    let doorInit = false;
     function update(dt, x, y) {
+      const prevOpen = door.open;
+      const prevWant = door.want;
       door.want = (Math.abs(x - (d0 + d1) / 2) < LW + 90 && y > -190 && y < 150) ? 1 : 0;
+      if (doorInit && door.want !== prevWant && root.EduSolosSound) {
+        const snd = root.EduSolosSound.get();
+        if (snd && snd.porta) snd.porta();
+      }
+      doorInit = true;
       const sp = 1.9 * (dt || 0.016);
       door.open = door.want ? Math.min(1, door.open + sp) : Math.max(0, door.open - sp);
       const a = (1 - Math.cos(Math.PI * door.open)) / 2 * 1.62;
       leaves.forEach(function (pv) { pv.rotation.y = a * pv.userData.dir; });
+      if (sunLight && Math.abs(door.open - prevOpen) > 1e-4) sunLight.shadow.needsUpdate = true;
     }
     // céu, névoa e o alcance da câmera para a vista de fora (a sala chama isto uma vez)
     // luzes: a luz de cima da cena (a dos ensaios) vira a das luminárias: quase a prumo, com a sombra cobrindo a
@@ -645,39 +527,93 @@
       scene.fog = new T.Fog(MT.col('#d6e5ee'), 1600, 4300);
       if (cam) { cam.far = 7000; cam.updateProjectionMatrix(); }
       let key = null, hemi = null;
-      scene.traverse(function (q) { if (q.isDirectionalLight && !key) key = q; if (q.isHemisphereLight && !hemi) hemi = q; });
+      scene.traverse(function (q) { if (q.isDirectionalLight && !q.userData.isSun && (!key || q.userData.isKey)) key = q; if (q.isHemisphereLight && !hemi) hemi = q; });
       const RC = [(R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2];   // centro da sala, coordenadas do ensaio
       if (key) {
         const dir = new T.Vector3(0.06, 1, 0.1).normalize(), D = 1400;
         key.target.position.set(RC[0], 0, RC[1]);
         key.position.copy(key.target.position).addScaledVector(dir, D);
         Object.assign(key.shadow.camera, { left: -560, right: 560, top: 560, bottom: -560, near: (D * dir.y - (R.h - 8)) / dir.y, far: D + 200 });
-        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.mapSize.set(1024, 1024);
         if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
         key.shadow.camera.updateProjectionMatrix();
         key.intensity = 0.46;
       }
       if (hemi) { hemi.intensity = 0.5; hemi.color = MT.col('#fdf8ef'); hemi.groundColor = MT.col('#7c7466'); }
       const sun = new T.DirectionalLight(MT.col('#ffeccc'), 0.62);
+      sun.userData = Object.assign({}, sun.userData || {}, { isSun: true });
       const sd = new T.Vector3(0.72, 0.62, -0.31).normalize();
       sun.target.position.set((YD.x0 + YD.x1) / 2, 0, (YD.y0 + YD.y1) / 2);
       sun.position.copy(sun.target.position).addScaledVector(sd, 2600);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.4; sun.shadow.radius = 2;
       Object.assign(sun.shadow.camera, { left: -1250, right: 1250, top: 1250, bottom: -1250, near: 800, far: 4600 });
       sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.autoUpdate = false;
+      sun.shadow.needsUpdate = true;
       sun.userData.sol = true;
+      sunLight = sun;
       scene.add(sun); scene.add(sun.target);
       return { key: key, sun: sun, hemi: hemi };
     }
-    return { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, update: update, env: env,
+    const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, update: update, env: env,
       DOOR: [d0, d1], YARD: YD,
       // andar: a sala e o pátio até a grade (a grade e as paredes estão marcadas na grade de ocupação)
       bounds: { x0: YD.x0 + RAD + 12, x1: YD.x1 - RAD - 12, y0: YD.y0 + RAD + 12, y1: YD.y1 - RAD - 12 },
       walk: { mark: mark, blocked: blocked, occ: occ, NX: NX, NY: NY, CELL: CELL, x0: GX0, y0: GY0 },
       // de onde a pessoa vê o resto do laboratório: limites de andar sugeridos (o ensaio pode usar os dele)
-      toEnsaio: function (X, Y) { return [C - Y, X]; } };
+      hasFrontBench: !!frontBench, hasStaticOven: !!staticOven,
+      benches: {
+        frente:   { x0: 0, x1: FRONT_BL, y0: 0, y1: 90, z: 90 },
+        estufa:   { x: 394, y: 2, z: 90, w: 46, d: 40, h: 46 },
+        esquerda: { x0: C - FRONT, x1: C - FRONT + 90, y0: 240, y1: 540, z: 90 },
+        car:      { x0: C - 90, x1: C, y0: 60, y1: 480, z: 90 }
+      },
+      // sockets e surfaces sempre no frame ativo ('bench' aqui; transformados abaixo quando frame === 'lab')
+      sockets: composedSockets,
+      surfaces: composedSurfaces,
+      toEnsaio: function (X, Y) { return [C - Y, X]; },
+      invalidateShadow: function () { if (sunLight) sunLight.shadow.needsUpdate = true; } };
+    if (o.frame !== 'lab') return R0;
+    // ---- frame: 'lab' (futuros ensaios em car/com/agu): coordenadas do próprio world.js
+    const W = new T.Group(); W.rotation.y = Math.PI / 2; W.position.z = C; W.add(g);
+    function toF(v) { const x = v.x; v.x = v.z; v.z = C - x; return v; }
+    const bE = R0.bounds;
+    return Object.assign({}, R0, {
+      g: W, inner: g, frame: 'lab',
+      update: function (dt, x, y) { update(dt, C - y, x); },
+      env: function (scene, cam) {
+        const L = env(scene, cam);
+        [L.key, L.sun].forEach(function (li) { if (!li) return; toF(li.position); toF(li.target.position); li.target.updateMatrixWorld(); });
+        return L;
+      },
+      DOOR: [C - d1, C - d0], DOORX: 0,
+      bounds: { x0: bE.y0, x1: bE.y1, y0: C - bE.x1, y1: C - bE.x0 },
+      walk: Object.assign({}, R0.walk, {
+        mark: function (x0, y0, x1, y1) { mark(C - Math.max(y0, y1), Math.min(x0, x1), C - Math.min(y0, y1), Math.max(x0, x1)); },
+        blocked: function (x, y) { return blocked(C - y, x); },
+        frame: 'lab'
+      }),
+      benches: {
+        frente:   { x0: 0, x1: 90, y0: C - FRONT_BL, y1: C, z: 90 },
+        estufa:   { x: 2, y: C - 440, z: 90, w: 40, d: 46, h: 46 },
+        esquerda: { x0: 240, x1: 540, y0: FRONT - 90, y1: FRONT, z: 90 },
+        car:      { x0: 60, x1: 480, y0: 0, y1: 90, z: 90 }
+      },
+      sockets: (function () {
+        const outS = {};
+        Object.keys(composedSockets).forEach(function (k) {
+          const p = composedSockets[k];
+          outS[k] = [p[1], C - p[0], p[2]];
+        });
+        return outS;
+      })(),
+      surfaces: composedSurfaces.map(function (sf) {
+        return { id: sf.id, x0: sf.y0, x1: sf.y1, y0: C - sf.x1, y1: C - sf.x0, z: sf.z };
+      }),
+      toEnsaio: function (X, Y) { return [X, Y]; }
+    });
   }
   root.EduSolosLabRoom = buildLabRoom;
 })(this);

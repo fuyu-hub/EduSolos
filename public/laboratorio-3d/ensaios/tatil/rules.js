@@ -316,8 +316,13 @@
     function returnTor(it, done) {
       const tr = it.tor;
       if (!tr) { dropTor(it); if (done) done(); return; }
+      it.tor = null;
       const to = tr.m.getWorldPosition(new sc.mats.T.Vector3()), p0 = it.g.position.clone();
-      an.anim(0.32, function (u) { it.g.position.lerpVectors(p0, to, an.sm(u)); }, function () { tr.m.visible = true; dropTor(it); if (done) done(); });
+      an.anim(0.32, function (u) { if (it.tor) return; it.g.position.lerpVectors(p0, to, an.sm(u)); }, function () {
+        if (!tr.broken) tr.m.visible = true;
+        if (!it.tor) dropTor(it);
+        if (done) done();
+      });
     }
     function breakTor(it) {
       const tr = it.tor, k = tr.k, p = P(k);

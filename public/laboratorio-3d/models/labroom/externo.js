@@ -7,12 +7,12 @@
   // ---- 1. Betoneira 400 L (tambor bicônico com pás internas, cremalheira, volante, motor e 2 rodas)
   function buildBetoneira(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const drumM = new T.MeshPhongMaterial({ color: MT.col('#e86f1c'), shininess: 55, specular: MT.col('#ffd9b8'), side: T.DoubleSide });
-    const drumDarkM = MT.lam('#b85210');
-    const frameM = new T.MeshPhongMaterial({ color: MT.col('#333c45'), shininess: 45 });
-    const motorM = new T.MeshPhongMaterial({ color: MT.col('#2b333b'), shininess: 40 });
-    const tireM = M.foot || MT.lam('#1e2226');
-    const rimM = M.steel || MT.lam('#c4cbd1');
+    const drumM = MT.phoShared('#e86f1c', 55, '#ffd9b8', { side: T.DoubleSide });
+    const drumDarkM = MT.lamShared('#b85210');
+    const frameM = MT.phoShared('#333c45', 45);
+    const motorM = MT.phoShared('#2b333b', 40);
+    const tireM = M.foot || MT.lamShared('#1e2226');
+    const rimM = M.steel || MT.lamShared('#c4cbd1');
 
     // chassi tubular retangular + 2 pés dianteiros com sapatas + eixo traseiro com 2 rodas pneumáticas
     B(g, -46, -24, 24, 92, 5, 5, frameM);
@@ -24,15 +24,15 @@
       K.rod(g, [-40, yy, 24], [-48, yy, 1], 2.2, frameM, 10);
       B(g, -52, yy - 3.5, 0, 8, 7, 1.5, frameM, false);
     });
-    // eixo + 2 rodas com pneu de borracha e aro metálico (lado direito)
-    K.rod(g, [34, -30, 17], [34, 30, 17], 2.0, rimM, 12);
+    // eixo + 2 rodas com pneu de borracha e aro metálico (lado direito; y = 17.7 para apoiar em y = 0)
+    K.rod(g, [34, -30, 17.7], [34, 30, 17.7], 2.0, rimM, 12);
     [-31, 31].forEach(function (yy) {
       const tire = new T.Mesh(new T.TorusGeometry(13.5, 4.2, 10, 24), tireM);
-      tire.position.set(34, 17, yy); g.add(tire);
+      tire.position.set(34, 17.7, yy); g.add(tire);
       const hub = new T.Mesh(new T.CylinderGeometry(9.5, 9.5, 4.4, 18), rimM);
-      hub.rotation.x = Math.PI / 2; hub.position.set(34, 17, yy); g.add(hub);
+      hub.rotation.x = Math.PI / 2; hub.position.set(34, 17.7, yy); g.add(hub);
       const cap = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 5.4, 12), frameM);
-      cap.rotation.x = Math.PI / 2; cap.position.set(34, 17, yy); g.add(cap);
+      cap.rotation.x = Math.PI / 2; cap.position.set(34, 17.7, yy); g.add(cap);
     });
     // cavalete em A sustentando o berço do tambor
     [-21, 21].forEach(function (yy) {
@@ -50,7 +50,7 @@
 
     // caixa do motor elétrico à esquerda com grade de ventilação
     B(g, -46, -15, 29, 28, 30, 32, motorM);
-    B(g, -47, -12, 34, 1.2, 24, 20, MT.lam('#1a1f24'), false);
+    B(g, -47, -12, 34, 1.2, 24, 20, MT.lamShared('#1a1f24'), false);
     for (let k = 0; k < 5; k++) B(g, -47.5, -10, 36 + k * 3.8, 0.8, 20, 1.2, frameM, false);
 
     // tambor bicônico inclinado com anel cremalheira, boca reforçada e 2 pás misturadoras internas
@@ -77,14 +77,12 @@
   // ---- 2. Carrinho de mão metálico (caçamba trapezoidal verde, pneu com aro, varais com manoplas e pés)
   function buildCarrinhoMao(ctx, g) {
     const T = ctx.T, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const trayM = new T.MeshPhongMaterial({ color: MT.col('#397841'), shininess: 48, specular: MT.col('#c7e6cb'), side: T.DoubleSide });
-    const frameM = M.steel || MT.lam('#9ea6ad');
-    const tireM = M.foot || MT.lam('#1e2226');
-    const gripM = MT.lam('#23272b');
+    const trayM = MT.phoShared('#397841', 48, '#c7e6cb', { side: T.DoubleSide });
+    const frameM = M.steel || MT.lamShared('#9ea6ad');
+    const tireM = M.foot || MT.lamShared('#1e2226');
+    const gripM = MT.lamShared('#23272b');
 
     // caçamba metálica oca (base + 4 paredes inclinadas + borda superior dobrada)
-    const sh = new T.Shape();
-    sh.moveTo(-26, -19); sh.lineTo(26, -19); sh.lineTo(26, 19); sh.lineTo(-26, 19); sh.closePath();
     const trayGeo = new T.CylinderGeometry(35, 22, 24, 4, 1, true);
     trayGeo.rotateY(Math.PI / 4);
     trayGeo.scale(1.18, 1.0, 0.88);
@@ -99,16 +97,16 @@
       K.rod(g, [a[0], a[1], 56], [b[0], b[1], 56], 1.1, trayM, 8);
     }
 
-    // roda dianteira pneumática (lado -X) com pneu, aro metálico e eixo
+    // roda dianteira pneumática (lado -X) com pneu, aro metálico e eixo (y = 17.7 para apoiar em y = 0)
     const tire = new T.Mesh(new T.TorusGeometry(13.5, 4.2, 10, 24), tireM);
-    tire.position.set(-46, 17.5, 0); g.add(tire);
+    tire.position.set(-46, 17.7, 0); g.add(tire);
     const hub = new T.Mesh(new T.CylinderGeometry(9.2, 9.2, 4.2, 18), frameM);
-    hub.rotation.x = Math.PI / 2; hub.position.set(-46, 17.5, 0); g.add(hub);
-    K.rod(g, [-46, -8, 17.5], [-46, 8, 17.5], 1.2, frameM, 10);
+    hub.rotation.x = Math.PI / 2; hub.position.set(-46, 17.7, 0); g.add(hub);
+    K.rod(g, [-46, -8, 17.7], [-46, 8, 17.7], 1.2, frameM, 10);
 
     // 2 varais tubulares com manoplas de borracha preta + pés de apoio em U
     [-1, 1].forEach(function (sd) {
-      K.rod(g, [-46, sd * 6, 17.5], [-16, sd * 14, 31], 1.5, frameM, 10);
+      K.rod(g, [-46, sd * 6, 17.7], [-16, sd * 14, 31], 1.5, frameM, 10);
       K.rod(g, [-16, sd * 14, 31], [62, sd * 21, 52], 1.5, frameM, 10);
       // manopla preta na ponta
       K.rod(g, [50, sd * 19.9, 48.8], [64, sd * 21.3, 52.6], 2.0, gripM, 10);
@@ -123,9 +121,9 @@
   // ---- 3. Tambor plástico azul 200 L (PEAD com anéis de reforço, borda e tampões superiores)
   function buildTamborAzul(ctx, g) {
     const T = ctx.T, K = ctx.K, MT = ctx.MT;
-    const blueM = new T.MeshPhongMaterial({ color: MT.col('#1f56b8'), shininess: 48, specular: MT.col('#a5c8ff') });
-    const ringM = new T.MeshPhongMaterial({ color: MT.col('#184699'), shininess: 35 });
-    const capM = MT.lam('#1a1f26');
+    const blueM = MT.phoShared('#1f56b8', 48, '#a5c8ff');
+    const ringM = MT.phoShared('#184699', 35);
+    const capM = MT.lamShared('#1a1f26');
 
     const pts = [
       [0.01, 0], [26.5, 0], [28.2, 2.2], [28.2, 24], [29.4, 25.5], [29.4, 28.5], [28.2, 30],
@@ -145,12 +143,12 @@
     const T = ctx.T, B = ctx.K.box, MT = ctx.MT;
     const o = opts || {};
     const W = o.w || 900, D = o.d || 320, H = o.h || 780;
-    const wallM = MT.lam('#e4ddd0');
-    const trimM = MT.lam('#c9c1b2');
-    const baseM = MT.lam('#7c7972');
-    const winM = new T.MeshPhongMaterial({ color: MT.col('#4d6f82'), shininess: 95, specular: MT.col('#d8eef8') });
-    const mullM = MT.lam('#444e56');
-    const roofM = MT.lam('#9a968e');
+    const wallM = MT.lamShared('#e4ddd0');
+    const trimM = MT.lamShared('#c9c1b2');
+    const baseM = MT.lamShared('#7c7972');
+    const winM = MT.phoShared('#4d6f82', 95, '#d8eef8');
+    const mullM = MT.lamShared('#444e56');
+    const roofM = MT.lamShared('#9a968e');
 
     // embasamento + corpo principal + platibanda superior com rufo
     B(g, 0, 0, 0, W, D, 48, baseM);
@@ -198,9 +196,9 @@
   // ---- 5. Módulo de gradil metálico do pátio (com mureta de concreto, pilares e grades)
   function buildGradilPatio(ctx, g) {
     const B = ctx.K.box, MT = ctx.MT;
-    const curbM = MT.lam('#a7a59e');
-    const postM = MT.lam('#2d3632');
-    const barM = MT.lam('#3b4641');
+    const curbM = MT.lamShared('#a7a59e');
+    const postM = MT.lamShared('#2d3632');
+    const barM = MT.lamShared('#3b4641');
 
     // mureta de concreto na base + 2 pilares metálicos + 3 travessas horizontais + barras verticais
     B(g, 0, -6, 0, 240, 12, 18, curbM);
@@ -211,17 +209,17 @@
   }
 
 
-  // ---- 6. Arbusto ornamental do pátio (volumes orgânicos multicamada em 3 tons de verde)
+  // ---- 6. Arbusto ornamental do pátio (volumes orgânicos multicamada em 3 tons de verde, apoiado em y = 0)
   function buildArbustoPatio(ctx, g) {
     const T = ctx.T, MT = ctx.MT;
     const cols = ['#4a7c3f', '#5d944c', '#74ab5e'];
     [
-      [0, 0, 22, 26, 0.72, 0],
-      [-22, 8, 17, 20, 0.68, 1],
-      [21, -7, 18, 21, 0.70, 2],
-      [5, 16, 15, 17, 0.65, 1]
+      [0, 0, 18.72, 26, 0.72, 0],
+      [-22, 8, 13.72, 20, 0.68, 1],
+      [21, -7, 14.72, 21, 0.70, 2],
+      [5, 16, 11.72, 17, 0.65, 1]
     ].forEach(function (q) {
-      const m = new T.Mesh(new T.IcosahedronGeometry(q[3], 1), MT.lam(cols[q[5]]));
+      const m = new T.Mesh(new T.IcosahedronGeometry(q[3], 1), MT.lamShared(cols[q[5]]));
       m.position.set(q[0], q[2], q[1]);
       m.scale.set(1.08, q[4], 0.94);
       m.castShadow = true; m.receiveShadow = true; g.add(m);
