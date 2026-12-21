@@ -14,7 +14,7 @@
     const sc = root.EduSolosTatScene({ T: T, kit: K, soils: soils, B: o.B, labOpt: o.labOpt });
     const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
     const NB = root.EduSolosTatNotebook;
-    const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops });
+    const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops, cam: sc.cam, scene: sc.root3 });
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
 
     let stepN = 0, rubDx = 0, rubLast = 0;
@@ -53,6 +53,10 @@
         else if (k === 'pano') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 1000); } else if (k === 'ceramica') SND.hit('ceramica'); else if (k === 'vidro') SND.hit('vidro');
       },
       onRegrab: function (h) { held = h; heldCard(); },
+      onReturn: function (it, done) {
+        const hp0 = io.freeSpotNear ? io.freeSpotNear(it.home0, it, sc, sc.DROPS) : it.home0;
+        an.glide(it, hp0, [0, 0, 0], 0.34, function () { if (SND) SND.put(it.kind); if (done) done(); });
+      },
       onDone: function () {
         leaveFocus();
         if (hud.isCadOpen()) hud.toggleCad();
@@ -107,7 +111,18 @@
         while (n && n.userData.it == null && n.userData.st == null) n = n.parent;
         if (!n) continue;
         if (n.userData.it != null) return n.userData.it;
-        return n.userData.st;
+        const sid = n.userData.st;
+        // se o raio bateu na borda do potinho, prioriza um torrão intacto atrás dela
+        if (!skip && sid && sid.indexOf('pot:') === 0) {
+          for (let j = i + 1; j < hs.length; j++) {
+            let m = hs[j].object, mVis = true;
+            for (let p = m; p; p = p.parent) { if (!p.visible) mVis = false; }
+            if (!mVis) continue;
+            while (m && m.userData.st == null) m = m.parent;
+            if (m && m.userData.st && m.userData.st.indexOf('tor:') === 0) return m.userData.st;
+          }
+        }
+        return sid;
       }
       return null;
     }
@@ -141,7 +156,8 @@
       if (hold && hold.inHand) endHold();
       const it = held; held = null; heldCard(); showRing(null);
       if (rules.putBack(it, function () { if (SND) SND.put(it.kind); })) return;
-      an.glide(it, it.home0, [0, 0, 0], 0.3, function () { if (SND) SND.put(it.kind); });
+      const hp0 = io.freeSpotNear ? io.freeSpotNear(it.home0, it, sc, sc.DROPS) : it.home0;
+      an.glide(it, hp0, [0, 0, 0], 0.3, function () { if (SND) SND.put(it.kind); });
     }
     function useHeld(tg, sx, sy) {
       const it = held;
@@ -155,8 +171,9 @@
       }
       if (r && r.msg) { hud.toast(r.msg); if (SND) SND.no(); return; }
       if (it.noDrop) { hud.toast(rules.hintText(it)); return; }
-      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS);
+      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc });
       if (dp) { held = null; heldCard(); an.glide(it, [dp[0], dp[1], dp[2]], [0, 0, 0], 0.22, function () { if (SND) SND.put(it.kind); }); }
+      else if (io.wasDropBlocked && io.wasDropBlocked()) { hud.toast('Sem espaço livre aqui — aponte para uma área vazia ou aperte Q para devolver.'); if (SND) SND.no(); }
       else hud.toast('Aponte para a bancada para soltar. Q devolve ao lugar.');
     }
 
@@ -169,8 +186,13 @@
       const dist = Math.max(28, Math.min(80, size * 2.4));
       return { eye: [c[0], c[1] + dist * 0.8, c[2] + dist * 0.6], at: c };
     }
+    function canFocus(tg) {
+      if (!tg) return false;
+      if (tg === 'placa' || tg === 'pia' || tg === 'suporte') return true;
+      return tg.indexOf('band:') === 0 || tg.indexOf('pot:') === 0 || tg.indexOf('tor:') === 0 || tg.indexOf('pro:') === 0;
+    }
     function enterFocus(tg) {
-      if (!tg || (!sc.IT[tg] && !sc.ST[tg])) return;
+      if (!canFocus(tg) || (!sc.IT[tg] && !sc.ST[tg])) return;
       if (focusMode) leaveFocus();
       focusMode = 'look'; focusTarget = tg;
       fps.setFocus(sc.FOC[tg] || lookPose(tg));
@@ -213,8 +235,19 @@
       if (!tg) return;
       // torrão: o clique leva à mão (segurar depois aperta)
       if (tg.indexOf('tor:') === 0) { const ti = rules.pickTor(tg); if (ti) pickUp(ti); return; }
+      // potinho na frente da amostra: se tiver torrões intactos, pega o primeiro; se for areia, registra os grãos soltos
+      if (tg.indexOf('pot:') === 0) {
+        const k = sc.ST[tg].letter;
+        const pot = sc.POTS && sc.POTS.filter(function (q) { return q.k === k; })[0];
+        const freeT = pot && pot.tors.filter(function (t) { return !t.broken && t.m.visible; })[0];
+        if (freeT) { const ti = rules.pickTor('tor:' + k + ':' + freeT.j); if (ti) { pickUp(ti); return; } }
+        if (rules.tap(tg) && SND) SND.tap(tg);
+        return;
+      }
+      // bacia: clique pega um punhado diretamente (sem barra "Procurando torrão...")
+      if (tg.indexOf('band:') === 0) { shortTap(tg); return; }
       const hk = rules.holdKind(tg);
-      if (hk || tg.indexOf('band:') === 0) { hold = { tg: tg, hk: hk, t: 0, u: 0 }; return; }
+      if (hk) { hold = { tg: tg, hk: hk, t: 0, u: 0 }; return; }
       const it = sc.IT[tg];
       // a placa é uma superfície de trabalho: na vista de perto não se pega, só se usa o que está na mão nela
       if (it && it.drag && focusMode && it.kind === 'placa') { hud.showInfo(rules.infoText(tg), 5); return; }
@@ -257,7 +290,15 @@
       }
       if (hold.hk.k === 'apertar') {
         if (first && SND) SND.rub('suave');
-        if (rules.squeeze(held, dt, hold.u, hold.t)) { if (SND) { SND.stopRub(); SND.crack('tor'); } hold = null; held = null; heldCard(); }
+        const res = rules.squeeze(held, dt, hold.u, hold.t);
+        if (res === 'broke') {
+          if (SND) { SND.stopRub(); SND.crack('tor'); }
+          hold = null; held = null; heldCard();
+        } else if (res === 'resist') {
+          if (SND) { SND.stopRub(); SND.hit('torrao'); }
+          const it = held; hold = null; held = null; heldCard();
+          rules.returnTor(it, function () { if (SND) SND.put('torrao'); });
+        }
         return;
       }
       if (hold.hk.k === 'esfregar') {
@@ -284,7 +325,7 @@
       const flip = Math.PI * (1 - Math.cos(t * 4.5)) / 2;
       _q.setFromEuler(_e.set(0.04, _e.y, flip, 'YXZ'));
       it.g.quaternion.slerp(_q, 0.5);
-      _o.set(3 - Math.sin(t * 4.5) * 3, -3 + Math.sin(t * 9) * 3.5, -46).applyMatrix4(sc.cam.matrixWorld);
+      _o.set(-Math.sin(t * 4.5) * 4.2, 2.5 + Math.sin(t * 9) * 3.5, -39).applyMatrix4(sc.cam.matrixWorld);
       _up.set(0, 17, 0).applyQuaternion(it.g.quaternion);
       it.g.position.lerp(_o.sub(_up), 0.5);
     }
@@ -351,13 +392,15 @@
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         if (held.noDrop) return { kind: '', text: '' };
-        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS);
+        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc });
+        if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
       if (!tg) return { kind: '', text: '' };
       const it = sc.IT[tg], st = sc.ST[tg];
       let text = it ? 'Pegar ' + (it.kind === 'placa' ? 'a placa' : it.kind === 'proveta' ? 'a proveta ' + it.letter : 'a ' + it.name.toLowerCase()) : (st ? st.name : '');
-      if (tg.indexOf('band:') === 0) text = 'Amostra ' + st.letter + ' · clique: punhado · segure: procurar torrão';
+      if (tg.indexOf('band:') === 0) text = 'Amostra ' + st.letter + ' · clique: pegar punhado';
+      else if (tg.indexOf('pot:') === 0) text = 'Pote de torrões / grãos ' + st.letter + ' · clique para testar';
       else if (tg.indexOf('tor:') === 0) text = 'Torrão seco da amostra ' + st.letter + ' · clique para pegar';
       else if (it && it.kind === 'pano') text = 'Pegar o pano';
       else if (tg === 'caderno') text = 'Caderno (C)';
@@ -506,7 +549,7 @@
       if (hud.destroy) hud.destroy();
       sc.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
       });
     }
 

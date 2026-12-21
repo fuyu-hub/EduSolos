@@ -52,37 +52,57 @@
     // pedra ou torrão irregular, achatado; o sorteio é fixo para a cena sair sempre igual
     let rseed = 7;
     function rock(p, x, y, r, m) {
-      const g = new T.IcosahedronGeometry(r, 1), a = g.attributes.position;
-      const ks = {};
+      const g = new T.IcosahedronGeometry(r, 2), a = g.attributes.position;
+      rseed = (rseed * 16807) % 2147483647;
+      const ph1 = (rseed / 2147483647) * 6.28;
+      rseed = (rseed * 16807) % 2147483647;
+      const ph2 = (rseed / 2147483647) * 6.28;
       for (let i = 0; i < a.count; i++) {
-        const key = Math.round(a.getX(i) * 100) + ',' + Math.round(a.getY(i) * 100) + ',' + Math.round(a.getZ(i) * 100);
-        if (ks[key] == null) { rseed = (rseed * 16807) % 2147483647; ks[key] = 0.8 + (rseed / 2147483647) * 0.36; }
-        const k = ks[key]; a.setXYZ(i, a.getX(i) * k, a.getY(i) * k * 0.62, a.getZ(i) * k);
+        const vx = a.getX(i), vy = a.getY(i), vz = a.getZ(i);
+        const len = Math.hypot(vx, vy, vz) || 1;
+        const nx = vx / len, ny = vy / len, nz = vz / len;
+        const n1 = Math.sin(nx * 3.1 + ph1) * Math.cos(ny * 2.9 - ph2) * Math.sin(nz * 3.3 + ph1 * 0.7);
+        const n2 = Math.sin(nx * 6.7 - ph2) * Math.sin(nz * 6.1 + ph1) * 0.38;
+        const k = 0.92 + n1 * 0.22 + n2 * 0.11;
+        let py = vy * k * 0.68;
+        if (py < -r * 0.36) py = -r * 0.36 + (py + r * 0.36) * 0.25;
+        a.setXYZ(i, vx * k * 1.06, py, vz * k * 0.95);
       }
       g.computeVertexNormals();
-      const o = new T.Mesh(g, m); o.position.set(x, 0, y); o.rotation.y = x * 0.7 + y; o.castShadow = true; p.add(o);
+      const o = new T.Mesh(g, m); o.position.set(x, 0, y); o.rotation.y = x * 0.7 + y; o.castShadow = true; o.receiveShadow = true; p.add(o);
       o.userData.base = r; return o;
     }
 
-    // ---- luz de sala: céu quente em cima, chão terroso embaixo e o sol do alto à esquerda
+    // ---- luz de sala equilibrada para PBR + iGPU: sombra 1024px nítida, sol quente, preenchimento frio e mapa de ambiente em cache
     function lights(scene, MT, o) {
       o = o || {};
-      const hemi = new T.HemisphereLight(MT.col('#fffaf1'), MT.col('#7d7262'), 0.52);
+      // Aplica o mapa de ambiente procedural já pré-gerado no laboratório (garante metais claros sem custo extra ao abrir)
+      if (!scene.environment && MT && MT.lastEnv) {
+        const env = MT.lastEnv();
+        if (env) scene.environment = env;
+      }
+      const hemi = new T.HemisphereLight(MT.col('#fffbf2'), MT.col('#827768'), 0.50);
       scene.add(hemi);
-      scene.add(new T.AmbientLight(MT.col('#ffffff'), 0.08));
-      const sun = new T.DirectionalLight(MT.col('#fff4e2'), 0.5);
+      scene.add(new T.AmbientLight(MT.col('#ffffff'), 0.06));
+      const sun = new T.DirectionalLight(MT.col('#fff3df'), 0.70);
       const LD = new T.Vector3(-0.2, 1, 0.6).normalize();
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.bias = -0.0003;
-      sun.shadow.normalBias = 0.6;   // tira as listras de sombra das peças curvas (almofariz, bacia, cápsulas)
-      sun.shadow.radius = 3;
+      sun.shadow.normalBias = 0.5;   // sombras suaves sem acne nas peças curvas (almofariz, bacia, cápsulas)
+      sun.shadow.radius = 2.5;
       const tg = o.target || [260, 60, 60];
       sun.target.position.set(tg[0], tg[1], tg[2]);
       sun.position.copy(sun.target.position).addScaledVector(LD, 1200);
       Object.assign(sun.shadow.camera, o.shadow || { left: -380, right: 380, top: 240, bottom: -240, near: 100, far: 2600 });
       scene.add(sun); scene.add(sun.target);
-      return { hemi: hemi, sun: sun };
+      // luz de preenchimento fria suave vinda das janelas (sem sombra)
+      const fill = new T.DirectionalLight(MT.col('#d8ecff'), 0.20);
+      const FD = new T.Vector3(0.55, 0.55, -0.45).normalize();
+      fill.target.position.set(tg[0], tg[1], tg[2]);
+      fill.position.copy(fill.target.position).addScaledVector(FD, 1000);
+      scene.add(fill); scene.add(fill.target);
+      return { hemi: hemi, sun: sun, fill: fill };
     }
 
     // ---- sala: piso de cerâmica, forro, paredes bege, rodapé de granito,
@@ -94,7 +114,7 @@
       const RW = R.x1 - R.x0, RD = R.y1 - R.y0;
       // piso de cerâmica com rejunte, o mesmo da vista geral do laboratório (placas de 60 cm)
       let fm = M.concrete;
-      if (M.piso && M.piso.map) { fm = M.piso.clone(); fm.map = M.piso.map.clone(); fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true; }
+      if (M.piso && M.piso.map) { fm = M.piso.clone(); fm.map = M.piso.map.clone(); fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true; if (M.piso.roughnessMap) { fm.roughnessMap = M.piso.roughnessMap.clone(); fm.roughnessMap.repeat.set(RW / 240, RD / 240); fm.roughnessMap.needsUpdate = true; } }
       bx(g, R.x0, R.y0, -2, RW, RD, 2, fm, false);
       bx(g, R.x0, R.y0, R.h, RW, RD, 3, M.forro, false);
       // o.noWalls: quem chama faz as paredes e o rodapé (a sala comum abre porta e janelas de verdade)

@@ -13,7 +13,7 @@
     const NB = root.EduSolosAmoNotebook;
     const an = root.EduSolosAnim({
       T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos,
-      grains: sc.grains, paint: sc.paint, grM: sc.grM
+      grains: sc.grains, paint: sc.paint, grM: sc.grM, cam: sc.cam, scene: sc.root3
     });
 
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;   // sons gerados no navegador (engine/sound.js)
@@ -130,7 +130,23 @@
         if (n.userData.btn) { if (objs) return { btn: n.userData.btn }; continue; }
         while (n && n.userData.it == null && n.userData.st == null) n = n.parent;
         if (!n) continue;
-        if (n.userData.it != null) return { it: n.userData.it };
+        if (n.userData.it != null) {
+          const hitId = n.userData.it;
+          // prioridade para a mão de gral quando está dentro do almofariz (com mão vazia)
+          if (!skip && hitId === 'almofariz' && (sc.IT.maoB.inMor || sc.IT.maoP.inMor)) {
+            const mId = sc.IT.maoB.inMor ? 'maoB' : 'maoP';
+            for (let j = i + 1; j < hs.length; j++) {
+              let m = hs[j].object, mVis = true;
+              for (let p = m; p; p = p.parent) { if (!p.visible) mVis = false; }
+              if (!mVis) continue;
+              while (m && m.userData.it == null) m = m.parent;
+              if (m && m.userData.it === mId) return { it: mId };
+            }
+            const mP = new T.Vector3(); sc.IT[mId].g.getWorldPosition(mP);
+            if (hs[i].point.distanceTo(mP) < 8.5) return { it: mId };
+          }
+          return { it: hitId };
+        }
         const sid = n.userData.st;
         // dentro do dessecador o vidro deixa ver e pegar a cápsula
         if (sid === 'des' || (sid === 'est' && sc.ST_EST.open)) {
@@ -153,7 +169,11 @@
     }
 
     function dropPointCenter(lift) { return dropPointAt(0, 0, lift); }
-    function dropPointAt(sx, sy, lift) { return io.dropAt(sx, sy, lift, sc.DROPS); }
+    function dropPointAt(sx, sy, lift, it) {
+      const obj = it || held;
+      const opt = obj ? { item: obj, sc: sc, ignore: handList(), rot: obj.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0] } : null;
+      return io.dropAt(sx, sy, lift, sc.DROPS, opt);
+    }
 
     function canDrag(it) {
       if (!it || !it.drag) return false;
@@ -209,7 +229,7 @@
       if (it.kind === 'mao') {
         it.inMor = false;
         it.origin.rot = [0, 0, -Math.PI / 2];
-        if (it.origin.p[2] > sc.Z + 3.5) it.origin = { p: [sc.MAO_X, it.rubber ? 80 : 88, sc.Z + 3], rot: [0, 0, -Math.PI / 2] };
+        if (it.origin.p[2] > sc.Z + 3.5) it.origin = { p: [sc.MAO_X, it.rubber ? 74 : 83, sc.Z + 3], rot: [0, 0, -Math.PI / 2] };
       }
       if (it.kind === 'sieve' && it.onF) {
         it.onF = false; sc.IT.fundo.sieve = null;
@@ -220,7 +240,7 @@
       if (it.kind === 'almofariz') {
         ['maoB', 'maoP'].forEach(function (k) {
           const p = sc.IT[k];
-          if (p.inMor) { p.inMor = false; an.glide(p, [sc.MAO_X, p.rubber ? 80 : 88, sc.Z + 3], [0, 0, -Math.PI / 2], 0.3); }
+          if (p.inMor) { p.inMor = false; an.glide(p, [sc.MAO_X, p.rubber ? 74 : 83, sc.Z + 3], [0, 0, -Math.PI / 2], 0.3); }
         });
       }
       rules.unseat(it);
@@ -245,8 +265,12 @@
     function homeOf(it) {
       const h = it.home0 || it.origin.p;
       const rot = it.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0];
-      const p = it.kind === 'mao' ? [h[0], h[1], sc.Z + 3] : h.slice(0, 3);
-      return { p: p, slot: h[3] != null ? [h[3], h[4]] : null, rot: rot };
+      let p = it.kind === 'mao' ? [h[0], h[1], sc.Z + 3] : h.slice(0, 3);
+      const slot = h[3] != null ? [h[3], h[4]] : null;
+      if (!slot && io.freeSpotNear) {
+        p = io.freeSpotNear(p, it, sc, sc.DROPS, { ignore: handList(), rot: rot });
+      }
+      return { p: p, slot: slot, rot: rot };
     }
     function putBack() {
       if (!held) return;
@@ -292,6 +316,9 @@
         nextHeld();
         const rot = it.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0];
         an.glide(it, [dp[0], dp[1], dp[2] + (it.kind === 'mao' ? 3 : 0)], rot, 0.22, function () { rules.readouts(); if (SND) SND.put(it.kind); });
+      } else if (io.wasDropBlocked && io.wasDropBlocked()) {
+        hud.toast('Sem espaço livre aqui — aponte para uma área vazia ou aperte Q para devolver.');
+        if (SND) SND.no();
       } else {
         hud.toast('Aponte para a bancada ou para o chão perto do repartidor para soltar. Q devolve ao lugar.');
       }
@@ -580,6 +607,7 @@
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         const dp = sx == null ? dropPointCenter(0) : dropPointAt(sx, sy, 0);
+        if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
       if (!tg) return { kind: '', text: '' };
@@ -795,7 +823,7 @@
       if (hud.destroy) hud.destroy();
       sc.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
       });
     }
 

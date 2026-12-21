@@ -309,3 +309,13 @@
 /* a regra .stage.lab3d canvas (lab3d.css) estica todo canvas do palco; esta volta a vista ampliada ao tamanho dela */
 .stage .tat-lupa canvas,.stage.lab3d .tat-lupa canvas{position:static;inset:auto;width:520px;max-width:92vw;height:auto;aspect-ratio:520/300;display:block;cursor:default;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
 .tat-lupa-t{margin:6px auto 0;max-width:520px;font-size:13px;color:#f1f4fb;background:rgba(13,21,25,.72);border-radius:8px;padding:5px 10px}
+
+/* Ícone de corrida (Shift) ao lado do caderno com tooltip */
+.ens-runi{position:absolute;left:calc(20px*var(--s) + 94px);bottom:calc(16px*var(--s));width:54px;height:54px;display:grid;place-items:center;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(13,21,25,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f1f4fb;box-shadow:0 4px 0 rgba(13,21,25,.28),0 6px 16px rgba(13,21,25,.18);cursor:default;transition:transform .14s,background .14s,border-color .14s,color .14s;z-index:2}
+.ens-runi svg{display:block;transform:translateY(-4px)}
+.ens-runi kbd{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:10px;line-height:14px;padding:0 5px;background:rgba(255,255,255,.14);color:#ffc83d}
+.ens-runi.on{background:#ffc83d;color:#14213d;border-color:#ffc83d;transform:translateY(-2px)}
+.ens-runi.on kbd{background:#14213d;color:#ffc83d}
+.ens-runi::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(4px);padding:5px 10px;border-radius:8px;background:rgba(13,21,25,.92);color:#f1f4fb;border:1px solid rgba(255,255,255,.14);font:500 12px/1.2 'Outfit',sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.ens-runi:hover::after,.ens-runi:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:760px){.ens-runi{display:none}}

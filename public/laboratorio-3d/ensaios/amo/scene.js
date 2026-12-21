@@ -64,13 +64,9 @@
 
     function mass(l) { return l ? l.md * (1 + l.w) : 0; }
     const IT = {}, ST = {};
-    // como cada tipo de peça fica na mão (engine/anim-engine.js lê holdOffset e holdRot do item)
-    const HOLD = {
-      bandeja: [[18, -22, -58]], saco: [[18, -20, -48]], almofariz: [[16, -18, -42]], sieve: [[16, -16, -42]], fundo: [[16, -16, -42]],
-      pan: [[16, -18, -46]], concha: [[13, -13, -44], [0, Math.PI / 2, 0.78]], mao: [[12, -12, -30], [0.25, 0, -0.35]], capsula: [[10, -10, -26]]
-    };
+    // poses na mão centralizadas em engine/poses.js
     function item(id, kind, g, o) {
-      const hd = HOLD[kind] || [];
+      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
       const it = Object.assign({ id: id, kind: kind, g: g, lot: null, slot: null, drag: true, lip: 6, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
       g.userData.it = id;
       IT[id] = it;
@@ -132,62 +128,60 @@
     });
 
     // ================================================= equipamentos e objetos
-    // ---- bacia de alumínio com a amostra
+    // ---- bacia de alumínio com a amostra (perfil fiel à foto: fundo curvo, aba larga virada para fora e borda virolada)
     const sacoG = grp(root3, 24, 48, Z);
-    lathe(sacoG, [[0, 0], [11.5, 0], [12.2, 0.4], [16.6, 8.6], [17.3, 9.1], [17.6, 9.6], [17.2, 9.9], [16.4, 9.2], [11.8, 0.8], [0, 0.8]], new T.MeshPhongMaterial({ color: MT.col('#c3c9cd'), shininess: 55, specular: MT.col('#a9b0b4'), side: T.DoubleSide }), 0, 0, 0, 48);
+    root.EduSolosModels.recipientes.bacia({ M: M, lathe: lathe }, sacoG, { scale: 1, segs: 56 });
     const bcM = soilM();
-    const bcSoil = new T.Mesh(new T.CylinderGeometry(15.8, 12, 1, 40).translate(0, 0.5, 0), bcM);
-    bcSoil.position.set(0, 1, 0); sacoG.add(bcSoil); lvl(bcSoil, 0);
+    const bcSoil = new T.Mesh(new T.CylinderGeometry(13.6, 10.0, 1, 40).translate(0, 0.5, 0), bcM);
+    bcSoil.position.set(0, 0.52, 0); sacoG.add(bcSoil); lvl(bcSoil, 0);
     const bcRocks = [];
-    [[-6, -4, 2.6], [5, 3, 3.2], [-2, 7, 2.2], [8, -6, 2.4], [-9, 4, 2]].forEach(function (c) {
-      bcRocks.push(rock(sacoG, c[0], c[1], c[2], bcM));
+    [[-5.2, -3.5, 2.1], [4.4, 2.6, 2.3], [-1.8, 5.4, 1.8], [6.2, -4.4, 1.9], [-6.8, 2.8, 1.7]].forEach(function (c) {
+      const rk = rock(sacoG, c[0], c[1], c[2], bcM); rk.visible = false; bcRocks.push(rk);
     });
     item('saco', 'saco', sacoG, {
-      name: 'Bacia com a amostra', lip: 9.6, hw: 17, tilt: 0.85,
+      name: 'Bacia com a amostra', lip: 7.9, hw: 17, tilt: 0.85,
       show: function () {
-        const m = mass(this.lot), h = Math.min(7, m / 7.5 * 6.6);
+        const m = mass(this.lot), h = Math.min(4.6, m / 7.5 * 4.4);
         lvl(bcSoil, h); paint(bcM, this.lot);
-        bcRocks.forEach(function (r, i) { r.visible = m > 1.2 + i * 0.6; r.position.y = 1 + h; });
+        bcRocks.forEach(function (r, i) { r.visible = m > 1.2 + i * 0.6; r.position.y = 0.55 + h; });
       }
     });
 
-    // ---- concha de amostragem em chapa inox (fundo reto, laterais inclinadas, cabo tubular atrás)
-    const conchaG = grp(root3, 18, 82, Z);
-    const SC = { x0: -5, x1: 8, w: 7.4, hb: 6, hf: 1.2, t: 0.25 };
-    const scM = new T.MeshPhongMaterial({ color: MT.col('#b3bbc0'), shininess: 70, specular: MT.col('#a0a8ac'), side: T.DoubleSide });
-    bx(conchaG, SC.x0, -SC.w / 2, 0, SC.x1 - SC.x0, SC.w, SC.t, scM);
-    [-SC.w / 2, SC.w / 2 - SC.t].forEach(function (yy) {
-      K.prism(conchaG, [[SC.x0, 0], [SC.x1, 0], [SC.x1, SC.hf], [SC.x0, SC.hb]], yy, yy + SC.t, scM);
-    });
-    bx(conchaG, SC.x0 - SC.t, -SC.w / 2, 0, SC.t, SC.w, SC.hb, scM);
-    K.rod(conchaG, [SC.x0 - 0.2, 0, 3], [SC.x0 - 10.5, 0, 4.4], 0.75, M.chrome, 18);
-    K.sphere(conchaG, SC.x0 - 10.6, 0, 4.4, 0.76, M.chrome);
+    // ---- concha de amostragem curva em aço inox (geometria 3D centralizada em models/recipientes.js)
+    const conchaG = grp(root3, 21, 82, Z);
     const coM = soilM();
-    const coSoil = new T.Mesh(new T.BoxGeometry(10, 1, SC.w - 1).translate(0, 0.5, 0), coM);
-    coSoil.position.set(-0.2, 0.3, 0); conchaG.add(coSoil);
+    const coSoil = root.EduSolosModels.recipientes.concha(
+      { T: T, M: M, K: K, put: put }, conchaG, { scale: 1, soilMat: coM }
+    ).soil;
     item('concha', 'concha', conchaG, {
       name: 'Concha', lip: 1.6, hw: 8, tilt: 1.05,
       show: function () {
-        const m = mass(this.lot); coSoil.visible = m > 0.0005;
-        const k = Math.min(1, 0.4 + m / 0.6 * 0.6);
-        coSoil.scale.set(0.6 + 0.4 * k, 3.2 * k, 1); coSoil.position.x = -1.5 + 1.3 * k; paint(coM, this.lot);
+        const m = mass(this.lot);
+        coSoil.visible = m > 0.0005;
+        paint(coM, this.lot);
       }
     });
 
-    // ---- cápsulas de alumínio com o número gravado
+    // ---- cápsulas de alumínio escovado com fundo estampado, borda virolada e número gravado
     const CAPS = [];
+    const capAluM = M.aluD;
     [[56, 80, 14.32], [65, 80, 15.08], [74, 80, 13.71]].forEach(function (c, i) {
       const g = grp(root3, c[0], c[1], Z);
-      const am = new T.MeshPhongMaterial({ color: MT.col('#c6ccd0'), shininess: 60, specular: MT.col('#a9b0b4'), side: T.DoubleSide });
-      lathe(g, [[0, 0], [2.6, 0], [2.95, 0.15], [3.05, 0.5], [3.05, 3.4], [3.25, 3.6], [3.2, 3.85], [2.95, 3.7], [2.85, 3.4], [2.85, 0.4], [0, 0.4]], am, 0, 0, 0, 36);
+      lathe(g, [
+        [0.01, 0.08], [2.1, 0.08], [2.35, 0], [2.78, 0], [3.02, 0.18], [3.1, 0.55],
+        [3.1, 3.42], [3.28, 3.62], [3.26, 3.86], [3.04, 3.92], [2.92, 3.72], [2.88, 3.4],
+        [2.88, 0.42], [2.6, 0.36], [0.01, 0.36]
+      ], capAluM, 0, 0, 0, 44);
       const numTex = MT.draw(256, 64, function (q, W, H) {
-        q.fillStyle = '#c9ced1'; q.fillRect(0, 0, W, H);
-        q.fillStyle = 'rgba(40,46,50,.85)'; q.font = '700 40px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
-        q.fillText(String(i + 1), W * 0.5, H / 2 + 2);
+        q.fillStyle = '#b4bbc0'; q.fillRect(0, 0, W, H);
+        q.strokeStyle = 'rgba(255,255,255,0.18)'; q.lineWidth = 1;
+        for (let y = 4; y < H; y += 4) { q.beginPath(); q.moveTo(0, y); q.lineTo(W, y); q.stroke(); }
+        q.fillStyle = 'rgba(34,40,44,.82)'; q.font = '700 38px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+        q.fillText('C-' + (i + 1), W * 0.5, H / 2 + 2);
       });
-      const band = new T.Mesh(new T.CylinderGeometry(3.07, 3.07, 1.6, 36, 1, true, Math.PI, Math.PI * 2),
-        new T.MeshPhongMaterial({ map: numTex, shininess: 40, specular: MT.col('#808080') }));
-      band.position.set(0, 1.8, 0); g.add(band);
+      const band = new T.Mesh(new T.CylinderGeometry(3.13, 3.13, 1.5, 44, 1, true, Math.PI, Math.PI * 2),
+        new T.MeshPhongMaterial({ map: numTex, shininess: 58, specular: MT.col('#c4cacf') }));
+      band.position.set(0, 1.85, 0); g.add(band);
       const m = soilM();
       const s = new T.Mesh(new T.CylinderGeometry(2.8, 2.6, 1, 24).translate(0, 0.5, 0), m);
       s.position.set(0, 0.4, 0); g.add(s);
@@ -213,116 +207,64 @@
       BTN.push(b);
       return b;
     }
-    function balancaBancada(g, x0, y0, w, d, panTop, round, lcdOpt, sid) {
-      const hb = 4.2, hr = panTop - Z - 2.2;
-      bx(g, x0, y0, Z, w, d - 8, hr, M.plastic);
-      bx(g, x0, y0 + d - 8, Z, w, 8, hb - 1.4, M.plastic);
-      // painel inclinado
-      const py0 = y0 + d - 8, pz0 = Z + hr, pz1 = Z + hb - 1.4, L = Math.hypot(8, pz0 - pz1), a = Math.atan2(pz0 - pz1, 8);
-      const pan = new T.Mesh(new T.BoxGeometry(w, 0.5, L), M.plastic);
-      pan.position.set(x0 + w / 2, (pz0 + pz1) / 2, py0 + 4); pan.rotation.x = a; put(g, pan);
-      const band = new T.Mesh(new T.PlaneGeometry(w - 2, L - 1.4), M.plasticDark);
-      band.position.set(x0 + w / 2, (pz0 + pz1) / 2 + 0.3 * Math.cos(a), py0 + 4 + 0.3 * Math.sin(a)); band.rotation.x = a - Math.PI / 2; put(g, band, false);
-      const lt = MT.lcdTex(lcdOpt);
-      const lcdM = new T.Mesh(new T.PlaneGeometry(w * 0.52, L * 0.46), new T.MeshBasicMaterial({ map: lt }));
-      lcdM.position.set(x0 + w * 0.56, (pz0 + pz1) / 2 + 0.36 * Math.cos(a) + 0.4, py0 + 3.4 + 0.36 * Math.sin(a)); lcdM.rotation.x = a - Math.PI / 2; g.add(lcdM);
-      for (let i = 0; i < 4; i++) {
-        const b = new T.Mesh(new T.CylinderGeometry(0.7, 0.7, 0.4, 16), M.keyGray);
-        const t = 0.75;
-        b.position.set(x0 + 2.4 + i * 1.9, pz0 - (pz0 - pz1) * t + 0.4, py0 + 8 * t);
-        b.rotation.x = a; put(g, b, false);
-      }
-      // prato
-      const cx = x0 + w / 2, cy = y0 + (d - 8) / 2 + 1;
-      cyl(g, cx, cy, Z + hr, 1.2, panTop - 0.4 - Z - hr, M.steelDark, 12);
-      if (round) cyl(g, cx, cy, panTop - 0.6, round, 0.6, M.steel, 40);
-      else { bx(g, cx - 6.8, cy - 6.8, panTop - 0.5, 13.6, 13.6, 0.5, M.steel); bx(g, cx - 7, cy - 7, panTop - 0.8, 14, 14, 0.3, M.steelDark); }
-      // pés
-      [[x0 + 1.5, y0 + 1.5], [x0 + w - 1.5, y0 + 1.5], [x0 + 1.5, y0 + d - 1.5], [x0 + w - 1.5, y0 + d - 1.5]].forEach(function (f) { cyl(g, f[0], f[1], Z - 0.01, 0.8, 0.3, M.foot, 10); });
-      return lt;
+    function balancaBancada(g, x0, y0, w, d, panTop, round, lcdOpt) {
+      return root.EduSolosModels.balancas.bancada(
+        { T: T, M: M, MT: MT, Z: Z, bx: bx, cyl: cyl, put: put },
+        g, x0, y0, w, d, panTop, round, lcdOpt
+      ).tex;
     }
     const balC = new T.Group(); root3.add(balC);
     const balCTex = balancaBancada(balC, 52, 20, 24, 30, Z + 6.8, 0, { digits: 6, unit: 'g' }, 'balC');
-    label(balC, 54.5, 40.6, Z + 4.4, 8, 1.1, MT.plateTex(['200 g  d = 0,01 g'], { w: 256, h: 34, bg: '#ebe6da', fg: '#3a4247' }));
     station('balC', balC, [[64, 34, Z + 6.8]], {
       readout: { key: 'c', post: 0 },   // a lupa mostra esta leitura (lastR.c) quando o trecho 0 está aberto
       name: 'Balança de precisão', accepts: 'capsula',
       info: 'Balança centesimal de 200 g, com resolução de 0,01 g, para as cápsulas da umidade.'
     });
 
-    // ---- estufa: gabinete branco, câmara de inox, duas prateleiras de grade e painel em cima
+    // ---- estufa de secagem (geometria 3D centralizada em models/termicos.js)
     const est = new T.Group(); root3.add(est);
     const EX = 84, EW = 46, ED = 40, EH = 46, EY = 2;
-    bx(est, EX, EY, Z, EW, 1.5, EH + 6, M.paint);                 // fundo
-    bx(est, EX, EY, Z, 1.5, ED, EH + 6, M.paint);                 // lados
-    bx(est, EX + EW - 1.5, EY, Z, 1.5, ED, EH + 6, M.paint);
-    bx(est, EX, EY, Z + EH, EW, ED, 6, M.paint);                  // teto e painel
-    bx(est, EX, EY, Z, EW, ED, 1.5, M.paint);                     // piso
-    bx(est, EX + 1.5, EY + 1.5, Z + 1.5, EW - 3, 0.4, EH - 1.5, M.steel, false);   // câmara de inox
-    bx(est, EX + 1.5, EY + 1.5, Z + 1.5, 0.4, ED - 3, EH - 1.5, M.steel, false);
-    bx(est, EX + EW - 1.9, EY + 1.5, Z + 1.5, 0.4, ED - 3, EH - 1.5, M.steel, false);
-    bx(est, EX + 1.5, EY + 1.5, Z + EH - 0.4, EW - 3, ED - 3, 0.4, M.steel, false);
-    bx(est, EX + 1.5, EY + 1.5, Z + 1.5, EW - 3, ED - 3, 0.4, M.steel, false);
-    const SHELVES = [Z + 16, Z + 31];
-    SHELVES.forEach(function (sz) {
-      const gp = plane(est, EW - 4, ED - 6, M.grid, EX + EW / 2, EY + 3 + (ED - 6) / 2, sz, -Math.PI / 2);
-      gp.receiveShadow = true;
-      K.rod(est, [EX + 2, EY + 3, sz], [EX + EW - 2, EY + 3, sz], 0.3, M.chrome, 8);
-      K.rod(est, [EX + 2, EY + ED - 3, sz], [EX + EW - 2, EY + ED - 3, sz], 0.3, M.chrome, 8);
-    });
-    const estTex = MT.lcdTex({ w: 256, h: 80, digits: 3, unit: '°C', bg: '#0b2214', bg2: '#07150d', on: '#3cff7e', off: 'rgba(60,255,126,.09)' });
-    estTex.userData.paint('60', true);
-    const panelFace = bx(est, EX + 1, EY + ED - 0.2, Z + EH + 0.4, EW - 2, 0.4, 5.2, M.plasticDark, false);
-    panelFace.castShadow = false;
-    const estLed = label(est, EX + 27, EY + ED + 0.3, Z + EH + 1.2, 12, 3.6, estTex); estLed.material = new T.MeshBasicMaterial({ map: estTex, toneMapped: false });
-    label(est, EX + 3, EY + ED + 0.3, Z + EH + 1.8, 16, 2.6, MT.plateTex(['ESTUFA  105 °C a 110 °C'], { w: 256, h: 40, bg: '#3a4247', fg: '#e9ecec' }));
-    // botões de temperatura: − à esquerda, + à direita
-    [['menos', '−', EX + 40.2], ['mais', '+', EX + 43.4]].forEach(function (b) {
-      const kb = bx(est, b[2] - 1.3, EY + ED - 0.1, Z + EH + 1.6, 2.6, 0.9, 2.6, M.keyGray.clone(), false);
-      const tx = label(est, b[2] - 1.1, EY + ED + 0.85, Z + EH + 1.8, 2.2, 2.2, MT.plateTex([b[1]], { w: 64, h: 64, bg: '#cfd4d6', fg: '#14213d' }));
-      tx.userData.btnFace = true;
-      const pk = new T.Mesh(new T.BoxGeometry(3.1, 3.1, 2), new T.MeshBasicMaterial({ visible: false }));
-      pk.position.set(b[2], Z + EH + 2.9, EY + ED + 0.4); est.add(pk);
-      button(kb, 'est', b[0], pk);
-    });
-    const door = K.pivot(est, EX, EY + ED, Z + 0.5);
-    bx(door, 0, 0, 0, EW, 2, EH, M.paint);
-    bx(door, 3, -0.3, 3, EW - 6, 0.3, EH - 6, M.gasket, false);
-    bx(door, 4, -0.4, 4, EW - 8, 0.2, EH - 8, M.steel, false);
-    K.rod(door, [EW - 4, 3.6, 14], [EW - 4, 3.6, 32], 0.7, M.chrome, 12);
-    K.rod(door, [EW - 4, 2, 14], [EW - 4, 3.6, 14], 0.45, M.chrome, 8);
-    K.rod(door, [EW - 4, 2, 32], [EW - 4, 3.6, 32], 0.45, M.chrome, 8);
-    const ESL = [];
-    SHELVES.forEach(function (sz) { [EX + 11, EX + 23, EX + 35].forEach(function (sx) { ESL.push([sx, 22, sz + 0.4]); }); });
+    const _est = root.EduSolosModels.termicos.estufa(
+      { T: T, M: M, MT: MT, Z: Z, K: K, bx: bx, cyl: cyl, plane: plane, label: label, button: button },
+      est, { EX: EX, EW: EW, ED: ED, EH: EH, EY: EY }
+    );
+    const estTex = _est.estTex, door = _est.door, ESL = _est.ESL, estPick = _est.estPick, SHELVES = _est.SHELVES;
     const ST_EST = station('est', est, ESL, {
       name: 'Estufa', accepts: 'capsula', open: false, ang: 0,
       info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C; as cápsulas secam de 16 h a 24 h. Clique nela para abrir: os botões − e + do painel mudam a temperatura.'
     });
-    // vagas clicáveis quando se olha a estufa de frente
-    const estPick = new T.Group(); est.add(estPick); estPick.visible = false;
-    const pickM = new T.MeshBasicMaterial({ visible: false });
-    ESL.forEach(function (p, i) {
-      const o = new T.Mesh(new T.BoxGeometry(10.5, 9, 18), pickM);
-      o.position.set(p[0], p[2] + 4.5, p[1]); o.userData.estSlot = i; estPick.add(o);
-    });
     const estFocus = { eye: [EX + EW / 2, 108, Z + 30], at: [EX + EW / 2, 18, Z + 26] };
 
-    // ---- dessecador de vidro com placa de porcelana e sílica
+    // ---- dessecador de vidro borossilicato com flange esmerilhada, sílica gel azul e placa perfurada
     const des = new T.Group(); root3.add(des);
     const DX = 150, DY = 24;
-    lathe(des, [[0, 0], [7.5, 0], [8.4, 0.6], [9.2, 2.6], [10.6, 4.6], [10.8, 10.6], [12.6, 11], [12.6, 12.2], [10.4, 12.2], [10.1, 11.2], [10.1, 4.8], [8.6, 2.8], [7.8, 1], [0, 1]], M.glassEdge, DX, DY, Z, 44);
-    cyl(des, DX, DY, Z + 1, 7.6, 1.6, M.silica, 32);
-    const plM = new T.MeshLambertMaterial({
-      map: MT.draw(128, 128, function (q, W, H) {
-        q.fillStyle = '#f5f3ee'; q.fillRect(0, 0, W, H);
-        q.fillStyle = '#c9c4b8';
-        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const x = 16 + i * 16, y = 16 + j * 16; if (Math.hypot(x - 64, y - 64) < 52) { q.beginPath(); q.arc(x, y, 3, 0, 6.3); q.fill(); } }
+    const desGlass = new T.MeshPhongMaterial({ color: MT.col('#d4ecf0'), transparent: true, opacity: 0.42, shininess: 145, specular: MT.col('#ffffff'), side: T.DoubleSide, depthWrite: false });
+    const desFrost = new T.MeshPhongMaterial({ color: MT.col('#e4eef0'), transparent: true, opacity: 0.72, shininess: 22, specular: MT.col('#cfdadd') });
+    lathe(des, [[0.01, 0], [7.2, 0], [8.1, 0.45], [8.8, 1.6], [9.1, 3.1], [10.4, 4.6], [10.75, 10.7], [12.7, 11.05], [12.7, 12.15], [10.35, 12.15], [10.1, 11.0], [10.05, 4.8], [8.45, 2.8], [7.6, 1.0], [0.01, 1.0]], desGlass, DX, DY, Z, 48);
+    lathe(des, [[10.4, 12.16], [12.72, 12.16], [12.72, 12.3], [10.4, 12.3]], desFrost, DX, DY, Z, 48);
+    const silTex = MT.draw(128, 128, function (q, W, H) {
+      q.fillStyle = '#3b6db3'; q.fillRect(0, 0, W, H);
+      for (let i = 0; i < 240; i++) {
+        q.fillStyle = i % 3 === 0 ? '#5c93d9' : (i % 3 === 1 ? '#294f87' : '#7cb0ed');
+        q.beginPath(); q.arc((i * 37) % W, (i * 59) % H, 2 + (i % 3), 0, 6.28); q.fill();
+      }
+    });
+    cyl(des, DX, DY, Z + 1.02, 7.8, 1.85, new T.MeshLambertMaterial({ map: silTex }), 36);
+    const plM = new T.MeshPhongMaterial({
+      shininess: 65, specular: MT.col('#e6e4de'),
+      map: MT.draw(256, 256, function (q, W, H) {
+        q.fillStyle = '#f6f4ef'; q.fillRect(0, 0, W, H);
+        q.fillStyle = '#5a5854';
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+          const x = 32 + i * 32, y = 32 + j * 32;
+          if (Math.hypot(x - 128, y - 128) < 102) { q.beginPath(); q.arc(x, y, 6.2, 0, 6.283); q.fill(); }
+        }
+        q.beginPath(); q.arc(128, 128, 12, 0, 6.283); q.fill();
       })
     });
-    cyl(des, DX, DY, Z + 4.6, 10, 0.6, plM, 40);
-    const lid = K.pivot(des, DX, DY, Z + 12.2);
-    lathe(lid, [[12.6, 0], [12.6, 0.8], [11.8, 1.4], [10.8, 3.4], [8.4, 5.6], [4.6, 7], [2.2, 7.3], [2.2, 8.8], [0, 8.8]], M.glassEdge, 0, 0, 0, 44);
-    K.sphere(lid, 0, 0, 9.4, 1.5, M.glassEdge);
+    cyl(des, DX, DY, Z + 4.6, 10.0, 0.65, plM, 44);
+    const lid = K.pivot(des, DX, DY, Z + 12.3);
+    lathe(lid, [[10.4, 0], [12.72, 0], [12.72, 0.85], [11.95, 1.35], [10.85, 3.3], [8.5, 5.5], [4.9, 6.95], [1.9, 7.4], [1.35, 7.9], [1.35, 8.75], [2.15, 9.45], [2.25, 10.2], [1.65, 10.9], [0.01, 11.15]], desGlass, 0, 0, 0, 48);
     const ST_DES = station('des', des, [[DX - 4.5, DY - 2.5, Z + 5.2], [DX + 4.5, DY - 2.5, Z + 5.2], [DX, DY + 4.5, Z + 5.2]], {
       name: 'Dessecador', accepts: 'capsula', open: false, k: 0,
       info: 'Dessecador com sílica. A tampa abre sozinha para pôr ou tirar a cápsula, e a cápsula quente esfria em cerca de 30 min.'
@@ -335,30 +277,31 @@
       lid.rotation.set(0, 0, -0.08 * Math.sin(Math.PI * b));
     }
 
-    // ---- balança de plataforma de 20 kg (coluna atrás e indicador em cima)
+    // ---- balança de plataforma de 20 kg (geometria 3D centralizada em models/balancas.js)
     const balP = new T.Group(); root3.add(balP);
-    bx(balP, 252, 30, Z + 0.6, 42, 40, 3.6, M.paintGray);
-    bx(balP, 250, 28, Z + 4.2, 46, 44, 1.8, M.steel);
-    [[254, 32], [292, 32], [254, 68], [292, 68]].forEach(function (f) { cyl(balP, f[0], f[1], Z, 1.6, 0.8, M.foot, 14); });
-    bx(balP, 270.5, 22.5, Z, 5, 5, 44, M.steel);
-    bx(balP, 268, 20.5, Z, 10, 9, 1.2, M.steelDark);
-    const head = K.pivot(balP, 273, 27, Z + 44);
-    bx(head, -14, -4, 0, 28, 8, 13, M.plastic);
-    bx(head, -12.5, 3.9, 6, 25, 0.3, 6, M.plasticDark, false);
-    const balPTex = MT.lcdTex({ w: 320, h: 96, digits: 6, unit: 'kg' });
-    label(head, -11.5, 4.45, 6.6, 19, 4.9, balPTex);
-    for (let i = 0; i < 5; i++) bx(head, -12 + i * 5.2, 3.9, 1.6, 3.8, 0.6, 2.8, M.keyGray, false);
-    [-15.2, 15.2].forEach(function (kx) { const kn = cyl(head, kx, 0, 6, 1.4, 1.2, M.plasticDark, 16); kn.rotation.z = Math.PI / 2; kn.position.set(kx, 9.5, 0); });
-    head.rotation.x = -0.18;
+    const balPTex = root.EduSolosModels.balancas.plataforma(
+      { T: T, M: M, MT: MT, Z: Z, K: K, bx: bx, cyl: cyl, put: put, label: label },
+      balP
+    );
     station('balP', balP, [[273, 50, Z + 6]], {
       readout: { key: 'p', post: 1 },   // a lupa mostra esta leitura (lastR.p) quando o trecho 1 está aberto
       name: 'Balança de 20 kg', accepts: 'bandeja',
       info: 'Balança de plataforma de 20 kg com resolução de 5 g.'
     });
 
-    // ---- bandeja grande de inox
+    // ---- bandeja grande de aço escovado com borda dobrada e alças laterais cromadas
     const bandG = grp(root3, 205, 50, Z);
     K.tray(bandG, -33, -20, 0, 66, 40, 6, M.steel);
+    bx(bandG, -33.7, -20.7, 5.65, 67.4, 0.9, 0.45, M.steel);
+    bx(bandG, -33.7, 19.8, 5.65, 67.4, 0.9, 0.45, M.steel);
+    bx(bandG, -33.7, -19.8, 5.65, 0.9, 39.6, 0.45, M.steel);
+    bx(bandG, 32.8, -19.8, 5.65, 0.9, 39.6, 0.45, M.steel);
+    [-1, 1].forEach(function (sgn) {
+      const h = new T.Mesh(new T.TorusGeometry(4.2, 0.42, 8, 20, Math.PI), M.chrome);
+      h.rotation.set(Math.PI / 2, 0, sgn > 0 ? -Math.PI / 2 : Math.PI / 2);
+      h.position.set(sgn * 33.1, 3.8, 0); put(bandG, h);
+      bx(bandG, sgn > 0 ? 33.0 : -33.3, -5.0, 2.8, 0.3, 10.0, 2.0, M.steelDark, false);
+    });
     const bdM = soilM();
     const bdSoil = new T.Mesh(new T.BoxGeometry(64, 1, 38).translate(0, 0.5, 0), bdM);
     bdSoil.position.set(0, 0.8, 0); bandG.add(bdSoil); lvl(bdSoil, 0);
@@ -383,9 +326,10 @@
 
     // ---- almofariz de porcelana, todo branco, com a borda arredondada
     const morG = grp(root3, 320, 46, Z);
-    lathe(morG, [[0, 0], [6.6, 0], [7.2, 0.4], [7.4, 1.4], [8.6, 2.2], [11.4, 4.6], [13.1, 7.6], [13.7, 10.2], [13.6, 10.9], [13.1, 11.2]], M.porc, 0, 0, 0, 48);
-    const porcIn2 = M.porcIn.clone(); porcIn2.side = T.DoubleSide;
-    lathe(morG, [[13.1, 11.2], [12.2, 10.6], [11.2, 7.8], [9.4, 4.8], [6.4, 2.4], [3, 1.7], [0, 1.6]], porcIn2, 0, 0, 0, 48);
+    lathe(morG, [
+      [0, 0], [6.6, 0], [7.2, 0.4], [7.4, 1.4], [8.6, 2.2], [11.4, 4.6], [13.1, 7.6], [13.7, 10.2], [13.6, 10.9], [13.1, 11.2],
+      [12.5, 11.0], [12.0, 10.4], [11.1, 7.8], [9.3, 4.8], [6.3, 2.4], [3.0, 1.7], [0, 1.6]
+    ], M.porc, 0, 0, 0, 48);
     // sem o bico solto de antes: ele aparecia como uma lasca separada da borda
     const moM = soilM();
     const moSoil = new T.Mesh(new T.CylinderGeometry(9.4, 5.6, 1, 32).translate(0, 0.5, 0), moM);
@@ -394,9 +338,11 @@
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * 6.28 + 0.4, r = 2 + (i % 3) * 1.6, s = 1.4 + (i % 3) * 0.5;
       const c = rock(morG, Math.cos(a) * r, Math.sin(a) * r, s, moM);
+      c.position.y = 2.0 + s * 0.3; c.visible = false;
       c.userData.s = s; mclods.push(c);
       for (let k = 0; k < 3; k++) {
         const b = rock(morG, Math.cos(a) * r + (k - 1) * 1.1, Math.sin(a) * r + ((k * 7) % 3 - 1) * 0.9, 0.42, moM);
+        b.position.y = 2.0; b.visible = false;
         crumbs.push({ m: b, i: i });
       }
     }
@@ -422,36 +368,34 @@
       }
     });
 
-    // ---- mãos de gral: cabo de madeira com cabeça de porcelana ou de borracha preta
+    // ---- mãos de gral: com borracha preta (cabo madeira) ou totalmente cerâmica branca (porcelana)
     function pestle(id, x, y, rubber) {
       const g = grp(root3, x, y, Z + 3);
-      lathe(g, [[0, -6], [1.6, -5.8], [2.6, -5], [3, -3.6], [2.9, -2], [2.3, -0.9], [1.5, -0.4], [0, -0.4]], rubber ? M.rubber : M.porc, 0, 0, 0, 32);
-      cyl(g, 0, 0, -0.6, 1.45, 1.2, M.chrome, 20);
-      lathe(g, [[0, 0.5], [1.35, 0.5], [1.25, 6], [1.05, 15], [1.2, 17.2], [1.7, 18.6], [1.6, 20], [0.8, 20.7], [0, 20.8]], M.wood, 0, 0, 0, 24);
+      if (rubber) {
+        lathe(g, [[0, -6], [1.6, -5.8], [2.6, -5], [3, -3.6], [2.9, -2], [2.3, -0.9], [1.5, -0.4], [0, -0.4]], M.rubber, 0, 0, 0, 32);
+        cyl(g, 0, 0, -0.6, 1.45, 1.2, M.chrome, 20);
+        lathe(g, [[0, 0.5], [1.35, 0.5], [1.25, 6], [1.05, 15], [1.2, 17.2], [1.7, 18.6], [1.6, 20], [0.8, 20.7], [0, 20.8]], M.wood, 0, 0, 0, 24);
+      } else {
+        // Mão de gral 100% cerâmica/porcelana branca esmaltada (peça única contínua)
+        lathe(g, [
+          [0, -6.0], [1.5, -5.85], [2.55, -5.1], [3.05, -3.7], [2.95, -2.1], [2.35, -0.9],
+          [1.6, 0.4], [1.32, 3.5], [1.22, 8.5], [1.18, 13.5], [1.38, 16.5],
+          [1.82, 18.4], [1.76, 19.7], [1.15, 20.55], [0, 20.8]
+        ], M.porc, 0, 0, 0, 36);
+      }
       g.position.y = Z + 3; g.rotation.z = -Math.PI / 2;
       return item(id, 'mao', g, { name: rubber ? 'Mão de gral com borracha' : 'Mão de gral de porcelana', rubber: rubber, lie: true });
     }
-    pestle('maoB', MAO_X, 80, true);
-    pestle('maoP', MAO_X, 88, false);
+    pestle('maoB', MAO_X, 74, true);
+    pestle('maoP', MAO_X, 83, false);
 
-    // ---- repartidor de amostras no chão
+    // ---- repartidor de amostras (geometria 3D centralizada em models/ensaios-prep.js)
     const rep = new T.Group(); root3.add(rep);
     const RWd = 40, DQ = 20, Hl = 40, Hh = 48, RZ = 0;
-    [qx - RWd / 2 + 1, qx + RWd / 2 - 2].forEach(function (lx) {
-      [qy - DQ / 2 + 1, qy + DQ / 2 - 2].forEach(function (ly) { bx(rep, lx, ly, RZ, 1.4, 1.4, Hl, M.steel); });
-    });
-    bx(rep, qx - RWd / 2 - 2, qy - DQ / 2 - 6, RZ, 3, DQ + 12, 1.2, M.steel);
-    bx(rep, qx + RWd / 2 - 1, qy - DQ / 2 - 6, RZ, 3, DQ + 12, 1.2, M.steel);
-    bx(rep, qx - RWd / 2, qy - DQ / 2, RZ + Hl, RWd, DQ, Hh - Hl + 6, M.steel);
-    for (let i = 0; i < 10; i++) {
-      const cx0 = qx - RWd / 2 + 1 + i * (RWd - 2) / 10;
-      bx(rep, cx0, qy - DQ / 2 + 1, RZ + Hh + 6, (RWd - 2) / 10 - 0.4, DQ - 2, 0.15, i % 2 ? M.steel : M.steelDark, false);
-    }
-    for (let i = 0; i < 5; i++) {
-      const cx0 = qx - RWd / 2 + 2 + i * (RWd - 2) / 5;
-      bx(rep, cx0, qy + DQ / 2, RZ + Hl + 1, 3, 0.3, 5, M.gasket, false);
-      bx(rep, cx0 + 3.8, qy - DQ / 2 - 0.3, RZ + Hl + 1, 3, 0.3, 5, M.gasket, false);
-    }
+    root.EduSolosModels.prep.repartidorJones(
+      { T: T, M: M, bx: bx, cyl: cyl, put: put },
+      rep, { qx: qx, qy: qy, RWd: RWd, DQ: DQ, Hl: Hl, Hh: Hh, RZ: RZ }
+    );
     station('rep', rep, [[qx, qy - 16, RZ], [qx, qy + 16, RZ]], {
       name: 'Repartidor', accepts: 'pan', anchor: [qx, qy, RZ + Hh + 6],
       info: 'Repartidor de amostras, no chão. Divide a amostra em duas metades.'
@@ -462,6 +406,12 @@
     [[qx, qy - 16, 0], [qx, qy + 16, 0], [qx - 6, 100, 0], [qx + 30, 100, 0]].forEach(function (p, i) {
       const g = grp(root3, p[0], p[1], p[2]);
       K.tray(g, -15, -6, 0, 30, 12, 6, M.steel);
+      bx(g, -15.45, -6.45, 5.68, 30.9, 0.6, 0.38, M.steel);
+      bx(g, -15.45, 5.85, 5.68, 30.9, 0.6, 0.38, M.steel);
+      bx(g, -15.45, -5.85, 5.68, 0.6, 11.7, 0.38, M.steel);
+      bx(g, 14.85, -5.85, 5.68, 0.6, 11.7, 0.38, M.steel);
+      const ph = new T.Mesh(new T.TorusGeometry(2.6, 0.32, 8, 16, Math.PI), M.chrome);
+      ph.rotation.set(Math.PI / 2, 0, 0); ph.position.set(0, 3.6, 6.05); put(g, ph);
       const m = soilM();
       const s = new T.Mesh(new T.BoxGeometry(28, 1, 10).translate(0, 0.5, 0), m);
       s.position.set(0, 0.8, 0); g.add(s); lvl(s, 0);
@@ -471,22 +421,17 @@
       }));
     });
 
-    // ---- suporte e peneiras de latão
+    // ---- suporte e peneiras de latão (geometria 3D centralizada em models/ensaios-prep.js)
     const rack = new T.Group(); root3.add(rack);
-    bx(rack, 350, 4, Z, 68, 26, 1, M.shelf);
-    station('rack', rack, [[362, 17, Z + 1], [384, 17, Z + 1], [406, 17, Z + 1]], {
+    root.EduSolosModels.prep.suportePeneiras({ T: T, M: M, MT: MT, bx: bx, cyl: cyl }, rack, { Z: Z });
+    station('rack', rack, [[362, 17, Z + 1.5], [384, 17, Z + 1.5], [406, 17, Z + 1.5]], {
       name: 'Suporte das peneiras', accepts: 'sieve',
       info: 'Guardar a peneira aqui descarta o que ficou retido nela.'
     });
-    const brassD = new T.MeshPhongMaterial({ color: MT.col('#d2a650'), shininess: 50, specular: MT.col('#b89a5a'), side: T.DoubleSide });
     const SIEVES = [];
     ['4,8 mm', '2,0 mm', '0,42 mm'].forEach(function (s, i) {
-      const g = grp(root3, 362 + i * 22, 17, Z + 1);
-      cyl(g, 0, 0, 0, 10.5, 6, brassD, 30, 10.5, true);
-      cyl(g, 0, 0, 0.4, 10.6, 1, M.brass, 30);
-      cyl(g, 0, 0, 1.5, 10.2, 0.15, MT.lam(i === 0 ? '#6f7770' : i === 1 ? '#8b928b' : '#a7ada5'), 30);
-      const lb = MT.plateTex([s], { w: 256, h: 92, bg: '#f4ead2' });
-      plane(g, 9, 3.2, new T.MeshLambertMaterial({ map: lb }), 0, 10.55, 3.2);
+      const g = grp(root3, 362 + i * 22, 17, Z + 1.5);
+      root.EduSolosModels.prep.peneiraLatao({ T: T, MT: MT, lathe: lathe, cyl: cyl }, g, { sizeLabel: s, idx: i });
       const m = soilM();
       const so = new T.Mesh(new T.CylinderGeometry(9.8, 9.8, 1, 32).translate(0, 0.5, 0), m);
       so.position.set(0, 1.7, 0); g.add(so); lvl(so, 0);
@@ -494,23 +439,26 @@
         name: 'Peneira de ' + s, size: s, lip: 6, un: null, ret: 0,
         show: function () { const md = (this.un ? this.un.md : 0) + this.ret; lvl(so, Math.min(3.5, md / 1.6 * 2.5)); paint(m, this.un || { w: WH }); }
       });
-      it.home = [362 + i * 22, 17, Z + 1, 'rack', i];
+      it.home = [362 + i * 22, 17, Z + 1.5, 'rack', i];
       SIEVES.push(it);
     });
 
     // ---- balança de 10 kg e fundo de peneira
     const balS = new T.Group(); root3.add(balS);
     const balSTex = balancaBancada(balS, 380, 44, 28, 34, Z + 7.9, 11, { digits: 5, unit: 'g' }, 'balS');
-    label(balS, 383, 70.6, Z + 4.5, 10, 1.2, MT.plateTex(['10 kg  d = 1 g'], { w: 256, h: 34, bg: '#ebe6da', fg: '#3a4247' }));
     station('balS', balS, [[394, 60, Z + 7.9]], {
       readout: { key: 's', post: 2 },   // a lupa mostra esta leitura (lastR.s) quando o trecho 2 está aberto
       name: 'Balança de 10 kg', accepts: 'fundo',
       info: 'Balança de 10 kg com resolução de 1 g.'
     });
     const fundoG = grp(root3, 394, 60, Z + 7.9);
-    const fuMat = new T.MeshPhongMaterial({ color: MT.col('#a9b1b6'), shininess: 60, specular: MT.col('#9aa2a6'), side: T.DoubleSide });
-    // panela aberta: parede fina, borda enrolada e o fundo por dentro, sem tampa
-    lathe(fundoG, [[0, 0], [10.3, 0], [10.5, 0.2], [10.5, 3.5], [10.9, 3.7], [11, 4.1], [10.6, 4.3], [10.2, 4], [10.1, 0.5], [0, 0.5]], fuMat, 0, 0, 0, 44);
+    const fuMat = M.aluD;
+    lathe(fundoG, [
+      [0.01, 0.08], [9.4, 0.08], [9.8, 0], [10.25, 0], [10.45, 0.25], [10.45, 2.0],
+      [10.62, 2.15], [10.45, 2.35], [10.45, 3.35], [10.72, 3.52], [10.78, 4.05],
+      [11.02, 4.2], [11.0, 4.48], [10.68, 4.56], [10.46, 4.32], [10.42, 3.55],
+      [10.15, 3.35], [10.1, 0.45], [0.01, 0.45]
+    ], fuMat, 0, 0, 0, 52);
     const fuM = soilM();
     const fuSoil = new T.Mesh(new T.CylinderGeometry(10, 10, 1, 32).translate(0, 0.5, 0), fuM);
     fuSoil.position.set(0, 0.55, 0); fundoG.add(fuSoil); lvl(fuSoil, 0);

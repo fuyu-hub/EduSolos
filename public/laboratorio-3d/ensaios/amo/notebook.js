@@ -32,7 +32,8 @@
     const bdW = IT.bandeja.lot ? IT.bandeja.lot.w : null;
     const rows = [];
     if (u) rows.push(['Umidade natural', pct(u.w)]);
-    if (bdW != null || S.ar0 != null) rows.push(['Umidade depois da secagem ao ar', pct(S.dest.gra ? S.dest.gra.w : bdW)]);
+    const arW = S.dest.gra ? S.dest.gra.w : bdW;
+    if (arW != null) rows.push(['Umidade depois da secagem ao ar', pct(arW)]);
     sc.DEST.forEach(function (d) { rows.push([d.n, fmtG(S.dest[d.k].md)]); });
     return { title: 'Amostra preparada', lead: 'As quatro porções estão na prateleira.', rows: rows, obs: r.issues() };
   }

@@ -104,12 +104,22 @@ function start() {
   const S = B(T, LABOPT);
 
   const renderer = new T.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   // para medir o custo das sombras: abrir a página com ?sombras=0 desliga todas (laboratório e ensaios)
   try { if (/[?&]sombras=0\b/.test(root.location.search || '')) renderer.shadowMap.enabled = false; } catch (e) { /* sem location */ }
-  if (MT) renderer.outputEncoding = T.sRGBEncoding;
+  if (MT) {
+    renderer.outputEncoding = T.sRGBEncoding;
+    if (T.ACESFilmicToneMapping != null) {
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.94;
+    }
+    if (MT.labEnv) {
+      const labEnv = MT.labEnv(renderer);
+      if (labEnv) S.scene.environment = labEnv;
+    }
+  }
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.insertBefore(renderer.domElement, stage.firstChild);
   msg.hidden = true;
@@ -126,6 +136,7 @@ function start() {
       b.setAttribute('aria-pressed', String(SND.get(b.getAttribute('data-lab-som'))));
     });
   }
+  function onStageSndClose(e) { if (sndW && !sndW.contains(e.target)) closeSnd(); }
   function closeSnd() { if (sndP && !sndP.hidden) { sndP.hidden = true; sndB.setAttribute('aria-expanded', 'false'); } }
   function onFirstAudio() { if (SND && !paused && !gone) { SND.enterHome(); syncSnd(); } }
   if (SND && sndW && sndB && sndP) {
@@ -151,7 +162,7 @@ function start() {
       });
     });
     stage.addEventListener('pointerdown', onFirstAudio, { once: true });
-    stage.addEventListener('pointerdown', function (e) { if (sndW && !sndW.contains(e.target)) closeSnd(); });
+    stage.addEventListener('pointerdown', onStageSndClose);
   }
   const made = {};
   let ens = null;   // o ensaio aberto (ou o último que abriu)
@@ -161,16 +172,20 @@ function start() {
   // luz: ambiente forte e uma direcional do alto, à esquerda e à frente
   // a mesma luz do ensaio 1: céu quente em cima, chão terroso embaixo e o sol do alto à esquerda
   if (MT) {
-    S.scene.add(new T.HemisphereLight(MT.col('#fffaf1'), MT.col('#7d7262'), 0.62));
-    S.scene.add(new T.AmbientLight(MT.col('#ffffff'), 0.12));
+    S.scene.add(new T.HemisphereLight(MT.col('#fffbf2'), MT.col('#7d7262'), 0.42));
+    S.scene.add(new T.AmbientLight(MT.col('#ffffff'), 0.04));
+    const fillIso = new T.DirectionalLight(MT.col('#d8ecff'), 0.14);
+    fillIso.position.set(600, 500, -500);
+    S.scene.add(fillIso);
   } else S.scene.add(new T.AmbientLight('#ffffff', 0.62));
-  const sun = new T.DirectionalLight(MT ? MT.col('#fff4e2') : '#ffffff', MT ? 0.55 : 0.44);
+  const sun = new T.DirectionalLight(MT ? MT.col('#fff3df') : '#ffffff', MT ? 0.62 : 0.44);
   const L = new T.Vector3(-0.25, 1, 0.55).normalize();
   S.scene.add(sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0006;
-  sun.shadow.radius = 3;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.45;
+  sun.shadow.radius = 2.4;
   S.scene.add(sun);
   let shadowKey = '';
   function aimSun(v) {
@@ -365,7 +380,8 @@ function start() {
   back.addEventListener('click', up);
   $('prev').addEventListener('click', function () { step(-1); });
   $('next').addEventListener('click', function () { step(1); });
-  stage.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !paused) up(); });
+  function onStageKey(e) { if (e.key === 'Escape' && !paused) up(); }
+  stage.addEventListener('keydown', onStageKey);
 
   function resize() {
     const r = stage.getBoundingClientRect();
@@ -448,14 +464,17 @@ function start() {
     }
   });
   // posições candidatas em volta do ponto preferido, da mais perto para a mais longe
-  function ring(upCost) {
+  function ring(upCost, xWeight, minDist) {
     const o = [];
+    const xw = xWeight || 1, md = minDist || 0;
     for (let dx = -360; dx <= 360; dx += 8) for (let dy = -300; dy <= 300; dy += 8) {
-      o.push({ dx: dx, dy: dy, c: Math.hypot(dx, dy * (dy < 0 ? upCost : 1 / upCost)) });
+      if (md && Math.hypot(dx, dy) < md) continue;
+      o.push({ dx: dx, dy: dy, c: Math.hypot(dx * xw, dy * (dy < 0 ? upCost : 1 / upCost)) });
     }
     return o.sort(function (a, b) { return a.c - b.c; });
   }
-  const ringDown = ring(1.3), ringUp = ring(1 / 1.6);
+  // zonas no laboratório: preferem ficar abaixo/próximas ao tampo; ensaios na bancada: acima e bem alinhados em X
+  const ringDown = ring(1.35, 1.15, 24), ringUp = ring(0.55, 1.55, 26);
   const NS = 'http://www.w3.org/2000/svg';
   const lines = document.createElementNS ? document.createElementNS(NS, 'svg') : null;
   const lk = {};
@@ -539,37 +558,81 @@ function start() {
     });
     const ui = [uiRect(back), uiRect(steps)].filter(Boolean);
     const top = tt ? (tt.offsetTop || 0) + (tt.offsetHeight || 0) + 6 : 60;
-    const done = [];
-    function free(r) {
+    const done = [], doneLines = [];
+    function segHitSeg(ax, ay, bx, by, cx, cy, dx, dy) {
+      const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+      const d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+      const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      const d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+      return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+    }
+    function segHitRect(x1, y1, x2, y2, r, pad) {
+      const p = pad || 3;
+      const rx0 = r.x0 - p, rx1 = r.x1 + p, ry0 = r.y0 - p, ry1 = r.y1 + p;
+      if (Math.max(x1, x2) < rx0 || Math.min(x1, x2) > rx1 || Math.max(y1, y2) < ry0 || Math.min(y1, y2) > ry1) return false;
+      if ((x1 >= rx0 && x1 <= rx1 && y1 >= ry0 && y1 <= ry1) || (x2 >= rx0 && x2 <= rx1 && y2 >= ry0 && y2 <= ry1)) return true;
+      return segHitSeg(x1, y1, x2, y2, rx0, ry0, rx1, ry0) ||
+             segHitSeg(x1, y1, x2, y2, rx1, ry0, rx1, ry1) ||
+             segHitSeg(x1, y1, x2, y2, rx1, ry1, rx0, ry1) ||
+             segHitSeg(x1, y1, x2, y2, rx0, ry1, rx0, ry0);
+    }
+    function lineOf(it, r) {
+      const px = it.tip[0], py = it.tip[1];
+      const qx = Math.min(Math.max(px, r.x0 + 10), r.x1 - 10), qy = Math.min(Math.max(py, r.y0), r.y1);
+      return [px, py, qx, qy];
+    }
+    function free(r, it) {
       if (r.x0 < 6 || r.x1 > W - 6 || r.y0 < top || r.y1 > H - 6) return false;
-      for (let i = 0; i < done.length; i++) { const d = done[i]; if (r.x1 + 6 > d.x0 && r.x0 - 6 < d.x1 && r.y1 + 6 > d.y0 && r.y0 - 6 < d.y1) return false; }
+      for (let i = 0; i < done.length; i++) { const d = done[i]; if (r.x1 + 8 > d.x0 && r.x0 - 8 < d.x1 && r.y1 + 8 > d.y0 && r.y0 - 8 < d.y1) return false; }
       for (let i = 0; i < ui.length; i++) { const d = ui[i]; if (r.x1 > d.x0 && r.x0 < d.x1 && r.y1 > d.y0 && r.y0 < d.y1) return false; }
+      // não cobrir o ponto-alvo de nenhuma etiqueta
+      for (let i = 0; i < items.length; i++) {
+        const tp = items[i].tip;
+        if (tp[0] >= r.x0 - 6 && tp[0] <= r.x1 + 6 && tp[1] >= r.y0 - 6 && tp[1] <= r.y1 + 6) return false;
+      }
+      // não cruzar linhas já colocadas nem deixar a própria linha atravessar outro cartão
+      const ln = lineOf(it, r);
+      for (let i = 0; i < done.length; i++) if (segHitRect(ln[0], ln[1], ln[2], ln[3], done[i], 4)) return false;
+      for (let i = 0; i < doneLines.length; i++) {
+        const dl = doneLines[i];
+        if (segHitRect(dl[0], dl[1], dl[2], dl[3], r, 4)) return false;
+        if (segHitSeg(ln[0], ln[1], ln[2], ln[3], dl[0], dl[1], dl[2], dl[3])) return false;
+      }
       const g = { x0: r.x0 - 4, x1: r.x1 + 4, y0: r.y0 - 4, y1: r.y1 + 4 };
       for (let i = 0; i < polys.length; i++) if (hitPoly(g, polys[i])) return false;
       return true;
     }
     function rect(cx, cy, sz) { return { x0: cx - sz.w / 2, x1: cx + sz.w / 2, y0: cy - sz.h / 2, y1: cy + sz.h / 2 }; }
-    items.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    // na vista de bancada, ordena da esquerda para a direita para distribuir 1, 2, 3... sem cruzar hastes
+    items.sort(st.lv === 'zone' ? function (a, b) { return a.x - b.x || a.y - b.y; } : function (a, b) { return a.y - b.y || a.x - b.x; });
     items.forEach(function (it) {
       const sz = size(it.id);
       const cands = it.zn ? ringDown : ringUp;
       let best = null;
       for (let i = 0; i < cands.length; i++) {
         const o = cands[i];
-        if (free(rect(it.x + o.dx, it.y + o.dy, sz))) { best = o; break; }
+        if (free(rect(it.x + o.dx, it.y + o.dy, sz), it)) { best = o; break; }
       }
       const l = last[it.id];
-      if (l && best && l.c - best.c < 32 && free(rect(it.x + l.dx, it.y + l.dy, sz))) best = l;
+      if (l && best && l.c - best.c < 28 && free(rect(it.x + l.dx, it.y + l.dy, sz), it)) best = l;
       if (!best) {
-        // nenhum lugar livre: fica onde cobre menos (outras etiquetas e equipamentos), em vez de em cima do ponto
+        // nenhum lugar 100% livre: escolhe onde há menos sobreposição e penaliza fortemente cruzamento de linhas
         let low = 1e9;
-        for (let i = 0; i < cands.length; i += 3) {
+        for (let i = 0; i < cands.length; i += 2) {
           const o = cands[i], r = rect(it.x + o.dx, it.y + o.dy, sz);
           if (r.x0 < 6 || r.x1 > W - 6 || r.y0 < top || r.y1 > H - 6) continue;
-          let sc = 0;
-          done.forEach(function (d) { if (r.x1 > d.x0 && r.x0 < d.x1 && r.y1 > d.y0 && r.y0 < d.y1) sc += 3; });
+          let sc = o.c * 0.004;
+          const ln = lineOf(it, r);
+          done.forEach(function (d) {
+            if (r.x1 + 6 > d.x0 && r.x0 - 6 < d.x1 && r.y1 + 6 > d.y0 && r.y0 - 6 < d.y1) sc += 12;
+            if (segHitRect(ln[0], ln[1], ln[2], ln[3], d, 3)) sc += 9;
+          });
+          doneLines.forEach(function (dl) {
+            if (segHitRect(dl[0], dl[1], dl[2], dl[3], r, 3)) sc += 9;
+            if (segHitSeg(ln[0], ln[1], ln[2], ln[3], dl[0], dl[1], dl[2], dl[3])) sc += 7;
+          });
           const g = { x0: r.x0 - 4, x1: r.x1 + 4, y0: r.y0 - 4, y1: r.y1 + 4 };
-          polys.forEach(function (pl) { if (hitPoly(g, pl)) sc += 1; });
+          polys.forEach(function (pl) { if (hitPoly(g, pl)) sc += 1.2; });
           if (sc < low) { low = sc; best = o; }
         }
         if (!best) best = { dx: 0, dy: 0, c: 0 };
@@ -577,15 +640,16 @@ function start() {
       last[it.id] = best;
       const r = rect(it.x + best.dx, it.y + best.dy, sz);
       done.push(r);
+      const ln = lineOf(it, r);
+      doneLines.push(ln);
       const el = lab[it.id];
       el.style.left = (r.x0 + sz.w / 2) + 'px'; el.style.top = r.y0 + 'px';
       setHide(el, false);
       // linha da etiqueta até o que ela nomeia
       const g = lk[it.id];
       if (!g) return;
-      const px = it.tip[0], py = it.tip[1];
-      const qx = Math.min(Math.max(px, r.x0 + 10), r.x1 - 10), qy = Math.min(Math.max(py, r.y0), r.y1);
-      if (Math.hypot(px - qx, py - qy) < 12) { g.style.display = 'none'; return; }
+      const px = ln[0], py = ln[1], qx = ln[2], qy = ln[3];
+      if (Math.hypot(px - qx, py - qy) < 10) { g.style.display = 'none'; return; }
       g.style.display = '';
       const ls = g.querySelectorAll('line');
       for (let i = 0; i < ls.length; i++) { ls[i].setAttribute('x1', px); ls[i].setAttribute('y1', py); ls[i].setAttribute('x2', qx); ls[i].setAttribute('y2', qy); }
@@ -831,10 +895,13 @@ function start() {
       clearTimeout(preT);
       if (SND && SND.leaveHome) SND.leaveHome();
       document.removeEventListener('keydown', onShadowKey);
+      stage.removeEventListener('pointerdown', onFirstAudio);
+      stage.removeEventListener('pointerdown', onStageSndClose);
+      stage.removeEventListener('keydown', onStageKey);
       Object.keys(made).forEach(function (k) { const e = made[k]; if (e && e.destroy) try { e.destroy(); } catch (x) { /* o ensaio não tem destroy */ } });
       S.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
       });
       renderer.dispose();
       stage.innerHTML = '';

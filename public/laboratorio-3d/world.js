@@ -59,8 +59,12 @@
     // cilindro em pé com base no centro (cx, cy, z)
     function cyl(p, cx, cy, z, r, h, m, n, rTop, open) {
       const g = new THREE.CylinderGeometry(rTop == null ? r : rTop, r, h, n || 28, 1, !!open);
-      const mm = open ? mat(m.isMaterial ? m.color.getStyle() : m, { side: THREE.DoubleSide }) : mat(m);
-      const o = new THREE.Mesh(g, m.isMaterial && !open ? m : mm);
+      let mm;
+      if (open) {
+        if (m && m.isMaterial) { mm = m.side === THREE.DoubleSide ? m : m.clone(); mm.side = THREE.DoubleSide; }
+        else mm = mat(m, { side: THREE.DoubleSide });
+      } else mm = m && m.isMaterial ? m : mat(m);
+      const o = new THREE.Mesh(g, mm);
       o.position.set(cx, z + h / 2, cy);
       return put(p, o);
     }
@@ -91,17 +95,19 @@
       for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(rb + (rt - rb) * Math.pow(t, 0.7), h * t)); }
       for (let i = 10; i >= 0; i--) { const t = i / 10; pts.push(new THREE.Vector2((rb + (rt - rb) * Math.pow(t, 0.7)) * 0.86, 0.12 * h + h * 0.88 * t)); }
       pts.push(new THREE.Vector2(0, 0.12 * h));
-      const o = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), mat(typeof m === 'string' ? m : m.color.getStyle(), { side: THREE.DoubleSide }));
+      const bm = m && m.isMaterial ? (m.side === THREE.DoubleSide ? m : Object.assign(m.clone(), { side: THREE.DoubleSide })) : mat(m, { side: THREE.DoubleSide });
+      const o = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), bm);
       o.position.set(cx, z, cy);
       return put(p, o);
     }
-    // bandeja de aço aberta em cima
+    // bandeja de aço aberta em cima (paredes apoiadas sobre o fundo e encaixadas sem sobreposição/Z-fighting)
     function tray(p, x, y, z, w, d, h, m) {
-      box(p, x, y, z, w, d, 0.8, m);
-      box(p, x, y, z, w, 1, h, m);
-      box(p, x, y + d - 1, z, w, 1, h, m);
-      box(p, x, y, z, 1, d, h, m);
-      box(p, x + w - 1, y, z, 1, d, h, m);
+      const t = 0.8, hw = Math.max(0.2, h - t);
+      box(p, x, y, z, w, d, t, m);
+      box(p, x, y, z + t, w, 1, hw, m);
+      box(p, x, y + d - 1, z + t, w, 1, hw, m);
+      box(p, x, y + 1, z + t, 1, Math.max(0.2, d - 2), hw, m);
+      box(p, x + w - 1, y + 1, z + t, 1, Math.max(0.2, d - 2), hw, m);
     }
     // anel (dinamométrico) em pé, de frente para +y
     function ring(p, cx, cy, cz, R, t, m) {
@@ -171,6 +177,12 @@
       return pv;
     }
     function balanca(p, cx, cy, z, txt) {
+      if (root.EduSolosModels && root.EduSolosModels.balancas) {
+        return root.EduSolosModels.balancas.compacta(
+          { T: THREE, box: box, cyl: cyl, front: front, display: display, mat: mat, STEEL: STEEL },
+          p, cx, cy, z, txt
+        );
+      }
       const w = 22, d = 26, h = 7, x0 = cx - w / 2, y0 = cy - d / 2;
       box(p, x0, y0, z, w, d, h, '#eef0f1');
       front(p, x0 + 0.6, x0 + w - 0.6, y0 + d, z + 1.2, z + 5.4, '#2b3a44', 0.5);
@@ -194,15 +206,82 @@
       display(p, cx - 2.7, cx + 2.7, cy + 1.5, z + 3.5, z + 6.5, txt);
     }
     function termometro(p, x, y, z) {
-      rod(p, [x, y, z], [x + 2, y - 1, z + 24], 0.55, glassMat);
-      rod(p, [x, y, z], [x + 0.6, y - 0.3, z + 9], 0.25, '#d23a1c');
-      sphere(p, x, y, z + 0.6, 0.8, '#d23a1c');
+      // Termômetro de vidro de laboratório (-10 a 110 °C): bulbo vermelho, coluna capilar, placa de escala esmaltada e olhal superior
+      const tg = new THREE.Group();
+      tg.position.set(x, z, y);
+      const dir = new THREE.Vector3(2, 24, -1).normalize();
+      tg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      p.add(tg);
+      const redM = new THREE.MeshPhongMaterial({ color: 0xcc2418, shininess: 110, specular: 0xffb4a8 });
+      const stemGlassM = new THREE.MeshPhongMaterial({ color: 0xdff4f2, transparent: true, opacity: 0.42, shininess: 155, specular: 0xffffff, depthWrite: false });
+      // bulbo inferior alongado com líquido vermelho
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 1.9, 16), redM);
+      bulb.position.y = 1.25; tg.add(bulb);
+      const bulbTip = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), redM);
+      bulbTip.position.y = 0.32; tg.add(bulbTip);
+      const bulbTop = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 10), redM);
+      bulbTop.position.y = 2.2; tg.add(bulbTop);
+      // coluna capilar vermelha (marcando ~26 °C)
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 8.8, 10), redM);
+      cap.position.set(0, 6.6, 0.08); tg.add(cap);
+      // placa interna branca esmaltada com graduação em °C
+      const tCv = document.createElement('canvas'); tCv.width = 64; tCv.height = 512;
+      const tc = tCv.getContext('2d');
+      tc.fillStyle = '#f8f9fa'; tc.fillRect(0, 0, 64, 512);
+      tc.strokeStyle = '#1b2430'; tc.fillStyle = '#1b2430';
+      tc.font = 'bold 13px sans-serif'; tc.textAlign = 'right';
+      tc.fillText('°C', 56, 20);
+      for (let i = 0; i <= 24; i++) {
+        const yy = 486 - i * 18.5;
+        const maj = (i % 4 === 0);
+        tc.lineWidth = maj ? 2.5 : 1.3;
+        tc.beginPath(); tc.moveTo(4, yy); tc.lineTo(maj ? 26 : 16, yy); tc.stroke();
+        if (maj) tc.fillText(String(-10 + i * 5), 58, yy + 4);
+      }
+      const tTex = new THREE.CanvasTexture(tCv); tTex.encoding = THREE.sRGBEncoding;
+      const backStrip = new THREE.Mesh(new THREE.BoxGeometry(0.48, 19.6, 0.08), new THREE.MeshLambertMaterial({ map: tTex }));
+      backStrip.position.set(0, 13.4, -0.06); tg.add(backStrip);
+      // haste externa de vidro borossilicato + tampa arredondada + olhal superior
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 22.2, 18), stemGlassM);
+      stem.position.y = 13.3; stem.renderOrder = 3; tg.add(stem);
+      const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 10), stemGlassM);
+      topCap.position.y = 24.4; topCap.renderOrder = 3; tg.add(topCap);
+      const eye = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 8, 16), stemGlassM);
+      eye.position.y = 25.1; eye.renderOrder = 3; tg.add(eye);
     }
     function caderno(p, x, y, z) {
-      box(p, x - 7.5, y - 10.5, z, 15, 21, 1.2, '#ffffff');
-      box(p, x - 7.5, y - 10.5, z + 1.2, 1.6, 21, 0.1, '#1d4fc4', false);
-      for (let k = 0; k < 6; k++) box(p, x - 4.5, y - 7.5 + k * 2.6, z + 1.2, 10, 0.3, 0.05, '#9fb3d9', false);
-      rod(p, [x + 1, y + 8.5, z + 1.6], [x + 9, y - 4.5, z + 1.6], 0.45, '#ffc83d');
+      // contracapa azul-marinho, bloco de folhas e faixa lateral
+      box(p, x - 7.6, y - 10.6, z, 15.2, 21.2, 0.28, '#1a3b8c');
+      box(p, x - 7.4, y - 10.4, z + 0.28, 14.8, 20.8, 0.96, '#f8f9fb');
+      box(p, x - 7.4, y - 10.4, z + 1.25, 1.5, 20.8, 0.08, '#1d4fc4', false);
+      for (let k = 0; k < 7; k++) box(p, x - 4.6, y - 8.2 + k * 2.4, z + 1.26, 10.2, 0.22, 0.04, '#a6b8db', false);
+      // espiral metálica na lombada esquerda (8 argolas leves)
+      const wireM = mat('#4b5563'), wireG = new THREE.TorusGeometry(0.62, 0.11, 6, 12);
+      for (let k = 0; k < 8; k++) {
+        const ring = new THREE.Mesh(wireG, wireM);
+        ring.position.set(x - 7.55, z + 0.72, y - 8.6 + k * 2.45);
+        p.add(ring);
+      }
+      // lápis sextavado com ponta de madeira, grafite, virola metálica e borracha rosa
+      const p0 = [x + 1.2, y + 8.2, z + 1.68], p1 = [x + 8.4, y - 3.5, z + 1.68];
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy);
+      const ux = dx / L, uy = dy / L;
+      const pt = function (s) { return [p0[0] + ux * s, p0[1] + uy * s, p0[2]]; };
+      rod(p, pt(0), pt(1.0), 0.44, '#e88b9c', 6);       // borracha
+      rod(p, pt(1.0), pt(1.9), 0.46, '#c4cbd0', 8);     // virola metálica
+      rod(p, pt(1.9), pt(L - 1.5), 0.44, '#f5b82e', 6); // corpo amarelo sextavado
+      // ponta cônica de madeira + grafite
+      const tipG = new THREE.ConeGeometry(0.43, 1.4, 8);
+      const tipM = new THREE.Mesh(tipG, mat('#deb887'));
+      const tc = pt(L - 0.8);
+      tipM.position.set(tc[0], tc[2], tc[1]);
+      tipM.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ux, 0, uy));
+      put(p, tipM);
+      const grM = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 6), mat('#262a2e'));
+      const gc = pt(L - 0.1);
+      grM.position.set(gc[0], gc[2], gc[1]);
+      grM.quaternion.copy(tipM.quaternion);
+      put(p, grM);
     }
     function espatula(p, x, y, z, s) {
       box(p, x - 6 * s, y - 1 * s, z, 7 * s, 2 * s, 0.15, '#cfd6da');
@@ -230,17 +309,80 @@
       p.add(o);
       return o;
     }
-    // manômetro com o mostrador para cima; devolve o ponteiro (gira em torno da vertical)
+    // textura de alta resolução do manômetro graduado (0-100 PSI + escala vermelha interna)
+    let _speedyDialMat = null;
+    function getSpeedyDialMat() {
+      if (_speedyDialMat) return _speedyDialMat;
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+      const c = cv.getContext('2d');
+      const cx = 256, cy = 256, R = 240;
+      const bg = c.createRadialGradient(cx, cy, 40, cx, cy, R);
+      bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.86, '#f2f4f5'); bg.addColorStop(1, '#d8dde0');
+      c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#1f2933'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, R - 8, 0, Math.PI * 2); c.stroke();
+      // arco externo preto (0 a 100 PSI, varrendo 270 graus de 135° a 405°)
+      const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
+      c.strokeStyle = '#182026'; c.lineWidth = 3;
+      c.beginPath(); c.arc(cx, cy, 198, a0, a0 + span); c.stroke();
+      // arco interno vermelho (escala secundária de umidade/kPa)
+      c.strokeStyle = '#b91c1c'; c.lineWidth = 2.5;
+      c.beginPath(); c.arc(cx, cy, 152, a0, a0 + span); c.stroke();
+      // traços e números da escala principal (0, 20, 40, 60, 80, 100)
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let v = 0; v <= 100; v += 2) {
+        const a = a0 + (v / 100) * span;
+        const maj = (v % 20 === 0), mid = (v % 10 === 0);
+        const rIn = maj ? 172 : (mid ? 180 : 188);
+        c.strokeStyle = '#182026'; c.lineWidth = maj ? 4.5 : (mid ? 2.8 : 1.5);
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+        c.lineTo(cx + Math.cos(a) * 198, cy + Math.sin(a) * 198);
+        c.stroke();
+        if (maj) {
+          c.fillStyle = '#111827'; c.font = 'bold 34px sans-serif';
+          c.fillText(String(v), cx + Math.cos(a) * 134, cy + Math.sin(a) * 134);
+        }
+      }
+      // traços finos na escala vermelha interna
+      for (let r = 0; r <= 40; r += 2) {
+        const a = a0 + (r / 40) * span;
+        const maj = (r % 10 === 0);
+        c.strokeStyle = '#b91c1c'; c.lineWidth = maj ? 2.8 : 1.4;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * (maj ? 152 : 156), cy + Math.sin(a) * (maj ? 152 : 156));
+        c.lineTo(cx + Math.cos(a) * 166, cy + Math.sin(a) * 166);
+        c.stroke();
+      }
+      // textos técnicos do mostrador ("PSI" embaixo, "SPEEDY" no centro)
+      c.fillStyle = '#1f2933'; c.font = 'bold 38px sans-serif'; c.fillText('PSI', cx, cy + 128);
+      c.fillStyle = '#b91c1c'; c.font = 'bold 18px sans-serif'; c.fillText('% UMID.', cx, cy + 92);
+      c.fillStyle = '#475569'; c.font = 'bold 19px sans-serif'; c.fillText('SPEEDY', cx, cy - 58);
+      const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+      _speedyDialMat = new THREE.MeshLambertMaterial({ map: tex });
+      return _speedyDialMat;
+    }
+    // manômetro com o mostrador graduado para cima; devolve o ponteiro (gira em torno da vertical)
     function dialUp(p, cx, cy, cz, r) {
-      cyl(p, cx, cy, cz - 0.6, r, 0.6, STEEL, 28);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.96, r * 0.07, 6, 32), mat(STEEL));
-      rim.rotation.x = Math.PI / 2; rim.position.set(cx, cz + 0.05, cy); p.add(rim);
-      const f = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 28), dialFace);
+      cyl(p, cx, cy, cz - 0.65, r, 0.65, STEEL, 36);
+      const chromeRim = new THREE.MeshPhongMaterial({ color: 0xd8dfe4, shininess: 140, specular: 0xffffff });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.96, r * 0.08, 10, 36), chromeRim);
+      rim.rotation.x = Math.PI / 2; rim.position.set(cx, cz + 0.08, cy); p.add(rim);
+      const f = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 36), getSpeedyDialMat());
       f.rotation.x = -Math.PI / 2; f.position.set(cx, cz + 0.02, cy); p.add(f);
-      const pv = pivot(p, cx, cy, cz + 0.08);
-      const nd = new THREE.Mesh(new THREE.BoxGeometry(0.1 * r, 0.05, 0.72 * r), mat('#d23a1c'));
-      nd.position.set(0, 0, -0.3 * r); pv.add(nd);
-      const hub = cyl(pv, 0, 0, 0, 0.12 * r, 0.1, '#14213d', 12); hub.castShadow = false;
+      // ponteiro preto de precisão com contrapeso e pino central
+      const pv = pivot(p, cx, cy, cz + 0.09);
+      const ndMat = mat('#14191f');
+      const nd = new THREE.Mesh(new THREE.BoxGeometry(0.085 * r, 0.05, 0.72 * r), ndMat);
+      nd.position.set(0, 0, -0.26 * r); pv.add(nd);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14 * r, 0.05, 0.22 * r), ndMat);
+      tail.position.set(0, 0, 0.14 * r); pv.add(tail);
+      const hub = cyl(pv, 0, 0, -0.02, 0.14 * r, 0.11, '#14191f', 16); hub.castShadow = false;
+      // lente protetora de vidro translúcido
+      const lens = new THREE.Mesh(
+        new THREE.CircleGeometry(r * 0.91, 32),
+        new THREE.MeshPhongMaterial({ color: 0xeaf6fa, transparent: true, opacity: 0.18, shininess: 170, specular: 0xffffff, depthWrite: false })
+      );
+      lens.rotation.x = -Math.PI / 2; lens.position.set(cx, cz + 0.17, cy); lens.renderOrder = 4; p.add(lens);
       return pv;
     }
     // placa horizontal recortada: contorno e furos vistos de cima (x, y do mundo), espessura t a partir de z
@@ -282,43 +424,66 @@
     // Devolve o pivô do aparelho (sp), o ponteiro do manômetro (needle) e o pivô do parafuso da tampa (scr).
     // Usado na maquete do ensaio 3 e no próprio ensaio (ensaios/umi/scene.js, pelo kit)
     function speedyModel(g, sx, sy, z) {
-      const BL = '#2647d4', BL2 = '#1d39ad';
+      const BL = '#243ab8', BL2 = '#1b2e96';
+      const blM = new THREE.MeshPhongMaterial({ color: BL, shininess: 48, specular: '#5b74e8' });
+      const capM = new THREE.MeshPhongMaterial({ color: '#6f757a', shininess: 42, specular: '#a4abb0' });
+      const thrM = new THREE.MeshPhongMaterial({ color: '#8a9196', shininess: 55, specular: '#c0c7cc' });
       const sp = pivot(g, sx, sy, z);
-      const H = 19, R = 5.4, dx = 5.7;
-      [-dx, dx].forEach(function (cx) { cyl(sp, cx, 0, 0, R, H, BL, 32); });
-      cbox(sp, 0, 0, 0, 2 * dx, 2 * R * 0.72, H, BL);
-      cyl(sp, -dx, 0, 0, R + 0.15, 0.6, BL2, 32);
-      cyl(sp, dx, 0, 0, R + 0.15, 0.6, BL2, 32);
-      // placa de cima: furo grande no cilindro da tampa, três furos pequenos em cada ponta
-      const L0 = -17.5, L1 = 12.5, W2 = 6.6;
-      plateXY(sp, roundRect(L0, -W2, L1, W2, 4.4), [[-dx, 0, 4.4], [L0 + 3.2, -3.4, 0.95], [L0 + 2.6, 0, 1.15], [L0 + 3.2, 3.4, 0.95]], H, 1.6, BL);
-      const tip = pivot(sp, L1 - 1, 0, H);
-      tip.rotation.z = -0.62;
-      const tipO = [[-1, -W2]];
-      for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), -W2 + 4.2 + 4.2 * Math.sin(a)]); }
-      for (let i = 0; i <= 8; i++) { const a = i / 16 * Math.PI; tipO.push([3.3 + 4.2 * Math.cos(a), W2 - 4.2 + 4.2 * Math.sin(a)]); }
-      tipO.push([-1, W2]);
-      plateXY(tip, tipO,
-        [[3.6, -3.3, 0.9], [4.4, 0, 1.1], [3.6, 3.3, 0.9]], 0, 1.6, BL);
-      // anel em volta da tampa e a tampa cinza com o parafuso em T
-      lathe(sp, -dx, 0, H + 1.6, [[4.4, 0], [5.3, 0], [5.3, 1.0], [4.4, 1.0]], BL, 32);
-      // boca da garrafa por baixo da tampa (aparece com a tampa aberta): fundo escuro e aro de aço
-      cyl(sp, -dx, 0, H + 0.02, 4.3, 0.05, '#20262b', 24).castShadow = false;
-      lathe(sp, -dx, 0, H, [[3.3, 0], [4.35, 0], [4.35, 1.62], [3.3, 1.62]], STEEL, 24);
-      // a tampa num pivô só (cap): o tampão rosqueado com os filetes, a cúpula cinza e o parafuso em T
+      const H = 19, R = 5.5, dx = 5.4;
+      // dois cilindros gêmeos com fundo arredondado (fillet suave) e nervura central
+      const bodyPts = [[0.01, 0], [R - 1.1, 0], [R - 0.35, 0.25], [R - 0.05, 0.85], [R, 1.5], [R, H], [0.01, H]];
+      [-dx, dx].forEach(function (cx) { lathe(sp, cx, 0, 0, bodyPts, blM, 36); });
+      cbox(sp, 0, 0, 0.6, 2 * dx, 2 * R * 0.78, H - 0.6, blM);
+      cbox(sp, 0, 0, 0, 2 * dx, 2 * R * 0.64, 0.8, BL2);
+      // mesa superior plana com furo na boca da garrafa
+      const L0 = -11.4, L1 = 11.4, W2 = 6.0;
+      plateXY(sp, roundRect(L0, -W2, L1, W2, 3.0), [[-dx, 0, 4.3]], H, 1.4, blM);
+      // alças laterais simétricas com curvatura suave para baixo (perfil extrudado com chanfro)
+      const handleDepth = 8.6;
+      const hShape = new THREE.Shape();
+      hShape.moveTo(0, 1.4);
+      hShape.bezierCurveTo(2.4, 1.4, 4.8, 0.1, 6.2, -3.3);
+      hShape.quadraticCurveTo(6.35, -4.15, 5.55, -4.35);
+      hShape.quadraticCurveTo(4.95, -4.4, 4.55, -3.55);
+      hShape.bezierCurveTo(3.35, -0.95, 1.85, 0.0, 0, 0.0);
+      hShape.closePath();
+      const hGeo = new THREE.ExtrudeGeometry(hShape, {
+        depth: handleDepth, bevelEnabled: true, bevelThickness: 0.38, bevelSize: 0.32, bevelSegments: 4, curveSegments: 16
+      });
+      hGeo.translate(0, 0, -handleDepth / 2);
+      const hR = new THREE.Mesh(hGeo, blM);
+      hR.position.set(L1 - 0.35, H, 0);
+      put(sp, hR);
+      const hL = new THREE.Mesh(hGeo, blM);
+      hL.scale.x = -1;
+      hL.position.set(L0 + 0.35, H, 0);
+      put(sp, hL);
+      // colarinho troncocônico azul fechado (parede externa + interna sem transparência/backface)
+      lathe(sp, -dx, 0, H + 1.35, [[4.25, 0], [5.35, 0], [5.05, 2.45], [4.25, 2.45], [4.25, 0]], blM, 36);
+      // boca da garrafa por baixo da tampa (aparece com a tampa aberta): fundo escuro e aro de aço fechado
+      cyl(sp, -dx, 0, H + 0.12, 3.38, 0.28, '#1d2228', 24).castShadow = false;
+      lathe(sp, -dx, 0, H, [[3.3, 0], [4.25, 0], [4.25, 1.45], [3.3, 1.45], [3.3, 0]], STEEL, 24);
+      // a tampa num pivô só (cap): tampão rosqueado interno + cúpula ogival cinza + fuso rosqueado + manípulo em T
       const cap = pivot(sp, -dx, 0, H - 1.2);
-      cyl(cap, 0, 0, 0, 3.2, 3.2, '#8d969b', 28);
-      for (let i = 0; i < 4; i++) cyl(cap, 0, 0, 0.35 + i * 0.6, 3.32, 0.2, '#a3abb0', 28);
-      lathe(cap, 0, 0, 3.2, [[0, 0], [3.6, 0], [3.2, 0.9], [1.4, 1.5], [0, 1.6]], '#9aa3a8', 24);
-      const scr = pivot(cap, 0, 0, 4.6);
-      cyl(scr, 0, 0, 0, 0.8, 4.4, '#b7bec2', 12);
-      for (let i = 0; i < 7; i++) cyl(scr, 0, 0, 0.3 + i * 0.6, 0.92, 0.18, '#a3abb0', 12);
-      cyl(scr, 0, 0, 4.2, 1.5, 1.6, '#9aa3a8', 16);
-      cylX(scr, -4.2, 0, 5.6, 1.15, 8.4, '#a2a9ad', 18);
-      [-4.2, 4.2].forEach(function (ex) { sphere(scr, ex, 0, 5.6, 1.15, '#a2a9ad', 0.9); });
-      // manômetro embutido, de mostrador para cima
-      lathe(sp, dx, 0, H + 1.6, [[4.0, 0], [4.9, 0], [4.9, 0.8], [4.0, 0.8]], BL, 32);
-      const needle = dialUp(sp, dx, 0, H + 2.2, 4.0);
+      cyl(cap, 0, 0, 0, 3.2, 3.2, '#7d858a', 28);
+      for (let i = 0; i < 4; i++) cyl(cap, 0, 0, 0.35 + i * 0.6, 3.32, 0.2, thrM, 28);
+      // cúpula parabólica cinza saindo acima do colarinho azul
+      lathe(cap, 0, 0, 3.2, [[0.01, 0], [3.85, 0], [3.75, 1.3], [3.2, 2.8], [2.15, 4.1], [1.05, 4.75], [0.01, 4.9]], capM, 32);
+      const scr = pivot(cap, 0, 0, 7.95);
+      // fuso vertical rosqueado
+      cyl(scr, 0, 0, 0, 0.72, 4.5, thrM, 16);
+      for (let i = 0; i < 9; i++) cyl(scr, 0, 0, 0.25 + i * 0.45, 0.86, 0.16, '#9da4a9', 16);
+      // pescoço alargado + barra T ergonômica arredondada
+      lathe(scr, 0, 0, 4.1, [[0.01, 0], [1.05, 0], [1.35, 0.7], [1.65, 1.25], [0.01, 1.25]], capM, 20);
+      const tBarPts = [[0.01, -4.1], [1.55, -4.1], [1.72, -3.5], [1.98, -1.6], [2.05, 0], [1.98, 1.6], [1.72, 3.5], [1.55, 4.1], [0.01, 4.1]];
+      const tGeo = new THREE.LatheGeometry(tBarPts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24);
+      tGeo.rotateZ(Math.PI / 2);
+      const tMesh = new THREE.Mesh(tGeo, capM);
+      tMesh.position.set(0, 6.2, 0);
+      put(scr, tMesh);
+      // manômetro embutido no cilindro direito, quase rente à mesa superior
+      lathe(sp, dx, 0, H + 1.35, [[4.05, 0], [4.85, 0], [4.75, 0.45], [4.05, 0.45], [4.05, 0]], blM, 32);
+      const needle = dialUp(sp, dx, 0, H + 1.65, 4.0);
       return { sp: sp, needle: needle, scr: scr, cap: cap, H: H, R: R, dx: dx };
     }
     // porca borboleta num tirante vertical
@@ -494,13 +659,22 @@
     box(walls, -TW - 1, D1, 0, TW + 2, 8, DH + 8, FR);
     box(walls, -TW - 1, D0, DH, TW + 2, D1 - D0, 8, FR);
     box(walls, -TW, D0, 0, TW, D1 - D0, 0.6, '#9aa3a8', false);
-    // porta: fechada no laboratório, abre quando a câmera sai para o campo
+    // porta dupla do laboratório: fechada na sala, abre quando a câmera sai para o campo
     const door = new THREE.Group();
     door.position.set(-2, 0, D0);
     walls.add(door);
-    box(door, -4, 0, 0.6, 4, D1 - D0, DH - 1, '#7f97a3');
-    box(door, -4.4, 14, 120, 4.8, D1 - D0 - 28, 70, '#a9cfe3', false);
-    box(door, 0, D1 - D0 - 16, 100, 3, 8, 3, STEEL2);
+    const dwSpan = D1 - D0, dwLeaf = dwSpan / 2 - 1;
+    [0, dwLeaf + 2].forEach(function (y0, idx) {
+      box(door, -4.4, y0, 0.6, 4.4, dwLeaf, 96, '#dce2e7');
+      box(door, -4.7, y0 + 2, 2.5, 5.0, dwLeaf - 4, 24, STEEL2, false);
+      box(door, -4.4, y0, 96, 4.4, 10, DH - 97, '#dce2e7');
+      box(door, -4.4, y0 + dwLeaf - 10, 96, 4.4, 10, DH - 97, '#dce2e7');
+      box(door, -4.4, y0 + 10, DH - 15, 4.4, dwLeaf - 20, 14, '#dce2e7');
+      box(door, -2.6, y0 + 10, 96, 0.8, dwLeaf - 20, DH - 111, '#b8dce8', false);
+      const hy = idx === 0 ? (y0 + dwLeaf - 7.5) : (y0 + 7.5);
+      box(door, 0.4, hy - 0.8, 96, 1.8, 1.6, 30, STEEL2, false);
+      box(door, -6.2, hy - 0.8, 96, 1.8, 1.6, 30, STEEL2, false);
+    });
     box(walls, 0, 0, 0, LX1, 0.6, 8, MM ? MM.graniteEdge : '#47585f', false);
     box(walls, 0, 0, 0, 0.6, D0 - 8, 8, MM ? MM.graniteEdge : '#3e4f57', false);
     box(walls, 0, D1 + 8, 0, 0.6, LY1 - D1 - 10, 8, MM ? MM.graniteEdge : '#3e4f57', false);
@@ -668,6 +842,20 @@
       }
     }
 
+    const ES = (root.EduSolosModels && root.EduSolosModels.estacoes) || null;
+    const estCtx = {
+      T: THREE, V: V, mat: mat, box: box, cbox: cbox, cyl: cyl, disc: disc, rod: rod,
+      cylX: cylX, cylY: cylY, hose: hose, sphere: sphere, bowl: bowl, tray: tray,
+      ring: ring, prism: prism, pivot: pivot, front: front, lathe: lathe,
+      wrapLabel: wrapLabel, labelMat: labelMat, display: display, displayX: displayX,
+      dispMat: dispMat, dial: dial, borboleta: borboleta, tirante: tirante,
+      proveta: proveta, balanca: balanca, cronometro: cronometro, termometro: termometro,
+      pisseta: pisseta, capsula: capsula, espatula: espatula, loop: loop, mesa: mesa,
+      STEEL: STEEL, STEEL2: STEEL2, PORC: PORC, BRASS: BRASS, DARK: DARK,
+      BLUEG: BLUEG, LEG: LEG, WATER: WATER, glassMat: glassMat,
+      waterMat: waterMat, waterSolid: waterSolid, soilMat: soilMat
+    };
+
     // ================================================= 4 a 7. caracterização (na bancada: 4 massa específica, 5 limites, 6 peneiramento, 7 sedimentação)
     {
       const zc = zone('car', 60, 0);
@@ -682,6 +870,7 @@
       {
         const g = test(zc, 'pic', 36, 90, LZ);
         const z = Z;
+        if (ES && ES.pic) { anim.pic = ES.pic(estCtx, g, z); } else {
         const CREAM = '#e7e1cf', AMBER = new THREE.MeshLambertMaterial({ color: '#d9a14e', transparent: true, opacity: 0.88 });
         const SUSP = mat('#6a3920'), SUSP2 = mat('#a8754c');
         // vidro dos balões mais claro que o comum, para a suspensão aparecer com a cor dela
@@ -758,11 +947,13 @@
             b.position.copy(V(f[0] + Math.cos(a) * 2.8 * (1 - ph), f[1] + Math.sin(a) * 2.8 * (1 - ph), z + 1.4 + ph * 7));
           });
         };
+        }
       }
       // 6. peneiramento: agitador com a pilha de peneiras
       {
         const g = test(zc, 'pen', 106, 90, LZ);
         const x = 108, y = 40, z = Z;
+        if (ES && ES.pen) { anim.pen = ES.pen(estCtx, g, z); } else {
         // agitador de peneiras, pela foto do Samuel: base cinza-escura com o painel claro na frente (dois botões de
         // girar, visores e teclas), prato redondo, a pilha de peneiras de inox presa por dois tirantes e a barra de cima
         // com dois manípulos pretos
@@ -799,11 +990,13 @@
           st.position.x = x + Math.sin(t * 38) * 0.6 * a;
           st.rotation.y = Math.sin(t * 19) * 0.03 * a;
         };
+        }
       }
       // 7. sedimentação: banho com duas provetas e o densímetro
       {
         const g = test(zc, 'sed', 180, 90, LZ);
         const x = 180, y = 40, z = Z;
+        if (ES && ES.sed) { anim.sed = ES.sed(estCtx, g, z); } else {
         const W = 50, D = 26, H = 26, x0 = x - W / 2, y0 = y - D / 2;
         box(g, x0, y0, z, W, D, 2, STEEL);
         let hyd = null;
@@ -856,10 +1049,12 @@
         cyl(g, xd, yd + 2, z + 3.5, 3.5, 0.2, STEEL, 24);
         hose(g, [[xd + 2.6, yd + 2, z + 46], [xd + 6, yd - 4, z + 52], [xd + 6, yd - 15, z + 40], [xd + 8, yd - 16, z + 2]], 0.35, '#1f272c');
         anim.sed = function (t, a) { hyd.position.y = z + Math.sin(t * 2.4) * 1.1 * a; dsp.position.x = xd + Math.sin(t * 60) * 0.08 * a; };
+        }
       }
       // 5. limites de liquidez e de plasticidade, num ensaio só: o aparelho de Casagrande
       // (desenhado em dobro, como no SVG) e, ao lado, a placa de vidro com o rolinho e o gabarito
       const gLim = test(zc, 'lim', 293, 90, LZ);
+      if (ES && ES.lim) { anim.lim = ES.lim(estCtx, gLim, Z); } else {
       let animLL = null, animLP = null;
       {
         // aparelho de Casagrande, desenhado em medidas reais (cm) e ampliado 1,7 vez: base preta,
@@ -932,6 +1127,7 @@
         };
       }
       anim.lim = function (t, a) { animLL(t, a); animLP(t, a); };
+      }
       // ordem na bancada, da esquerda para a direita (pedido do Samuel, 19/12/2026): massa específica,
       // limites, peneiramento e sedimentação. Cada grupo foi desenhado no lugar antigo e é deslocado aqui,
       // junto com a âncora do rótulo, antes de as vistas serem calculadas
@@ -949,6 +1145,7 @@
       {
         const g = test(zm, 'pc', 70, 90, LZ);
         const x = 74, y = 46, z = Z;
+        if (ES && ES.pc) { anim.pc = ES.pc(estCtx, g, z); } else {
         const GALV = '#c3c9cc', GALV2 = '#a9b0b4', ZN = '#b9bfc2';
         const tx = 30, ty = 98, z0 = 0;
         tray(g, tx, ty, z0, 64, 44, 6, GALV);
@@ -993,11 +1190,13 @@
           const ph = (t * 1.1) % 1;
           sq.position.y = (ph < 0.7 ? Math.sin(ph / 0.7 * Math.PI / 2) * 15 : 15 * (1 - Math.pow((ph - 0.7) / 0.3, 2))) * a;
         };
+        }
       }
       // 9. CBR: prensa com anel dinamométrico, pistão e molde
       {
         const g = test(zm, 'cbr', 180, 90, LZ);
         const x = 184, y = 44, z = Z;
+        if (ES && ES.cbr) { anim.cbr = ES.cbr(estCtx, g, z); } else {
         box(g, x - 20, y - 18, z, 40, 36, 24, BLUEG);
         const hw = pivot(g, x + 20, y + 4, z + 13);
         cylX(hw, 0, 0, 0, 8, 1.2, STEEL, 32);
@@ -1028,6 +1227,7 @@
           pd.rotation.z = -k * 3;
           ed.rotation.z = -k * 2;
         };
+        }
       }
     }
 
@@ -1040,6 +1240,7 @@
       {
         const g = test(za, 'per', 60, 90, LZ);
         const x = 56, y = 52, z = Z;
+        if (ES && ES.per) { anim.per = ES.per(estCtx, g, z); } else {
         const bx = x - 8, by = y - 30;
         box(g, bx - 4, by, z + 6, 8, 1.5, 84, '#d6dbde');
         box(g, bx - 5, by - 3, z, 10, 6, 2, '#b9c1c5');
@@ -1070,10 +1271,12 @@
           drop.visible = on;
           if (on) drop.position.y = z + 21 - ((t * 1.6) % 1) * 12;
         };
+        }
       }
       // 11 e 12. prensas de adensamento, uma seca e uma inundada (expansão e colapso)
       function oedometro(key, ox, flood, label) {
         const g = test(za, key, ox, 51, 2);
+        if (ES && ES[key]) { anim[key] = ES[key](estCtx, g); return; }
         const x = ox, y = 28, z = 0;
         const W = 40, D = 46, H = 78, x0 = x - W / 2, y0 = y - D / 2;
         mesa(g, x0, y0, W, D, H);
@@ -1116,6 +1319,7 @@
       {
         const g = test(za, 'cis', 350, 51, 40);
         const x = 350, y = 28, z = 0;
+        if (ES && ES.cis) { anim.cis = ES.cis(estCtx, g); } else {
         const W = 110, D = 46, H = 78, x0 = x - W / 2, y0 = y - D / 2;
         mesa(g, x0, y0, W, D, H);
         const zt = z + H;
@@ -1152,6 +1356,7 @@
           d2.rotation.z = -k * 4;
           wt.position.y = Math.sin(t * 2) * 0.3 * a;
         };
+        }
       }
     }
 
@@ -1178,6 +1383,7 @@
     {
       const g = test(zf, 'spt', 70, FY, -78);
       const x = 230, y = FY, z = 0;
+      if (ES && ES.spt) { anim.spt = ES.spt(estCtx, g, FY); } else {
       // furo e amostrador vistos no corte
       box(g, x - 6, y, -104, 12, 0.3, 104, '#2a2018', false);
       box(g, x - 2.5, y + 0.1, -62, 5, 0.4, 62, '#c4cdd2', false);
@@ -1210,12 +1416,14 @@
         rope.scale.y = (322 - h) / 322;
         rope.position.y = z + 148 + (322 - h) / 2;
       };
+      }
     }
     // 15. frasco de areia, em cima do aterro compactado
     const AX0 = 400, AY0 = 150, AW = 250, AD = FY - 150, AH = 90, AS = 60;
     {
       const g = test(zf, 'fra', 535, FY, 46);
       const x = 528, y = 280, z = AH;
+      if (ES && ES.fra) { anim.fra = ES.fra(estCtx, g, AH); } else {
       box(g, x - 16, y - 16, z, 32, 32, 1, STEEL);
       disc(g, x, y, z + 1.02, 8.5, '#3b2a1c');
       cyl(g, x, y, z + 1, 8.5, 12, STEEL, 28, 1.8, true);
@@ -1234,6 +1442,7 @@
         sand.scale.y = 1 - k * 0.7;
         sand.position.y = z + 24 + 6 * (1 - k * 0.7);
       };
+      }
     }
     // 16. instrumentação: aterro, piezômetro, placa de recalque, nível e marco
     {
@@ -1245,6 +1454,7 @@
         const zz = AH * k / 3, a = AS * zz / AH;
         box(at, AX0 + a, FY, zz - 0.5, AW - 2 * a, 0.3, 1, '#9c784a', false);
       }
+      if (ES && ES.ins) { anim.ins = ES.ins(estCtx, g, FY); } else {
       cbox(g, 660, 90, 0, 16, 16, 18, '#d9d4c7');
       // nível topográfico
       const nx = 610, ny = 60;
@@ -1267,6 +1477,7 @@
         wat.position.y = -92 + 102 * (1 - 0.25 * k) / 2;
         pl.position.y = -k * 2;
       };
+      }
     }
 
     // ================================================= vistas
@@ -1298,14 +1509,14 @@
       agu: bb([zones.agu]),
       cam: bb([eq.spt, eq.ins, eq.fra], [[-780, 640, -165], [-140, 640, -165]])
     };
-    const zoneAnchors = { car: [240, 90, 40], agu: [640, 90, 40], prep: [100, 480, 40], com: [700, 390, 40], cam: [-TW, 220, 130] };
+    const zoneAnchors = { car: [270, 50, 96], agu: [700, 48, 96], prep: [55, 480, 96], com: [675, 370, 96], cam: [-TW, 220, 130] };
     const tv = {};
     Object.keys(eq).forEach(function (k) { tv[k] = bb([eq[k]]); });
     // peças e materiais para montar outras cenas no mesmo estilo (a bancada de um ensaio, por exemplo)
     const kit = { V: V, mat: mat, box: box, cbox: cbox, cyl: cyl, disc: disc, rod: rod, cylX: cylX, cylY: cylY, hose: hose,
       sphere: sphere, bowl: bowl, tray: tray, ring: ring, prism: prism, pivot: pivot, front: front, bancada: bancada,
       capsula: capsula, caderno: caderno, espatula: espatula, loop: loop, soilRep: soilRep,
-      speedy: speedyModel, dialUp: dialUp, pisseta: pisseta, lathe: lathe, wrapLabel: wrapLabel, labelMat: labelMat,
+      speedy: speedyModel, dialUp: dialUp, pisseta: pisseta, lathe: lathe, wrapLabel: wrapLabel, labelMat: labelMat, balanca: balanca, cronometro: cronometro, termometro: termometro,
       STEEL: STEEL, STEEL2: STEEL2, PORC: PORC, BRASS: BRASS, DARK: DARK, BLUEG: BLUEG, LEG: LEG, glassMat: glassMat };
     // com os materiais do ensaio 1 o renderizador sai em sRGB: as cores próprias desta cena (escritas
     // como no CSS) passam para linear uma vez só, e as texturas desenhadas em canvas ganham a codificação sRGB

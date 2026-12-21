@@ -241,7 +241,7 @@
       if (h.kind === 'almofariz' && S.morDone && !S.auto && IT.bandeja.lot && IT.bandeja.lot.md > 0.05) {
         S.auto = true;
         const b = IT.bandeja, b0 = b.lot.br, cr = S.porc;
-        anim(1.6, function (k) { b.lot.br = lerp(b0, 1, sm(k)); b.show(); }, function () { b.lot.br = 1; if (cr) b.lot.cr = true; b.show(); });
+        anim(1.6, function (k) { if (!b.lot) return; b.lot.br = lerp(b0, 1, sm(k)); b.show(); }, function () { if (!b.lot) return; b.lot.br = 1; if (cr) b.lot.cr = true; b.show(); });
         hud.toast('Você destorroou o resto da bandeja do mesmo jeito.', 'ok');
       }
     }
@@ -269,7 +269,7 @@
     function seatGlide(h, sid, i) {
       const p = slotPos(sid, i);
       ST[sid].slots[i].it = h; h.slot = [sid, i];
-      glide(h, p, [0, 0, 0], 0.3, function () {
+      (an.arcGlide || glide)(h, p, [0, 0, 0], 0.34, function () {
         if (sid === 'rack' && h.ret) { h.ret = 0; h.passed = 0; h.show(); hud.toast('O que ficou retido na peneira foi descartado.', 'ok'); checkMass(); }
         if (sid === 'des') h.coolH = 0;
         readouts(); logCap();
@@ -304,6 +304,7 @@
     function pour(h, tgt, mid) {
       const a = tgt.anchor ? tgt.anchor : (function () { const p = tgt.g ? posOf(tgt) : [0, 0, 0]; return [p[0], p[1], p[2] + (tgt.lip || 4)]; })();
       const back = h.origin;
+      if (an.camZoom) an.camZoom(1.15, 48);
       an.pourTo(h, a, { lot: h.lot ? Object.assign({}, h.lot) : null, mid: mid, done: function () { regrab(h, back); } });
     }
     // a concha volta para a mão depois de usada; o resto volta ao lugar
@@ -315,6 +316,7 @@
       const p = t.anchor || posOf(t);
       const top = [p[0] + 2, p[1] + 2, (t.anchor ? p[2] : p[2] + Math.min(t.lip, 8))];
       const back = h.origin;
+      if (an.camZoom) an.camZoom(0.75, 49);
       an.scoopFrom(h, top, {
         mid: function () {
           if (h.lot) return;
@@ -347,13 +349,14 @@
     function putPestle(h) {
       const c = morC();
       h.inMor = true;
-      glide(h, [c[0] + 2, c[1], c[2] + 7.2], [0, 0, -0.18], 0.32, function () { h.gx = 2; h.gy = 0; });
+      (an.arcGlide || glide)(h, [c[0] + 2, c[1], c[2] + 7.2], [0, 0, -0.18], 0.34, function () { h.gx = 2; h.gy = 0; }, 7);
     }
     function grind(h, ds) {
       const mo = IT.almofariz;
       if (!mo.lot || mo.lot.br >= 1) return;
       const b0 = mo.lot.br;
       mo.lot.br = Math.min(1, b0 + ds / 110);
+      if (b0 < 1 && mo.lot.br >= 1) hud.toast('Torrões desfeitos no almofariz.', 'ok');
       S.mao = h.rubber ? 'B' : 'P';
       if (!h.rubber) {
         mo.lot.cr = true; S.porc = true;

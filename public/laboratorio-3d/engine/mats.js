@@ -2,6 +2,80 @@
 // O laboratório e cada ensaio criam a sua instância (o laboratório apaga os materiais dele ao sair).
 // Cores em sRGB (como no CSS) são convertidas para linear; o renderizador sai em sRGB.
 (function (root) {
+  const _texCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  const _envCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  let _lastEnv = null;
+
+  // Mapa de ambiente procedural da sala do laboratório (teto com LEDs, janela fria, paredes bege, piso claro)
+  // Gerado uma única vez por WebGLRenderer via PMREMGenerator (sem duplo tone-mapping e 100% file:// safe).
+  function buildLabEnv(T, renderer) {
+    if (!T || !renderer || !T.PMREMGenerator) return _lastEnv;
+    if (_envCache && _envCache.has(renderer)) return _envCache.get(renderer);
+    const prevTM = renderer.toneMapping;
+    try {
+      if (T.NoToneMapping != null) renderer.toneMapping = T.NoToneMapping;
+      const pmrem = new T.PMREMGenerator(renderer);
+      const envScene = new T.Scene();
+      const disposables = [];
+      function mkMat(r, g, b, side) {
+        const m = new T.MeshBasicMaterial({ color: new T.Color(r, g, b), side: side != null ? side : T.FrontSide });
+        disposables.push(m);
+        return m;
+      }
+      function mkGeo(g) { disposables.push(g); return g; }
+
+      // Caixa da sala clara e equilibrada (piso claro evita que metais vistos de cima fiquem escuros)
+      const roomGeo = mkGeo(new T.BoxGeometry(24, 10, 20));
+      const wallM = mkMat(0.80, 0.76, 0.68, T.BackSide);
+      const wallSideM = mkMat(0.74, 0.70, 0.63, T.BackSide);
+      const ceilM = mkMat(0.94, 0.95, 0.97, T.BackSide);
+      const floorM = mkMat(0.68, 0.66, 0.62, T.BackSide);
+      const room = new T.Mesh(roomGeo, [wallSideM, wallSideM, ceilM, floorM, wallM, wallM]);
+      envScene.add(room);
+
+      // 3 faixas de luminárias LED no teto (reflexos suaves e limpos, sem estourar o isométrico)
+      const ledGeo = mkGeo(new T.PlaneGeometry(14, 1.35));
+      const ledM = mkMat(1.75, 1.72, 1.65, T.DoubleSide);
+      [-5.2, 0, 5.2].forEach(function (z) {
+        const p = new T.Mesh(ledGeo, ledM);
+        p.rotation.x = Math.PI / 2;
+        p.position.set(0, 4.92, z);
+        envScene.add(p);
+      });
+
+      // Painel de janela com luz natural fria
+      const winGeo = mkGeo(new T.PlaneGeometry(12, 4.4));
+      const winM = mkMat(1.25, 1.42, 1.62, T.DoubleSide);
+      const win = new T.Mesh(winGeo, winM);
+      win.position.set(-11.9, 1.2, -1);
+      win.rotation.y = Math.PI / 2;
+      envScene.add(win);
+
+      // Rebatedor quente suave no lado oposto
+      const warmGeo = mkGeo(new T.PlaneGeometry(10, 4.2));
+      const warmM = mkMat(1.05, 0.96, 0.85, T.DoubleSide);
+      const warm = new T.Mesh(warmGeo, warmM);
+      warm.position.set(11.9, 0.6, 1.5);
+      warm.rotation.y = -Math.PI / 2;
+      envScene.add(warm);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      const envTex = rt && rt.texture ? rt.texture : null;
+      pmrem.dispose();
+      disposables.forEach(function (d) { if (d && d.dispose) d.dispose(); });
+      if (envTex) {
+        _lastEnv = envTex;
+        if (_envCache) _envCache.set(renderer, envTex);
+      }
+      return envTex;
+    } catch (e) {
+      return _lastEnv;
+    } finally {
+      renderer.toneMapping = prevTM;
+    }
+  }
+  function getLastEnv() { return _lastEnv; }
+
   function createAmoMats(T) {
     const doc = document;
     let seed = 1234;
@@ -36,8 +110,10 @@
       }
     }
 
-    // ---- texturas
-    const tex = {};
+    // ---- texturas (cacheadas por instância de THREE para não redesenhar 12.960 elipses a cada ensaio)
+    const cached = _texCache ? _texCache.get(T) : null;
+    const tex = cached || {};
+    if (!cached) {
     // granito cinza como o das bancadas da UFCA
     tex.granite = draw(512, 512, function (g, w, h) {
       g.fillStyle = '#a7a39b'; g.fillRect(0, 0, w, h);
@@ -138,6 +214,23 @@
       }
     });
     // madeira das mãos de gral e dos bancos
+    // alumínio escovado de laboratório (linhas finas de torno + leve desgaste metálico)
+    tex.brushedAlu = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#aeb5ba'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 24; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 24 + rnd() * 68;
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        const dark = rnd() < 0.55;
+        gr.addColorStop(0, dark ? 'rgba(92,96,98,0.16)' : 'rgba(225,230,234,0.18)');
+        gr.addColorStop(1, 'rgba(170,175,180,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      for (let y = 0; y < h; y += 1.5) {
+        g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + (0.04 + rnd() * 0.08) + ')' : 'rgba(65,70,74,' + (0.04 + rnd() * 0.08) + ')';
+        g.fillRect(0, y, w, 1);
+      }
+      speck(g, w, h, 420, ['rgba(85,80,72,0.14)', 'rgba(230,234,238,0.16)'], 0.6, 2.2);
+    });
     tex.wood = draw(256, 256, function (g, w, h) {
       g.fillStyle = '#a7683a'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 60; i++) {
@@ -167,6 +260,9 @@
     });
 
     // (as texturas de aço escovado, alumínio, porcelana, plástico, pintura, borracha e parede lisa saíram: nenhum material as usava)
+      Object.keys(tex).forEach(function (k) { tex[k].userData = Object.assign(tex[k].userData || {}, { shared: true }); });
+      if (_texCache) _texCache.set(T, tex);
+    }
 
     // ---- materiais
     function std(o) {
@@ -184,38 +280,42 @@
     // Só granito, madeira, forro, grade e céu têm textura.
     function lam(c, map, x) { return new T.MeshLambertMaterial(Object.assign({ color: col(c), map: map || null }, x || {})); }
     function pho(c, sh, sp, x) { return new T.MeshPhongMaterial(Object.assign({ color: col(c), shininess: sh, specular: col(sp || '#ffffff') }, x || {})); }
+    // PBR seletivo otimizado para iGPU: MeshStandardMaterial em metais, porcelana, vidro, granito e azulejo;
+    // Lambert leve nas superfícies foscas/grandes para evitar lag spike de compilação GLSL e manter FPS alto.
     const M = {
-      steel: pho('#a9b1b6', 60, '#9aa2a6'),
-      steelDark: pho('#7c858b', 40, '#7d858a'),
-      alum: pho('#c3c9cd', 55, '#a9b0b4'),
-      chrome: pho('#cfd4d7', 110, '#e6e9eb'),
-      porc: pho('#f7f5f0', 70, '#c9c9c4'),
-      porcIn: pho('#f7f5f0', 70, '#c9c9c4'),
-      rubber: lam('#1f2224'),
+      steel: std({ color: '#ccd3d8', map: tex.brushedAlu, metalness: 0.62, roughness: 0.36, envMapIntensity: 0.95 }),
+      aluD: std({ color: '#d4dade', map: tex.brushedAlu, metalness: 0.58, roughness: 0.34, envMapIntensity: 0.95, side: T.DoubleSide }),
+      inoxD: std({ color: '#dce2e6', map: tex.brushedAlu, metalness: 0.72, roughness: 0.26, envMapIntensity: 1.05, side: T.DoubleSide }),
+      steelDark: std({ color: '#7e8992', metalness: 0.42, roughness: 0.48, envMapIntensity: 0.85 }),
+      alum: std({ color: '#d4dade', metalness: 0.60, roughness: 0.35, envMapIntensity: 0.95 }),
+      chrome: std({ color: '#e6ebee', metalness: 0.82, roughness: 0.16, envMapIntensity: 1.15 }),
+      brass: std({ color: '#d8ab54', metalness: 0.74, roughness: 0.28, envMapIntensity: 1.05 }),
+      porc: std({ color: '#f7f5f0', metalness: 0.0, roughness: 0.20, envMapIntensity: 0.75 }),
+      porcIn: std({ color: '#f7f5f0', metalness: 0.0, roughness: 0.24, envMapIntensity: 0.70 }),
+      rubber: lam('#2b2f33'),
       wood: lam('#ffffff', tex.wood),
       plastic: lam('#e8e2d4'),
-      plasticDark: lam('#363e43'),
-      plasticGray: lam('#5d666c'),
+      plasticDark: lam('#3d464d'),
+      plasticGray: lam('#636d73'),
       keyGray: lam('#d2d5d3'),
       paint: lam('#eeede8'),
-      paintGray: lam('#6f7a80'),
-      gasket: lam('#2b2f32'),
-      brass: pho('#c99a45', 50, '#b89a5a'),
+      paintGray: lam('#748087'),
+      gasket: lam('#34393d'),
       mesh: lam('#8a8f8f'),
-      glass: pho('#e4f1f5', 90, '#ffffff', { transparent: true, opacity: 0.3, depthWrite: false }),
-      glassEdge: pho('#cfe4ea', 90, '#ffffff', { transparent: true, opacity: 0.5, depthWrite: false }),
+      glass: std({ color: '#e4f3f7', metalness: 0.10, roughness: 0.08, transparent: true, opacity: 0.30, depthWrite: false, envMapIntensity: 1.25 }),
+      glassEdge: std({ color: '#cbe4ec', metalness: 0.12, roughness: 0.12, transparent: true, opacity: 0.48, depthWrite: false, envMapIntensity: 1.15 }),
       frosted: lam('#eef4f6', null, { transparent: true, opacity: 0.6, depthWrite: false }),
       silica: lam('#5e8fd0'),
       grid: lam('#ffffff', tex.grid, { transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
-      granite: lam('#ffffff', tiled(tex.granite, 6, 1.2)),
-      graniteEdge: lam('#ffffff', tiled(tex.granite, 6, 0.08)),
+      granite: std({ color: '#ffffff', map: tiled(tex.granite, 6, 1.2), metalness: 0.03, roughness: 0.40, envMapIntensity: 0.55 }),
+      graniteEdge: std({ color: '#ffffff', map: tiled(tex.granite, 6, 0.08), metalness: 0.03, roughness: 0.42, envMapIntensity: 0.55 }),
       concrete: lam('#c6c5bf'),
       piso: lam('#ffffff', tex.piso),
       wall: lam('#e6d8bf', tex.parede),
       wallSide: lam('#ddcfb3', tex.parede),
       forro: lam('#ffffff', tiled(tex.forro, 2, 9)),
       masonry: lam('#ece5d6'),
-      azulejo: lam('#ffffff', tex.azulejo),
+      azulejo: std({ color: '#ffffff', map: tex.azulejo, metalness: 0.0, roughness: 0.28, envMapIntensity: 0.65 }),
       plinth: lam('#b9ad97'),
       frame: lam('#f6f6f3'),
       led: basic({ color: '#fdfdf8' }),
@@ -224,7 +324,7 @@
       shelf: lam('#b49f7c'),
       shelfDark: lam('#8c7a5e'),
       paperTag: lam('#ffffff'),
-      foot: lam('#222629')
+      foot: lam('#2a2e32')
     };
     tex.sky.encoding = T.sRGBEncoding;
 
@@ -304,8 +404,10 @@
       });
     }
 
-    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex };
+    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex, labEnv: function (renderer) { return buildLabEnv(T, renderer); }, lastEnv: getLastEnv };
   }
+  createAmoMats.labEnv = buildLabEnv;
+  createAmoMats.lastEnv = getLastEnv;
   root.EduSolosMats = createAmoMats;
   root.EduSolosAmoMats = createAmoMats;   // nome antigo, ainda aceito
 })(this);

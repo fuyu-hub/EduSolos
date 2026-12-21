@@ -12,7 +12,7 @@
     const sc = root.EduSolosUmiScene({ T: T, kit: K, soils: soils, B: o.B, labOpt: o.labOpt });
     const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
     const NB = root.EduSolosUmiNotebook;
-    const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops });
+    const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops, cam: sc.cam, scene: sc.root3 });
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
 
     let stepN = 0, rubDx = 0, rubLast = 0;
@@ -42,7 +42,7 @@
       onResultClose: function () { resume(); },
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!open) return; fps.state.paused = on; holdClockKey = false; if (!on) resume(); },
-      guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
+      guide: function () { return { now: rules.hintText(held, fps ? fps.state.spotIndex : 0), steps: rules.steps(), issues: rules.issues() }; },
       onReset: function () { reset(); }
     });
 
@@ -60,6 +60,10 @@
       // a vista desce um instante sobre uma estação (o manômetro do speedy depois de sacudir) e volta sozinha
       onFocus: function (tg, secs) { enterFocus(tg); focusT = secs; },
       onRegrab: function (h) { held = h; heldCard(); },
+      onReturn: function (it, done) {
+        const hp0 = io.freeSpotNear ? io.freeSpotNear(it.home0, it, sc, sc.DROPS) : it.home0;
+        an.glide(it, hp0, [0, 0, 0], 0.34, function () { if (SND) SND.put(it.snd || it.kind); if (done) done(); });
+      },
       onDone: function () {
         leaveFocus();
         if (hud.isCadOpen()) hud.toggleCad();
@@ -106,7 +110,23 @@
         if (sc.grains.indexOf(n) >= 0 || n === sc.ring) continue;
         while (n && n.userData.it == null && n.userData.st == null) n = n.parent;
         if (!n) continue;
-        if (n.userData.it != null) return n.userData.it;
+        if (n.userData.it != null) {
+          const hitId = n.userData.it;
+          // prioridade para a espátula quando ela está dentro do pote ou da frigideira (com mão vazia)
+          if (!skip && (hitId === 'pote' || hitId === 'frig') && sc.IT.esp.inC === hitId) {
+            for (let j = i + 1; j < hs.length; j++) {
+              let m = hs[j].object, mVis = true;
+              for (let p = m; p; p = p.parent) { if (!p.visible) mVis = false; }
+              if (!mVis) continue;
+              while (m && m.userData.it == null) m = m.parent;
+              if (m && m.userData.it === 'esp') return 'esp';
+            }
+            // se o pote está em chamas (não pode ser pego) ou o raio caiu bem perto da espátula, seleciona a espátula
+            const espP = new T.Vector3(); sc.IT.esp.g.getWorldPosition(espP);
+            if ((hitId === 'pote' && rules.getState().alc.burning) || hs[i].point.distanceTo(espP) < 7.5) return 'esp';
+          }
+          return hitId;
+        }
         return n.userData.st;
       }
       return null;
@@ -142,7 +162,8 @@
       if (!held) return;
       const it = held; held = null; heldCard(); showRing(null);
       rules.onDrop(it, true);
-      an.glide(it, it.home0, [0, 0, 0], 0.3, function () { if (SND) SND.put(it.snd || it.kind); });
+      const hp0 = io.freeSpotNear ? io.freeSpotNear(it.home0, it, sc, sc.DROPS) : it.home0;
+      an.glide(it, hp0, [0, 0, 0], 0.3, function () { if (SND) SND.put(it.snd || it.kind); });
     }
     function useHeld(tg, sx, sy) {
       const it = held;
@@ -155,8 +176,9 @@
         return;
       }
       if (r && r.msg) { hud.toast(r.msg); if (SND) SND.no(); return; }
-      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS);
+      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc });
       if (dp) { held = null; heldCard(); rules.onDrop(it); an.glide(it, [dp[0], dp[1], dp[2]], [0, 0, 0], 0.22, function () { if (SND) SND.put(it.snd || it.kind); }); }
+      else if (io.wasDropBlocked && io.wasDropBlocked()) { hud.toast('Sem espaço livre aqui — aponte para uma área vazia ou aperte Q para devolver.'); if (SND) SND.no(); }
       else hud.toast('Aponte para a bancada para soltar. Q devolve ao lugar.');
     }
 
@@ -302,7 +324,8 @@
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         if (held.noDrop) return { kind: '', text: '' };
-        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS);
+        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc });
+        if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
       if (!tg) return { kind: '', text: '' };
@@ -359,7 +382,7 @@
       if (!fps.state.paused && !hud.isMenuOpen() && !hud.isTimeOpen() && !hud.isResultOpen()) rules.tickReal(dt);
       if (focusT > 0) { focusT -= dt; if (focusT <= 0 && focusMode) leaveFocus(); }
       updateReticle(dt);
-      hud.tick(dt, rules.hintText(held));
+      hud.tick(dt, rules.hintText(held, fps.state.spotIndex));
       hud.updateClock(rules.clockInfo(), timeSpeed);
       renderer.render(sc.scene, sc.cam);
       raf = requestAnimationFrame(frame);
@@ -442,6 +465,7 @@
     function destroy() {
       if (gone) return;
       gone = true;
+      clearTimeout(rubT);
       if (open) { open = false; leaveFocus(); selfUnlock = fps.state.locked; io.leaveFull(); io.setRender(false); stage.classList.remove('ens-on'); if (SND) SND.leave(); }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       io.destroy(); fps.enable(false);
@@ -449,7 +473,7 @@
       if (hud.destroy) hud.destroy();
       sc.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+        if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
       });
     }
 
