@@ -40,6 +40,7 @@
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
       '<button type="button" class="ens-cadi" aria-label="Caderno, tecla C" aria-expanded="false"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="10" y="10" width="40" height="48" rx="4" fill="#fffdf6" stroke="#2b3a44" stroke-width="2.4"/><rect x="10" y="10" width="7" height="48" rx="2" fill="#1d4fc4"/><g stroke="#9fb3d9" stroke-width="2"><line x1="21" y1="24" x2="44" y2="24"/><line x1="21" y1="31" x2="44" y2="31"/><line x1="21" y1="38" x2="44" y2="38"/><line x1="21" y1="45" x2="38" y2="45"/></g><g fill="none" stroke="#5d666c" stroke-width="2.4" stroke-linecap="round"><path d="M19 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M27 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M35 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M43 14 v-7 a3 3 0 0 1 6 0 v4"/></g><g transform="rotate(38 46 40)"><rect x="42.5" y="20" width="7" height="30" rx="1.5" fill="#ffc83d" stroke="#8a6a12" stroke-width="1.4"/><polygon points="42.5,50 49.5,50 46,57" fill="#f1d6a8" stroke="#8a6a12" stroke-width="1.2"/><polygon points="45,54.2 47,54.2 46,57" fill="#2b3a44"/><rect x="42.5" y="17" width="7" height="4" rx="1.2" fill="#e88a8a"/></g></svg><kbd>C</kbd><i class="dot" hidden></i></button>' +
+      '<div class="ens-runi" role="note" tabindex="0" aria-label="Segure Shift para correr" data-tip="Segure Shift para correr"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M9 10.5 12.2 8.2l3.3 1.3 2.5-1.8M12.2 8.2l-1.5 5.3 3.8 2.3-1.2 4.4M10.7 13.5 7.5 16l-2.5-.4"/><path d="M3.5 8.5h3M2.5 12h2.5"/></svg><kbd>Shift</kbd></div>' +
       '<aside class="ens-cad" hidden aria-label="Caderno"><div class="ens-cad-hd"><b>Caderno</b><small>C fecha</small><button type="button" class="x" aria-label="Fechar o caderno">×</button></div><div class="ens-cad-b"></div></aside>' +
       '<div class="ens-clk" aria-label="Relógio do ensaio"><svg class="ens-clk-f" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#f4f6f8" stroke="#2b3a44" stroke-width="4"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(0 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(30 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(60 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(90 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(120 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(150 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(180 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(210 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(240 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(270 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(300 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(330 32 32)"/><line class="hh" x1="32" y1="32" x2="32" y2="17" stroke="#14213d" stroke-width="4" stroke-linecap="round"/><line class="mh" x1="32" y1="32" x2="32" y2="11" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="32" r="2.6" fill="#14213d"/></svg><div class="ens-clk-i"><b>0 h 00 min</b><small></small><div class="ens-clk-r"></div></div>' +
       '<button type="button" class="ens-clk-go">Passar o tempo<kbd>R</kbd></button></div>' +
@@ -60,6 +61,7 @@
     const elTl = q('.ens-tl'), elHint = q('.ens-hint'), elHintP = q('.ens-hint p'), elDica = q('.ens-dica');
     const elLcd = q('.ens-lcd'), elRet = q('.fps-reticle'), elPrompt = q('.fps-prompt'), elCur = q('.ens-cur');
     const elInfo = q('.ens-info'), elHeld = q('.ens-held'), elCad = q('.ens-cad'), elCadI = q('.ens-cadi'), elCadDot = q('.ens-cadi .dot'), elCadB = q('.ens-cad-b'), elRes = q('.ens-res');
+    const elRunI = q('.ens-runi');
     const elTw = q('.ens-tw'), elTwNow = q('.ens-tw .now'), elTwSug = q('.ens-tw .sug'), elHH = q('.ens-clk-f .hh'), elMH = q('.ens-clk-f .mh');
     const elFocus = q('.ens-focus'), elFocusP = q('.ens-focus p');
     const elClkT = q('.ens-clk-i b'), elClkS = q('.ens-clk-i small'), elClkR = q('.ens-clk-r'), elClk = q('.ens-clk');
@@ -374,19 +376,22 @@
       elRes.hidden = false;
     }
 
+    let curtTimers = [];
+    function clearCurtain() { curtTimers.forEach(clearTimeout); curtTimers = []; }
     function curtain(txt, mid, end) {
+      clearCurtain();
       load.lastChild.textContent = txt;
       load.hidden = false;
       const fast = reduce && reduce.matches;
       void load.offsetWidth;
       load.classList.add('on');
-      setTimeout(function () {
+      curtTimers.push(setTimeout(function () {
         mid();
-        setTimeout(function () {
+        curtTimers.push(setTimeout(function () {
           load.classList.remove('on');
-          setTimeout(function () { load.hidden = true; if (end) end(); }, fast ? 0 : 260);
-        }, fast ? 0 : 850);
-      }, fast ? 0 : 220);
+          curtTimers.push(setTimeout(function () { load.hidden = true; if (end) end(); }, fast ? 0 : 260));
+        }, fast ? 0 : 850));
+      }, fast ? 0 : 220));
     }
 
     function reset() {
@@ -397,6 +402,15 @@
       toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = '';
       setReticle('', '');
     }
+
+    function onShiftKey(e) {
+      if (!elRunI || ui.hidden) return;
+      if (e.key === 'Shift') elRunI.classList.toggle('on', e.type === 'keydown');
+    }
+    function onShiftBlur() { if (elRunI) elRunI.classList.remove('on'); }
+    root.addEventListener('keydown', onShiftKey);
+    root.addEventListener('keyup', onShiftKey);
+    root.addEventListener('blur', onShiftBlur);
 
     return {
       ui: ui,
@@ -429,7 +443,7 @@
       isTimeOpen: function () { return !elTw.hidden; },
       menu: menu,
       // tira da página a interface e a tela de carregamento do ensaio
-      destroy: function () { if (ui.parentNode) ui.parentNode.removeChild(ui); if (load.parentNode) load.parentNode.removeChild(load); },
+      destroy: function () { clearCurtain(); if (ui.parentNode) ui.parentNode.removeChild(ui); if (load.parentNode) load.parentNode.removeChild(load); },
       isMenuOpen: function () { return !elMenu.hidden; }
     };
   }

@@ -73,7 +73,8 @@
         cam.quaternion.copy(_q1);
       }
       const fov = FOV * (state.focus ? 1 : state.zoom);
-      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * 0.35; cam.updateProjectionMatrix(); }
+      const kFov = 1 - Math.exp(-(state._dt || (1 / 60)) * 14);
+      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * kFov; cam.updateProjectionMatrix(); }
       cam.updateMatrixWorld();
     }
     // olhar de perto: a câmera desliza até o ponto e volta depois
@@ -185,8 +186,9 @@
       if (keys['a'] || keys['arrowleft']) str -= 1;
 
       // perto de algo, a pessoa não anda: tecla de andar volta à vista normal
+      state._dt = dt;
       const tb = state.focus ? 1 : 0;
-      state.blend += (tb - state.blend) * Math.min(1, dt * (reduce && reduce.matches ? 60 : 4.5));
+      state.blend += (tb - state.blend) * (1 - Math.exp(-dt * (reduce && reduce.matches ? 60 : 4.5)));
       if (Math.abs(tb - state.blend) < 0.002) state.blend = tb;
       if (state.paused) { fwd = 0; str = 0; }
       if (state.focus) {

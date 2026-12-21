@@ -106,8 +106,8 @@
         bxm(room, q[0], y, q[2], q[1] - q[0], 16, q[3] - q[2], f);
       });
     }
-    function wallY(x, outNeg, mIn, holes) {     // parede que corre em y (esquerda e direita)
-      pieces(R.y0, R.y1, R.h, holes).forEach(function (q) {
+    function wallY(x, outNeg, mIn, holes) {     // parede que corre em y (entre as paredes X, sem sobrepor nas 4 quinas)
+      pieces(R.y0 + 16, R.y1 - 16, R.h, holes).forEach(function (q) {
         const f = [outNeg ? mIn : FACH, outNeg ? FACH : mIn, mIn, mIn, mIn, mIn];
         bxm(room, x, q[0], q[2], 16, q[1] - q[0], q[3] - q[2], f);
       });
@@ -116,43 +116,52 @@
     wallX(R.y1 - 16, false, M.wall, []);
     wallY(R.x0 - 16, true, M.wallSide, []);
     wallY(R.x1, false, M.wallSide, WIN.map(function (wx) { return [wx, wx + WW, WZ0, WZ1]; }));
-    // rodapé de granito por dentro (com o vão da porta) e barra escura na fachada por fora
-    P.bx(room, R.x0, 0, 0, d0 - 8 - R.x0, 1.2, 8, M.graniteEdge, false);
-    P.bx(room, d1 + 8, 0, 0, R.x1 - d1 - 8, 1.2, 8, M.graniteEdge, false);
-    P.bx(room, R.x0, R.y1 - 17.2, 0, R.x1 - R.x0, 1.2, 8, M.graniteEdge, false);
-    P.bx(room, R.x0, R.y0, 0, 1.2, R.y1 - R.y0, 8, M.graniteEdge, false);
-    P.bx(room, R.x1 - 1.2, R.y0, 0, 1.2, R.y1 - R.y0, 8, M.graniteEdge, false);
-    const BX0 = R.x0 - 17, BX1 = R.x1 + 17, BY0 = R.y0 - 1, BY1 = R.y1 + 1;
-    P.bx(room, BX0, BY0 - 0.6, 0, d0 - 8 - BX0, 1.2, 60, BARRA, false);
-    P.bx(room, d1 + 8, BY0 - 0.6, 0, BX1 - d1 - 8, 1.2, 60, BARRA, false);
-    P.bx(room, BX0, BY1 - 0.6, 0, BX1 - BX0, 1.2, 60, BARRA, false);
-    P.bx(room, BX0 - 0.6, BY0, 0, 1.2, BY1 - BY0, 60, BARRA, false);
-    P.bx(room, BX1 - 0.6, BY0, 0, 1.2, BY1 - BY0, 60, BARRA, false);
-    // laje e platibanda por cima, para quem olha de fora
-    P.bx(room, BX0 - 6, BY0 - 6, R.h + 3, BX1 - BX0 + 12, BY1 - BY0 + 12, 14, MT.lam('#d6d0c4'), false);
-    [[BX0 - 6, BY0 - 6, BX1 - BX0 + 12, 14], [BX0 - 6, BY1 - 8, BX1 - BX0 + 12, 14], [BX0 - 6, BY0 - 6, 14, BY1 - BY0 + 12], [BX1 - 8, BY0 - 6, 14, BY1 - BY0 + 12]].forEach(function (q) {
+    // rodapé de granito por dentro (sem cruzar nos cantos) e barra externa saliente (sem Z-fighting com FACH)
+    P.bx(room, R.x0, 0.1, 0, d0 - 8 - R.x0, 1.3, 8, M.graniteEdge, false);
+    P.bx(room, d1 + 8, 0.1, 0, R.x1 - d1 - 8, 1.3, 8, M.graniteEdge, false);
+    P.bx(room, R.x0, R.y1 - 17.4, 0, R.x1 - R.x0, 1.3, 8, M.graniteEdge, false);
+    P.bx(room, R.x0 + 0.1, 1.5, 0, 1.3, R.y1 - 19.0, 8, M.graniteEdge, false);
+    P.bx(room, R.x1 - 1.4, 1.5, 0, 1.3, R.y1 - 19.0, 8, M.graniteEdge, false);
+    const BX0 = R.x0 - 16, BX1 = R.x1 + 16, BY0 = R.y0, BY1 = R.y1;
+    const bt = 1.8, bg = 0.2;
+    P.bx(room, BX0 - bt - bg, BY0 - bt - bg, 0, (d0 - 8) - (BX0 - bt - bg), bt, 60, BARRA, false);
+    P.bx(room, d1 + 8, BY0 - bt - bg, 0, (BX1 + bt + bg) - (d1 + 8), bt, 60, BARRA, false);
+    P.bx(room, BX0 - bt - bg, BY1 + bg, 0, (BX1 - BX0) + 2 * (bt + bg), bt, 60, BARRA, false);
+    P.bx(room, BX0 - bt - bg, BY0 - bg, 0, bt, (BY1 - BY0) + 2 * bg, 60, BARRA, false);
+    P.bx(room, BX1 + bg, BY0 - bg, 0, bt, (BY1 - BY0) + 2 * bg, 60, BARRA, false);
+    // laje, platibanda e rufo metálico de acabamento no telhado (sem sobreposição nas 4 quinas)
+    const PX0 = BX0 - 7, PX1 = BX1 + 7, PY0 = BY0 - 7, PY1 = BY1 + 7;
+    const RUFO = MT.lam('#7d858c');
+    P.bx(room, PX0, PY0, R.h + 3, PX1 - PX0, PY1 - PY0, 14, MT.lam('#d6d0c4'), false);
+    [[PX0, PY0, PX1 - PX0, 14], [PX0, PY1 - 14, PX1 - PX0, 14], [PX0, PY0 + 14, 14, PY1 - PY0 - 28], [PX1 - 14, PY0 + 14, 14, PY1 - PY0 - 28]].forEach(function (q) {
       P.bx(room, q[0], q[1], R.h + 17, q[2], q[3], 36, FACH, false);
+      P.bx(room, q[0] - 1, q[1] - 1, R.h + 53, q[2] + 2, q[3] + 2, 3.5, RUFO, false);
     });
-    // marco da porta (as folhas ficam fora da malha juntada: elas abrem)
-    P.bx(room, d0 - 8, -17, 0, 8, 18, DH + 8, M.frame, false);
-    P.bx(room, d1, -17, 0, 8, 18, DH + 8, M.frame, false);
-    P.bx(room, d0, -17, DH, d1 - d0, 18, 8, M.frame, false);
-    P.bx(room, d0 - 8, -40, -0.2, d1 - d0 + 16, 24, 0.6, M.graniteEdge, false);   // soleira
-    // janelas basculantes de verdade: marco de alumínio, lâminas de vidro claro inclinadas, vê-se lá fora
+    // marco da porta (envolve 1.5 cm para dentro do vão e 1.6 cm fora da parede para eliminar Z-fighting) + marquise e placa
+    P.bx(room, d0 - 8, -17.6, 0, 9.5, 19.2, DH + 8, M.frame, false);
+    P.bx(room, d1 - 1.5, -17.6, 0, 9.5, 19.2, DH + 8, M.frame, false);
+    P.bx(room, d0 + 1.5, -17.6, DH - 1.5, d1 - d0 - 3, 19.2, 9.5, M.frame, false);
+    P.bx(room, d0 - 8, -40, 0.05, d1 - d0 + 16, 22.3, 0.8, M.graniteEdge, false);   // soleira
+    const LM0 = root.EduSolosModels && root.EduSolosModels.labroom;
+    if (LM0 && LM0.marquisePlaca) {
+      const mq = new T.Group();
+      LM0.marquisePlaca({ T: T, K: K, M: M, MT: MT }, mq);
+      mq.rotation.y = Math.PI;
+      mq.position.set((d0 + d1) / 2, DH + 10, -16.2);
+      room.add(mq);
+    }
+    // janelas basculantes refinadas (sem Z-fighting): marco, peitoril+pingadeira granito, lâminas e haste
     const VIDRO = MT.pho ? MT.pho('#dfeef3', 90, '#ffffff', { transparent: true, opacity: 0.22, depthWrite: false }) : (M.glass || M.frosted);
     WIN.forEach(function (wx) {
-      P.bx(room, C - 1, wx - 4, WZ0 - 4, 18, WW + 8, 4, M.frame, false);
-      P.bx(room, C - 1, wx - 4, WZ1, 18, WW + 8, 4, M.frame, false);
-      P.bx(room, C - 1, wx - 4, WZ0, 18, 4, WZ1 - WZ0, M.frame, false);
-      P.bx(room, C - 1, wx + WW, WZ0, 18, 4, WZ1 - WZ0, M.frame, false);
-      P.bx(room, C + 6, wx + WW / 2 - 1.5, WZ0, 3, 3, WZ1 - WZ0, M.frame, false);
-      P.bx(room, C - 8, wx - 8, WZ0 - 6, 10, WW + 16, 2.4, M.graniteEdge, false);     // peitoril por dentro
-      [[wx + 1, wx + WW / 2 - 1.5], [wx + WW / 2 + 1.5, wx + WW - 1]].forEach(function (sd) {
-        for (let i = 0; i < 9; i++) {
-          const q = P.bx(room, C + 7, sd[0], WZ0 + 1.5 + i * 8.8, 0.5, sd[1] - sd[0], 8.2, VIDRO, false);
-          q.rotation.z = 0.32;
-        }
-      });
+      if (LM0 && LM0.janelaBasculante) {
+        const jg = new T.Group();
+        LM0.janelaBasculante({ T: T, K: K, M: M, MT: MT }, jg, { w: WW, h: WZ1 - WZ0, wallT: 16 });
+        jg.rotation.y = -Math.PI / 2;
+        jg.position.set(C + 8, WZ0 - 4, wx + WW / 2);
+        room.add(jg);
+      } else {
+        P.bx(room, C - 1.6, wx - 4, WZ0 - 4, 19.2, WW + 8, 4, M.frame, false);
+      }
     });
 
     // ---- onde se pode pisar: grade de 10 cm sobre a planta da sala; 1 = ocupado (bancada, móvel, caixa no chão)
@@ -238,90 +247,45 @@
     // tanque de lavagem de alvenaria: um quadrado de meia parede, subindo do chão, oco no meio, todo de azulejo,
     // com o ralo no fundo e a torneira na parede (como o Samuel descreveu, 20/12)
     {
-      const tx = 570, ty = FRONT - 96, W = 96, D = 96, H = 82, e = 10;
-      B(deco, tx, ty, 0, W, e, H, AZ); B(deco, tx, ty + D - e, 0, W, e, H, AZ);
-      B(deco, tx, ty + e, 0, e, D - 2 * e, H, AZ); B(deco, tx + W - e, ty + e, 0, e, D - 2 * e, H, AZ);
-      B(deco, tx + e, ty + e, 0, W - 2 * e, D - 2 * e, 12, AZ);
-      K.cyl(deco, tx + W / 2, ty + D / 2, 12, 3, 0.3, M.steelDark || '#7e878c', 16);
-      B(deco, tx - 0.5, ty - 0.5, H, W + 1, e + 1, 1.5, M.granite || '#8d8b85');
-      B(deco, tx - 0.5, ty + D - e - 0.5, H, W + 1, e + 1, 1.5, M.granite || '#8d8b85');
-      B(deco, tx - 0.5, ty + e, H, e + 1, D - 2 * e, 1.5, M.granite || '#8d8b85');
-      B(deco, tx + W - e - 0.5, ty + e, H, e + 1, D - 2 * e, 1.5, M.granite || '#8d8b85');
-      B(deco, tx - 20, FRONT - 1.5, 0, W + 40, 1.5, 150, AZ, false);
-      K.rod(deco, [tx + W / 2, FRONT - 1.5, 128], [tx + W / 2, FRONT - 22, 128], 1.1, M.chrome || '#d0d6d9');
-      K.rod(deco, [tx + W / 2, FRONT - 22, 128], [tx + W / 2, FRONT - 24, 119], 1.0, M.chrome || '#d0d6d9');
-      K.cyl(deco, tx + W / 2, FRONT - 6, 132, 1.7, 2.2, M.chrome || '#d0d6d9', 12);
-      // mangueira enrolada na parede e um balde azul ao lado
-      for (let k = 0; k < 4; k++) { const t = new T.Mesh(new T.TorusGeometry(13 - k * 0.6, 0.9, 6, 28), MT.lam('#3d8a4e')); t.position.set(tx + W + 28, 150 - k * 1.3, FRONT - 3); deco.add(t); }
-      K.cyl(deco, tx + W + 30, FRONT - 26, 0, 16, 34, MT.lam('#2f62b8'), 22, 18);
-    }
-    // estrado com blocos parafinados e sacos de amostra
-    const px = 690, py = FRONT - 70;
-    B(deco, px, py, 0, 100, 64, 12, M.wood || '#9b7a52');
-    [[px + 8, py + 8], [px + 52, py + 8], [px + 30, py + 34]].forEach(function (q, i) {
-      const z0 = i === 2 ? 42 : 12;
-      B(deco, q[0], q[1], z0, 30, 26, 30, '#efe6cf');
-      B(deco, q[0] + 9, q[1] - 0.4, z0 + 18, 12, 0.3, 5, '#ffffff', false);
-    });
-    const sx = 810;
-    [[sx, FRONT - 40, 1], [sx + 34, FRONT - 36, 0.9], [sx + 18, FRONT - 74, 1.05]].forEach(function (q) {
-      K.lathe(deco, q[0], q[1], 0, [[0, 0], [14, 0], [16, 8], [15.5, 30], [12, 40], [4, 46], [3, 49], [0, 49]].map(function (v) { return [v[0] * q[2], v[1] * q[2]]; }), '#d8ccb0', 20);
-      K.cyl(deco, q[0], q[1], 45 * q[2], 3.3 * q[2], 1.4, '#7a5a3a', 12);
-    });
-
-    // balcão de amostras indeformadas, na parede da direita do laboratório (atrás de quem trabalha no ensaio):
-    // tampo de granito sobre base de alvenaria com azulejo e prateleira de baixo, como na foto do Samuel; em cima,
-    // bandejas galvanizadas com blocos de solo (laterítico vermelho, amarelado, um parafinado, um embrulhado em
-    // plástico) e torrões soltos; embaixo, peneiras, discos de madeira, balde e caixa
-    {
-      const bI = K.pivot(labG, 960, 380, 0); bI.rotation.y = -Math.PI / 2;
-      const L = 400, D = 90, H = 92;
-      B(bI, 0, 0, H - 4, L, D, 4, M.granite || '#8d8b85');
-      B(bI, 0, D - 4, H - 7, L, 4, 3, M.graniteEdge || M.granite || '#8d8b85');
-      [0, 130, 260, 390].forEach(function (x) { B(bI, Math.min(x, L - 10), 0, 0, 10, D - 6, H - 7, AZ); });
-      B(bI, 0, 0, 22, L, D - 6, 4, AZ);
-      B(bI, 0, 0, 0, L, 2, H - 7, AZ, false);
-      // textura de solo própria para os blocos (grãos claros e escuros sobre branco, tingida pela cor do bloco)
-      let sd = 77;
-      function rn() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-      const stx = P.canvasTex(256, 256, function (gc, w, h) {
-        gc.fillStyle = '#ffffff'; gc.fillRect(0, 0, w, h);
-        for (let i = 0; i < 1400; i++) { const r = 0.6 + rn() * 2.6; gc.fillStyle = rn() < 0.55 ? 'rgba(70,30,15,.28)' : 'rgba(255,235,200,.35)'; gc.beginPath(); gc.ellipse(rn() * w, rn() * h, r, r * 0.75, rn() * 3, 0, 6.2832); gc.fill(); }
-        for (let i = 0; i < 26; i++) { gc.strokeStyle = 'rgba(60,25,10,.25)'; gc.lineWidth = 0.8; gc.beginPath(); let x = rn() * w, y = rn() * h; gc.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rn() - 0.5) * 30; y += rn() * 24; gc.lineTo(x, y); } gc.stroke(); }
-      });
-      stx.wrapS = stx.wrapT = T.RepeatWrapping;
-      function bloco(p, cx, cy, z, w, d, h, cor, amp) {
-        const geo = new T.BoxGeometry(w, h, d, 6, 6, 6), pa = geo.attributes.position;
-        for (let i = 0; i < pa.count; i++) {
-          const x = pa.getX(i), y = pa.getY(i), zz = pa.getZ(i);
-          const n = Math.sin(x * 0.7 + y * 0.3) * Math.cos(zz * 0.6 - y * 0.4) + Math.sin(x * 1.9 + zz * 1.3) * 0.5;
-          const top = y > h / 2 - 0.1 ? 1 : 0;
-          pa.setXYZ(i, x * (1 + 0.03 * n), y + (top ? n * amp * 0.8 - rn() * amp : 0), zz * (1 + 0.03 * n));
-        }
-        geo.computeVertexNormals();
-        const m = new T.Mesh(geo, new T.MeshLambertMaterial({ color: MT.col(cor), map: stx }));
-        m.position.set(cx, z + h / 2, cy); m.castShadow = true; p.add(m);
-        return m;
+      const tx = 570, ty = FRONT - 96, W = 96;
+      const LM = root.EduSolosModels && root.EduSolosModels.labroom;
+      const lrCtx = { T: T, K: K, M: Object.assign({}, M, { azulejo: AZ }), MT: MT };
+      if (LM && LM.tanqueLavagem) {
+        const tg = new T.Group();
+        LM.tanqueLavagem(lrCtx, tg);
+        tg.rotation.y = Math.PI;
+        tg.position.set(tx + W, 0, ty + W);
+        deco.add(tg);
       }
-      const blocks = [
-        { x: 40, w: 34, d: 30, h: 30, c: '#b85c3c' }, { x: 95, w: 30, d: 28, h: 34, c: '#c9a560' },
-        { x: 150, w: 36, d: 32, h: 26, c: '#a84d30', film: true }, { x: 210, w: 30, d: 30, h: 30, c: '#efe6cf', par: true },
-        { x: 265, w: 32, d: 30, h: 32, c: '#d2b06c' }, { x: 325, w: 38, d: 32, h: 30, c: '#b85c3c' }
-      ];
-      blocks.forEach(function (bk, i) {
-        const ty0 = 18;
-        K.tray(bI, bk.x - 26, ty0, H, 52, 44, 4, M.steel || '#c9d1d6');
-        if (bk.par) { B(bI, bk.x - bk.w / 2, ty0 + 22 - bk.d / 2, H + 1, bk.w, bk.d, bk.h, '#efe6cf'); B(bI, bk.x - 6, ty0 + 22 - bk.d / 2 - 0.3, H + bk.h - 10, 12, 0.3, 5, '#ffffff', false); return; }
-        bloco(bI, bk.x, ty0 + 22, H + 1, bk.w, bk.d, bk.h, bk.c, 2.2);
-        if (bk.film) { const f = new T.Mesh(new T.CylinderGeometry(bk.w * 0.75, bk.w * 0.8, 7, 16, 1, true), new T.MeshLambertMaterial({ color: MT.col('#dfe6ee'), transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })); f.position.set(bk.x, H + 4.5, ty0 + 22); bI.add(f); }
-        for (let k = 0; k < 7; k++) { const r = P.rock(bI, 0, 0, 1 + rn() * 1.6, new T.MeshLambertMaterial({ color: MT.col(bk.c), map: stx })); r.position.set(bk.x - 20 + rn() * 40, H + 1.5, ty0 + 4 + rn() * 36); }
-      });
-      // embaixo: peneiras empilhadas, discos de madeira, balde e caixa
-      for (let k = 0; k < 4; k++) K.cyl(bI, 40, 45, 26 + k * 6, 10, 6, k % 2 ? (M.brass || '#c99a45') : (M.steel || '#c9d1d6'), 24, null, true);
-      for (let k = 0; k < 3; k++) K.cyl(bI, 100, 45, 26 + k * 5, 14, 5, M.wood || '#8a6b47', 24);
-      K.cyl(bI, 170, 45, 26, 14, 30, MT.lam('#e8c84a'), 20, 16);
-      B(bI, 220, 20, 26, 46, 40, 26, MT.lam('#4a5560'));
-      B(bI, 300, 25, 26, 40, 34, 20, '#f2f2f2');
+      B(deco, tx - 20, FRONT - 1.5, 0, W + 40, 1.5, 150, AZ, false);
+      // mangueira enrolada e balde azul (models/labroom/mobiliario.js)
+      const MBm = root.EduSolosModels && root.EduSolosModels.mobiliario;
+      if (MBm && MBm.mangueiraBalde) {
+        const mg = new T.Group();
+        MBm.mangueiraBalde({ T: T, K: K, M: M, MT: MT }, mg);
+        mg.rotation.y = Math.PI;
+        mg.position.set(tx + W + 28, 0, FRONT - 1.5);
+        deco.add(mg);
+      }
+    }
+    // estrado ripado com blocos parafinados e sacos de amostra (models/labroom/mobiliario.js)
+    {
+      const MB0 = root.EduSolosModels && root.EduSolosModels.mobiliario;
+      if (MB0 && MB0.estradoAmostras) {
+        const eg = new T.Group();
+        MB0.estradoAmostras({ T: T, K: K, M: M, MT: MT }, eg);
+        eg.position.set(690, 0, FRONT - 70);
+        deco.add(eg);
+      }
+    }
+
+    // balcão de amostras indeformadas (models/labroom/mobiliario.js)
+    {
+      const MBb = root.EduSolosModels && root.EduSolosModels.mobiliario;
+      if (MBb && MBb.balcaoIndeformadas) {
+        const bI = K.pivot(labG, 960, 380, 0); bI.rotation.y = -Math.PI / 2;
+        MBb.balcaoIndeformadas({ T: T, K: K, M: Object.assign({}, M, { azulejo: AZ }), MT: MT, P: P }, bI);
+      }
     }
     // azulejo em cm reais (o tanque, a base do balcão de indeformadas): 15 cm por peça
     deco.traverse(function (q) {
@@ -342,129 +306,115 @@
     const ACO = M.steel || cor('#b9c0c4'), VID = M.glass || VIDRO;
     // ar-condicionado split na parede da direita, entre as janelas (as condensadoras ficam lá fora, na mesma altura)
     [[250, 92], [563, 74]].forEach(function (a) {
-      P.bx(mob, C - 22, a[0], 194, 22, a[1], 30, cor('#f4f5f2'));
-      P.bx(mob, C - 23, a[0] + 2, 194, 2, a[1] - 4, 6, cor('#d9dcd8'), false);
-      for (let k = 0; k < 4; k++) P.bx(mob, C - 23.4, a[0] + 4, 196 + k * 1.3, 0.6, a[1] - 8, 0.5, cor('#b9bdb9'), false);
-      P.bx(mob, C - 22.6, a[0] + a[1] - 14, 214, 0.8, 8, 3, cor('#6fd3ff'), false);
+      const LM = root.EduSolosModels && root.EduSolosModels.labroom;
+      if (LM && LM.splitAC) {
+        const sg = new T.Group();
+        LM.splitAC({ T: T, K: K, M: M, MT: MT }, sg);
+        sg.scale.set(a[1] / 96, 1, 1);
+        sg.rotation.y = -Math.PI / 2;
+        sg.position.set(C, 194, a[0]);
+        mob.add(sg);
+      } else {
+        P.bx(mob, C - 22, a[0], 194, 22, a[1], 30, cor('#f4f5f2'));
+      }
       K.rod(mob, [C - 8, a[0] + a[1] - 6, 194], [C - 3, a[0] + a[1] - 6, 120], 1.0, cor('#e8e8e4'));
     });
-    // quadro branco na parede da esquerda, perto do canto do fundo, com a lista dos ensaios do dia
-    {
-      const qt = P.canvasTex(512, 320, function (gc, w, h) {
-        gc.fillStyle = '#fbfcfc'; gc.fillRect(0, 0, w, h);
-        gc.fillStyle = 'rgba(180,190,200,0.12)'; for (let i = 0; i < 6; i++) gc.fillRect(40 + i * 70, 20 + (i % 3) * 60, 120, 30);
-        gc.fillStyle = '#1f4fa3'; gc.font = 'bold 34px sans-serif'; gc.fillText('Ensaios da semana', 30, 56);
-        gc.fillStyle = '#20262b'; gc.font = '26px sans-serif';
-        ['1. Amostragem e preparação', '2. Tátil-visual', '3. Umidade (métodos rápidos)'].forEach(function (t, i) { gc.fillText(t, 44, 120 + i * 46); });
-        gc.fillStyle = '#b8322b'; gc.font = 'bold 26px sans-serif'; gc.fillText('w = Mw / Ms × 100', 44, 278);
-      });
-      P.bx(mob, R.x0, 22, 96, 2.2, 186, 114, cor('#b8bfc3'), false);
-      P.plane(mob, 180, 108, new T.MeshLambertMaterial({ map: qt }), R.x0 + 2.4, 115, 150, 0, Math.PI / 2, 0);
-      P.bx(mob, R.x0, 30, 94, 7, 170, 2, cor('#b8bfc3'), false);
-      [['#1f4fa3', 60], ['#20262b', 72], ['#b8322b', 84]].forEach(function (q) { const m = K.cyl(mob, R.x0 + 4, q[1], 96, 0.9, 11, cor(q[0]), 8); if (m) { m.rotation.z = Math.PI / 2; } });
+    // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
+    const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
+    const mCtx = { T: T, K: K, M: M, MT: MT };
+    const activeEnsaio = (o.active && o.active[0]) || o.ensaio || 'geral';
+    // quadro branco dinâmico por ensaio na parede da esquerda
+    if (MB && MB.quadroBranco) {
+      const qb = new T.Group();
+      MB.quadroBranco(mCtx, qb, { ensaio: activeEnsaio });
+      qb.rotation.y = Math.PI / 2;
+      qb.position.set(R.x0 + 0.2, 96, 115);
+      mob.add(qb);
     }
-    // mural de cortiça na parede da frente, com avisos presos por tachinhas, e o relógio em cima
-    {
-      const mt = P.canvasTex(256, 192, function (gc, w, h) {
-        gc.fillStyle = '#b98a57'; gc.fillRect(0, 0, w, h);
-        for (let i = 0; i < 2500; i++) { gc.fillStyle = ['rgba(120,80,40,.25)', 'rgba(230,190,140,.25)'][i % 2]; gc.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
-        [[18, 16, 70, 92, '#ffffff'], [100, 24, 60, 70, '#fff3a8'], [172, 14, 66, 88, '#ffffff'], [30, 120, 90, 56, '#dff1ff'], [140, 116, 92, 62, '#ffffff']].forEach(function (q) {
-          gc.fillStyle = 'rgba(0,0,0,.15)'; gc.fillRect(q[0] + 3, q[1] + 3, q[2], q[3]);
-          gc.fillStyle = q[4]; gc.fillRect(q[0], q[1], q[2], q[3]);
-          gc.fillStyle = 'rgba(60,70,80,.55)'; for (let k = 0; k < 5; k++) gc.fillRect(q[0] + 6, q[1] + 10 + k * 9, q[2] - 14 - (k % 2) * 10, 2);
-          gc.fillStyle = ['#d33', '#36c', '#3a3'][q[0] % 3]; gc.beginPath(); gc.arc(q[0] + q[2] / 2, q[1] + 4, 3, 0, 7); gc.fill();
-        });
-      });
-      P.bx(mob, 638, R.y1 - 18.4, 116, 114, 2.4, 86, M.wood || cor('#8a6b47'), false);
-      P.plane(mob, 108, 80, new T.MeshLambertMaterial({ map: mt }), 695, R.y1 - 18.6, 159, 0, Math.PI, 0);
-      const ct = P.canvasTex(128, 128, function (gc, w, h) {
-        gc.fillStyle = '#ffffff'; gc.beginPath(); gc.arc(64, 64, 62, 0, 7); gc.fill();
-        gc.strokeStyle = '#222'; gc.lineWidth = 3;
-        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; gc.beginPath(); gc.moveTo(64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50); gc.lineTo(64 + Math.sin(a) * 58, 64 - Math.cos(a) * 58); gc.stroke(); }
-        gc.lineWidth = 5; gc.beginPath(); gc.moveTo(64, 64); gc.lineTo(64 + 26, 64 + 18); gc.stroke();
-        gc.lineWidth = 3; gc.beginPath(); gc.moveTo(64, 64); gc.lineTo(64 - 10, 64 - 44); gc.stroke();
-      });
-      const rel = K.cyl(mob, 695, R.y1 - 19, 212, 15, 3, cor('#2b3135'), 28);
-      if (rel) { rel.rotation.x = Math.PI / 2; rel.position.set(695, 222, R.y1 - 19); }
-      P.plane(mob, 27, 27, new T.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: 0.5 }), 695, R.y1 - 20.7, 222, 0, Math.PI, 0);
+    // mural de cortiça + relógio na parede da frente
+    if (MB && MB.muralRelogio) {
+      const mr = new T.Group();
+      MB.muralRelogio(mCtx, mr);
+      mr.rotation.y = Math.PI;
+      mr.position.set(695, 116, R.y1 - 16.2);
+      mob.add(mr);
     }
-    // estante de aço azul encostada na parede da frente (como a foto): vidraria, provetas, peneiras e caixas
-    {
-      const x0 = 496, y0 = R.y1 - 16 - 46, W = 124, D = 44, AZU = cor('#2f5fa8');
-      [[x0, y0], [x0 + W - 4, y0], [x0, y0 + D - 4], [x0 + W - 4, y0 + D - 4]].forEach(function (q) { P.bx(mob, q[0], q[1], 0, 4, 4, 198, AZU); });
-      const lv = [8, 52, 96, 140, 184];
-      lv.forEach(function (z) { P.bx(mob, x0, y0, z, W, D, 2, AZU); P.bx(mob, x0, y0 - 0.5, z - 3, W, 1, 5, AZU, false); });
-      // chão: caixas amarela e marrom
-      P.bx(mob, x0 + 6, y0 + 4, 10, 52, 36, 30, cor('#e2b52b'));
-      P.bx(mob, x0 + 64, y0 + 4, 10, 52, 36, 30, cor('#7a4f2c'));
-      // segunda: béqueres e provetas
-      [[x0 + 12, 9], [x0 + 30, 7], [x0 + 46, 11], [x0 + 64, 8]].forEach(function (q) { K.lathe(mob, q[0], y0 + 20, 54, [[0, 0], [q[1], 0], [q[1], q[1] * 1.5], [q[1] + 0.8, q[1] * 1.5 + 1], [0, q[1] * 1.5 + 1]], VID, 18); });
-      [x0 + 84, x0 + 94, x0 + 104, x0 + 114].forEach(function (x, i) { K.cyl(mob, x, y0 + 26, 54, 3.2, 34 + i * 3, VID, 12); K.cyl(mob, x, y0 + 26, 54, 5, 1.5, VID, 12); });
-      // terceira: pilha de peneiras e fundo
-      for (let k = 0; k < 5; k++) K.cyl(mob, x0 + 30, y0 + 22, 98 + k * 6, 15, 6, k % 2 ? (M.brass || cor('#c99a45')) : ACO, 26, null, true);
-      for (let k = 0; k < 4; k++) K.cyl(mob, x0 + 82, y0 + 22, 98 + k * 6, 13, 6, ACO, 26, null, true);
-      // quarta: estojos de madeira e frascos âmbar
-      P.bx(mob, x0 + 6, y0 + 6, 142, 46, 30, 18, M.wood || cor('#8a6b47'));
-      P.bx(mob, x0 + 56, y0 + 8, 142, 30, 26, 14, M.wood || cor('#8a6b47'));
-      [x0 + 96, x0 + 106, x0 + 116].forEach(function (x) { K.cyl(mob, x, y0 + 20, 142, 4, 14, cor('#7a3f16'), 12); K.cyl(mob, x, y0 + 20, 156, 2.2, 3, cor('#202020'), 10); });
-      // em cima: caixas de papelão
-      P.bx(mob, x0 + 4, y0 + 4, 186, 56, 38, 22, cor('#c49a63'));
-      P.bx(mob, x0 + 64, y0 + 6, 186, 50, 34, 16, cor('#b88d58'));
+    // estante de aço azul encostada na parede da frente
+    if (MB && MB.estanteAco) {
+      const es = new T.Group();
+      MB.estanteAco(mCtx, es);
+      es.rotation.y = Math.PI;
+      es.position.set(620, 0, R.y1 - 16);
+      mob.add(es);
+      footEns(es);
     }
-    // lixeiras (comum e de resíduo de solo) embaixo do mural
-    [[650, '#4a5560'], [700, '#2f7d43']].forEach(function (q) {
-      K.cyl(mob, q[0] + 18, R.y1 - 40, 0, 16, 52, cor(q[1]), 20, 18);
-      K.cyl(mob, q[0] + 18, R.y1 - 40, 52, 19, 3, cor(q[1]), 20);
-    });
-    // extintor junto da porta, com a placa vermelha em cima
-    {
-      const ex = 740;
-      P.bx(mob, ex - 6, 0, 46, 12, 2, 10, cor('#3a3a3a'), false);
-      K.cyl(mob, ex, 10, 22, 8, 48, cor('#c4241c'), 18);
-      K.lathe(mob, ex, 10, 70, [[0, 0], [8, 0], [6, 4], [2.5, 6], [0, 6]], cor('#c4241c'), 16);
-      P.bx(mob, ex - 3, 7, 76, 6, 6, 4, cor('#222'));
-      K.rod(mob, [ex + 3, 9, 78], [ex + 9, 16, 40], 1.0, cor('#222'));
-      P.bx(mob, ex - 12, 1.2, 104, 24, 0.6, 24, cor('#c4241c'), false);
-      P.bx(mob, ex - 6, 1.6, 110, 12, 0.6, 12, cor('#f2f2f2'), false);
+    // conjunto de lixeiras (comum e resíduo de solo) embaixo do mural
+    if (MB && MB.lixeirasLab) {
+      const lx = new T.Group();
+      MB.lixeirasLab(mCtx, lx);
+      lx.rotation.y = Math.PI;
+      lx.position.set(693, 0, R.y1 - 40);
+      mob.add(lx);
+      footEns(lx);
+    }
+    // extintor de incêndio ABC + placa junto da porta
+    if (MB && MB.extintor) {
+      const ex = new T.Group();
+      MB.extintor(mCtx, ex);
+      ex.position.set(740, 0, 0.2);
+      mob.add(ex);
     }
     // jalecos pendurados no fundo, perto do canto da direita
-    [790, 822].forEach(function (x, i) {
-      K.cyl(mob, x, 2, 168, 1.2, 4, cor('#7d858a'), 8);
-      K.lathe(mob, x, 12, 76, [[0, 92], [9, 90], [15, 84], [17, 60], [19, 0], [0, 0]], cor(i ? '#f3f4f2' : '#e9ecef'), 14);
-      K.lathe(mob, x, 12, 158, [[0, 0], [8, 0], [5, 8], [0, 9]], cor(i ? '#f3f4f2' : '#e9ecef'), 12);
-    });
-    // banquetas de laboratório do lado da ilha do meio
-    [610, 700, 790].forEach(function (yy) {
-      const x = 372;
-      K.lathe(mob, x, yy, 58, [[0, 0], [15, 0], [16, 2], [15, 5], [0, 5]], cor('#2c3338'), 24);
-      K.cyl(mob, x, yy, 6, 2, 52, ACO, 10);
-      K.cyl(mob, x, yy, 28, 12, 1.2, ACO, 20, null, true);
-      for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; K.rod(mob, [x, yy, 6], [x + Math.cos(a) * 22, yy + Math.sin(a) * 22, 1], 1.3, cor('#2c3338')); }
-    });
+    if (MB && MB.jalecoCabide) {
+      [790, 828].forEach(function (x) {
+        const jg = new T.Group();
+        MB.jalecoCabide(mCtx, jg);
+        jg.position.set(x, 76, 0.2);
+        mob.add(jg);
+      });
+    }
+    // banquetas giratórias de laboratório do lado da ilha do meio
+    if (MB && MB.banquetaLab) {
+      [610, 700, 790].forEach(function (yy) {
+        const bg = new T.Group();
+        MB.banquetaLab(mCtx, bg);
+        bg.position.set(372, 0, yy);
+        mob.add(bg);
+        footEns(bg);
+      });
+    }
     mob.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
 
     // lá fora, encostados no prédio: betoneira, carrinho de mão e tambores azuis (como na foto do laboratório)
     const obra = new T.Group(); g.add(obra);
     {
-      const bx0 = 60, by0 = -200;
-      // betoneira: tambor laranja inclinado sobre o cavalete, com roda e motor
-      const tb = new T.Group(); tb.position.set(bx0, 78, by0); tb.rotation.z = 0.55; obra.add(tb);
-      const pts = [[0, -34], [18, -34], [30, -22], [33, 0], [28, 18], [18, 34], [16, 36]].map(function (q) { return new T.Vector2(q[0], q[1]); });
-      const dr = new T.Mesh(new T.LatheGeometry(pts, 24), cor('#e07a24')); dr.material.side = T.DoubleSide; tb.add(dr);
-      const an = new T.Mesh(new T.TorusGeometry(31, 2, 6, 28), cor('#b55d16')); an.rotation.x = Math.PI / 2; tb.add(an);
-      [[-28, -24], [28, -24], [-28, 24], [28, 24]].forEach(function (q) { K.rod(obra, [bx0 + q[0], by0 + q[1], 0], [bx0, by0, 66], 2, cor('#3c4650')); });
-      K.cyl(obra, bx0 + 42, by0, 16, 16, 8, cor('#222'), 20).rotation.x = Math.PI / 2;
-      P.bx(obra, bx0 - 50, by0 - 14, 50, 26, 28, 24, cor('#3c4650'));
-      // carrinho de mão verde
-      const cx = 170, cy = -160;
-      K.lathe(obra, cx, cy, 34, [[0, 0], [20, 0], [30, 18], [0, 18]], cor('#3f7f46'), 4).rotation.y = Math.PI / 4;
-      const rd = new T.Mesh(new T.TorusGeometry(16, 4, 8, 20), cor('#222')); rd.position.set(cx - 44, 18, cy); obra.add(rd);
-      [[-8], [8]].forEach(function (q) { K.rod(obra, [cx - 44, cy + q[0] * 0.2, 18], [cx + 60, cy + q[0] * 2.2, 62], 1.6, cor('#9a9a92')); K.rod(obra, [cx + 20, cy + q[0] * 2, 30], [cx + 30, cy + q[0] * 2, 0], 1.4, cor('#9a9a92')); });
-      // tambores azuis perto da fachada da direita
-      [[920, 780], [962, 800], [930, 840]].forEach(function (q) {
-        K.cyl(obra, q[0], q[1], 0, 28, 88, cor('#2a58b8'), 22);
-        [20, 62].forEach(function (z) { K.cyl(obra, q[0], q[1], z, 29, 3, cor('#244c9c'), 22); });
-        K.cyl(obra, q[0], q[1], 88, 26, 1, cor('#244c9c'), 22);
+      const EM = root.EduSolosModels && root.EduSolosModels.externo;
+      const eCtx = { T: T, K: K, M: M, MT: MT };
+      // betoneira 400 L detalhada
+      if (EM && EM.betoneira) {
+        const bg = new T.Group();
+        EM.betoneira(eCtx, bg);
+        bg.position.set(60, 0, -200);
+        bg.rotation.y = 0.35;
+        obra.add(bg);
+      }
+      // carrinho de mão metálico detalhado
+      if (EM && EM.carrinhoMao) {
+        const cg = new T.Group();
+        EM.carrinhoMao(eCtx, cg);
+        cg.position.set(170, 0, -160);
+        cg.rotation.y = -0.25;
+        obra.add(cg);
+      }
+      // tambores azuis 200 L detalhados perto da fachada da direita
+      [[920, 780], [962, 800], [930, 840]].forEach(function (q, idx) {
+        if (EM && EM.tamborAzul) {
+          const tg = new T.Group();
+          EM.tamborAzul(eCtx, tg);
+          tg.position.set(q[0], 0, q[1]);
+          tg.rotation.y = idx * 1.1;
+          obra.add(tg);
+        }
       });
     }
     obra.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
@@ -525,66 +475,57 @@
       const spG = new T.Group(); labG.add(spG); sm.forEach(function (m) { spG.add(m); });
       spT = spG;
     }
-    // árvores: tronco que afina, dois galhos e uma copa de vários bolos de folha
-    // bolo de folhas: icosaedro com os vértices puxados ao acaso, o mesmo puxão para o mesmo ponto (sem rasgar a malha)
-    function bolo(r, fz) {
-      const ge = new T.IcosahedronGeometry(r, 1), pa = ge.attributes.position, ks = {};
-      for (let k = 0; k < pa.count; k++) {
-        const key = Math.round(pa.getX(k) * 10) + ',' + Math.round(pa.getY(k) * 10) + ',' + Math.round(pa.getZ(k) * 10);
-        if (ks[key] == null) ks[key] = 0.82 + rnd() * 0.32;
-        const f = ks[key]; pa.setXYZ(k, pa.getX(k) * f, pa.getY(k) * f * fz, pa.getZ(k) * f);
+    // árvores e arbustos do pátio (models/labroom/sala.js e models/labroom/externo.js)
+    const LMa = root.EduSolosModels && root.EduSolosModels.labroom;
+    const EMa = root.EduSolosModels && root.EduSolosModels.externo;
+    [[1060, -430, 1.45, 0.4], [-250, 120, 0.92, 1.7], [1120, 640, 1.32, 2.9], [-255, 880, 0.88, 4.1]].forEach(function (q) {
+      if (LMa && LMa.arvorePatio) {
+        const ag = new T.Group();
+        LMa.arvorePatio({ T: T, K: K, M: M, MT: MT }, ag);
+        ag.scale.setScalar(q[2]);
+        ag.rotation.y = q[3];
+        ag.position.set(q[0], 0, q[1]);
+        ext.add(ag);
       }
-      ge.computeVertexNormals(); return ge;
-    }
-    function arvore(p, x, y, s, seed) {
-      sd2 = seed;
-      const tronco = lamC('#6e5236');
-      K.lathe(p, x, y, 0, [[0, 0], [16 * s, 0], [11 * s, 14 * s], [9 * s, 120 * s], [7 * s, 210 * s], [0, 214 * s]], tronco, 10);
-      [[0.9, 150], [-1.4, 175], [2.6, 190]].forEach(function (b) {
-        K.rod(p, [x, y, b[1] * s], [x + Math.cos(b[0]) * 70 * s, y + Math.sin(b[0]) * 70 * s, (b[1] + 60) * s], 4.2 * s, tronco);
-      });
-      const fol = ['#4f7a34', '#5d8a3b', '#46702f', '#6a9342'];
-      for (let i = 0; i < 9; i++) {
-        const a = rnd() * 6.28, r = (20 + rnd() * 70) * s, z = (220 + rnd() * 90) * s;
-        const ge = bolo((52 + rnd() * 34) * s, 0.8);
-        const m = new T.Mesh(ge, lamC(fol[i % fol.length]));
-        m.position.set(x + Math.cos(a) * r, z, y + Math.sin(a) * r); p.add(m);
-      }
-    }
-    arvore(ext, 1060, -430, 1.25, 11);
-    arvore(ext, -250, 120, 0.7, 23);
-    arvore(ext, 1120, 640, 1.1, 37);
-    arvore(ext, -255, 880, 0.68, 51);
-    // arbustos ao pé da grade
+    });
     [[-280, -560], [-140, -590], [880, -590], [1200, -100], [1200, 300], [-290, 480], [500, 1090], [800, 1090]].forEach(function (q, i) {
-      sd2 = 900 + i * 13;
-      for (let k = 0; k < 3; k++) {
-        const ge = bolo(26 + rnd() * 14, 1);
-        const m = new T.Mesh(ge, lamC(['#557d37', '#6b9140', '#4a7031'][k]));
-        m.scale.set(1, 0.7, 1); m.position.set(q[0] + (rnd() - 0.5) * 50, 14, q[1] + (rnd() - 0.5) * 30); ext.add(m);
+      if (EMa && EMa.arbustoPatio) {
+        const ab = new T.Group();
+        EMa.arbustoPatio({ T: T, K: K, M: M, MT: MT }, ab);
+        ab.rotation.y = i * 1.3;
+        ab.position.set(q[0], 0, q[1]);
+        ext.add(ab);
       }
     });
-    // condensadoras do ar-condicionado na fachada da direita, sobre a calçada
+    // condensadoras do ar-condicionado na fachada da direita, sobre pés de borracha (sem Z-fighting)
+    const acPipeM = lamC('#d8d8d2');
     [300, 560].forEach(function (yy) {
-      P.bx(ext, BX1 + 4, yy, 0, 34, 84, 62, lamC('#e8e9e6'));
-      const gr = new T.Mesh(new T.CircleGeometry(24, 24), lamC('#3d4246')); gr.rotation.y = Math.PI / 2; gr.position.set(BX1 + 38.3, 34, yy + 34); ext.add(gr);
-      for (let k = 0; k < 6; k++) P.bx(ext, BX1 + 38.4, yy + 12, 12 + k * 8, 0.4, 46, 1.2, lamC('#c9cbc8'), false);
-      K.rod(ext, [BX1 + 10, yy + 80, 60], [BX1 + 2, yy + 80, 150], 1.2, lamC('#d8d8d2'));
+      const LM = root.EduSolosModels && root.EduSolosModels.labroom;
+      if (LM && LM.condensadoraAC) {
+        const cg = new T.Group();
+        LM.condensadoraAC({ T: T, K: K, M: M, MT: MT }, cg);
+        cg.rotation.y = Math.PI / 2;
+        cg.position.set(BX1 + 5, 0, yy + 84);
+        ext.add(cg);
+        footEns(cg);
+      }
+      K.rod(ext, [BX1 + 12, yy + 80, 62], [BX1 + 2.5, yy + 80, 150], 1.2, acPipeM);
     });
-    // grade em volta do pátio: montantes de tubo a cada 2,5 m, três travessas e barras verticais a cada 15 cm
+    // grade em volta do pátio (sem castShadow para não pesar nos dois shadow maps 2048x2048)
+    const fenceG = new T.Group(); fenceG.userData.ns = true; ext.add(fenceG);
     const TUBO = lamC('#353f3a'), BARRA_G = lamC('#3f4a44');
     const FZ = 190;
     function lado(xa, ya, xb, yb) {
       const L = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / L, uy = (yb - ya) / L;
       const n = Math.ceil(L / 250);
-      for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = ya + (yb - ya) * i / n; P.bx(ext, x - 3, y - 3, 0, 6, 6, FZ + 10, TUBO); }
+      for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = ya + (yb - ya) * i / n; P.bx(fenceG, x - 3, y - 3, 0, 6, 6, FZ + 10, TUBO, false); }
       [6, 100, FZ - 4].forEach(function (z) {
-        if (Math.abs(ux) > 0.5) P.bx(ext, Math.min(xa, xb), ya - 1.5, z, L, 3, 4, BARRA_G, false);
-        else P.bx(ext, xa - 1.5, Math.min(ya, yb), z, 3, L, 4, BARRA_G, false);
+        if (Math.abs(ux) > 0.5) P.bx(fenceG, Math.min(xa, xb), ya - 1.5, z, L, 3, 4, BARRA_G, false);
+        else P.bx(fenceG, xa - 1.5, Math.min(ya, yb), z, 3, L, 4, BARRA_G, false);
       });
       for (let d = 7.5; d < L; d += 15) {
         const x = xa + ux * d, y = ya + uy * d;
-        P.bx(ext, x - 1, y - 1, 6, 2, 2, FZ - 8, BARRA_G, false);
+        P.bx(fenceG, x - 1, y - 1, 6, 2, 2, FZ - 8, BARRA_G, false);
       }
       mark(Math.min(xa, xb) - 4, Math.min(ya, yb) - 4, Math.max(xa, xb) + 4, Math.max(ya, yb) + 4);
     }
@@ -624,10 +565,18 @@
       const ge = new T.IcosahedronGeometry(110 * s, 0); const m = new T.Mesh(ge, lamC(['#4c7333', '#5b8338', '#557a35'][i % 3]));
       m.scale.set(1, 0.8, 1); m.position.set(x, 220 * s, y); far.add(m);
     }
-    // dois blocos de aula ao longe, atrás das árvores
-    [[CX - 1500, CY - 1900, 900, 300, 760], [CX + 1900, CY + 600, 340, 1000, 620]].forEach(function (b) {
-      P.bx(far, b[0], b[1], 0, b[2], b[3], b[4], lamC('#ddd5c4'), false);
-      for (let k = 0; k < 3; k++) P.bx(far, b[0] - 2, b[1] - 2, 120 + k * 210, b[2] + 4, b[3] + 4, 70, lamC('#7f97a3'), false);
+    // dois blocos acadêmicos detalhados ao longe, atrás das árvores
+    const EM2 = root.EduSolosModels && root.EduSolosModels.externo;
+    [[CX - 1500, CY - 1900, 900, 320, 760, 0], [CX + 1900, CY + 600, 1000, 340, 680, Math.PI / 2]].forEach(function (b) {
+      if (EM2 && EM2.blocoAcademico) {
+        const pg = new T.Group();
+        EM2.blocoAcademico({ T: T, K: K, M: M, MT: MT }, pg, { w: b[2], d: b[3], h: b[4] });
+        pg.position.set(b[0], 0, b[1]);
+        pg.rotation.y = b[5];
+        far.add(pg);
+      } else {
+        P.bx(far, b[0], b[1], 0, b[2], b[3], b[4], lamC('#ddd5c4'), false);
+      }
     });
     ext.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
 
@@ -654,16 +603,28 @@
     });
     g.add(out);
     // ---- porta de duas folhas que abrem para fora quando a pessoa chega perto (e fecham quando ela se afasta)
-    const FOLHA = MT.lam('#9a7350'), CHAPA = M.steel || MT.lam('#b9c0c4');
-    const LW = (d1 - d0) / 2, LH = DH - 1;
-    const leaves = [[d0, 1], [d1, -1]].map(function (q) {
+    const FOLHA = new T.MeshPhongMaterial({ color: MT.col('#dce2e7'), shininess: 48, specular: MT.col('#ffffff') });
+    const CHAPA = M.steel || new T.MeshPhongMaterial({ color: MT.col('#b8c0c7'), shininess: 95 });
+    const CHROME = M.chrome || MT.pho('#e0e6ec', 130, '#ffffff');
+    const LW = (d1 - d0 - 3.6) / 2, LH = DH - 2.2;
+    const leaves = [[d0 + 1.6, 1], [d1 - 1.6, -1]].map(function (q) {
       const pv = new T.Group(); pv.position.set(q[0], 0.2, -12); g.add(pv);
-      const x0 = q[1] > 0 ? 0 : -LW;
-      P.bx(pv, x0, -2, 0, LW, 4, LH, FOLHA, false);
-      P.bx(pv, x0 + 14, -2.3, 140, LW - 28, 4.6, 46, VIDRO, false);                 // visor de vidro
-      P.bx(pv, x0 + 3, -2.4, 4, LW - 6, 4.8, 24, CHAPA, false);                      // chapa de chute
-      const hx = q[1] > 0 ? LW - 9 : -LW + 9;
-      [-4.5, 4.5].forEach(function (sy) { K.rod(pv, [hx, sy, 90], [hx, sy, 120], 1.1, CHAPA); });
+      const isR = q[1] < 0;
+      const x0 = isR ? -LW : 0;
+      const hx = isR ? (-LW + 7.5) : (LW - 7.5);
+      P.bx(pv, x0, -2.2, 0, LW, 4.4, 96, FOLHA, false);
+      P.bx(pv, x0 + 2, -2.55, 2, LW - 4, 0.3, 24, CHAPA, false);
+      P.bx(pv, x0 + 2, 2.25, 2, LW - 4, 0.3, 24, CHAPA, false);
+      P.bx(pv, x0, -2.2, 96, 10, 4.4, LH - 96, FOLHA, false);
+      P.bx(pv, x0 + LW - 10, -2.2, 96, 10, 4.4, LH - 96, FOLHA, false);
+      P.bx(pv, x0 + 10, -2.2, LH - 14, LW - 20, 4.4, 14, FOLHA, false);
+      P.bx(pv, x0 + 10, -0.4, 96, LW - 20, 0.8, LH - 110, VIDRO, false);
+      [-3.8, 3.8].forEach(function (hy) {
+        K.rod(pv, [hx, hy, 96], [hx, hy, 126], 0.9, CHROME, 12);
+        K.rod(pv, [hx, hy > 0 ? 2.2 : -2.2, 99], [hx, hy, 99], 0.55, CHROME, 8);
+        K.rod(pv, [hx, hy > 0 ? 2.2 : -2.2, 123], [hx, hy, 123], 0.55, CHROME, 8);
+      });
+      P.bx(pv, isR ? -24 : 6, 2.3, LH - 10, 18, 3.2, 4.5, M.steelDark, false);
       pv.traverse(function (q2) { if (q2.isMesh) { q2.castShadow = !q2.material.transparent; q2.receiveShadow = true; } });
       pv.userData.dir = q[1];
       return pv;

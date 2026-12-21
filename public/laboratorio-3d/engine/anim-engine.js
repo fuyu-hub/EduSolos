@@ -1,4 +1,4 @@
-// Motor dos ensaios do EduSolos: animações por tempo, fluxo de grãos e o objeto na mão, na frente da câmera
+// Motor dos ensaios do EduSolos: animações por tempo, fluxo de grãos, filete líquido, zoom suave e o objeto na mão
 (function (root) {
   function createAnimEngine(opt) {
     const T = opt.T;
@@ -8,9 +8,13 @@
     const grains = opt.grains;
     const paint = opt.paint;
     const grM = opt.grM;
+    const cam = opt.cam || null;
+    const streamHost = opt.scene || null;
 
     let tasks = [];
     let busy = 0;
+    let zoomTask = null;
+    let baseFov = cam ? cam.fov : 55;
 
     function sm(k) { return k * k * (3 - 2 * k); }
     function lerp(a, b, k) { return a + (b - a) * k; }
@@ -33,6 +37,44 @@
         const s = list[i++];
         anim(s[0], s[1], next);
       })();
+    }
+
+    // zoom suave de mini-cutscene: aproxima o FOV durante ações-chave e devolve suavemente ao normal
+    function camZoom(dur, zoomFov) {
+      if (!cam || (reduce && reduce.matches)) return;
+      if (!zoomTask) baseFov = cam.fov;
+      const target = zoomFov != null ? zoomFov : Math.max(36, baseFov - 10);
+      zoomTask = { t: 0, d: Math.max(0.25, dur || 1.2), from: baseFov, to: target };
+    }
+
+    // deslocamento em arco suave (sobe arcH no meio do trajeto e pousa macio no alvo)
+    function arcGlide(h, to, rot, d, done, arcH) {
+      const p0 = posOf(h), r0 = [h.g.rotation.x, h.g.rotation.y, h.g.rotation.z];
+      const tr = rot || [0, 0, 0], lift = arcH != null ? arcH : 6;
+      anim(d || 0.34, function (u) {
+        const e = sm(u);
+        setPos(h, lerp(p0[0], to[0], e), lerp(p0[1], to[1], e), lerp(p0[2], to[2], e) + Math.sin(Math.PI * u) * lift);
+        h.g.rotation.set(lerp(r0[0], tr[0], e), lerp(r0[1], tr[1], e), lerp(r0[2], tr[2], e));
+      }, done);
+    }
+
+    // anima um grupo de partículas de vapor/fumaça com subida em espiral suave e fade-out orgânico
+    function vaporPlume(grp, t, o) {
+      if (!grp || !grp.children || !grp.children.length) return;
+      o = o || {};
+      const n = grp.children.length;
+      const spd = o.speed || 0.48, hMax = o.height || 11, rad = o.radius || 3.4, maxOp = o.maxOp || 0.28;
+      for (let i = 0; i < n; i++) {
+        const v = grp.children[i];
+        const idx = (v.userData && v.userData.i != null) ? v.userData.i : i;
+        const ph = ((t * spd) + idx / n) % 1;
+        const ang = idx * 1.35 + ph * 2.4;
+        const r = rad * (0.45 + 0.65 * ph);
+        v.position.set(Math.cos(ang) * r, 1.8 + ph * hMax, Math.sin(ang) * r);
+        const sc = 0.55 + 1.15 * ph;
+        v.scale.set(sc * 1.1, sc * 0.85, sc * 1.1);
+        if (v.material) v.material.opacity = maxOp * Math.sin(Math.PI * ph) * (1 - 0.25 * ph);
+      }
     }
 
     function glide(it, to, rot, dur, done) {
@@ -60,6 +102,83 @@
           lerp(from[1], to[1], u) + Math.cos(i * 3.3) * 1.2
         );
       });
+    }
+
+    // filete contínuo translúcido (álcool, pisseta): 8 segmentos ao longo de uma parábola suave, sem alocar por quadro
+    let streamG = null, streamMat = null, streamSegs = [];
+    const STREAM_N = 8;
+    const _up = new T.Vector3(0, 1, 0);
+    const _p0 = new T.Vector3();
+    const _p1 = new T.Vector3();
+    const _mid = new T.Vector3();
+    const _dir = new T.Vector3();
+
+    function ensureStream() {
+      if (streamG || !streamHost) return;
+      streamG = new T.Group();
+      streamG.visible = false;
+      streamMat = new T.MeshPhongMaterial({
+        color: 0xd8eeff,
+        transparent: true,
+        opacity: 0.56,
+        shininess: 95,
+        specular: 0xffffff,
+        depthWrite: false
+      });
+      const geo = new T.CylinderGeometry(0.86, 1.0, 1, 8);
+      for (let i = 0; i < STREAM_N; i++) {
+        const m = new T.Mesh(geo, streamMat);
+        m.castShadow = false;
+        streamG.add(m);
+        streamSegs.push(m);
+      }
+      streamHost.add(streamG);
+    }
+
+    function hideStream() {
+      if (streamG) streamG.visible = false;
+    }
+
+    function pourStream(from, to, k, o) {
+      if (!streamHost) return;
+      ensureStream();
+      if (!streamG) return;
+      if (k <= 0.04 || k >= 0.96) {
+        streamG.visible = false;
+        return;
+      }
+      o = o || {};
+      if (o.color != null) streamMat.color.set(o.color);
+      if (o.opacity != null) streamMat.opacity = o.opacity;
+      const rBase = o.radius || 0.24;
+      const arc = o.arc || 0;
+      const fade = Math.min(1, Math.min((k - 0.04) / 0.1, (0.96 - k) / 0.1));
+      streamG.visible = true;
+      for (let s = 0; s < STREAM_N; s++) {
+        const u0 = s / STREAM_N;
+        const u1 = (s + 1) / STREAM_N;
+        _p0.set(
+          lerp(from[0], to[0], u0),
+          lerp(from[2], to[2], u0 * u0) + Math.sin(Math.PI * u0) * arc,
+          lerp(from[1], to[1], u0)
+        );
+        _p1.set(
+          lerp(from[0], to[0], u1),
+          lerp(from[2], to[2], u1 * u1) + Math.sin(Math.PI * u1) * arc,
+          lerp(from[1], to[1], u1)
+        );
+        _mid.addVectors(_p0, _p1).multiplyScalar(0.5);
+        _dir.subVectors(_p1, _p0);
+        const len = _dir.length();
+        const seg = streamSegs[s];
+        if (len < 1e-4) { seg.visible = false; continue; }
+        seg.visible = true;
+        seg.position.copy(_mid);
+        seg.quaternion.setFromUnitVectors(_up, _dir.divideScalar(len));
+        const pulse = 0.88 + 0.14 * Math.sin(k * 26 + s * 1.15);
+        const r = rBase * fade * pulse * (1 - 0.16 * u0);
+        seg.scale.set(r, len * 1.04, r);
+      }
     }
 
     // despejar, como no ensaio 1: a peça vai até a borda do alvo, inclina, o solo cai em grãos e ela volta
@@ -93,8 +212,8 @@
         }]
       ], function () { h.g.rotation.set(0, 0, 0); if (o.done) o.done(); });
     }
-    // esguichar com a pisseta: ela vai para o lado do alvo, aperta (encolhe um pouco) e as gotas saem do bico
-    // h.lip e h.hw marcam o bico; o = { mid, done, dur }
+    // esguichar com a pisseta: ela vai para o lado do alvo, aperta (encolhe um pouco) e sai um filete contínuo do bico
+    // h.lip e h.hw marcam o bico; o = { mid, done, dur, side, zoom }
     const drops = opt.drops || [];
     function squirt(h, a, o) {
       o = o || {};
@@ -102,20 +221,25 @@
       const side = o.side || [-9, 4, 14];
       const base = [a[0] + side[0], a[1] + side[1], a[2] + side[2]];
       let mid = o.mid;
+      if (o.zoom !== false) camZoom(dur + 0.65, o.zoomFov);
       seq([
         [0.32, function (k) { const e = sm(k); setPos(h, lerp(p0[0], base[0], e), lerp(p0[1], base[1], e), lerp(p0[2], base[2], e)); h.g.rotation.set(0, 0, -0.5 * e); }],
         [dur, function (k) {
           h.g.scale.set(1 - 0.08 * Math.sin(Math.PI * Math.min(1, k * 1.4)), 1, 1 - 0.08 * Math.sin(Math.PI * Math.min(1, k * 1.4)));
           if (k > 0.5 && mid) { mid(); mid = null; }
           const from = lipW(h);
-          drops.forEach(function (d, i) {
-            const u = (k * 2.2 + i / drops.length) % 1;
-            d.visible = k > 0.05 && k < 0.95;
-            const x = lerp(from[0], a[0], u), y = lerp(from[1], a[1], u), z = lerp(from[2], a[2], u) + Math.sin(Math.PI * u) * 2.5;
-            d.position.set(x, z, y);
-          });
+          if (streamHost) {
+            pourStream(from, a, k, { color: o.color || '#bce4ff', radius: 0.22, opacity: 0.62, arc: 2.4 });
+          } else {
+            drops.forEach(function (d, i) {
+              const u = (k * 2.2 + i / drops.length) % 1;
+              d.visible = k > 0.05 && k < 0.95;
+              const x = lerp(from[0], a[0], u), y = lerp(from[1], a[1], u), z = lerp(from[2], a[2], u) + Math.sin(Math.PI * u) * 2.5;
+              d.position.set(x, z, y);
+            });
+          }
         }],
-        [0.24, function (k) { h.g.scale.set(1, 1, 1); h.g.rotation.z = -0.5 * (1 - sm(k)); drops.forEach(function (d) { d.visible = false; }); }]
+        [0.24, function (k) { h.g.scale.set(1, 1, 1); h.g.rotation.z = -0.5 * (1 - sm(k)); hideStream(); drops.forEach(function (d) { d.visible = false; }); }]
       ], o.done);
     }
 
@@ -168,11 +292,29 @@
           t.done();
         }
       }
+      if (zoomTask && cam) {
+        zoomTask.t = Math.min(1, zoomTask.t + dt / zoomTask.d);
+        const u = zoomTask.t;
+        const w = u < 0.22 ? sm(u / 0.22) : u > 0.78 ? sm((1 - u) / 0.22) : 1;
+        cam.fov = lerp(zoomTask.from, zoomTask.to, w);
+        cam.updateProjectionMatrix();
+        if (u >= 1) {
+          cam.fov = zoomTask.from;
+          cam.updateProjectionMatrix();
+          zoomTask = null;
+        }
+      }
     }
 
     function reset() {
       tasks = [];
       busy = 0;
+      if (zoomTask && cam) {
+        cam.fov = zoomTask.from;
+        cam.updateProjectionMatrix();
+      }
+      zoomTask = null;
+      hideStream();
       grains.forEach(function (g) { g.visible = false; });
       drops.forEach(function (d) { d.visible = false; });
     }
@@ -182,8 +324,13 @@
       lerp: lerp,
       anim: anim,
       seq: seq,
+      camZoom: camZoom,
       glide: glide,
+      arcGlide: arcGlide,
+      vaporPlume: vaporPlume,
       grainsFlow: grainsFlow,
+      pourStream: pourStream,
+      hideStream: hideStream,
       pourTo: pourTo,
       scoopFrom: scoopFrom,
       squirt: squirt,

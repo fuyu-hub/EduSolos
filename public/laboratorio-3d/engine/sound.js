@@ -1,12 +1,7 @@
 // Motor de áudio do EduSolos (engine/sound.js) — 100% Web Audio API, sem arquivos externos.
-// Três canais independentes com preferência salva no navegador:
-//   sons    materiais (alumínio, cerâmica, vidro, plástico, saco, pano), impactos no granito, solo granular, água, passos leves, UI
-//   sala    ambiente suave (ruído rosa filtrado: ar da sala / brisa na home)
-//   musica  trilha acolhedora estilo joguinho (marimba + piano elétrico + baixo), com dois climas:
-//           'home' (tela inicial do laboratório, mais alegre) e 'lab' (dentro do ensaio, mais calma)
-//
-// Compatível com todas as chamadas atuais de hud.js, ensaios/amo e ensaios/tat,
-// e pronto para a home do Ensaiar via SND.enterHome() / SND.leaveHome() / SND.nav().
+// Baseado no GeoLabAudio: música Lo-Fi Rhodes suave com vinil sutil, brisa marrom com pássaros
+// em estéreo e efeitos sonoros calibrados de laboratório (peneiramento, gotas, impactos, cliques e chimes).
+// Três canais independentes com preferência salva no navegador: sons, sala, musica.
 (function (root) {
   let inst = null;
 
@@ -19,20 +14,22 @@
       if (s) pref = Object.assign(pref, s);
     } catch (e) { /* sem localStorage */ }
 
-    let ctx = null, master = null, comp = null, reverb = null;
-    let bus = {}, revSend = {};
-    let whiteBuf = null, pinkBuf = null;
+    let ctx = null, master = null, comp = null;
+    let bus = {};
+    let whiteBuf = null, pinkBuf = null, brownBuf = null, vinylBuf = null;
     let mode = 'off';      // 'off' | 'home' | 'lab'
-    let homeOn = false;    // se a home do laboratório está montada atrás do ensaio
-    let stepAlt = 0;       // alterna pé esquerdo / direito nos passos
+    let homeOn = false;
+    let stepAlt = 0;
 
-    const VOL = { sons: 0.62, sala: 0.14, musica: 0.17 };
+    // Volumes equilibrados por canal
+    const VOL = { sons: 0.65, sala: 0.36, musica: 0.42 };
 
     function ok() { return !!ctx && ctx.state !== 'closed'; }
 
-    // ---- buffers reutilizáveis: ruído branco, ruído rosa (Paul Kellet) e IR de sala curta
     function buildBuffers() {
       const sr = ctx.sampleRate;
+
+      // Ruído branco e rosa (3 s) para SFX
       const len = sr * 3;
       whiteBuf = ctx.createBuffer(1, len, sr);
       pinkBuf = ctx.createBuffer(1, len, sr);
@@ -52,62 +49,62 @@
         b6 = w * 0.115926;
       }
 
-      // Reverb curta de laboratório (~0.42 s) para dar coesão espacial
-      const irLen = Math.floor(sr * 0.44);
-      const ir = ctx.createBuffer(2, irLen, sr);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = ir.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < irLen; i++) {
-          const u = i / irLen;
-          const dec = Math.pow(1 - u, 2.8);
-          lp = lp * 0.62 + (Math.random() * 2 - 1) * 0.38;
-          // primeiras reflexões leves nos primeiros 30 ms
-          const er = (i === Math.floor(sr * 0.011) || i === Math.floor(sr * 0.023)) ? 0.35 : 0;
-          d[i] = (lp * 0.5 + er) * dec;
-        }
+      // Ruído marrom (4 s) para brisa suave (GeoLabAudio)
+      const bLen = sr * 4;
+      brownBuf = ctx.createBuffer(1, bLen, sr);
+      const bd = brownBuf.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bLen; i++) {
+        const white = Math.random() * 2 - 1;
+        bd[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = bd[i];
+        bd[i] *= 3.0;
       }
-      reverb = ctx.createConvolver();
-      reverb.buffer = ir;
-      const revLP = ctx.createBiquadFilter();
-      revLP.type = 'lowpass';
-      revLP.frequency.value = 3400;
-      reverb.connect(revLP);
-      revLP.connect(comp);
+
+      // Chiado sutil de vinil (3 s) (GeoLabAudio)
+      vinylBuf = ctx.createBuffer(1, len, sr);
+      const vd = vinylBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const baseNoise = (Math.random() * 2 - 1) * 0.015;
+        const pop = Math.random() > 0.9994 ? (Math.random() * 2 - 1) * 0.35 : 0;
+        vd[i] = baseNoise + pop;
+      }
+    }
+
+    let visBound = false;
+    function bindVis() {
+      if (visBound || typeof document === 'undefined') return;
+      visBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (!ctx) return;
+        if (document.hidden) {
+          if (ctx.state === 'running') ctx.suspend().catch(function () {});
+        } else if (mode !== 'off' && ctx.state === 'suspended') {
+          ctx.resume().catch(function () {});
+        }
+      });
     }
 
     function wake() {
+      bindVis();
       if (!AC) return;
       try {
         if (!ctx) {
           ctx = new AC();
           comp = ctx.createDynamicsCompressor();
-          comp.threshold.value = -14;
-          comp.knee.value = 18;
-          comp.ratio.value = 3;
-          comp.attack.value = 0.004;
-          comp.release.value = 0.18;
+          comp.connect(ctx.destination);
 
           master = ctx.createGain();
-          master.gain.value = 0.92;
-          comp.connect(master);
-          master.connect(ctx.destination);
+          master.gain.value = 0.85;
+          master.connect(comp);
 
           buildBuffers();
 
           Object.keys(VOL).forEach(function (k) {
             const g = ctx.createGain();
             g.gain.value = pref[k] ? VOL[k] : 0;
-            g.connect(comp);
+            g.connect(master);
             bus[k] = g;
-
-            if (k === 'sons' || k === 'musica') {
-              const rs = ctx.createGain();
-              rs.gain.value = k === 'musica' ? 0.30 : 0.14;
-              g.connect(rs);
-              rs.connect(reverb);
-              revSend[k] = rs;
-            }
           });
         }
         if (ctx.state === 'suspended') ctx.resume();
@@ -125,15 +122,243 @@
     function set(k, on) {
       pref[k] = !!on;
       save();
-      if (ok() && bus[k]) bus[k].gain.setTargetAtTime(on ? VOL[k] : 0, ctx.currentTime, 0.22);
+      if (ok() && bus[k]) bus[k].gain.setTargetAtTime(on ? VOL[k] : 0, ctx.currentTime, 0.18);
     }
     function get(k) { return !!pref[k]; }
 
     function rand(a, b) { return a + Math.random() * (b - a); }
-    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
     // =========================================================
-    // PEÇAS DE SÍNTESE (SFX)
+    // 1. MÚSICA LO-FI (GeoLabAudio: Fmaj7 -> Em7 -> Dm7 -> Cmaj7 + vinil)
+    // =========================================================
+    const CHORDS = [
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [164.81, 196.00, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.00, 261.63], // Dm7
+      [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+    ];
+    const MELODY = [523.25, 587.33, 659.25, 783.99, 880.00]; // Pentatônica de C5
+    let musOn = false, musTimer = 0, chordIdx = 0, vinylNode = null, vinylGain = null, musScale = null;
+
+    function playLofiNote(freq, startTime, duration, volume) {
+      const osc = ctx.createOscillator();
+      const oscDetune = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      oscDetune.type = 'sine';
+      oscDetune.frequency.setValueAtTime(freq * 1.003, startTime);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(mode === 'home' ? 1050 : 880, startTime);
+      filter.frequency.exponentialRampToValueAtTime(420, startTime + duration);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(filter);
+      oscDetune.connect(filter);
+      filter.connect(gain);
+      gain.connect(musScale);
+
+      osc.start(startTime);
+      oscDetune.start(startTime);
+      osc.stop(startTime + duration + 0.1);
+      oscDetune.stop(startTime + duration + 0.1);
+    }
+
+    function playBassNote(freq, startTime, duration, volume) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(musScale);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.1);
+    }
+
+    function lofiStep() {
+      if (!musOn || !ok()) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const now = ctx.currentTime;
+      const chord = CHORDS[chordIdx];
+
+      // Acorde estilo Rhodes abafado com atraso humano
+      chord.forEach(function (freq, i) {
+        playLofiNote(freq, now + i * 0.04, 3.6, 0.07);
+      });
+
+      // Baixo suave (uma oitava abaixo da fundamental)
+      playBassNote(chord[0] / 2, now, 3.5, 0.14);
+
+      // Melodia esparsa na pentatônica
+      if (Math.random() > 0.4) {
+        const note1 = MELODY[Math.floor(Math.random() * MELODY.length)];
+        playLofiNote(note1, now + 1.2, 1.8, 0.035);
+        if (Math.random() > 0.5) {
+          const note2 = MELODY[Math.floor(Math.random() * MELODY.length)];
+          playLofiNote(note2, now + 2.2, 1.5, 0.03);
+        }
+      }
+
+      chordIdx = (chordIdx + 1) % CHORDS.length;
+    }
+
+    function startMusic() {
+      if (!ok() || musOn) return;
+      musOn = true;
+      if (!musScale) {
+        musScale = ctx.createGain();
+        musScale.gain.value = mode === 'home' ? 1.0 : 0.78;
+        musScale.connect(bus.musica);
+      }
+      // Chiado sutil de vinil
+      if (!vinylNode && vinylBuf) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = vinylBuf;
+        noise.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 3200;
+        vinylGain = ctx.createGain();
+        vinylGain.gain.value = 0.09;
+        noise.connect(filter);
+        filter.connect(vinylGain);
+        vinylGain.connect(musScale);
+        noise.start();
+        vinylNode = noise;
+      }
+      lofiStep();
+      musTimer = setInterval(lofiStep, 3600);
+    }
+
+    function stopMusic() {
+      musOn = false;
+      if (musTimer) { clearInterval(musTimer); musTimer = 0; }
+      if (vinylNode) {
+        try { vinylNode.stop(); } catch (e) { /* ignore */ }
+        vinylNode = null;
+      }
+    }
+
+    // =========================================================
+    // 2. AMBIENTE: BRISA SUAVE (Ruído Marrom) + PÁSSAROS EM ESTÉREO
+    // =========================================================
+    let room = null, birdTimer = 0;
+
+    function playBirdChirp() {
+      if (!ok() || !pref.sala || mode === 'off') return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const now = ctx.currentTime;
+      const chirps = Math.random() > 0.5 ? 2 : 3;
+      const baseFreq = 2600 + Math.random() * 1500;
+      const panValue = Math.random() * 1.6 - 0.8;
+      const vol = mode === 'home' ? 0.042 : 0.018; // mais distante dentro do laboratório
+
+      let dest = bus.sala;
+      if (ctx.createStereoPanner) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = panValue;
+        panner.connect(bus.sala);
+        dest = panner;
+      }
+
+      for (let i = 0; i < chirps; i++) {
+        const start = now + i * (0.12 + Math.random() * 0.06);
+        const dur = 0.08 + Math.random() * 0.05;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, start);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, start + dur * 0.4);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, start + dur);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + dur * 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
+    }
+
+    function scheduleNextBird() {
+      if (!room || !ok()) return;
+      const delay = (mode === 'home' ? 2800 : 6500) + Math.random() * 5500;
+      birdTimer = setTimeout(function () {
+        if (!room) return;
+        playBirdChirp();
+        scheduleNextBird();
+      }, delay);
+    }
+
+    function startRoom() {
+      if (!ok() || room || !brownBuf) return;
+      const t = ctx.currentTime;
+      const windSource = ctx.createBufferSource();
+      windSource.buffer = brownBuf;
+      windSource.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = mode === 'home' ? 420 : 300;
+      filter.Q.value = 1.2;
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.12;
+      lfoGain.gain.value = 160;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(mode === 'home' ? 0.18 : 0.11, t, 1.2);
+
+      windSource.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus.sala);
+
+      windSource.start(t);
+      lfo.start(t);
+      room = { s: windSource, f: filter, g: gain, lfo: lfo };
+      scheduleNextBird();
+    }
+
+    function stopRoom() {
+      if (birdTimer) { clearTimeout(birdTimer); birdTimer = 0; }
+      if (!room || !ok()) { room = null; return; }
+      const t = ctx.currentTime, r = room; room = null;
+      r.g.gain.setTargetAtTime(0, t, 0.35);
+      try { r.s.stop(t + 1.2); r.lfo.stop(t + 1.2); } catch (e) { /* ignore */ }
+    }
+
+    function applyMode() {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      if (musScale) musScale.gain.setTargetAtTime(mode === 'home' ? 1.0 : 0.78, t, 0.8);
+      if (room) {
+        room.f.frequency.setTargetAtTime(mode === 'home' ? 420 : 300, t, 0.9);
+        room.g.gain.setTargetAtTime(mode === 'home' ? 0.18 : 0.11, t, 0.9);
+      }
+    }
+
+    // =========================================================
+    // 3. EFEITOS SONOROS (SFX — GeoLabAudio + materiais limpos)
     // =========================================================
     function env(g, t0, a, peak, dec) {
       g.gain.setValueAtTime(0.0001, t0);
@@ -141,209 +366,160 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + Math.max(0.01, dec));
     }
 
-    // batida modal (parciais inarmônicos com leve variação de afinação)
-    function modal(base, parts, dec, gain, jitter, type) {
-      if (!ok() || !pref.sons) return;
-      const t = ctx.currentTime;
-      const jit = jitter != null ? jitter : 0.035;
-      parts.forEach(function (p, i) {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = type || 'sine';
-        o.frequency.value = base * p * (1 + (Math.random() * 2 - 1) * jit);
-        const d = dec / (1 + i * 0.55);
-        const pk = gain / (1 + i * 0.85);
-        env(g, t, 0.002, pk, d);
-        o.connect(g); g.connect(bus.sons);
-        o.start(t); o.stop(t + d + 0.06);
-      });
-    }
-
-    // ruído filtrado (branco ou rosa)
     function noise(buf, type, freq, q, dur, gain, a, tOffset) {
       if (!ok() || !pref.sons) return null;
       const t = ctx.currentTime + (tOffset || 0);
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       s.buffer = buf || pinkBuf; s.loop = true;
-      f.type = type; f.frequency.value = freq; f.Q.value = q || 0.8;
+      f.type = type; f.frequency.value = freq; f.Q.value = q || 0.9;
       env(g, t, a || 0.004, gain, dur);
       s.connect(f); f.connect(g); g.connect(bus.sons);
       s.start(t, Math.random() * 2); s.stop(t + (a || 0.004) + dur + 0.08);
       return { s: s, f: f, g: g };
     }
 
-    // impacto físico na bancada de granito (peso: 0.4 leve a 1.3 pesado)
+    // Impacto limpo (GeoLabAudio playCompactionThud adaptado por peso)
     function thud(weight) {
       if (!ok() || !pref.sons) return;
-      const w = weight || 0.8;
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine';
-      const f0 = rand(145, 175) / Math.pow(w, 0.25);
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(52, t + 0.045);
-      env(g, t, 0.002, 0.16 * w, 0.055 * w);
-      o.connect(g); g.connect(bus.sons);
-      o.start(t); o.stop(t + 0.09);
-      noise(pinkBuf, 'lowpass', 720, 0.7, 0.032, 0.09 * w, 0.002);
+      const w = Math.max(0.3, Math.min(1.4, weight || 0.75));
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), oscGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135 / Math.pow(w, 0.2), now);
+      osc.frequency.exponentialRampToValueAtTime(44, now + 0.11);
+      oscGain.gain.setValueAtTime(0.24 * w, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(oscGain); oscGain.connect(bus.sons);
+      osc.start(now); osc.stop(now + 0.16);
+      noise(pinkBuf, 'lowpass', 650, 0.8, 0.07, 0.11 * w, 0.002);
     }
 
-    // ---- Materiais físicos
-    const MAT = {
-      // Alumínio (bandejas, bacias, concha, peneiras, fundo): brilhante, leve e levemente oco
-      aluminio: function (k) {
-        const s = k || 1;
-        modal(640 * s, [1, 1.58, 2.24, 3.12, 4.45], 0.26, 0.13, 0.03);
-        noise(whiteBuf, 'bandpass', 3600 * s, 2.4, 0.025, 0.06, 0.001);
-      },
-      // Alumínio fino/pequeno (cápsulas de umidade)
-      aluminio_fino: function (k) {
-        const s = k || 1;
-        modal(1380 * s, [1, 1.72, 2.68, 3.95], 0.19, 0.10, 0.03);
-        noise(whiteBuf, 'highpass', 4200, 0.8, 0.018, 0.04, 0.001);
-      },
-      // Alias compatível com chamadas antigas ('metal')
-      metal: function (k) { MAT.aluminio(k); },
+    // Clique limpo de equipamento (GeoLabAudio playEquipmentClick)
+    function equipClick(pitch) {
+      if (!ok() || !pref.sons) return;
+      const now = ctx.currentTime, p = pitch || 1;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1050 * p, now);
+      osc.frequency.exponentialRampToValueAtTime(280 * p, now + 0.025);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      osc.connect(gain); gain.connect(bus.sons);
+      osc.start(now); osc.stop(now + 0.04);
+    }
 
-      // Cerâmica / porcelana (placa esmaltada, almofariz, mão de gral): clique seco + corpo denso cristalino
-      ceramica: function (k) {
-        const s = k || 1;
-        modal(1680 * s, [1, 2.26, 3.78], 0.13, 0.13, 0.025);
-        noise(whiteBuf, 'bandpass', 4100, 3.2, 0.012, 0.08, 0.001);
-      },
-      porc: function (k) { MAT.ceramica(k); },
+    // Chime suave de laboratório (GeoLabAudio playLabChime)
+    function labChime(notes) {
+      if (!ok() || !pref.sons) return;
+      const now = ctx.currentTime;
+      (notes || [523.25, 659.25]).forEach(function (freq, i) {
+        const start = now + i * 0.1;
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.10, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain); gain.connect(bus.sons);
+        osc.start(start); osc.stop(start + 0.46);
+      });
+    }
 
-      // Vidro fino (provetas, dessecador): toque claro e ressonância mais longa
-      vidro: function (k) {
-        const s = k || 1;
-        modal(2420 * s, [1, 2.74, 4.92], 0.42, 0.09, 0.02);
-        noise(whiteBuf, 'highpass', 5200, 0.9, 0.01, 0.03, 0.001);
-      },
+    // Gota d'água limpa (GeoLabAudio playWaterDrop)
+    function droplet(tOffset, pitchScale, vol) {
+      if (!ok() || !pref.sons) return;
+      const start = ctx.currentTime + (tOffset || 0);
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const startFreq = (480 + Math.random() * 140) * (pitchScale || 1);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startFreq, start);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 2.5, start + 0.065);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(vol || 0.11, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.08);
+      osc.connect(gain); gain.connect(bus.sons);
+      osc.start(start); osc.stop(start + 0.09);
+    }
 
-      // Plástico oco (pisseta)
-      plast: function (k) {
-        if (!ok() || !pref.sons) return;   // sem áudio (navegador sem Web Audio ou ainda não acordado): não toca
-        const s = k || 1;
-        const t = ctx.currentTime;
+    function modalSoft(base, parts, dec, gain) {
+      if (!ok() || !pref.sons) return;
+      const t = ctx.currentTime;
+      parts.forEach(function (p, i) {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(360 * s, t);
-        o.frequency.exponentialRampToValueAtTime(190 * s, t + 0.055);
-        env(g, t, 0.002, 0.11, 0.06);
+        o.type = 'sine';
+        o.frequency.value = base * p * rand(0.985, 1.015);
+        const d = dec / (1 + i * 0.6);
+        env(g, t, 0.003, gain / (1 + i * 1.1), d);
         o.connect(g); g.connect(bus.sons);
-        o.start(t); o.stop(t + 0.09);
-        noise(pinkBuf, 'bandpass', 1250, 1.5, 0.04, 0.09, 0.002);
-      },
+        o.start(t); o.stop(t + d + 0.05);
+      });
+    }
 
-      // Saco plástico / amostra: farfalhar com micro-estalos
+    const MAT = {
+      aluminio: function (k) { const s = k || 1; modalSoft(540 * s, [1, 1.56, 2.3], 0.16, 0.08); equipClick(0.9 * s); },
+      aluminio_fino: function (k) { const s = k || 1; modalSoft(980 * s, [1, 1.72], 0.13, 0.065); },
+      metal: function (k) { MAT.aluminio(k); },
+      ceramica: function (k) { const s = k || 1; modalSoft(1180 * s, [1, 2.15], 0.10, 0.085); equipClick(1.1 * s); },
+      porc: function (k) { MAT.ceramica(k); },
+      vidro: function (k) { const s = k || 1; modalSoft(1760 * s, [1, 2.55], 0.28, 0.065); },
+      plast: function (k) { const s = k || 1; equipClick(0.65 * s); noise(pinkBuf, 'bandpass', 950, 1.2, 0.035, 0.06, 0.003); },
       saco: function () {
-        for (let i = 0; i < 4; i++) {
-          noise(whiteBuf, 'bandpass', rand(1800, 4200), 1.6, rand(0.035, 0.07), rand(0.04, 0.08), 0.005, i * 0.032);
-        }
-        noise(pinkBuf, 'lowpass', 850, 0.6, 0.14, 0.08, 0.01);
+        for (let i = 0; i < 3; i++) noise(pinkBuf, 'bandpass', rand(1500, 2900), 1.4, 0.045, 0.05, 0.006, i * 0.035);
       },
-
-      // Pano / flanela
-      pano: function () {
-        noise(pinkBuf, 'bandpass', 680, 0.7, 0.11, 0.10, 0.015);
-      },
-
-      // Torrão seco / solo solto na mão
-      torrao: function () {
-        thud(0.45);
-        noise(whiteBuf, 'bandpass', 2200, 1.2, 0.035, 0.05, 0.002);
-      },
-
-      // Madeira / bancada / pele
-      madeira: function () {
-        modal(280, [1, 2.35], 0.085, 0.14, 0.03);
-        noise(pinkBuf, 'lowpass', 1100, 0.7, 0.035, 0.07, 0.002);
-      },
-      pele: function () {
-        thud(0.35);
-        noise(pinkBuf, 'lowpass', 520, 0.8, 0.045, 0.08, 0.004);
-      },
-      granito: function (k) { thud(k || 0.9); }
+      pano: function () { noise(pinkBuf, 'lowpass', 720, 0.7, 0.12, 0.08, 0.015); },
+      torrao: function () { thud(0.45); noise(pinkBuf, 'bandpass', 1700, 1.2, 0.03, 0.04, 0.002); },
+      madeira: function () { modalSoft(260, [1, 2.2], 0.08, 0.11); },
+      pele: function () { thud(0.35); },
+      granito: function (k) { thud(k || 0.85); }
     };
 
     const KIND = {
-      concha: 'aluminio',
-      bandeja: 'aluminio',
-      fundo: 'aluminio',
-      pan: 'aluminio',
-      sieve: 'aluminio',
-      capsula: 'aluminio_fino',
-      almofariz: 'ceramica',
-      mao: 'ceramica',
-      placa: 'ceramica',
-      proveta: 'vidro',
-      saco: 'saco',
-      pisseta: 'plast',
-      pano: 'pano',
-      torrao: 'torrao',
-      punhado: 'torrao'
+      concha: 'aluminio', bandeja: 'aluminio', fundo: 'aluminio', pan: 'aluminio', sieve: 'aluminio',
+      capsula: 'aluminio_fino', pote: 'aluminio', frig: 'aluminio',
+      almofariz: 'ceramica', mao: 'ceramica', placa: 'ceramica',
+      proveta: 'vidro', vidro: 'vidro',
+      saco: 'saco', fosforo: 'madeira', esp: 'aluminio_fino',
+      pisseta: 'plast', alcool: 'plast', pano: 'pano', torrao: 'torrao', punhado: 'torrao'
     };
-
     const WEIGHT = {
-      almofariz: 1.25, placa: 1.0, bandeja: 0.95, sieve: 0.85, fundo: 0.85, pan: 0.75,
-      proveta: 0.7, concha: 0.65, mao: 0.7, saco: 0.9, pisseta: 0.6, capsula: 0.35, pano: 0.25, torrao: 0.3
+      almofariz: 1.15, placa: 0.95, bandeja: 0.9, sieve: 0.8, fundo: 0.8, pan: 0.7,
+      proveta: 0.65, concha: 0.55, mao: 0.65, saco: 0.8, pisseta: 0.55, alcool: 0.6,
+      capsula: 0.35, pano: 0.25, torrao: 0.3, esp: 0.35, fosforo: 0.3
     };
-
     function matOf(kind) { return MAT[KIND[kind] || 'plast'] || MAT.plast; }
 
-    // ---- Solo granular: cascata de micro-grãos individuais + leito de areia/silte
+    // Solo granular suave (inspirado no playSieveShake do GeoLabAudio)
     function solo(dur, tipo) {
       if (!ok() || !pref.sons) return;
-      const D = dur || 0.65;
-      const coarse = tipo === 'arenoso';
-      const fine = tipo === 'argiloso';
-      // leito contínuo suave
-      noise(pinkBuf, 'bandpass', coarse ? 2900 : fine ? 1200 : 1900, 0.85, D, coarse ? 0.09 : 0.075, 0.04);
-      // micro-grãos caindo com variação orgânica
-      const count = Math.min(40, Math.max(14, Math.round(D * 38)));
-      for (let i = 0; i < count; i++) {
-        const frac = i / count;
-        const envShape = Math.sin(frac * Math.PI); // cresce no meio e morre nas pontas
-        const off = frac * D * 0.9 + Math.random() * 0.025;
-        const freq = coarse ? rand(2400, 5600) : fine ? rand(900, 2200) : rand(1600, 3800);
-        noise(whiteBuf, 'bandpass', freq, rand(1.6, 3.2), rand(0.012, 0.028), (0.025 + 0.055 * envShape) * rand(0.6, 1.2), 0.002, off);
+      const D = Math.max(0.25, dur || 0.5);
+      const now = ctx.currentTime;
+      const coarse = tipo === 'arenoso', fine = tipo === 'argiloso';
+      const n = noise(pinkBuf, 'bandpass', coarse ? 2400 : fine ? 1200 : 1850, 1.5, D, 0.14, 0.05);
+      if (n) {
+        n.f.frequency.setValueAtTime(coarse ? 2200 : 1600, now);
+        n.f.frequency.linearRampToValueAtTime(coarse ? 3000 : 2100, now + D * 0.5);
+        n.f.frequency.linearRampToValueAtTime(coarse ? 1700 : 1300, now + D);
       }
     }
 
-    // ---- Água realista: fluxo filtrado + gotas/bolhas com pitch-bend ascendente
-    function droplet(tOffset, pitchScale, gain) {
-      if (!ok() || !pref.sons) return;
-      const t = ctx.currentTime + (tOffset || 0);
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine';
-      const f0 = rand(380, 680) * (pitchScale || 1);
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f0 * rand(1.85, 2.45), t + rand(0.032, 0.055));
-      env(g, t, 0.003, gain || 0.055, rand(0.04, 0.07));
-      o.connect(g); g.connect(bus.sons);
-      o.start(t); o.stop(t + 0.12);
-    }
-
+    // Água limpa: fluxo suave em ruído rosa + gotas do GeoLabAudio
     function agua(dur, tipo) {
       if (!ok() || !pref.sons) return;
-      const D = dur || 0.7;
+      const D = Math.max(0.3, dur || 0.75);
       const t = ctx.currentTime;
-      // camada 1: corpo do jato / fluxo (ruído rosa)
-      const n1 = noise(pinkBuf, 'bandpass', 820, 1.1, D, 0.13, 0.03);
+      const n1 = noise(pinkBuf, 'bandpass', 780, 1.1, D, 0.09, 0.04);
       if (n1) {
         n1.f.frequency.setValueAtTime(620, t);
-        n1.f.frequency.linearRampToValueAtTime(tipo === 'agitar' ? 1150 : 1480, t + D * 0.75);
-        n1.f.frequency.linearRampToValueAtTime(860, t + D);
+        n1.f.frequency.linearRampToValueAtTime(tipo === 'agitar' ? 1050 : 1280, t + D * 0.7);
+        n1.f.frequency.linearRampToValueAtTime(820, t + D);
       }
-      // camada 2: espuma / spray agudo bem suave
-      noise(whiteBuf, 'highpass', 3200, 0.6, D * 0.9, 0.03, 0.05);
-      // camada 3: gotas e bolhas
-      const drops = Math.min(12, Math.max(4, Math.round(D * 9)));
+      const drops = Math.min(8, Math.max(3, Math.round(D * 6)));
       for (let i = 0; i < drops; i++) {
-        droplet(0.04 + (i / drops) * D * 0.85 + Math.random() * 0.05, rand(0.85, 1.35), rand(0.03, 0.065));
+        droplet(0.05 + (i / drops) * D * 0.82 + Math.random() * 0.04, rand(0.9, 1.25), rand(0.05, 0.09));
       }
     }
 
-    // ---- Atrito contínuo (esfregar solo, destorroar, peneirar, pano)
+    // Atrito contínuo suave (peneiramento, esfregar solo, destorroar, pano)
     let rubN = null;
     function rub(k) {
       stopRub();
@@ -359,25 +535,21 @@
       const isGrind = k === 'grind';
       const isRough = k === 'tato' || k === 'aspero' || isSieve || isGrind;
 
-      s.buffer = isRough ? whiteBuf : pinkBuf;
+      s.buffer = pinkBuf;
       s.loop = true;
 
-      if (isSieve) {
-        f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = 1.4;
-      } else if (isGrind) {
-        f.type = 'bandpass'; f.frequency.value = 1650; f.Q.value = 1.1;
-      } else if (isRough) {
-        f.type = 'bandpass'; f.frequency.value = 2900; f.Q.value = 1.1;
-      } else {
-        f.type = 'bandpass'; f.frequency.value = 720; f.Q.value = 0.7;
-      }
+      f.type = 'bandpass';
+      if (isSieve) { f.frequency.value = 2400; f.Q.value = 1.6; }
+      else if (isGrind) { f.frequency.value = 1400; f.Q.value = 1.2; }
+      else if (isRough) { f.frequency.value = 2100; f.Q.value = 1.2; }
+      else { f.frequency.value = 680; f.Q.value = 0.8; }
 
-      const baseG = isSieve ? 0.075 : isRough ? 0.07 : 0.065;
+      const baseG = isSieve ? 0.085 : isRough ? 0.07 : 0.06;
       g.gain.value = 0;
-      g.gain.setTargetAtTime(baseG, t, 0.04);
+      g.gain.setTargetAtTime(baseG, t, 0.05);
 
-      lfo.frequency.value = isSieve ? 9.5 : isGrind ? 4.5 : 6.2;
-      lg.gain.value = baseG * 0.55;
+      lfo.frequency.value = isSieve ? 7.5 : isGrind ? 4.2 : 5.5;
+      lg.gain.value = baseG * 0.45;
       lfo.connect(lg); lg.connect(g.gain);
 
       s.connect(f); f.connect(g); g.connect(bus.sons);
@@ -392,238 +564,33 @@
       try { n.s.stop(t + 0.25); n.lfo.stop(t + 0.25); } catch (e) { /* ignore */ }
     }
 
-    // ---- Quebra de torrão seco (estalo + farelo caindo)
     function crack() {
       if (!ok() || !pref.sons) return;
-      noise(whiteBuf, 'bandpass', 2100, 1.3, 0.045, 0.18, 0.001);
       thud(0.5);
-      for (let i = 0; i < 5; i++) {
-        noise(whiteBuf, 'bandpass', rand(1500, 3400), 1.8, rand(0.02, 0.05), rand(0.035, 0.08), 0.002, 0.045 + i * 0.038);
+      noise(pinkBuf, 'bandpass', 1900, 1.3, 0.06, 0.14, 0.002);
+      for (let i = 0; i < 3; i++) {
+        noise(pinkBuf, 'bandpass', rand(1400, 2600), 1.5, 0.035, 0.05, 0.003, 0.04 + i * 0.04);
       }
     }
 
-    // ---- Passos BEM leves no piso do laboratório (alternando pé esquerdo e direito)
     function passo() {
       if (!ok() || !pref.sons) return;
       stepAlt = 1 - stepAlt;
       const t = ctx.currentTime;
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      const f0 = stepAlt ? rand(108, 122) : rand(96, 110);
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(48, t + 0.032);
-      env(g, t, 0.004, 0.048, 0.036);
+      o.frequency.setValueAtTime(stepAlt ? rand(104, 116) : rand(92, 104), t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 0.035);
+      env(g, t, 0.004, 0.038, 0.035);
       o.connect(g); g.connect(bus.sons);
       o.start(t); o.stop(t + 0.06);
-      // leve atrito de sola no piso
-      noise(pinkBuf, 'bandpass', stepAlt ? 780 : 660, 0.9, 0.028, 0.026, 0.004);
     }
 
-    // =========================================================
-    // AMBIENTE DA SALA / HOME (ruído rosa suave, sem cansar o ouvido)
-    // =========================================================
-    let room = null;
-    function startRoom() {
-      if (!ok() || room) return;
-      const t = ctx.currentTime;
-      const s = ctx.createBufferSource();
-      const f = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      const lfo = ctx.createOscillator();
-      const lg = ctx.createGain();
+    let tapT = 0;
 
-      s.buffer = pinkBuf; s.loop = true;
-      f.type = 'lowpass'; f.frequency.value = mode === 'home' ? 420 : 280; f.Q.value = 0.5;
-
-      // respiração muito lenta do ar (ciclo ~14 s)
-      lfo.frequency.value = 0.07;
-      lg.gain.value = 45;
-      lfo.connect(lg); lg.connect(f.frequency);
-
-      g.gain.value = 0;
-      g.gain.setTargetAtTime(0.42, t, 1.4);
-      s.connect(f); f.connect(g); g.connect(bus.sala);
-      s.start(t); lfo.start(t);
-
-      // zumbido quase imperceptível de equipamento no modo 'lab' (desligado na 'home')
-      const h = ctx.createOscillator(), hg = ctx.createGain();
-      h.type = 'sine'; h.frequency.value = 120;
-      hg.gain.value = 0;
-      hg.gain.setTargetAtTime(mode === 'lab' ? 0.009 : 0, t, 1.8);
-      h.connect(hg); hg.connect(bus.sala); h.start(t);
-
-      room = { s: s, f: f, g: g, lfo: lfo, h: h, hg: hg };
-    }
-
-    function stopRoom() {
-      if (!room || !ok()) { room = null; return; }
-      const t = ctx.currentTime, r = room; room = null;
-      r.g.gain.setTargetAtTime(0, t, 0.35);
-      r.hg.gain.setTargetAtTime(0, t, 0.35);
-      try { r.s.stop(t + 1.6); r.lfo.stop(t + 1.6); r.h.stop(t + 1.6); } catch (e) { /* ignore */ }
-    }
-
-    // =========================================================
-    // MÚSICA "CARA DE JOGUINHO" (cozy marimba + Rhodes quente + baixo)
-    // =========================================================
-    // Progressão de 8 compassos em Fá maior (calma, acolhedora e curiosa)
-    const PROG = [
-      { bass: 41, ch: [53, 57, 60, 64] }, // Fmaj7
-      { bass: 38, ch: [53, 57, 60, 64] }, // Dm9
-      { bass: 46, ch: [53, 58, 62, 65] }, // Bbmaj7
-      { bass: 48, ch: [55, 60, 62, 65] }, // C9sus4
-      { bass: 45, ch: [55, 60, 64, 67] }, // Am7
-      { bass: 38, ch: [53, 57, 60, 62] }, // Dm7
-      { bass: 43, ch: [53, 58, 62, 65] }, // Gm9
-      { bass: 48, ch: [55, 58, 62, 64] }  // C9
-    ];
-    // Escala pentatônica de Fá maior (F, G, A, C, D) em duas oitavas
-    const SCALE = [65, 67, 69, 72, 74, 77, 79, 81];
-    // Padrões rítmicos de melodia (índices em colcheias de 0 a 7 por compasso)
-    const MOTIFS = [
-      [0, 3, 5],
-      [0, 2, 4, 6],
-      [1, 4, 6],
-      [0, 3, 6]
-    ];
-
-    let musOn = false, musT = 0, barN = 0, musF = null, lastNoteIdx = 3;
-
-    // Piano elétrico suave (acorde quente)
-    function playChord(notes, t, dur, vel) {
-      notes.forEach(function (m, i) {
-        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-        o1.type = 'sine'; o2.type = 'triangle';
-        const f = mtof(m);
-        o1.frequency.value = f;
-        o2.frequency.value = f * 2; // 2º harmônico bem baixo para calor de Rhodes
-        const g2 = ctx.createGain();
-        g2.gain.value = 0.14;
-        const pk = vel / (1 + i * 0.25);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(pk, t + 0.06);
-        g.gain.exponentialRampToValueAtTime(pk * 0.45, t + dur * 0.75);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.35);
-        o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(musF);
-        o1.start(t); o2.start(t);
-        o1.stop(t + dur + 0.45); o2.stop(t + dur + 0.45);
-      });
-    }
-
-    // Marimba / kalimba acolhedora (nota curta e simpática com "cara de jogo")
-    function playMallet(midi, t, vel, dest) {
-      dest = dest || musF;
-      const f = mtof(midi);
-      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
-      const g1 = ctx.createGain(), g2 = ctx.createGain();
-      o1.type = 'sine'; o2.type = 'sine';
-      o1.frequency.value = f;
-      o2.frequency.value = f * 3.98; // harmônico característico de marimba/madeira
-      env(g1, t, 0.005, vel, 0.58);
-      env(g2, t, 0.003, vel * 0.16, 0.09);
-      o1.connect(g1); o2.connect(g2);
-      g1.connect(dest); g2.connect(dest);
-      o1.start(t); o2.start(t);
-      o1.stop(t + 0.7); o2.stop(t + 0.14);
-    }
-
-    // Baixo redondo quente
-    function playBass(midi, t, dur, vel) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = mtof(midi);
-      env(g, t, 0.02, vel, dur);
-      o.connect(g); g.connect(musF);
-      o.start(t); o.stop(t + dur + 0.1);
-    }
-
-    // Pulso ultra-leve de shaker (só na home do laboratório)
-    function playShaker(t, vel) {
-      if (!pinkBuf) return;
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = pinkBuf; s.loop = true;
-      f.type = 'highpass'; f.frequency.value = 5200;
-      env(g, t, 0.004, vel, 0.038);
-      s.connect(f); f.connect(g); g.connect(musF);
-      s.start(t, Math.random() * 2); s.stop(t + 0.06);
-    }
-
-    function scheduleBar() {
-      if (!musOn || !ok()) return;
-      const isHome = mode === 'home';
-      const beat = isHome ? 0.72 : 0.88; // ~83 BPM na home, ~68 BPM calminho no ensaio
-      const barLen = beat * 4;
-      const t0 = ctx.currentTime + 0.06;
-      const step = PROG[barN % PROG.length];
-
-      // Acorde quente no tempo 1 (e um toque leve de resposta no tempo 3 na home)
-      playChord(step.ch, t0, barLen * 0.92, isHome ? 0.052 : 0.042);
-      if (isHome) playChord(step.ch.slice(1), t0 + beat * 2.5, beat * 1.4, 0.022);
-
-      // Baixo no tempo 1 e passagem leve no 3.5
-      playBass(step.bass, t0, beat * 2.4, isHome ? 0.075 : 0.055);
-      if (isHome && barN % 2 === 1) playBass(step.bass + 7, t0 + beat * 3, beat * 0.9, 0.045);
-
-      // Melodia de marimba/kalimba por movimento conjunto (nunca saltos aleatórios estridentes)
-      const motif = MOTIFS[(barN + Math.floor(Math.random() * 2)) % MOTIFS.length];
-      const playThisBar = isHome || (barN % 2 === 0); // no ensaio, deixa respirar a cada 2 compassos
-      if (playThisBar) {
-        motif.forEach(function (eighth, idx) {
-          if (!isHome && idx > 1) return; // mais esparsa dentro do ensaio
-          if (Math.random() < 0.18) return; // pausa ocasional natural
-          const delta = Math.floor(Math.random() * 5) - 2; // passo de -2 a +2 na pentatônica
-          lastNoteIdx = Math.max(0, Math.min(SCALE.length - 1, lastNoteIdx + delta));
-          const swing = (eighth % 2 === 1) ? beat * 0.04 : 0;
-          playMallet(SCALE[lastNoteIdx], t0 + eighth * (beat / 2) + swing, isHome ? 0.068 : 0.045);
-        });
-      }
-
-      // Shaker suave na home para reforçar o clima de joguinho
-      if (isHome) {
-        for (let i = 0; i < 8; i++) {
-          playShaker(t0 + i * (beat / 2) + (i % 2 ? beat * 0.04 : 0), i % 2 === 0 ? 0.011 : 0.006);
-        }
-      }
-
-      barN++;
-      musT = setTimeout(scheduleBar, Math.round(barLen * 1000) - 70);
-    }
-
-    function startMusic() {
-      if (!ok() || musOn) return;
-      musOn = true;
-      if (!musF) {
-        musF = ctx.createBiquadFilter();
-        musF.type = 'lowpass';
-        musF.frequency.value = mode === 'home' ? 2800 : 1600;
-        musF.connect(bus.musica);
-      }
-      scheduleBar();
-    }
-
-    function stopMusic() {
-      musOn = false;
-      if (musT) { clearTimeout(musT); musT = 0; }
-    }
-
-    // ajusta o filtro e o clima quando alterna entre 'home' e 'lab'
-    function applyMode() {
-      if (!ok()) return;
-      const t = ctx.currentTime;
-      if (musF) musF.frequency.setTargetAtTime(mode === 'home' ? 2800 : 1550, t, 0.9);
-      if (room) {
-        room.f.frequency.setTargetAtTime(mode === 'home' ? 420 : 280, t, 1.0);
-        room.hg.gain.setTargetAtTime(mode === 'lab' ? 0.009 : 0, t, 1.2);
-      }
-    }
-
-    // =========================================================
-    // API PÚBLICA
-    // =========================================================
     return {
       wake: wake, set: set, get: get, ok: ok,
 
-      // Home do laboratório 3D (chamar em lab3d.js)
       enterHome: function () {
         homeOn = true;
         if (mode !== 'lab') { mode = 'home'; wake(); }
@@ -633,28 +600,17 @@
         if (mode === 'home') { mode = 'off'; stopRub(); stopRoom(); stopMusic(); }
       },
 
-      // Entrada e saída de um ensaio
-      enter: function () {
-        mode = 'lab';
-        wake();
-      },
+      enter: function () { mode = 'lab'; wake(); },
       leave: function () {
+        clearTimeout(tapT);
         stopRub();
         if (homeOn) { mode = 'home'; applyMode(); }
         else { mode = 'off'; stopRoom(); stopMusic(); }
       },
 
-      // Pegar e pousar objetos (pousar sempre inclui o impacto na bancada de granito)
-      pick: function (kind) {
-        matOf(kind)(1.08);
-      },
-      put: function (kind) {
-        thud(WEIGHT[kind] || 0.7);
-        matOf(kind)(0.88);
-      },
-      hit: function (m, k) {
-        if (MAT[m]) MAT[m](k);
-      },
+      pick: function (kind) { matOf(kind)(1.06); },
+      put: function (kind) { thud(WEIGHT[kind] || 0.65); matOf(kind)(0.88); },
+      hit: function (m, k) { if (MAT[m]) MAT[m](k); },
 
       solo: solo,
       agua: agua,
@@ -662,8 +618,8 @@
       stopRub: stopRub,
 
       use: function (kind, tg) {
-        if (kind === 'pisseta') { MAT.plast(1.05); agua(0.75, 'jato'); return; }
-        if (kind === 'concha') { solo(0.6); return; }
+        if (kind === 'pisseta') { MAT.plast(1.0); agua(0.75, 'jato'); return; }
+        if (kind === 'concha') { solo(0.55); return; }
         if (kind === 'pano') { MAT.pano(); return; }
         matOf(kind)(0.95);
       },
@@ -671,50 +627,31 @@
       tap: function (tg) {
         tg = String(tg || '');
         if (tg === 'mao') { MAT.pele(); return; }
-        if (tg === 'sabao' || tg === 'pia') { agua(0.85); return; }
-        if (tg.indexOf('pro:') === 0) { MAT.vidro(0.92); setTimeout(function () { agua(1.0, 'agitar'); }, 160); return; }
+        if (tg === 'sabao' || tg === 'pia') { agua(0.8); return; }
+        if (tg.indexOf('pro:') === 0) { MAT.vidro(0.95); clearTimeout(tapT); tapT = setTimeout(function () { agua(0.9, 'agitar'); }, 150); return; }
         if (tg.indexOf('cap:') === 0) { MAT.ceramica(); return; }
-        if (tg.indexOf('tor:') === 0) { MAT.torrao(); return; }
-        if (tg.indexOf('band:') === 0) { MAT.aluminio(0.82); return; }
+        if (tg.indexOf('tor:') === 0 || tg.indexOf('pot:') === 0) { MAT.torrao(); return; }
+        if (tg.indexOf('band:') === 0) { MAT.aluminio(0.85); return; }
       },
 
       crack: crack,
 
-      // Feedbacks de interface (calorosos e com cara de jogo)
       no: function () {
         if (!ok() || !pref.sons) return;
         const t = ctx.currentTime;
         [246, 196].forEach(function (f, i) {
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'triangle'; o.frequency.value = f;
-          env(g, t + i * 0.09, 0.006, 0.075, 0.11);
+          env(g, t + i * 0.085, 0.006, 0.065, 0.10);
           o.connect(g); g.connect(bus.sons);
-          o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.15);
+          o.start(t + i * 0.085); o.stop(t + i * 0.085 + 0.14);
         });
       },
-      ui: function () {
-        if (!ok() || !pref.sons) return;
-        playMallet(79, ctx.currentTime, 0.08, bus.sons); // G5 curtinho e agradável
-      },
-      // Navegação na home do laboratório (entrar numa sala ou escolher ensaio)
-      nav: function (up) {
-        if (!ok() || !pref.sons) return;
-        const t = ctx.currentTime;
-        const notes = up === false ? [74, 69] : [69, 74]; // A4 <-> D5
-        notes.forEach(function (m, i) { playMallet(m, t + i * 0.055, 0.07, bus.sons); });
-      },
-      page: function () {
-        noise(pinkBuf, 'bandpass', 2600, 0.7, 0.12, 0.065, 0.015);
-        noise(whiteBuf, 'highpass', 3800, 0.6, 0.07, 0.025, 0.02, 0.03);
-      },
-      beep: function () {
-        modal(2620, [1], 0.085, 0.055, 0.005);
-      },
-      porta: function () {
-        thud(1.1);
-        modal(210, [1, 2.15], 0.22, 0.10, 0.02);
-        noise(pinkBuf, 'lowpass', 650, 0.6, 0.16, 0.07, 0.01);
-      },
+      ui: function () { equipClick(1.0); },
+      nav: function (up) { labChime(up === false ? [587.33, 440.00] : [523.25, 659.25]); },
+      page: function () { noise(pinkBuf, 'bandpass', 2200, 0.8, 0.10, 0.055, 0.015); },
+      beep: function () { labChime([523.25, 659.25]); },
+      porta: function () { thud(1.0); noise(pinkBuf, 'lowpass', 600, 0.7, 0.14, 0.06, 0.01); },
       passo: passo
     };
   }
