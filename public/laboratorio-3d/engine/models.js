@@ -1,11 +1,20 @@
 // Motor dos ensaios do EduSolos: peças 3D que todo ensaio de bancada usa.
 // Coordenadas do mundo (x, y, z) em cm: x ao longo da bancada, y em profundidade (0 = parede), z para cima.
 // Three.js usa (x, z, y). K é o kit do laboratório (world.js) e M os materiais de engine/mats.js.
+// ATENÇÃO À ASSINATURA DE lathe:
+//   - Aqui (P.lathe, usado em recipientes.js, ensaios-prep.js e termicos.js): lathe(grupo, pts, mat, x, y, z, n)
+//   - No kit de world.js (K.lathe, usado em mobiliario.js e caracterizacao.js): K.lathe(grupo, x, y, z, pts, mat, n)
 // Uso: const P = EduSolosModels(T, K, M);  P.room(grupo, ROOM, {...}); P.bench(grupo, 450, 90);
 (function (root) {
   function createModels(T, K, M) {
     // ---- formas simples
     function canvasTex(w, h, draw) {
+      if (typeof document === 'undefined') {
+        const t = new T.DataTexture(new Uint8Array(4), 1, 1, T.RGBAFormat);
+        t.userData = { c: null, draw: draw };
+        t.needsUpdate = true;
+        return t;
+      }
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const t = new T.CanvasTexture(c);
       t.encoding = T.sRGBEncoding;
@@ -50,9 +59,11 @@
       return plane(p, w, h, new T.MeshBasicMaterial({ map: tex }), x + w / 2, y, z + h / 2);
     }
     // pedra ou torrão irregular, achatado; o sorteio é fixo para a cena sair sempre igual
+    // opt.detail permite reduzir triângulos em pedrinhas decorativas (padrão 2; ex.: detail: 1 no balcão)
     let rseed = 7;
-    function rock(p, x, y, r, m) {
-      const g = new T.IcosahedronGeometry(r, 2), a = g.attributes.position;
+    function rock(p, x, y, r, m, opt) {
+      const detail = (opt && opt.detail != null) ? opt.detail : 2;
+      const g = new T.IcosahedronGeometry(r, detail), a = g.attributes.position;
       rseed = (rseed * 16807) % 2147483647;
       const ph1 = (rseed / 2147483647) * 6.28;
       rseed = (rseed * 16807) % 2147483647;
@@ -132,10 +143,19 @@
       (o.windows || []).forEach(function (wd) { janela(g, wd[0], wd[1], wd[2], wd[3]); });
       if (o.lamps) {
         const lamps = new T.Group(); g.add(lamps);
+        const LM = root.EduSolosModels && root.EduSolosModels.labroom;
+        const MT0 = o.MT || (root.EduSolosMats ? root.EduSolosMats(T) : null);
         o.lamps.xs.forEach(function (lx) {
           o.lamps.ys.forEach(function (ly) {
-            bx(lamps, lx - 62, ly - 5, R.h - 3, 124, 10, 3, M.ledHousing, false);
-            bx(lamps, lx - 60, ly - 2, R.h - 3.6, 120, 4, 0.6, M.led, false);
+            if (LM && LM.luminariaLED && MT0 && K && K.box) {
+              const lg = new T.Group();
+              LM.luminariaLED({ T: T, K: K, M: M, MT: MT0 }, lg);
+              lg.position.set(lx, R.h - 5.4, ly);
+              lamps.add(lg);
+            } else {
+              bx(lamps, lx - 62, ly - 5, R.h - 3, 124, 10, 3, M.ledHousing, false);
+              bx(lamps, lx - 60, ly - 2, R.h - 3.6, 120, 4, 0.6, M.led, false);
+            }
           });
         });
       }

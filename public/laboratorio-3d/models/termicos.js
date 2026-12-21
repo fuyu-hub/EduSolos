@@ -3,6 +3,7 @@
   'use strict';
 
   root.EduSolosModels = root.EduSolosModels || {};
+  const _termTexCache = {};
 
   function roundRect(T, w, h, r) {
     const s = new T.Shape(), hw = w / 2, hh = h / 2;
@@ -16,7 +17,7 @@
   // ---- 1. Estufa de secagem (105 °C a 110 °C) com venezianas, chaminé regulável, painel PID e porta com gaxeta
   function buildEstufa(d, est, cfg) {
     const T = d.T, M = d.M, MT = d.MT, Z = d.Z, K = d.K;
-    const bx = d.bx, cyl = d.cyl, plane = d.plane, label = d.label, button = d.button;
+    const bx = d.bx, cyl = d.cyl, plane = d.plane, label = d.label, button = d.button || function () {};
     const EX = cfg.EX, EW = cfg.EW, ED = cfg.ED, EH = cfg.EH, EY = cfg.EY;
 
     // 4 pés de borracha reforçados
@@ -67,12 +68,14 @@
     const panelFace = bx(est, EX + 1, EY + ED - 0.15, Z + EH + 0.45, EW - 2, 0.35, 5.3, M.plasticDark, false);
     panelFace.castShadow = false;
     // interruptor vermelho iluminado + 2 LEDs piloto (verde energia / âmbar aquecimento)
-    bx(est, EX + 2.2, EY + ED + 0.18, Z + EH + 1.8, 1.9, 0.65, 2.5, new T.MeshPhongMaterial({ color: MT.col('#d93829'), emissive: MT.col('#661108'), shininess: 80 }), false);
-    cyl(est, EX + 5.4, EY + ED + 0.22, Z + EH + 3.6, 0.38, 0.25, new T.MeshBasicMaterial({ color: 0x38d96c }), 10).rotation.x = Math.PI / 2;
-    cyl(est, EX + 5.4, EY + ED + 0.22, Z + EH + 2.3, 0.38, 0.25, new T.MeshBasicMaterial({ color: 0xf59e0b }), 10).rotation.x = Math.PI / 2;
+    bx(est, EX + 2.2, EY + ED + 0.18, Z + EH + 1.8, 1.9, 0.65, 2.5, MT.phoShared ? MT.phoShared('#d93829', 80, null, { emissive: '#661108' }) : new T.MeshPhongMaterial({ color: MT.col('#d93829'), emissive: MT.col('#661108'), shininess: 80 }), false);
+    cyl(est, EX + 5.4, EY + ED + 0.22, Z + EH + 3.6, 0.38, 0.25, MT.basicShared ? MT.basicShared(0x38d96c) : new T.MeshBasicMaterial({ color: 0x38d96c }), 10).rotation.x = Math.PI / 2;
+    cyl(est, EX + 5.4, EY + ED + 0.22, Z + EH + 2.3, 0.38, 0.25, MT.basicShared ? MT.basicShared(0xf59e0b) : new T.MeshBasicMaterial({ color: 0xf59e0b }), 10).rotation.x = Math.PI / 2;
 
     const estLed = label(est, EX + 25.5, EY + ED + 0.26, Z + EH + 1.25, 12.6, 3.6, estTex);
     estLed.material.dispose(); estLed.material = new T.MeshBasicMaterial({ map: estTex, toneMapped: false });
+    estLed.name = 'visor_lcd';
+    estLed.userData = { part: 'visor_lcd', dynamic: true };
 
     label(est, EX + 7.2, EY + ED + 0.26, Z + EH + 1.8, 16.5, 2.6, MT.plateTex(['ESTUFA  105 °C a 110 °C'], { w: 256, h: 40, bg: '#2c343a', fg: '#eef2f5' }));
 
@@ -92,6 +95,8 @@
 
     // porta articulada com gaxeta de silicone, contraporta inox, espelho do trinco e puxador cromado
     const door = K.pivot(est, EX, EY + ED, Z + 0.6);
+    door.name = 'porta_estufa';
+    door.userData = { part: 'porta_estufa' };
     bx(door, 0, 0, 0, EW, 2.1, EH - 0.2, M.paint);
     bx(door, 2.6, -0.32, 2.6, EW - 5.2, 0.32, EH - 5.4, M.gasket, false);
     bx(door, 3.8, -0.46, 3.8, EW - 7.6, 0.18, EH - 7.8, M.steel, false);
@@ -102,15 +107,23 @@
     K.rod(door, [EW - 4.0, 2.2, 32], [EW - 4.0, 4.0, 32], 0.46, M.chrome, 10);
 
     const ESL = [];
-    SHELVES.forEach(function (sz) { [EX + 11, EX + 23, EX + 35].forEach(function (sx) { ESL.push([sx, 22, sz + 0.4]); }); });
+    const slotY = EY + ED * 0.5;
+    SHELVES.forEach(function (sz) { [EX + 11, EX + 23, EX + 35].forEach(function (sx) { ESL.push([sx, slotY, sz + 0.4]); }); });
     const estPick = new T.Group(); est.add(estPick); estPick.visible = false;
     const pickM = new T.MeshBasicMaterial({ visible: false });
+    const sockets = {};
     ESL.forEach(function (p, i) {
       const o = new T.Mesh(new T.BoxGeometry(10.5, 9, 18), pickM);
       o.position.set(p[0], p[2] + 4.5, p[1]); o.userData.estSlot = i; estPick.add(o);
+      const sk = new T.Object3D();
+      sk.name = 'socket_slot_' + i;
+      sk.userData = { socket: 'slot_' + i };
+      sk.position.set(p[0], p[2], p[1]);
+      est.add(sk);
+      sockets['slot_' + i] = sk;
     });
 
-    return { estTex: estTex, door: door, ESL: ESL, estPick: estPick, SHELVES: SHELVES };
+    return { estTex: estTex, door: door, ESL: ESL, estPick: estPick, SHELVES: SHELVES, sockets: sockets };
   }
 
   // ---- 2. Suporte refratário do pote (tela cerâmica com marca de queima, aro de ferro e pés cromados)
@@ -137,13 +150,29 @@
     meshGeo.rotateX(-Math.PI / 2);
     const wireMesh = new T.Mesh(meshGeo, M.grid || M.steel); wireMesh.position.y = 3.06; put(supA, wireMesh);
 
-    const cerCv = document.createElement('canvas'); cerCv.width = 128; cerCv.height = 128;
-    const cc = cerCv.getContext('2d');
-    const grd = cc.createRadialGradient(64, 64, 6, 64, 64, 60);
-    grd.addColorStop(0, '#cfc8bc'); grd.addColorStop(0.55, '#e8e4da'); grd.addColorStop(1, '#f4f1ea');
-    cc.fillStyle = grd; cc.fillRect(0, 0, 128, 128);
-    const cerTex = new T.CanvasTexture(cerCv); cerTex.encoding = T.sRGBEncoding;
-    cyl(supA, 0, 0, 3.31, 3.9, 0.1, new T.MeshLambertMaterial({ map: cerTex }), 28);
+    let cerMat = MT.lam('#e8e4da');
+    if (_termTexCache.cerTex) {
+      cerMat = new T.MeshLambertMaterial({ map: _termTexCache.cerTex });
+    } else if (typeof document !== 'undefined' && document.createElement) {
+      const cerCv = document.createElement('canvas'); cerCv.width = 128; cerCv.height = 128;
+      const cc = cerCv.getContext('2d');
+      if (cc) {
+        const grd = cc.createRadialGradient(64, 64, 6, 64, 64, 60);
+        grd.addColorStop(0, '#cfc8bc'); grd.addColorStop(0.55, '#e8e4da'); grd.addColorStop(1, '#f4f1ea');
+        cc.fillStyle = grd; cc.fillRect(0, 0, 128, 128);
+        const cerTex = new T.CanvasTexture(cerCv); cerTex.encoding = T.sRGBEncoding;
+        cerTex.userData = { shared: true };
+        _termTexCache.cerTex = cerTex;
+        cerMat = new T.MeshLambertMaterial({ map: cerTex });
+      }
+    }
+    cyl(supA, 0, 0, 3.31, 3.9, 0.1, cerMat, 28);
+    const sockPote = new T.Object3D();
+    sockPote.name = 'socket_pote';
+    sockPote.userData = { socket: 'pote' };
+    sockPote.position.set(0, 3.41, 0);
+    supA.add(sockPote);
+    return { g: supA, sockets: { pote: sockPote } };
   }
 
   // ---- 3. Pote do álcool em aço inox escovado com borda virada e chamas espaçadas sem Z-fighting
@@ -160,10 +189,10 @@
     const poteS = soilLayer(poteG, 4.58, 0.38);
     const alcM = new T.MeshPhongMaterial({ color: MT.col('#dff2ff'), transparent: true, opacity: 0.48, shininess: 140, depthWrite: false });
     const poteAlc = new T.Mesh(new T.CylinderGeometry(4.68, 4.68, 0.22, 32), alcM);
-    poteAlc.visible = false; poteG.add(poteAlc);
+    poteAlc.position.y = 0.5; poteAlc.visible = false; poteG.add(poteAlc);
 
     // chamas do álcool bem distribuídas (sem cones sobrepostos)
-    const fA = new T.Group(); poteG.add(fA); fA.visible = false; fA.position.y = 1.4;
+    const fA = new T.Group(); fA.name = 'chama_pote'; poteG.add(fA); fA.visible = false; fA.position.y = 1.4;
     const ringPts = [
       [0, 0, 1.55, 10.6],
       [2.1, 0.9, 1.45, 8.6], [-2.1, 0.8, 1.45, 8.9],
@@ -183,15 +212,24 @@
     const bx = d.bx, flame = d.flame;
 
     // textura da lixa lateral de fósforo
-    const lixCv = document.createElement('canvas'); lixCv.width = 64; lixCv.height = 32;
-    const lx = lixCv.getContext('2d');
-    lx.fillStyle = '#4e3124'; lx.fillRect(0, 0, 64, 32);
-    for (let i = 0; i < 160; i++) {
-      lx.fillStyle = (i % 2 === 0) ? '#3a2218' : '#6b4534';
-      lx.fillRect((i * 19) % 64, (i * 11) % 32, 2, 2);
+    let lixa = MT.lam('#4e3124');
+    if (_termTexCache.lixTex) {
+      lixa = new T.MeshLambertMaterial({ map: _termTexCache.lixTex });
+    } else if (typeof document !== 'undefined' && document.createElement) {
+      const lixCv = document.createElement('canvas'); lixCv.width = 64; lixCv.height = 32;
+      const lx = lixCv.getContext('2d');
+      if (lx) {
+        lx.fillStyle = '#4e3124'; lx.fillRect(0, 0, 64, 32);
+        for (let i = 0; i < 160; i++) {
+          lx.fillStyle = (i % 2 === 0) ? '#3a2218' : '#6b4534';
+          lx.fillRect((i * 19) % 64, (i * 11) % 32, 2, 2);
+        }
+        const lixTex = new T.CanvasTexture(lixCv); lixTex.encoding = T.sRGBEncoding;
+        lixTex.userData = { shared: true };
+        _termTexCache.lixTex = lixTex;
+        lixa = new T.MeshLambertMaterial({ map: lixTex });
+      }
     }
-    const lixTex = new T.CanvasTexture(lixCv); lixTex.encoding = T.sRGBEncoding;
-    const lixa = new T.MeshLambertMaterial({ map: lixTex });
     const sleeveM = MT.lam('#c93b2b');
 
     bx(foG, -3.1, -2.05, 0, 6.2, 4.1, 0.16, sleeveM);
@@ -200,19 +238,29 @@
     bx(foG, -3.1, 1.89, 0.16, 6.2, 0.16, 1.28, lixa);
 
     // rótulo impresso estilo caixa de fósforos de laboratório
-    const lblCv = document.createElement('canvas'); lblCv.width = 256; lblCv.height = 160;
-    const lc = lblCv.getContext('2d');
-    lc.fillStyle = '#f8efd6'; lc.fillRect(0, 0, 256, 160);
-    lc.strokeStyle = '#a8231a'; lc.lineWidth = 6; lc.strokeRect(8, 8, 240, 144);
-    lc.fillStyle = '#a8231a'; lc.fillRect(16, 16, 224, 36);
-    lc.fillStyle = '#f8efd6'; lc.textAlign = 'center'; lc.textBaseline = 'middle';
-    lc.font = 'bold 24px sans-serif'; lc.fillText('FÓSFOROS', 128, 35);
-    // ícone de chama estilizado
-    lc.fillStyle = '#d94c1a'; lc.beginPath(); lc.ellipse(128, 92, 16, 26, 0, 0, Math.PI * 2); lc.fill();
-    lc.fillStyle = '#facc15'; lc.beginPath(); lc.ellipse(128, 98, 8, 14, 0, 0, Math.PI * 2); lc.fill();
-    lc.fillStyle = '#332820'; lc.font = 'bold 14px sans-serif'; lc.fillText('SEGURANÇA · 40 PALITOS', 128, 134);
-    const foLabTex = new T.CanvasTexture(lblCv); foLabTex.encoding = T.sRGBEncoding;
-    const foLab = new T.Mesh(new T.PlaneGeometry(5.4, 3.35), new T.MeshLambertMaterial({ map: foLabTex }));
+    let foLabMat = MT.lam('#f8efd6');
+    if (_termTexCache.foLabTex) {
+      foLabMat = new T.MeshLambertMaterial({ map: _termTexCache.foLabTex });
+    } else if (typeof document !== 'undefined' && document.createElement) {
+      const lblCv = document.createElement('canvas'); lblCv.width = 256; lblCv.height = 160;
+      const lc = lblCv.getContext('2d');
+      if (lc) {
+        lc.fillStyle = '#f8efd6'; lc.fillRect(0, 0, 256, 160);
+        lc.strokeStyle = '#a8231a'; lc.lineWidth = 6; lc.strokeRect(8, 8, 240, 144);
+        lc.fillStyle = '#a8231a'; lc.fillRect(16, 16, 224, 36);
+        lc.fillStyle = '#f8efd6'; lc.textAlign = 'center'; lc.textBaseline = 'middle';
+        lc.font = 'bold 24px sans-serif'; lc.fillText('FÓSFOROS', 128, 35);
+        // ícone de chama estilizado
+        lc.fillStyle = '#d94c1a'; lc.beginPath(); lc.ellipse(128, 92, 16, 26, 0, 0, Math.PI * 2); lc.fill();
+        lc.fillStyle = '#facc15'; lc.beginPath(); lc.ellipse(128, 98, 8, 14, 0, 0, Math.PI * 2); lc.fill();
+        lc.fillStyle = '#332820'; lc.font = 'bold 14px sans-serif'; lc.fillText('SEGURANÇA · 40 PALITOS', 128, 134);
+        const foLabTex = new T.CanvasTexture(lblCv); foLabTex.encoding = T.sRGBEncoding;
+        foLabTex.userData = { shared: true };
+        _termTexCache.foLabTex = foLabTex;
+        foLabMat = new T.MeshLambertMaterial({ map: foLabTex });
+      }
+    }
+    const foLab = new T.Mesh(new T.PlaneGeometry(5.4, 3.35), foLabMat);
     foLab.rotation.x = -Math.PI / 2; foLab.position.set(0, 1.62, 0); foG.add(foLab);
 
     // gaveta interna de papelão kraft ligeiramente entreaberta com 10 palitos de madeira + cabeça vermelha
@@ -238,7 +286,7 @@
     }
 
     // palito animado que sai da caixa
-    const palito = new T.Group(); foG.add(palito); palito.visible = false;
+    const palito = new T.Group(); palito.position.y = 0.6; foG.add(palito); palito.visible = false;
     bx(palito, -4.4, -0.12, -0.12, 4.4, 0.24, 0.24, palWoodM, false);
     const cabeca = K.sphere(palito, 0.16, 0, 0, 0.28, palHeadM);
     const fM = new T.Group(); palito.add(fM); fM.visible = false; fM.position.set(0.32, 0, 0);
@@ -253,9 +301,9 @@
     const T = d.T, M = d.M, MT = d.MT, K = d.K;
     const cyl = d.cyl, put = d.put, flame = d.flame;
 
-    const fogBodyM = MT.std({ color: '#4d5863', metalness: 0.22, roughness: 0.42, envMapIntensity: 0.85 });
-    const fogGrateM = MT.std({ color: '#3c454d', metalness: 0.28, roughness: 0.55, envMapIntensity: 0.75 });
-    const brassM = MT.std({ color: '#d8ab54', metalness: 0.74, roughness: 0.28, envMapIntensity: 1.05 });
+    const fogBodyM = MT.stdShared ? MT.stdShared({ color: '#4d5863', metalness: 0.22, roughness: 0.42, envMapIntensity: 0.85 }) : MT.std({ color: '#4d5863', metalness: 0.22, roughness: 0.42, envMapIntensity: 0.85 });
+    const fogGrateM = MT.stdShared ? MT.stdShared({ color: '#3c454d', metalness: 0.28, roughness: 0.55, envMapIntensity: 0.75 }) : MT.std({ color: '#3c454d', metalness: 0.28, roughness: 0.55, envMapIntensity: 0.75 });
+    const brassM = MT.stdShared ? MT.stdShared({ color: '#d8ab54', metalness: 0.74, roughness: 0.28, envMapIntensity: 1.05 }) : MT.std({ color: '#d8ab54', metalness: 0.74, roughness: 0.28, envMapIntensity: 1.05 });
 
     // 4 pés de borracha
     [[-8.4, -8.4], [8.4, -8.4], [-8.4, 8.4], [8.4, 8.4]].forEach(function (q) {
@@ -298,7 +346,7 @@
     });
 
     // anel de 12 chamas azuis de gás saindo radialmente da coroa do queimador (abaixo da trempe em y=8.0, sem atravessar a frigideira)
-    const fF = new T.Group(); fF.position.set(0, 6.92, 0); fog.add(fF); fF.visible = false;
+    const fF = new T.Group(); fF.name = 'chama_fogareiro'; fF.position.set(0, 6.92, 0); fog.add(fF); fF.visible = false;
     for (let i = 0; i < 12; i++) {
       const an = i / 12 * Math.PI * 2;
       const fx = Math.cos(an) * 4.25, fz = Math.sin(an) * 4.25;
@@ -310,7 +358,12 @@
       flame(gJ, 0, 0, 0, 0.48, 0.95, d.FLAME_G);
       fF.add(gJ);
     }
-    return { fF: fF };
+    const sockFrig = new T.Object3D();
+    sockFrig.name = 'socket_frigideira';
+    sockFrig.userData = { socket: 'frigideira' };
+    sockFrig.position.set(0, 8.0, 0);
+    fog.add(sockFrig);
+    return { fF: fF, sockets: { frigideira: sockFrig } };
   }
 
   // ---- 6. Frigideira metálica antiaderente/ferro fundido com cabo de baquelite rebitado e vapor
@@ -341,7 +394,7 @@
     hang.rotation.x = Math.PI / 2; hang.position.set(0, 4.82, 23.15); frG.add(hang);
 
     const frS = soilLayer(frG, 8.7, 0.62);
-    const vapor = new T.Group(); frG.add(vapor); vapor.visible = false;
+    const vapor = new T.Group(); vapor.name = 'vapor_frigideira'; frG.add(vapor); vapor.visible = false;
     const vapGeo = new T.SphereGeometry(1.55, 12, 8);
     for (let i = 0; i < 6; i++) {
       const vm = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.26, depthWrite: false });
@@ -368,25 +421,71 @@
 
   C.register('estufa_secagem', {
     name: 'Estufa de secagem', cat: CAT, animated: true,
-    build: function (ctx) {
-      const g = ctx.safeClone(ctx.getAmo().ST.est.g);
-      const door = g.children.find(function (ch) { return ch.isGroup && ch.children.length >= 2; });
+    collider: { type: 'box', size: [46, 40, 56], blocksWalk: false, blocksDrop: true },
+    build: function (ctx, opt) {
+      opt = opt || {};
+      const EW = opt.EW || 46, ED = opt.ED || 40, EH = opt.EH || 46;
+      const g = new ctx.T.Group();
+      g.name = 'estufa_secagem';
+      const P = ctx.P;
+      const res = buildEstufa(
+        { T: ctx.T, M: ctx.M, MT: ctx.MT, Z: 0, K: ctx.K, bx: P.bx, cyl: P.cyl, plane: P.plane, label: P.label },
+        g,
+        { EX: -EW / 2, EY: -ED / 2, EW: EW, ED: ED, EH: EH }
+      );
       return {
         g: g,
-        animate: door ? function (t) {
-          door.rotation.y = -(0.5 - 0.5 * Math.cos(t * 1.1)) * 1.35;
+        tex: res.estTex,
+        sockets: res.sockets,
+        parts: { porta_estufa: res.door, visor_lcd: g.getObjectByName('visor_lcd') },
+        animate: res.door ? function (t) {
+          res.door.rotation.y = -(0.5 - 0.5 * Math.cos(t * 1.1)) * 1.35;
         } : null
       };
     }
   });
 
+  function mkTermDeps(ctx) {
+    const T = ctx.T, M = ctx.M, MT = ctx.MT, P = ctx.P;
+    const FLAME = new T.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.82, depthWrite: false });
+    const FLAME_A = new T.MeshBasicMaterial({ color: '#ff6a14', transparent: true, opacity: 0.72, depthWrite: false });
+    const FLAME_Y = new T.MeshBasicMaterial({ color: '#ffbd38', transparent: true, opacity: 0.68, depthWrite: false, blending: T.AdditiveBlending });
+    const FLAME_G = new T.MeshBasicMaterial({ color: '#4aa2ff', transparent: true, opacity: 0.58, depthWrite: false, blending: T.AdditiveBlending });
+    const FLAME_GEO = new T.LatheGeometry(
+      [[0.01, 0], [0.58, 0.10], [0.96, 0.28], [0.84, 0.50], [0.52, 0.74], [0.20, 0.90], [0.01, 1.0]]
+        .map(function (q) { return new T.Vector2(q[0], q[1]); }), 16
+    );
+    function flame(p, cx, cy, cz, r, h, m) {
+      const o = new T.Mesh(FLAME_GEO, m || FLAME);
+      o.position.set(cx, cz, cy); o.scale.set(r, h, r); o.castShadow = false;
+      o.userData.baseH = h; o.userData.baseR = r;
+      p.add(o);
+      return o;
+    }
+    function soilLayer(p, r, z0) {
+      const m = new T.MeshLambertMaterial({ color: MT.col('#7c563a') });
+      const o = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 30).translate(0, 0.5, 0), m);
+      o.position.y = z0; o.scale.set(r, 0.01, r); o.visible = false; p.add(o);
+      return { o: o, m: m, r: r, z0: z0 };
+    }
+    return {
+      T: T, M: M, MT: MT, K: ctx.K,
+      bx: P.bx, cyl: P.cyl, put: P.put, lathe: P.lathe,
+      flame: flame, soilLayer: soilLayer,
+      FLAME: FLAME, FLAME_A: FLAME_A, FLAME_Y: FLAME_Y, FLAME_G: FLAME_G
+    };
+  }
+
   C.register('fogareiro', {
     name: 'Fogareiro a gás (com chama)', cat: CAT, animated: true,
     build: function (ctx) {
-      const g = ctx.safeClone(ctx.getUmi().ST.fog.g);
-      const fl = g.children.find(function (ch) { return ch.isGroup && ch.children.length >= 6; });
+      const g = new ctx.T.Group(); g.name = 'fogareiro';
+      const res = buildFogareiro(mkTermDeps(ctx), g);
+      const fl = res.fF;
       return {
         g: g,
+        sockets: res.sockets,
+        parts: { chama_fogareiro: fl },
         animate: fl ? function (t) {
           fl.visible = true;
           fl.children.forEach(function (c, i) {
@@ -400,11 +499,13 @@
   C.register('pote_queima', {
     name: 'Pote do álcool (com chama)', cat: CAT, animated: true,
     build: function (ctx) {
-      const g = ctx.safeClone(ctx.getUmi().IT.pote.g);
-      const fl = g.children.find(function (ch) { return ch.isGroup && ch.children.length >= 5; });
+      const g = new ctx.T.Group(); g.name = 'pote_queima';
+      const res = buildPote(mkTermDeps(ctx), g);
+      const fl = res.fA;
       const baseScales = fl ? fl.children.map(function (c) { return c.scale.y; }) : [];
       return {
         g: g,
+        parts: { chama_pote: fl },
         animate: fl ? function (t) {
           fl.visible = true;
           fl.children.forEach(function (c, i) {
@@ -419,10 +520,12 @@
   C.register('frigideira', {
     name: 'Frigideira metálica (com vapor)', cat: CAT, animated: true,
     build: function (ctx) {
-      const g = ctx.safeClone(ctx.getUmi().IT.frig.g);
-      const vap = g.children.find(function (ch) { return ch.isGroup && ch.children.length === 6; });
+      const g = new ctx.T.Group(); g.name = 'frigideira';
+      const res = buildFrigideira(mkTermDeps(ctx), g);
+      const vap = res.vapor;
       return {
         g: g,
+        parts: { vapor_frigideira: vap },
         animate: vap ? function (t) {
           vap.visible = true;
           vap.children.forEach(function (v, i) {
@@ -439,11 +542,19 @@
 
   C.register('suporte_alcool', {
     name: 'Suporte refratário do pote', cat: CAT,
-    build: function (ctx) { return { g: ctx.safeClone(ctx.getUmi().ST.supA.g) }; }
+    build: function (ctx) {
+      const g = new ctx.T.Group(); g.name = 'suporte_alcool';
+      const res = buildSuporteAlcool(mkTermDeps(ctx), g);
+      return { g: g, sockets: res.sockets };
+    }
   });
 
   C.register('caixa_fosforos', {
     name: 'Caixa de fósforos', cat: CAT,
-    build: function (ctx) { return { g: ctx.safeClone(ctx.getUmi().IT.fosforo.g) }; }
+    build: function (ctx) {
+      const g = new ctx.T.Group(); g.name = 'caixa_fosforos';
+      buildCaixaFosforos(mkTermDeps(ctx), g);
+      return { g: g };
+    }
   });
 })(this);

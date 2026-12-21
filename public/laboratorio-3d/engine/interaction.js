@@ -60,7 +60,7 @@
     // ---- renderizador do ensaio: saída sRGB, ACES Filmic Tone Mapping, mapa de ambiente procedural (PMREM) e nitidez equilibrada;
     // ao sair, volta ao que o laboratório usava
     const saved = {};
-    function setRender(enter) {
+    function setRender(enter, sceneArg) {
       if (enter) {
         saved.enc = renderer.outputEncoding; saved.tm = renderer.toneMapping; saved.exp = renderer.toneMappingExposure;
         saved.clear = renderer.getClearColor ? renderer.getClearColor(new T.Color()).getHex() : null;
@@ -73,7 +73,7 @@
         if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.2));
         // Aplica o mapa de ambiente procedural na cena do ensaio (dá reflexos reais aos metais, vidro e porcelana PBR)
         if (root.EduSolosMats && root.EduSolosMats.labEnv) {
-          let sc = o.scene || cam;
+          let sc = sceneArg || o.scene || cam;
           while (sc && sc.parent) sc = sc.parent;
           if (sc && sc.isScene && !sc.environment) {
             const env = root.EduSolosMats.labEnv(T, renderer);
@@ -85,6 +85,7 @@
         renderer.outputEncoding = saved.enc; renderer.toneMapping = saved.tm; renderer.toneMappingExposure = saved.exp;
         if (saved.clear != null && renderer.setClearColor) renderer.setClearColor(saved.clear);
         if (saved.pr != null && renderer.setPixelRatio) renderer.setPixelRatio(saved.pr);
+        saved.enc = null;
       }
     }
 
@@ -92,6 +93,7 @@
     const ray = new T.Raycaster(), v2 = new T.Vector2(0, 0), pl = new T.Plane(new T.Vector3(0, 1, 0), 0), hp = new T.Vector3();
     const _bb = new T.Box3();
     const _footCache = {};
+    let _fpSeq = 0;
 
     function cast(sx, sy, objs) {
       v2.set(sx, sy);
@@ -102,18 +104,18 @@
     // calcula a pegada 2D (dx0..dx1 em X, dy0..dy1 em Y da bancada) relativa à posição do item na rotação de descanso
     function itemFootprint(item, rot) {
       const r = rot || [0, 0, 0];
-      const key = (item.id || item.name || 'it') + '|' + r[0].toFixed(2) + ',' + r[1].toFixed(2) + ',' + r[2].toFixed(2);
-      if (_footCache[key]) return _footCache[key];
       const g = item.g;
       if (!g) return { x0: -5, x1: 5, y0: -5, y1: 5 };
+      if (!item._fpId) item._fpId = ++_fpSeq;
+      const sx = g.scale.x, sy = g.scale.y, sz = g.scale.z;
+      const key = item._fpId + '|' + r[0].toFixed(2) + ',' + r[1].toFixed(2) + ',' + r[2].toFixed(2) + '|' + sx.toFixed(2) + ',' + sy.toFixed(2) + ',' + sz.toFixed(2);
+      if (_footCache[key]) return _footCache[key];
       const ox = g.position.x, oy = g.position.y, oz = g.position.z;
       const rx = g.rotation.x, ry = g.rotation.y, rz = g.rotation.z;
-      const sx = g.scale.x, sy = g.scale.y, sz = g.scale.z;
       const vis = g.visible;
       g.visible = true;
       g.position.set(0, 0, 0);
       g.rotation.set(r[0], r[1], r[2]);
-      g.scale.set(1, 1, 1);
       g.updateMatrixWorld(true);
       _bb.setFromObject(g);
       g.position.set(ox, oy, oz);
@@ -150,6 +152,20 @@
       }
       addDict(sc.IT);
       addDict(sc.ST);
+      // obstáculo estático da sala (estufa fixa mesclada na geometria da bancada da frente)
+      if (sc.LR && sc.LR.hasStaticOven && sc.LR.benches && sc.LR.benches.estufa) {
+        const es = sc.LR.benches.estufa;
+        if (Math.abs((es.z || 0) - surfaceZ) <= 4) {
+          obs.push({ x0: es.x, x1: es.x + es.w, y0: es.y, y1: es.y + es.d });
+        }
+      }
+      if (sc.extraObstacles && sc.extraObstacles.length) {
+        sc.extraObstacles.forEach(function (eo) {
+          if (eo && Math.abs((eo.z != null ? eo.z : surfaceZ) - surfaceZ) <= 4) {
+            obs.push({ x0: eo.x0, x1: eo.x1, y0: eo.y0, y1: eo.y1 });
+          }
+        });
+      }
       return obs;
     }
 
@@ -174,8 +190,8 @@
       // limites internos seguros para o item não ficar pendurado fora da borda da bancada
       const minX = s.x0 - fp.x0 + 1.0, maxX = s.x1 - fp.x1 - 1.0;
       const minY = s.y0 - fp.y0 + 1.0, maxY = s.y1 - fp.y1 - 1.0;
-      const cx0 = minX <= maxX ? Math.max(minX, Math.min(maxX, px)) : px;
-      const cy0 = minY <= maxY ? Math.max(minY, Math.min(maxY, py)) : py;
+      const cx0 = minX <= maxX ? Math.max(minX, Math.min(maxX, px)) : (s.x0 + s.x1) / 2;
+      const cy0 = minY <= maxY ? Math.max(minY, Math.min(maxY, py)) : (s.y0 + s.y1) / 2;
 
       if (!overlapsAny(cx0, cy0, fp, obs, gap)) {
         const res = [cx0, cy0, s.z + lift];
@@ -261,7 +277,7 @@
     // posição do cursor (pixels do palco) para o espaço da tela
     function ndc(x, y) { return [x / W * 2 - 1, -(y / H * 2 - 1)]; }
 
-    function destroy() { offAll(); if (ro) { ro.disconnect(); ro = null; } }
+    function destroy() { setRender(false); leaveFull(); offAll(); if (ro) { ro.disconnect(); ro = null; } }
 
     return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull,
       resize: resize, size: size, observe: observe, setRender: setRender, cast: cast, pickWithInner: pickWithInner, dropAt: dropAt,

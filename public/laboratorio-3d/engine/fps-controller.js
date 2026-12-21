@@ -72,9 +72,11 @@
         cam.position.copy(_p1);
         cam.quaternion.copy(_q1);
       }
-      const fov = FOV * (state.focus ? 1 : state.zoom);
-      const kFov = 1 - Math.exp(-(state._dt || (1 / 60)) * 14);
-      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * kFov; cam.updateProjectionMatrix(); }
+      if (!(cam.userData && cam.userData.animFov)) {
+        const fov = FOV * (state.focus ? 1 : state.zoom);
+        const kFov = 1 - Math.exp(-(state._dt || (1 / 60)) * 14);
+        if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * kFov; cam.updateProjectionMatrix(); }
+      }
       cam.updateMatrixWorld();
     }
     // olhar de perto: a câmera desliza até o ponto e volta depois
@@ -228,7 +230,7 @@
       // Atualiza o índice do posto mais próximo para o HUD
       let best = 0, bd = 1e9;
       for (let i = 0; i < SPOTS.length; i++) {
-        const d = Math.abs(state.x - SPOTS[i].x);
+        const d = Math.hypot(state.x - SPOTS[i].x, state.y - SPOTS[i].y);
         if (d < bd) { bd = d; best = i; }
       }
       if (best !== state.spotIndex) {

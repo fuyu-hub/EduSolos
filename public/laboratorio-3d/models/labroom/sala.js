@@ -15,13 +15,13 @@
 
   // ---- 1. Bancada de granito (módulo 220 cm) com frontão, rodapé recuado, 4 portas, 4 gavetas e puxadores cromados
   function buildBancadaLab(ctx, g) {
-    const B = ctx.K.box, M = ctx.M, MT = ctx.MT;
+    const T = ctx.T, B = ctx.K.box, M = ctx.M, MT = ctx.MT;
     const W = 220, D = 90, H = 90;
-    const granM = M.granite || MT.lam('#7d7c77');
-    const cabM = M.cabinet || MT.lam('#e4e7ea');
-    const recessM = MT.lam('#5f6770');
-    const kickM = MT.lam('#3a4046');
-    const chromeM = M.chrome || MT.pho('#d8dfe4', 120, '#ffffff');
+    const granM = M.granite || MT.lamShared('#7d7c77');
+    const cabM = M.cabinet || MT.lamShared('#e4e7ea');
+    const recessM = MT.lamShared('#5f6770');
+    const kickM = MT.lamShared('#3a4046');
+    const chromeM = M.chrome || MT.phoShared('#d8dfe4', 120, '#ffffff');
 
     // rodapé recuado escuro + corpo principal do gabinete (frente em y = 85.8)
     B(g, 4, 8, 0, W - 8, D - 14, 10, kickM);
@@ -46,14 +46,26 @@
     // tampo de granito polido com pingadeira frontal e frontão traseiro de 10 cm
     B(g, 0, 0, H - 4, W, D, 4, granM);
     B(g, 0, 0, H, W, 2.5, 10, granM);
+
+    // sockets de apoio no tampo (esquerda, centro, direita)
+    const sockets = {};
+    [['topo_esq', 45], ['topo_centro', 110], ['topo_dir', 175]].forEach(function (s) {
+      const sk = new T.Object3D();
+      sk.name = 'socket_' + s[0];
+      sk.userData = { socket: s[0] };
+      sk.position.set(s[1], H, 46);
+      g.add(sk);
+      sockets[s[0]] = sk;
+    });
+    return { g: g, sockets: sockets };
   }
 
   // ---- 2. Tanque de lavagem (alvenaria, azulejo, pingadeira de granito, ralo inox e torneira de parede)
   function buildTanqueLavagem(ctx, g) {
     const B = ctx.K.box, M = ctx.M, MT = ctx.MT;
-    const AZ = M.azulejo || M.masonry || MT.lam('#eef0ee');
-    const granM = M.granite || MT.lam('#7d7c77');
-    const chromeM = M.chrome || MT.pho('#d8dfe4', 130, '#ffffff');
+    const AZ = M.azulejo || M.masonry || MT.lamShared('#eef0ee');
+    const granM = M.granite || MT.lamShared('#7d7c77');
+    const chromeM = M.chrome || MT.phoShared('#d8dfe4', 130, '#ffffff');
     const W = 96, D = 96, H = 82, e = 10;
 
     // paredes de alvenaria revestidas de azulejo (sem sobreposição nos cantos)
@@ -86,9 +98,9 @@
   // ---- 3. Evaporadora Split (parede) com perfil curvo, aleta defletora, display LED 22°C e friso metálico
   function buildSplitAC(ctx, g) {
     const T = ctx.T, B = ctx.K.box, MT = ctx.MT;
-    const bodyM = new T.MeshPhongMaterial({ color: MT.col('#f4f6f8'), shininess: 65, specular: MT.col('#ffffff') });
-    const trimM = new T.MeshPhongMaterial({ color: MT.col('#cfd6dc'), shininess: 100 });
-    const darkM = MT.lam('#22282e');
+    const bodyM = MT.phoShared('#f4f6f8', 65, '#ffffff');
+    const trimM = MT.phoShared('#cfd6dc', 100);
+    const darkM = MT.lamShared('#22282e');
 
     // carcaça principal com frente suavemente arredondada:
     // perfil 2D (x = profundidade 0..22.6, y = altura 0..28) extrudado em Z = 96;
@@ -118,10 +130,10 @@
   // ---- 4. Condensadora de ar-condicionado voltada para +Z (frente), com hélice axial, grade, válvulas de cobre e pés
   function buildCondensadoraAC(ctx, g) {
     const T = ctx.T, B = ctx.K.box, MT = ctx.MT, M = ctx.M;
-    const cabM = new T.MeshPhongMaterial({ color: MT.col('#e6e8e5'), shininess: 40, specular: MT.col('#ffffff') });
-    const darkM = MT.lam('#22272c');
-    const grilleM = MT.lam('#aeb5bc');
-    const copperM = new T.MeshPhongMaterial({ color: MT.col('#b87333'), shininess: 90, specular: MT.col('#ffcaa0') });
+    const cabM = MT.phoShared('#e6e8e5', 40, '#ffffff');
+    const darkM = MT.lamShared('#22272c');
+    const grilleM = MT.lamShared('#aeb5bc');
+    const copperM = MT.phoShared('#b87333', 90, '#ffcaa0');
 
     // 2 pés de borracha antivibração + gabinete metálico (84 larg x 34 prof x 59 alt) + tampa superior
     B(g, 6, 1, 0, 10, 32, 3.2, M.foot, false);
@@ -134,11 +146,11 @@
     shroud.rotation.x = Math.PI / 2; shroud.position.set(32, 33, 34.6); g.add(shroud);
     const fanBg = new T.Mesh(new T.CircleGeometry(22.8, 32), darkM);
     fanBg.position.set(32, 33, 34.45); g.add(fanBg);
-    const fanHub = new T.Mesh(new T.CylinderGeometry(4.2, 4.2, 1.6, 18), MT.lam('#3d444b'));
+    const fanHub = new T.Mesh(new T.CylinderGeometry(4.2, 4.2, 1.6, 18), MT.lamShared('#3d444b'));
     fanHub.rotation.x = Math.PI / 2; fanHub.position.set(32, 33, 34.9); g.add(fanHub);
     for (let b = 0; b < 3; b++) {
       const a = b * (Math.PI * 2 / 3) + 0.4;
-      const blade = new T.Mesh(new T.BoxGeometry(6.2, 18, 0.5), MT.lam('#4b545d'));
+      const blade = new T.Mesh(new T.BoxGeometry(6.2, 18, 0.5), MT.lamShared('#4b545d'));
       blade.position.set(32 + Math.cos(a) * 10, 33 + Math.sin(a) * 10, 34.95);
       blade.rotation.z = a - Math.PI / 2; g.add(blade);
     }
@@ -158,15 +170,15 @@
     B(g, 84, 12, 14, 3.5, 14, 16, M.steelDark, false);
     ctx.K.cyl(g, 86.2, 16, 17, 1.1, 4.2, copperM, 12);
     ctx.K.cyl(g, 86.2, 22, 17, 1.4, 4.2, copperM, 12);
-    ctx.K.rod(g, [85.5, 18, 28], [85.5, 8, 56], 1.35, MT.lam('#d8d8d2'), 12);
-    ctx.K.rod(g, [85.5, 8, 56], [85.5, -2, 72], 1.35, MT.lam('#d8d8d2'), 12);
+    ctx.K.rod(g, [85.5, 18, 28], [85.5, 8, 56], 1.35, MT.lamShared('#d8d8d2'), 12);
+    ctx.K.rod(g, [85.5, 8, 56], [85.5, -2, 72], 1.35, MT.lamShared('#d8d8d2'), 12);
   }
 
   // ---- 5. Árvore do pátio com tronco torneado com raízes, 3 galhos e copa orgânica multicamada
   function buildArvorePatio(ctx, g) {
     const T = ctx.T, MT = ctx.MT;
-    const trunkM = new T.MeshLambertMaterial({ color: MT.col('#7a583e') });
-    const leaf1 = MT.lam('#4a7c3f'), leaf2 = MT.lam('#5d944c'), leaf3 = MT.lam('#74ab5e');
+    const trunkM = MT.lamShared('#7a583e');
+    const leaf1 = MT.lamShared('#4a7c3f'), leaf2 = MT.lamShared('#5d944c'), leaf3 = MT.lamShared('#74ab5e');
 
     // tronco torneado com alargamento basal de raízes
     const tPts = [[0.01, 0], [16, 0], [13.5, 14], [11.2, 42], [9.6, 78], [8.2, 114], [0.01, 116]];
@@ -199,9 +211,9 @@
   // ---- 6. Luminária LED de teto (painel de alumínio anodizado chanfrado com difusor acrílico branco)
   function buildLuminariaLED(ctx, g) {
     const T = ctx.T, B = ctx.K.box, MT = ctx.MT;
-    const aluM = new T.MeshPhongMaterial({ color: MT.col('#d4dae0'), shininess: 95, specular: MT.col('#ffffff') });
-    const ledM = new T.MeshBasicMaterial({ color: '#fffef7', toneMapped: false });
-    const clipM = MT.lam('#7b858e');
+    const aluM = MT.phoShared('#d4dae0', 95, '#ffffff');
+    const ledM = MT.basicShared('#fffef7', { toneMapped: false });
+    const clipM = MT.lamShared('#7b858e');
 
     // carcaça de alumínio chanfrada (y = 0.65..4.35) + difusor acrílico inferior (y = 0.0..0.55) sem sobreposição
     const fGeo = new T.ExtrudeGeometry(roundRect(T, 120, 30, 1.6), { depth: 3.0, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.35, bevelSegments: 2 });
@@ -210,22 +222,25 @@
     B(g, -55.5, -11.5, 0.0, 111, 23, 0.55, ledM, false);
     // presilhas de fixação no forro + caixa driver central na face superior
     [-42, 42].forEach(function (cx) { B(g, cx - 3, -10, 4.4, 6, 20, 1.0, clipM, false); });
-    B(g, -14, -5, 4.4, 28, 10, 2.2, MT.lam('#3a424a'), false);
+    B(g, -14, -5, 4.4, 28, 10, 2.2, MT.lamShared('#3a424a'), false);
   }
 
   // ---- 7. Porta dupla do laboratório (marco de alumínio, 2 folhas envidraçadas, chapas inox, barras puxadoras e molas aéreas)
-  function buildPortaDupla(ctx, g) {
+  function buildPortaDupla(ctx, g, opt) {
+    opt = opt || {};
     const T = ctx.T, B = ctx.K.box, M = ctx.M, MT = ctx.MT;
-    const W = 140, H = 215, fw = W / 2 - 1;
-    const leafM = new T.MeshPhongMaterial({ color: MT.col('#dce2e7'), shininess: 48, specular: MT.col('#ffffff') });
-    const kickM = M.steel || new T.MeshPhongMaterial({ color: MT.col('#b8c0c7'), shininess: 95 });
-    const chromeM = M.chrome || MT.pho('#e0e6ec', 130, '#ffffff');
-    const glassM = MT.pho('#d8eef4', 120, '#ffffff', { transparent: true, opacity: 0.30, depthWrite: false });
+    const W = opt.W || 140, H = opt.H || 215, fw = W / 2 - (opt.gap != null ? opt.gap : 1.8);
+    const leafM = MT.phoShared ? MT.phoShared('#dce2e7', 48, '#ffffff') : new T.MeshPhongMaterial({ color: MT.col('#dce2e7'), shininess: 48, specular: MT.col('#ffffff') });
+    const kickM = M.steel || (MT.phoShared ? MT.phoShared('#b8c0c7', 95) : new T.MeshPhongMaterial({ color: MT.col('#b8c0c7'), shininess: 95 }));
+    const chromeM = M.chrome || MT.phoShared('#e0e6ec', 130, '#ffffff');
+    const glassM = MT.phoShared('#d8eef4', 120, '#ffffff', { transparent: true, opacity: 0.30, depthWrite: false });
 
-    // batente / marco de alumínio em volta do vão
-    B(g, -W / 2 - 8, -9.5, 0, 8, 19, H + 8, M.frame);
-    B(g, W / 2, -9.5, 0, 8, 19, H + 8, M.frame);
-    B(g, -W / 2, -9.5, H, W, 19, 8, M.frame);
+    // batente / marco de alumínio em volta do vão (opcional quando a casca já constrói o marco)
+    if (!opt.noFrame) {
+      B(g, -W / 2 - 8, -9.5, 0, 8, 19, H + 8, M.frame);
+      B(g, W / 2, -9.5, 0, 8, 19, H + 8, M.frame);
+      B(g, -W / 2, -9.5, H, W, 19, 8, M.frame);
+    }
 
     function makeLeaf(pivotX, isRight) {
       const p = new T.Group(); p.position.set(pivotX, 0, 0); g.add(p);
@@ -251,8 +266,10 @@
       return p;
     }
 
-    const pL = makeLeaf(-W / 2, false);
-    const pR = makeLeaf(W / 2, true);
+    const pL = makeLeaf(-W / 2 + (opt.noFrame ? 1.6 : 0), false);
+    pL.name = 'folha_esq'; pL.userData.dir = 1;
+    const pR = makeLeaf(W / 2 - (opt.noFrame ? 1.6 : 0), true);
+    pR.name = 'folha_dir'; pR.userData.dir = -1;
     return { pL: pL, pR: pR };
   }
 
@@ -262,10 +279,10 @@
     const B = ctx.K.box, K = ctx.K, M = ctx.M, MT = ctx.MT;
     const o = opts || {};
     const W = o.w || 160, H = o.h || 82, wallT = o.wallT || 16;
-    const frameM = M.frame || MT.lam('#bfc6cc');
-    const sillM = M.graniteEdge || MT.lam('#5f6260');
-    const chromeM = M.chrome || MT.pho('#dce2e8', 120, '#ffffff');
-    const glassM = MT.pho ? MT.pho('#d8eef4', 110, '#ffffff', { transparent: true, opacity: 0.24, depthWrite: false }) : M.glass;
+    const frameM = M.frame || MT.lamShared('#bfc6cc');
+    const sillM = M.graniteEdge || MT.lamShared('#5f6260');
+    const chromeM = M.chrome || MT.phoShared('#dce2e8', 120, '#ffffff');
+    const glassM = MT.phoShared('#d8eef4', 110, '#ffffff', { transparent: true, opacity: 0.24, depthWrite: false });
 
     // marco periférico entra 2.2 cm para DENTRO do vão e sobressai 1.8 cm para fora da parede (reveste toda a boneca, zero Z-fighting)
     const fd = wallT + 3.6, y0 = -fd / 2, ins = 2.2, out = 3.2, fw = ins + out;
@@ -302,9 +319,9 @@
   // ---- 9. Marquise metálica + placa institucional de fachada do laboratório
   function buildMarquisePlaca(ctx, g) {
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const aluM = new T.MeshPhongMaterial({ color: MT.col('#455059'), shininess: 75, specular: MT.col('#d8e2ea') });
-    const glassM = MT.pho ? MT.pho('#cfe8f2', 120, '#ffffff', { transparent: true, opacity: 0.32, depthWrite: false }) : M.glass;
-    const steelM = M.chrome || MT.pho('#d8dfe4', 120, '#ffffff');
+    const aluM = MT.phoShared('#455059', 75, '#d8e2ea');
+    const glassM = MT.phoShared('#cfe8f2', 120, '#ffffff', { transparent: true, opacity: 0.32, depthWrite: false });
+    const steelM = M.chrome || MT.phoShared('#d8dfe4', 120, '#ffffff');
 
     // estrutura da marquise (210 cm larg x 92 cm balanço) + painel de vidro laminado + 2 tirantes de aço
     B(g, -105, 0, 0, 210, 6, 8, aluM);
@@ -324,7 +341,7 @@
     face.position.set(0, 80, 10.8); g.add(face);
   }
 
-  root.EduSolosModels.labroom = {
+  root.EduSolosModels.labroom = Object.assign(root.EduSolosModels.labroom || {}, {
     bancadaLab: buildBancadaLab,
     tanqueLavagem: buildTanqueLavagem,
     splitAC: buildSplitAC,
@@ -334,7 +351,7 @@
     portaDupla: buildPortaDupla,
     janelaBasculante: buildJanelaBasculante,
     marquisePlaca: buildMarquisePlaca
-  };
+  });
 
   // ---- Registro no catálogo do Estúdio 3D
   const C = root.EduSolosCatalog;
@@ -343,7 +360,7 @@
 
   C.register('bancada_lab', {
     name: 'Bancada de granito (módulo 220 cm)', cat: CAT,
-    build: function (ctx) { const g = new ctx.T.Group(); buildBancadaLab(ctx, g); return { g: g }; }
+    build: function (ctx) { const g = new ctx.T.Group(); return buildBancadaLab(ctx, g); }
   });
 
   C.register('tanque_lavagem', {
@@ -352,6 +369,7 @@
   });
 
   C.register('ar_condicionado_split', {
+    anchor: 'wall',
     name: 'Evaporadora Split (parede)', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildSplitAC(ctx, g); return { g: g }; }
   });
@@ -367,11 +385,13 @@
   });
 
   C.register('luminaria_led', {
+    anchor: 'ceiling',
     name: 'Luminária LED de teto', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildLuminariaLED(ctx, g); return { g: g }; }
   });
 
   C.register('porta_dupla', {
+    anchor: 'opening',
     name: 'Porta dupla do laboratório', cat: CAT, animated: true,
     build: function (ctx) {
       const g = new ctx.T.Group();
@@ -388,11 +408,13 @@
   });
 
   C.register('janela_basculante', {
+    anchor: 'opening',
     name: 'Janela basculante do laboratório', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildJanelaBasculante(ctx, g); return { g: g }; }
   });
 
   C.register('marquise_placa', {
+    anchor: 'wall',
     name: 'Marquise e placa de fachada', cat: CAT,
     build: function (ctx) { const g = new ctx.T.Group(); buildMarquisePlaca(ctx, g); return { g: g }; }
   });

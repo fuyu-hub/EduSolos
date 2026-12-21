@@ -13,6 +13,7 @@
   const POSES = {
     // ---- Compartilhados
     concha:    { offset: [12, -13, -38], rot: [0.08,  1.85,  0.00], label: 'Concha metálica',          assay: 'comum', catId: 'concha_cheia' },
+    xicara:    { offset: [11, -13, -30], rot: [0.12, -1.25,  0.00], label: 'Xícara de café',           assay: 'comum', catId: 'xicara_cafe' },
 
     // ---- Ensaio 1: Amostragem e Preparação (amo)
     bandeja:   { offset: [18, -20, -58], rot: [0.08,  0.00,  0.00], label: 'Bandeja grande de aço',    assay: 'amo',   catId: 'bandeja_aco' },
@@ -21,7 +22,7 @@
     sieve:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Peneira de latão',         assay: 'amo',   catId: 'peneira_latao' },
     fundo:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Fundo de peneira',         assay: 'amo',   catId: 'fundo_peneira' },
     pan:       { offset: [16, -17, -46], rot: [0.08,  0.00,  0.00], label: 'Caçamba do repartidor',    assay: 'amo',   catId: 'cacamba_jones' },
-    mao:       { offset: [12, -12, -30], rot: [0.22,  0.00, -0.32], label: 'Mão de gral',              assay: 'amo',   catId: 'almofariz' },
+    mao:       { offset: [12, -12, -30], rot: [0.22,  0.00, -0.32], label: 'Mão de gral',              assay: 'amo',   catId: 'mao_gral' },
     capsula:   { offset: [11, -10, -26], rot: [0.10,  0.00,  0.00], label: 'Cápsula de alumínio',      assay: 'amo',   catId: 'capsula_aluminio' },
 
     // ---- Ensaio 2: Identificação Tátil-Visual (tat)

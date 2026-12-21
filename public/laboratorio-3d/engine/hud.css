@@ -304,7 +304,7 @@
 .umi-h{margin:10px 0 2px;font-size:13.5px;color:#14213d}
 .umi-t tbody th{width:58%}
 .umi-t td{width:42%}
-/* ensaio 2: vista ampliada do punhado esfregado (ensaios/tat/lupa.js) */
+/* ensaio 2: vista ampliada do punhado esfregado (ensaios/tatil/lupa.js) */
 .tat-lupa{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;z-index:6}
 /* a regra .stage.lab3d canvas (lab3d.css) estica todo canvas do palco; esta volta a vista ampliada ao tamanho dela */
 .stage .tat-lupa canvas,.stage.lab3d .tat-lupa canvas{position:static;inset:auto;width:520px;max-width:92vw;height:auto;aspect-ratio:520/300;display:block;cursor:default;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}

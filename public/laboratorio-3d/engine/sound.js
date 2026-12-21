@@ -479,12 +479,16 @@
       almofariz: 'ceramica', mao: 'ceramica', placa: 'ceramica',
       proveta: 'vidro', vidro: 'vidro',
       saco: 'saco', fosforo: 'madeira', esp: 'aluminio_fino',
-      pisseta: 'plast', alcool: 'plast', pano: 'pano', torrao: 'torrao', punhado: 'torrao'
+      pisseta: 'plast', alcool: 'plast', pano: 'pano', torrao: 'torrao', punhado: 'torrao',
+      xicara: 'ceramica', pires: 'ceramica', garrafa_cafe: 'plast',
+      speedy: 'aluminio', tampa_pen: 'aluminio', escova_pen: 'madeira', bandeja_pen: 'aluminio'
     };
     const WEIGHT = {
       almofariz: 1.15, placa: 0.95, bandeja: 0.9, sieve: 0.8, fundo: 0.8, pan: 0.7,
       proveta: 0.65, concha: 0.55, mao: 0.65, saco: 0.8, pisseta: 0.55, alcool: 0.6,
-      capsula: 0.35, pano: 0.25, torrao: 0.3, esp: 0.35, fosforo: 0.3
+      capsula: 0.35, pano: 0.25, torrao: 0.3, esp: 0.35, fosforo: 0.3,
+      xicara: 0.28, pires: 0.32, garrafa_cafe: 0.85,
+      speedy: 1.1, tampa_pen: 0.5, escova_pen: 0.25, bandeja_pen: 0.65
     };
     function matOf(kind) { return MAT[KIND[kind] || 'plast'] || MAT.plast; }
 
@@ -586,6 +590,149 @@
       o.start(t); o.stop(t + 0.06);
     }
 
+    // ---- Novos sons dedicados (café, fósforo, fogo, frigideira, rosca, esferas, tara, relógio)
+    function tampaPop(open) {
+      if (!ok() || !pref.sons) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      if (open !== false) {
+        o.frequency.setValueAtTime(210, t);
+        o.frequency.exponentialRampToValueAtTime(520, t + 0.055);
+      } else {
+        o.frequency.setValueAtTime(440, t);
+        o.frequency.exponentialRampToValueAtTime(195, t + 0.05);
+      }
+      env(g, t, 0.003, 0.09, 0.065);
+      o.connect(g); g.connect(bus.sons);
+      o.start(t); o.stop(t + 0.09);
+      noise(pinkBuf, 'bandpass', open !== false ? 1150 : 880, 1.8, 0.04, 0.055, 0.004);
+    }
+
+    function rosca(open) {
+      if (!ok() || !pref.sons) return;
+      const steps = 5;
+      for (let i = 0; i < steps; i++) {
+        const dt = i * 0.072;
+        const base = open !== false ? (780 + i * 55) : (1020 - i * 50);
+        noise(pinkBuf, 'bandpass', base, 2.4, 0.048, 0.055, 0.006, dt);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(base * 0.42, ctx.currentTime + dt);
+        o.frequency.exponentialRampToValueAtTime(base * 0.25, ctx.currentTime + dt + 0.035);
+        env(g, ctx.currentTime + dt, 0.003, 0.03, 0.035);
+        o.connect(g); g.connect(bus.sons);
+        o.start(ctx.currentTime + dt); o.stop(ctx.currentTime + dt + 0.045);
+      }
+    }
+
+    function servirCafe(dur) {
+      if (!ok() || !pref.sons) return;
+      const D = Math.max(0.45, dur || 1.15);
+      const t = ctx.currentTime;
+      // jato contínuo com ressonância subindo conforme a xícara de porcelana enche
+      const n1 = noise(pinkBuf, 'bandpass', 620, 2.2, D, 0.095, 0.06);
+      if (n1) {
+        n1.f.frequency.setValueAtTime(540, t);
+        n1.f.frequency.exponentialRampToValueAtTime(1420, t + D * 0.92);
+      }
+      const n2 = noise(pinkBuf, 'highpass', 2400, 0.9, D * 0.92, 0.032, 0.05);
+      if (n2) {
+        n2.f.frequency.setValueAtTime(2200, t);
+        n2.f.frequency.linearRampToValueAtTime(3100, t + D * 0.9);
+      }
+      const drops = Math.min(10, Math.max(4, Math.floor(D * 7)));
+      for (let i = 0; i < drops; i++) {
+        const frac = i / drops;
+        droplet(0.06 + frac * (D - 0.14) + rand(-0.02, 0.02), 0.75 + frac * 0.65, 0.024);
+      }
+    }
+
+    function beber() {
+      if (!ok() || !pref.sons) return;
+      const t = ctx.currentTime;
+      // 1. Sorvo quente suave (ar + líquido)
+      const n = noise(pinkBuf, 'bandpass', 1250, 2.6, 0.28, 0.055, 0.045);
+      if (n) {
+        n.f.frequency.setValueAtTime(980, t);
+        n.f.frequency.exponentialRampToValueAtTime(1950, t + 0.16);
+        n.f.frequency.exponentialRampToValueAtTime(840, t + 0.28);
+      }
+      // 2. Deglutição curta e discreta logo após o sorvo
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(230, t + 0.24);
+      o.frequency.exponentialRampToValueAtTime(115, t + 0.38);
+      env(g, t + 0.24, 0.015, 0.052, 0.13);
+      o.connect(g); g.connect(bus.sons);
+      o.start(t + 0.24); o.stop(t + 0.42);
+      // 3. Pequeno "ah" suave de alívio bem discreto
+      noise(pinkBuf, 'bandpass', 720, 1.4, 0.14, 0.022, 0.03, 0.34);
+    }
+
+    function fosforo() {
+      if (!ok() || !pref.sons) return;
+      // riscado seco na lixa + leve "fwoosh" da chama acendendo
+      noise(pinkBuf, 'bandpass', 3200, 1.6, 0.095, 0.11, 0.005);
+      noise(pinkBuf, 'bandpass', 950, 1.1, 0.26, 0.085, 0.035, 0.08);
+    }
+
+    function fogo(dur) {
+      if (!ok() || !pref.sons) return;
+      const D = Math.max(0.35, dur || 0.95);
+      const t = ctx.currentTime;
+      // ignição suave + crepitação abafada de chama
+      const n = noise(pinkBuf, 'lowpass', 520, 0.8, D, 0.09, 0.04);
+      if (n) {
+        n.f.frequency.setValueAtTime(780, t);
+        n.f.frequency.exponentialRampToValueAtTime(340, t + D);
+      }
+      for (let i = 0; i < 4; i++) {
+        noise(pinkBuf, 'bandpass', rand(1800, 3200), 3.0, 0.022, 0.032, 0.003, 0.12 + i * (D * 0.2));
+      }
+    }
+
+    function frigideira(dur) {
+      if (!ok() || !pref.sons) return;
+      const D = Math.max(0.4, dur || 1.0);
+      // chiado de vapor/umidade evaporando na chapa quente
+      noise(pinkBuf, 'highpass', 2600, 0.7, D, 0.065, 0.06);
+      noise(pinkBuf, 'bandpass', 1650, 1.4, D * 0.85, 0.04, 0.05, 0.06);
+    }
+
+    function esferas() {
+      if (!ok() || !pref.sons) return;
+      // 3 esferas de aço caindo e tilintando na câmara metálica do Speedy
+      [0, 0.11, 0.21].forEach(function (dt, i) {
+        setTimeout(function () {
+          modalSoft(1480 + i * 160, [1, 1.78, 2.65], 0.18, 0.065);
+          equipClick(1.15 + i * 0.08);
+        }, Math.round(dt * 1000));
+      });
+    }
+
+    function tara() {
+      if (!ok() || !pref.sons) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 1320;
+      env(g, t, 0.004, 0.042, 0.065);
+      o.connect(g); g.connect(bus.sons);
+      o.start(t); o.stop(t + 0.08);
+    }
+
+    function tempo() {
+      if (!ok() || !pref.sons) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(stepAlt ? 980 : 820, t);
+      stepAlt = 1 - stepAlt;
+      env(g, t, 0.002, 0.026, 0.022);
+      o.connect(g); g.connect(bus.sons);
+      o.start(t); o.stop(t + 0.032);
+    }
+
     let tapT = 0;
 
     return {
@@ -652,7 +799,17 @@
       page: function () { noise(pinkBuf, 'bandpass', 2200, 0.8, 0.10, 0.055, 0.015); },
       beep: function () { labChime([523.25, 659.25]); },
       porta: function () { thud(1.0); noise(pinkBuf, 'lowpass', 600, 0.7, 0.14, 0.06, 0.01); },
-      passo: passo
+      passo: passo,
+      tampaPop: tampaPop,
+      rosca: rosca,
+      servirCafe: servirCafe,
+      beber: beber,
+      fosforo: fosforo,
+      fogo: fogo,
+      frigideira: frigideira,
+      esferas: esferas,
+      tara: tara,
+      tempo: tempo
     };
   }
 

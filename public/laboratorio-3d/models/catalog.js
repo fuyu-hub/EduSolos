@@ -1,11 +1,31 @@
 // Catálogo central de modelos 3D individuais do EduSolos.
 // Permite registrar cada objeto isoladamente e instanciá-lo em cenas, conjuntos ou no studio.html
 // sem necessidade de bundler (funciona direto via <script> e file://).
+//
+// Contrato de asset autônomo (100% JavaScript procedural via file://):
+//   - anchor:   'floor' (padrão) | 'wall' | 'ceiling' | 'opening' | 'terrain_cut'
+//   - collider: { type: 'box'|'cyl', size: [widthX, depthY, heightZ], offset?: [dx,dy,dz],
+//                 blocksWalk?: bool, blocksDrop?: bool }
+//               OBS.: size usa SEMPRE a convenção lógica em cm [X, Y_profundidade, Z_altura].
+//               Declare collider em register() (evite duplicar dentro de build() salvo geometria parametrizada).
+//   - build(ctx, opt) retorna { g, sockets?, parts?, tex?, surfaces?, collider?, animate?, refs? }
+//               onde g nasce na origem local (base apoiada em y = 0 no Three.js quando anchor === 'floor').
 (function (root) {
   'use strict';
 
   const REG = new Map();
   const ORDER = [];
+  const SAFE_USER_DATA_KEYS = ['pick', 'ns', 'socket', 'part', 'dynamic', 'estSlot', 'btnFace', 'base', 'i'];
+
+  function copySafeUserData(src) {
+    if (!src || typeof src !== 'object') return {};
+    const out = {};
+    for (let i = 0; i < SAFE_USER_DATA_KEYS.length; i++) {
+      const k = SAFE_USER_DATA_KEYS[i];
+      const v = src[k]; if (v !== undefined && v !== null && typeof v !== 'object' && typeof v !== 'function') out[k] = v;
+    }
+    return out;
+  }
 
   function safeClone(T, o) {
     let c;
@@ -27,6 +47,7 @@
     c.position.copy(o.position);
     c.quaternion.copy(o.quaternion);
     c.scale.copy(o.scale);
+    c.userData = copySafeUserData(o.userData);
     for (let i = 0; i < o.children.length; i++) {
       if (o.children[i].isLight || o.children[i].isCamera) continue;
       c.add(safeClone(T, o.children[i]));
@@ -36,7 +57,7 @@
 
   function register(id, def) {
     if (!REG.has(id)) ORDER.push(id);
-    REG.set(id, Object.assign({ id: id, animated: false }, def));
+    REG.set(id, Object.assign({ id: id, anchor: 'floor', animated: false }, def));
   }
 
   function get(id) {
@@ -60,36 +81,17 @@
   }
 
   function createContext(T) {
-    const B = root.buildLab(T, {});
-    const soils = root.EduSolosSoil ? root.EduSolosSoil.resolve() : [];
+    // Inicializa MT antes de buildLab para que world.js e modelos autônomos já recebam MT/M prontos
     const MT = root.EduSolosMats ? root.EduSolosMats(T) : null;
     const M = MT ? MT.M : {};
+    const B = root.buildLab(T, MT ? { mats: MT } : {});
+    const soils = root.EduSolosSoil ? root.EduSolosSoil.resolve() : [];
     const P = (root.EduSolosModels && MT) ? root.EduSolosModels(T, B.kit, M) : null;
 
-    let _amo = null, _tat = null, _umi = null, _room = null;
+    let _room = null;
     return {
       T: T, B: B, K: B.kit, MT: MT, M: M, P: P, soils: soils,
       safeClone: function (obj) { return safeClone(T, obj); },
-      getAmo: function () {
-        if (!_amo && root.EduSolosAmoScene) _amo = root.EduSolosAmoScene({ T: T, kit: B.kit, soils: soils });
-        return _amo;
-      },
-      getTat: function () {
-        if (!_tat && root.EduSolosTatScene) {
-          _tat = root.EduSolosTatScene({ T: T, kit: B.kit, soils: soils });
-          _tat.applySlots({ A: 'arenoso', B: 'siltoso', C: 'argiloso' });
-          if (_tat.IT && _tat.IT.punhado) _tat.IT.punhado.g.visible = true;
-        }
-        return _tat;
-      },
-      getUmi: function () {
-        if (!_umi && root.EduSolosUmiScene) {
-          _umi = root.EduSolosUmiScene({ T: T, kit: B.kit, soils: soils });
-          if (_umi.IT && _umi.IT.pote && _umi.IT.pote.fl) _umi.IT.pote.fl.visible = true;
-          if (_umi.ST && _umi.ST.fog && _umi.ST.fog.fl) _umi.ST.fog.fl.visible = true;
-        }
-        return _umi;
-      },
       getLabRoom: function () {
         if (!_room && root.EduSolosLabRoom) {
           _room = root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: B.kit, B: root.buildLab, labOpt: {}, active: [], c: 860, front: 940 });
@@ -103,8 +105,17 @@
     const def = REG.get(id);
     if (!def) throw new Error('Modelo não registrado no EduSolosCatalog: ' + id);
     const res = def.build(ctx, opt || {});
-    if (res && res.isObject3D) return { g: res, animate: null, refs: {} };
-    return res;
+    if (res && res.isObject3D) {
+      return { g: res, sockets: {}, parts: {}, tex: null, collider: def.collider || null, animate: null, refs: {} };
+    }
+    return Object.assign({
+      sockets: {},
+      parts: {},
+      tex: null,
+      collider: def.collider || null,
+      animate: null,
+      refs: {}
+    }, res || {});
   }
 
   root.EduSolosCatalog = {

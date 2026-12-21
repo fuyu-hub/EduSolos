@@ -218,7 +218,7 @@
       const tg = new T3.Vector3(10, -20, -64).applyMatrix4(sc.cam.matrixWorld);
       tg.y -= sc.SK.H * 0.45;
       const pf = KSP * P.mw * 0.97;
-      if (S.fog.lit || S.alc.burning) { issue('O speedy foi agitado perto de uma chama; o gás do carbureto é inflamável.'); hud.toast('Cuidado: o gás do speedy é inflamável. Faça o ensaio longe do fogo.', 'warn'); }
+      if (S.fog.lit || S.alc.burning) { issue('O speedy foi agitado perto de uma chama; o gás do carbureto é inflamável.'); hud.toast('Cuidado: o gás do speedy é inflamável. Faça o ensaio longe do fogo.'); }
       if (cb.sound) cb.sound('agitar');
       an.seq([
         [0.4, function (u) { sp.position.lerpVectors(p0, tg, an.sm(u)); sp.rotation.set(0, 0, 0); }],
@@ -323,7 +323,7 @@
       if (dry) {
         f.dryT = (f.dryT || 0) + dt;
         if (f.dryT > 5) f.queima += dt * 0.0004;
-        if (!f.warnDry) { f.warnDry = true; hud.toast('A amostra já está seca. Apague o fogo para não queimar as partículas.', 'warn'); }
+        if (!f.warnDry) { f.warnDry = true; hud.toast('A amostra já está seca. Apague o fogo para não queimar as partículas.'); }
       }
       f.queima = Math.min(0.03, f.queima);
       it.c.ex = it.c.md * f.queima;

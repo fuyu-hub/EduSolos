@@ -3,6 +3,7 @@
 // Cores em sRGB (como no CSS) são convertidas para linear; o renderizador sai em sRGB.
 (function (root) {
   const _texCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  const _tiledCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _envCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   let _lastEnv = null;
 
@@ -77,13 +78,25 @@
   function getLastEnv() { return _lastEnv; }
 
   function createAmoMats(T) {
-    const doc = document;
+    const doc = typeof document !== 'undefined' ? document : null;
     let seed = 1234;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
     function col(hex) { return new T.Color(hex).convertSRGBToLinear(); }
-    function canvas(w, h) { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; }
+    function dummyTex(srgb) {
+      const t = new T.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1, T.RGBAFormat);
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      if (srgb !== false && T.sRGBEncoding != null) t.encoding = T.sRGBEncoding;
+      t.userData = { c: null };
+      t.needsUpdate = true;
+      return t;
+    }
+    function canvas(w, h) {
+      if (!doc || !doc.createElement) return null;
+      const c = doc.createElement('canvas'); c.width = w; c.height = h; return c;
+    }
     function texOf(c, srgb) {
+      if (!c) return dummyTex(srgb);
       const t = new T.CanvasTexture(c);
       t.wrapS = t.wrapT = T.RepeatWrapping;
       if (srgb !== false) t.encoding = T.sRGBEncoding;
@@ -91,15 +104,30 @@
       t.userData = { c: c };
       return t;
     }
-    function tiled(t, rx, ry) {
+    let tiledMap = _tiledCache ? _tiledCache.get(T) : null;
+    if (!tiledMap && _tiledCache) { tiledMap = {}; _tiledCache.set(T, tiledMap); }
+    function tiled(t, rx, ry, shared) {
+      if (!t) return null;
+      if (shared && tiledMap) {
+        const k = t.uuid + '|' + rx + '|' + ry;
+        if (tiledMap[k]) return tiledMap[k];
+        const n = t.clone();
+        n.repeat.set(rx, ry);
+        n.userData = { shared: true };
+        n.needsUpdate = true;
+        tiledMap[k] = n;
+        return n;
+      }
       const n = t.clone();
       n.repeat.set(rx, ry);
       n.needsUpdate = true;
       return n;
     }
     function draw(w, h, fn, srgb) {
-      const c = canvas(w, h), g = c.getContext('2d');
-      fn(g, w, h);
+      const c = canvas(w, h);
+      if (!c) return dummyTex(srgb);
+      const g = c.getContext('2d');
+      if (g) fn(g, w, h);
       return texOf(c, srgb);
     }
     function speck(g, w, h, n, cols, r0, r1) {
@@ -307,13 +335,13 @@
       frosted: lam('#eef4f6', null, { transparent: true, opacity: 0.6, depthWrite: false }),
       silica: lam('#5e8fd0'),
       grid: lam('#ffffff', tex.grid, { transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
-      granite: std({ color: '#ffffff', map: tiled(tex.granite, 6, 1.2), metalness: 0.03, roughness: 0.40, envMapIntensity: 0.55 }),
-      graniteEdge: std({ color: '#ffffff', map: tiled(tex.granite, 6, 0.08), metalness: 0.03, roughness: 0.42, envMapIntensity: 0.55 }),
+      granite: std({ color: '#ffffff', map: tiled(tex.granite, 6, 1.2, true), metalness: 0.03, roughness: 0.40, envMapIntensity: 0.55 }),
+      graniteEdge: std({ color: '#ffffff', map: tiled(tex.granite, 6, 0.08, true), metalness: 0.03, roughness: 0.42, envMapIntensity: 0.55 }),
       concrete: lam('#c6c5bf'),
       piso: lam('#ffffff', tex.piso),
       wall: lam('#e6d8bf', tex.parede),
       wallSide: lam('#ddcfb3', tex.parede),
-      forro: lam('#ffffff', tiled(tex.forro, 2, 9)),
+      forro: lam('#ffffff', tiled(tex.forro, 2, 9, true)),
       masonry: lam('#ece5d6'),
       azulejo: std({ color: '#ffffff', map: tex.azulejo, metalness: 0.0, roughness: 0.28, envMapIntensity: 0.65 }),
       plinth: lam('#b9ad97'),
@@ -354,7 +382,9 @@
       const c = canvas(o.w, o.h);
       const t = texOf(c);
       function paint(txt, stable) {
+        if (!c) return;
         const g = c.getContext('2d');
+        if (!g) return;
         const W = o.w, H = o.h;
         const gr = g.createLinearGradient(0, 0, 0, H);
         gr.addColorStop(0, o.bg); gr.addColorStop(1, o.bg2 || (o.bg === '#b7c2b0' ? '#a3ad9b' : o.bg));
@@ -404,9 +434,76 @@
       });
     }
 
-    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex, labEnv: function (renderer) { return buildLabEnv(T, renderer); }, lastEnv: getLastEnv };
+    function matKey(prefix, p) {
+      return [
+        prefix,
+        p.color != null ? (p.color.isColor ? p.color.getHexString() : String(p.color)) : '',
+        p.map ? p.map.uuid : '',
+        p.transparent ? 1 : 0,
+        p.opacity != null ? p.opacity : 1,
+        p.side != null ? p.side : T.FrontSide,
+        p.depthWrite === false ? 0 : 1,
+        p.alphaTest || 0,
+        p.emissive != null ? (p.emissive.isColor ? p.emissive.getHexString() : String(p.emissive)) : '',
+        p.shininess != null ? p.shininess : '',
+        p.specular != null ? (p.specular.isColor ? p.specular.getHexString() : String(p.specular)) : '',
+        p.roughness != null ? p.roughness : '',
+        p.metalness != null ? p.metalness : '',
+        p.envMapIntensity != null ? p.envMapIntensity : '',
+        p.toneMapped === false ? 0 : 1
+      ].join('|');
+    }
+    const _sharedCache = {};
+    function lamShared(c, map, x) {
+      const p = Object.assign({ color: col(c), map: map || null }, x || {});
+      if (typeof p.emissive === 'string') p.emissive = col(p.emissive);
+      const k = matKey('lam', p);
+      if (!_sharedCache[k]) {
+        const m = new T.MeshLambertMaterial(p);
+        m.userData = Object.assign({}, m.userData || {}, { shared: true });
+        _sharedCache[k] = m;
+      }
+      return _sharedCache[k];
+    }
+    function phoShared(hex, shininess, specHex, x) {
+      const p = Object.assign({ color: col(hex), shininess: shininess != null ? shininess : 45 }, x || {});
+      if (specHex) p.specular = col(specHex);
+      if (typeof p.emissive === 'string') p.emissive = col(p.emissive);
+      const k = matKey('pho', p);
+      if (!_sharedCache[k]) {
+        const m = new T.MeshPhongMaterial(p);
+        m.userData = Object.assign({}, m.userData || {}, { shared: true });
+        _sharedCache[k] = m;
+      }
+      return _sharedCache[k];
+    }
+    function stdShared(o) {
+      const p = Object.assign({}, o || {});
+      if (typeof p.color === 'string') p.color = col(p.color);
+      if (typeof p.emissive === 'string') p.emissive = col(p.emissive);
+      const k = matKey('std', p);
+      if (!_sharedCache[k]) {
+        const m = new T.MeshStandardMaterial(p);
+        m.userData = Object.assign({}, m.userData || {}, { shared: true });
+        _sharedCache[k] = m;
+      }
+      return _sharedCache[k];
+    }
+    function basicShared(hex, x) {
+      const p = Object.assign({ color: typeof hex === 'string' ? col(hex) : hex }, x || {});
+      const k = matKey('bas', p);
+      if (!_sharedCache[k]) {
+        const m = new T.MeshBasicMaterial(p);
+        m.userData = Object.assign({}, m.userData || {}, { shared: true });
+        _sharedCache[k] = m;
+      }
+      return _sharedCache[k];
+    }
+    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, lamShared: lamShared, phoShared: phoShared, stdShared: stdShared, basicShared: basicShared, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex, labEnv: function (arg1, arg2) { return buildLabEnv(T, arg2 !== undefined ? arg2 : arg1); }, lastEnv: getLastEnv };
   }
-  createAmoMats.labEnv = buildLabEnv;
+  createAmoMats.labEnv = function (arg1, arg2) {
+    return arg2 !== undefined ? buildLabEnv(arg1, arg2) : buildLabEnv(root.THREE, arg1);
+  };
   createAmoMats.lastEnv = getLastEnv;
   root.EduSolosMats = createAmoMats;
   root.EduSolosAmoMats = createAmoMats;   // nome antigo, ainda aceito
