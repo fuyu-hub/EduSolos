@@ -139,7 +139,7 @@
       const rk = rock(sacoG, c[0], c[1], c[2], bcM); rk.visible = false; bcRocks.push(rk);
     });
     item('saco', 'saco', sacoG, {
-      name: 'Bacia com a amostra', lip: 7.9, hw: 17, tilt: 0.85,
+      name: 'Bacia com a amostra', lip: 7.9, hw: 17, tilt: 0.85, holdOffset: [18, -18, -45],
       show: function () {
         const m = mass(this.lot), h = Math.min(4.6, m / 7.5 * 4.4);
         lvl(bcSoil, h); paint(bcM, this.lot);
@@ -277,7 +277,7 @@
       const m = rock(bandG, c[0], c[1], c[2], bdM); m.visible = false; clods.push(m);
     });
     item('bandeja', 'bandeja', bandG, {
-      name: 'Bandeja grande', lip: 6, hw: 33, tilt: 0.75,
+      name: 'Bandeja grande', lip: 6, hw: 33, tilt: 0.75, holdOffset: [18, -18, -46],
       show: function () {
         const m = mass(this.lot), h = Math.min(4, m / 8 * 4);
         lvl(bdSoil, h); paint(bdM, this.lot);

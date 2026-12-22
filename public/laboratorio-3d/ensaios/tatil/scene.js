@@ -193,7 +193,7 @@
     const _pis = root.EduSolosModels.recipientes.pisseta({ T: T, MT: MT, put: put }, pis);
     const drops = [], dropG = new T.SphereGeometry(0.45, 8, 6), dropM = MT.lam('#9fd3ef');
     for (let i = 0; i < 8; i++) { const d = new T.Mesh(dropG, dropM); d.visible = false; scene.add(d); drops.push(d); }
-    item('pisseta', 'pisseta', pis, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.9, home0: [136, 74, Z], sockets: _pis.sockets });
+    item('pisseta', 'pisseta', pis, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.9, home0: [136, 74, Z], sockets: _pis.sockets, holdOffset: [17, -23, -44], holdRot: [0.06, -0.3, 0] });
 
     // ================================================= posto 3: provetas de 250 mL com 200 mL de água
     const PROV = [];
@@ -255,7 +255,7 @@
       const lb = new T.MeshLambertMaterial({ map: MT.plateTex([k], { w: 96, h: 96, bg: '#fffdf4', fg: '#14213d' }) });
       const lab = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 2.6, 16, 1, true, Math.PI - 0.65, 1.3), lb); lab.position.y = H - 3.0; g.add(lab);
       PROV.push({ k: k, g: g, turbM: turbM, turbLow: turbLow, turbLowM: turbLowM, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
-      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 1.6] });
+      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 1.6], holdOffset: [16, -25, -45] });
     });
     station('suporte', rack, { name: 'Suporte das provetas', anchor: [276, 34, Z + 2] });
     const cad = grp(root3, 318, 74, Z);

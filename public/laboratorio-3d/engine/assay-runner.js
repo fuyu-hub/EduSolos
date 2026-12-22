@@ -186,11 +186,12 @@
         stage.classList.add('ens-on');
         hud.ui.hidden = false;
         open = true; lastT = 0; stepN = 0;
+        if (cfg.onReset) cfg.onReset();
         if (io.resize) io.resize();
         if (io.setRender) io.setRender(true);
+        if (io.resize) reqFrame(function () { if (open) io.resize(); });
         invalidateRoomShadow(sc);
         fps.enable(true);
-        if (cfg.onReset) cfg.onReset();
         if (SND) SND.enter();
         if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches && cfg.onTouchPosts) cfg.onTouchPosts();
         else if (!fps.state.locked) hud.menu(true);

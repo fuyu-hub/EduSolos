@@ -134,17 +134,19 @@
     }
     function onMouseMove(e) {
       if (!state.enabled) return;
+      const mx = clamp(e.movementX || 0, -120, 120);
+      const my = clamp(e.movementY || 0, -120, 120);
       if (state.locked && state.cursor) {
         const sz = opt.size ? opt.size() : [800, 600];
-        state.cx = clamp(state.cx + (e.movementX || 0), 0, sz[0] - 1);
-        state.cy = clamp(state.cy + (e.movementY || 0), 0, sz[1] - 1);
+        state.cx = clamp(state.cx + mx, 0, sz[0] - 1);
+        state.cy = clamp(state.cy + my, 0, sz[1] - 1);
         if (opt.onCursor) opt.onCursor(true, state.cx, state.cy);
         return;
       }
       if (state.focus || state.paused) return;
       if (state.locked) {
-        state.yaw -= e.movementX * SENS;
-        state.pitch = clamp(state.pitch - e.movementY * SENS, PITCH_MIN, PITCH_MAX);
+        state.yaw -= mx * SENS;
+        state.pitch = clamp(state.pitch - my * SENS, PITCH_MIN, PITCH_MAX);
       } else if (dragLook) {
         const dx = e.clientX - lastX, dy = e.clientY - lastY;
         lastX = e.clientX; lastY = e.clientY;

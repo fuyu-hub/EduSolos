@@ -49,11 +49,24 @@
       cam.updateProjectionMatrix();
       return [W, H];
     }
-    function size() { return [W, H]; }
+    function size() {
+      const r = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+      if (r && r.width > 1 && r.height > 1 && (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1)) {
+        W = r.width; H = r.height;
+        renderer.setSize(W, H, false);
+        cam.aspect = W / H;
+        cam.updateProjectionMatrix();
+      }
+      return [W, H];
+    }
     let ro = null;
     function observe(when) {
+      const sync = function () { if (when() || stage.classList.contains('ens-on')) resize(); };
+      on(root, 'resize', sync);
+      on(doc, 'fullscreenchange', sync);
+      on(doc, 'webkitfullscreenchange', sync);
       if (typeof ResizeObserver === 'undefined' || ro) return;
-      ro = new ResizeObserver(function () { if (when()) resize(); });
+      ro = new ResizeObserver(sync);
       ro.observe(stage);
     }
 
@@ -95,10 +108,13 @@
     const _footCache = {};
     let _fpSeq = 0;
 
-    function cast(sx, sy, objs) {
+    function cast(sx, sy, objs, maxDist) {
       v2.set(sx, sy);
       ray.setFromCamera(v2, cam);
-      return ray.intersectObjects(objs, true);
+      ray.far = maxDist != null ? maxDist : Infinity;
+      const hits = ray.intersectObjects(objs, true);
+      ray.far = Infinity;
+      return hits;
     }
 
     // calcula a pegada 2D (dx0..dx1 em X, dy0..dy1 em Y da bancada) relativa à posição do item na rotação de descanso
@@ -221,17 +237,34 @@
     let lastDropBlocked = false;
     function wasDropBlocked() { return lastDropBlocked; }
 
-    // ponto onde soltar: a primeira superfície { z, x0, x1, y0, y1 } que o raio cruza.
-    // Quando opt = { item, sc, ignore, rot, gap } é passado, aplica detecção de colisão e afastamento automático.
+    let _obsCache = null, _obsCacheT = 0, _obsCacheKey = '';
+    // ponto onde soltar: a primeira superfície { z, x0, x1, y0, y1 } que o raio cruza dentro do alcance.
+    // Quando opt = { item, sc, ignore, rot, gap, maxDist, preview } é passado, aplica alcance e detecção de colisão.
     function dropAt(sx, sy, lift, surfaces, opt) {
       lastDropBlocked = false;
+      const maxDist = (opt && opt.maxDist != null) ? opt.maxDist : 155;
       v2.set(sx, sy);
       ray.setFromCamera(v2, cam);
       for (let i = 0; i < surfaces.length; i++) {
         const s = surfaces[i];
         pl.constant = -(s.z + lift);
         if (ray.ray.intersectPlane(pl, hp) && hp.x >= s.x0 && hp.x <= s.x1 && hp.z >= s.y0 && hp.z <= s.y1) {
+          if (maxDist > 0 && hp.distanceTo(cam.position) > maxDist) continue;
           if (opt && opt.item && opt.sc) {
+            if (opt.preview) {
+              const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+              const cKey = (opt.item.id || '') + '|' + s.z;
+              if (!_obsCache || _obsCacheKey !== cKey || (now - _obsCacheT) > 100) {
+                const skipSet = new Set([opt.item]);
+                if (opt.ignore) opt.ignore.forEach(function (ig) { if (ig) skipSet.add(ig); });
+                _obsCache = collectObstacles(opt.sc, s.z, skipSet);
+                _obsCacheKey = cKey; _obsCacheT = now;
+              }
+              const fp = itemFootprint(opt.item, opt.rot);
+              const gap = (opt.gap != null) ? opt.gap : 1.0;
+              if (overlapsAny(hp.x, hp.z, fp, _obsCache, gap)) { lastDropBlocked = true; return null; }
+              return [hp.x, hp.z, s.z + lift];
+            }
             const resolved = resolveOnSurface(hp.x, hp.z, s, lift, opt.item, opt.sc, opt);
             if (!resolved) { lastDropBlocked = true; return null; }
             return resolved;

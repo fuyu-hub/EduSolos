@@ -157,7 +157,7 @@
     // frasco de álcool etílico (modelo canônico REC.frascoAlcool)
     const alG = grp(root3, 212, 70, Z);
     const _alc = root.EduSolosModels.recipientes.frascoAlcool({ T: T, MT: MT, put: put }, alG);
-    item('alcool', 'alcool', alG, { name: 'Álcool etílico', lip: 14.4, hw: 1.6, tilt: 1.9, home0: [212, 70, Z], snd: 'pisseta', capG: _alc.capG, sockets: _alc.sockets });
+    item('alcool', 'alcool', alG, { name: 'Álcool etílico', lip: 14.4, hw: 1.6, tilt: 1.9, home0: [212, 70, Z], snd: 'pisseta', capG: _alc.capG, sockets: _alc.sockets, holdOffset: [16, -21, -43], holdRot: [0.06, -0.35, 0] });
     // caixa de fósforos (geometria 3D centralizada em models/termicos.js)
     const foG = grp(root3, 180, 80, Z);
     const _fo = root.EduSolosModels.termicos.caixaFosforos(
@@ -185,7 +185,7 @@
       frG
     );
     const frS = _frig.frS, vapor = _frig.vapor;
-    item('frig', 'frig', frG, { name: 'Frigideira com a espátula', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig' });
+    item('frig', 'frig', frG, { name: 'Frigideira com a espátula', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig', holdOffset: [18, -16, -42] });
     const balG = new T.Group(); root3.add(balG);
     const BALG = balancaBancada(balG, 286, 20, 28, 34, Z + 7.9, 11, { digits: 6, unit: 'g' });
     station('balG', balG, { name: 'Balança de 1,5 kg (0,1 g)', anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
