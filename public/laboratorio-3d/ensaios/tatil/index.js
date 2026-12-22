@@ -19,8 +19,9 @@
     const AR = root.EduSolosAssayRunner;
     const coffee = root.EduSolosCoffee ? root.EduSolosCoffee.mount({ T: T, sc: sc, MT: sc.mats, gx: 354, gy: 58, px: 372, py: 68 }) : null;
 
-    let rubDx = 0, rubLast = 0;
+    let rubDx = 0, rubLast = 0, rubSndT = 0, resT = 0;
     let open = false;
+    const REACH = 155;
     let held = null, hold = null;   // hold: { tg, hk, t, u, inHand } enquanto o clique fica apertado
     let focusMode = null, focusTarget = null, selfUnlock = false;
     let curX = 0, curY = 0, lastTarget = null;
@@ -53,7 +54,7 @@
       sound: function (k, a) {
         if (!SND) return;
         if (k === 'rub') SND.rub(a); else if (k === 'stop') SND.stopRub(); else if (k === 'agua') SND.agua(1.4, a || 'torneira'); else if (k === 'solo') SND.solo(0.55, a);
-        else if (k === 'pano') { SND.rub('suave'); setTimeout(function () { SND.stopRub(); }, 1000); } else if (k === 'ceramica') SND.hit('ceramica'); else if (k === 'vidro') SND.hit('vidro');
+        else if (k === 'pano') { clearTimeout(rubSndT); SND.rub('suave'); rubSndT = setTimeout(function () { SND.stopRub(); }, 1000); } else if (k === 'ceramica') SND.hit('ceramica'); else if (k === 'vidro') SND.hit('vidro');
       },
       onRegrab: function (h) { held = h; heldCard(); },
       onReturn: function (it, done) {
@@ -63,7 +64,8 @@
       onDone: function () {
         leaveFocus();
         if (hud.isCadOpen()) hud.toggleCad();
-        setTimeout(function () { hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }); }, reduce.matches ? 0 : 600);
+        clearTimeout(resT);
+        resT = setTimeout(function () { if (!open) return; hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }); }, reduce.matches ? 0 : 600);
       }
     });
 
@@ -97,13 +99,13 @@
     });
     const clock = AR.createClock({ hud: hud, rules: rules, onResume: resume });
     function resume() { if (lc) lc.resume(); }
-    // ao esfregar, o mouse move a pele na vista ampliada (com o cursor desenhado) em vez de girar a câmera
+    // ao esfregar, o movimento horizontal do mouse move os dedos na vista ampliada sem mostrar cursor
     function rubbing() { return !!(hold && hold.hk && hold.hk.k === 'esfregar'); }
-    function needCursor() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || hud.isCadOpen() || !!focusMode || rubbing(); }
+    function needCursor() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || hud.isCadOpen() || !!focusMode; }
 
     function pickRay(sx, sy, skip) {
       sc.scene.updateMatrixWorld();
-      const hs = io.cast(sx, sy, sc.root3.children);
+      const hs = io.cast(sx, sy, sc.root3.children, focusMode ? 260 : REACH);
       for (let i = 0; i < hs.length; i++) {
         let n = hs[i].object, vis = true, sk = false;
         for (let p = n; p; p = p.parent) { if (!p.visible) vis = false; if (skip && p === skip.g) sk = true; }
@@ -149,6 +151,7 @@
     }
     function putBack() {
       if (!held) return;
+      if (coffee && held === coffee.xItem && coffee.isBusy()) return;
       if (hold && hold.inHand) endHold();
       const it = held; held = null; heldCard(); showRing(null);
       if (coffee && it === coffee.xItem) {
@@ -176,7 +179,7 @@
       }
       if (r && r.msg) { hud.toast(r.msg); if (SND) SND.no(); return; }
       if (it.noDrop) { hud.toast(rules.hintText(it)); return; }
-      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc });
+      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, maxDist: focusMode ? 260 : REACH });
       if (dp) {
         held = null; heldCard();
         if (coffee && it === coffee.xItem) coffee.onReturn(it, false);
@@ -262,7 +265,7 @@
         if (h.t < HOLD_MIN) { useHeld(h.tg, h.sx, h.sy); return; }
         if (h.hk.k === 'agitar' && held) rules.shakeEnd(held, h.t - HOLD_MIN);
         else if (h.hk.k === 'apertar' && held) rules.squeezeEnd(held);
-        else if (h.hk.k === 'esfregar') { LUPA.close(); if (!h.done) hud.toast('Esfregue um pouco mais: segure o clique e mova o mouse para os lados.'); }
+        else if (h.hk.k === 'esfregar') { LUPA.close(); fps.state.paused = false; if (!h.done) hud.toast('Esfregue um pouco mais: segure o clique e mova o mouse para os lados.'); }
         return;
       }
       if (h.t < HOLD_MIN || !h.hk) { shortTap(h.tg); return; }
@@ -295,13 +298,13 @@
         return;
       }
       if (hold.hk.k === 'esfregar') {
-        const cx = fps.state.locked ? fps.state.cx : curX;
         if (first) {
           const id = rules.getState().slots[held.letter];
-          LUPA.open(id, corDe(id), held.letter); rules.rubOpen(held); rubLast = cx; rubDx = 0;
+          LUPA.open(id, corDe(id), held.letter); rules.rubOpen(held); rubLast = curX; rubDx = 0;
+          fps.state.paused = true;
           if (SND) SND.rub(rules.PROPS[id].som);
         }
-        rubDx += cx - rubLast; rubLast = cx;
+        if (!fps.state.locked) { rubDx += curX - rubLast; rubLast = curX; }
         LUPA.step(dt, rubDx); rubDx = 0;
         if (hold.u >= 1 && !hold.done) { hold.done = true; rules.rubDone(held); }
         return;
@@ -347,6 +350,12 @@
       if (e.button !== 0 || an.isBusy()) return;
       press(pickCenter(held), 0, 0);
     });
+    on(doc, 'mousemove', function (e) {
+      if (open && rubbing() && fps.state.locked) {
+        const mx = Math.max(-80, Math.min(80, e.movementX || 0));
+        rubDx += mx;
+      }
+    });
     on(cv, 'pointermove', function (e) {
       if (!open || (fps.state.locked && fps.state.cursor)) return;
       const r = cv.getBoundingClientRect(); curX = e.clientX - r.left; curY = e.clientY - r.top;
@@ -384,13 +393,12 @@
       if (coffee) {
         const clb = coffee.labelFor(tg, held);
         if (clb) return clb;
-        if (!tg && coffee.canDrink(held)) return { kind: 'ok', text: 'Segure o clique para beber · Clique curto pousa no balcão' };
       }
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         if (held.noDrop) return { kind: '', text: '' };
-        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc });
+        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc, maxDist: focusMode ? 260 : REACH, preview: true });
         if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
@@ -453,6 +461,7 @@
     }
 
     function reset() {
+      clearTimeout(resT); clearTimeout(rubSndT);
       an.reset(); leaveFocus(); LUPA.close(); rules.reset(); hud.reset(); ringCtrl.reset();
       Object.keys(sc.IT).forEach(function (k) { const it = sc.IT[k]; sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); it.g.scale.set(1, 1, 1); });
       Object.keys(sc.IT).forEach(function (k) { const m = sc.IT[k].mesh; if (m) { m.position.set(0, 0, 0); m.scale.setScalar(1); } });
@@ -471,8 +480,8 @@
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
-      onBeforeExit: function () { open = false; },
-      onBeforeDestroy: function () { open = false; },
+      onBeforeExit: function () { clearTimeout(resT); clearTimeout(rubSndT); open = false; },
+      onBeforeDestroy: function () { clearTimeout(resT); clearTimeout(rubSndT); open = false; },
       onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }

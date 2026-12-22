@@ -6,7 +6,7 @@
 // fill: o palco ocupa a altura do pai, sem proporção fixa, e o ensaio aberto cobre a janela.
 // page: procura também os controles de fora do palco pela id (sombras, repetir a entrada, quadros por segundo).
 (function (root) {
-const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div data-lab=\"labels\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
+const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div class=\"pins\" data-lab=\"labels\"></div>\n  <div class=\"dock off\" data-lab=\"dock\" role=\"navigation\" aria-label=\"Setores e ensaios\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
 function mount(stage, opt) {
   opt = opt || {};
   stage.classList.add('stage', 'lab3d');
@@ -207,29 +207,47 @@ function start() {
   const fpsEl = $('fps') || { textContent: '' };
   const ttS = $('tt-s'), ttB = $('tt-b');
 
-  // etiquetas: uma por bancada (vista geral) e uma por ensaio (vista da bancada)
+  // dock fixo inferior (cards fora da cena 3D) + pinos discretos ancorados nos equipamentos
   const box = $('labels');
+  const dock = $('dock');
   const lab = {};
-  function mk(id, cls, strong, span, fn) {
+  const pins = {};
+  function mk(id, cls, badge, strong, span, fn) {
+    // Card fixo no dock
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'et off ' + cls;
-    b.innerHTML = '<strong></strong><span></span>';
-    b.firstChild.textContent = strong; b.lastChild.textContent = span;
-    b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
+    b.type = 'button'; b.className = 'dc ' + cls;
+    b.innerHTML = '<i class="num" aria-hidden="true"></i><span class="txt"><strong></strong><span></span></span>';
+    b.querySelector('.num').textContent = badge;
+    b.querySelector('strong').textContent = strong;
+    b.querySelector('.txt span').textContent = span;
+    b.hidden = true;
     b.addEventListener('click', fn);
     b.addEventListener('mouseenter', function () { setOver(id); });
     b.addEventListener('mouseleave', function () { setOver(null); });
     b.addEventListener('focus', function () { setOver(id); });
     b.addEventListener('blur', function () { setOver(null); });
-    box.appendChild(b);
+    dock.appendChild(b);
     lab[id] = b;
+
+    // Pino minimalista ancorado no 3D (sem haste nem desvio de colisão)
+    const p = document.createElement('button');
+    p.type = 'button'; p.className = 'pin off ' + cls;
+    p.textContent = badge;
+    p.setAttribute('data-tip', strong);
+    p.setAttribute('aria-label', strong);
+    p.tabIndex = -1; p.setAttribute('aria-hidden', 'true');
+    p.addEventListener('click', fn);
+    p.addEventListener('mouseenter', function () { setOver(id); });
+    p.addEventListener('mouseleave', function () { setOver(null); });
+    box.appendChild(p);
+    pins[id] = p;
   }
-  ZONES.forEach(function (z) {
+  ZONES.forEach(function (z, idx) {
     const n = TESTS.filter(function (t) { return S.zoneOf[t[0]] === z[0]; }).length;
-    mk('z:' + z[0], 'zn', z[1], n + ' ensaios', function () { goZone(z[0]); });
+    mk('z:' + z[0], 'zn', String(idx + 1), z[1], n + ' ensaios', function () { goZone(z[0]); });
   });
   TESTS.forEach(function (t) {
-    mk(t[0], '', tnum[t[0]] + '. ' + t[1], 'Ver o ensaio', function () { goTest(t[0]); });
+    mk(t[0], 'ts', String(tnum[t[0]]), t[1], 'Ver o ensaio', function () { goTest(t[0]); });
   });
 
   // estado da câmera
@@ -411,48 +429,15 @@ function start() {
     el.tabIndex = hide ? -1 : 0;
     if (hide) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
   }
-  // o que as etiquetas não podem cobrir: cada bancada, prateleira e equipamento, como caixas no mundo
-  const obst = [];
-  (function () {
-    const isEq = {};
-    Object.keys(S.eq).forEach(function (k) { isEq[S.eq[k].uuid] = k; });
-    function dims(p) {
-      const xs = p.map(function (a) { return a[0]; }), ys = p.map(function (a) { return a[1]; }), zs = p.map(function (a) { return a[2]; });
-      return { dx: Math.max.apply(0, xs) - Math.min.apply(0, xs), dy: Math.max.apply(0, ys) - Math.min.apply(0, ys), z0: Math.min.apply(0, zs), z1: Math.max.apply(0, zs) };
-    }
-    function push(o, z, pts) {
-      if (pts.length < 8 || !isFinite(pts[0][0])) return;
-      const d = dims(pts);
-      if (d.z1 <= 6 && d.z1 - d.z0 < 8) return; // tapete e sombra no chão
-      if (Math.max(d.dx, d.dy, d.z1 - d.z0) < 12) return;
-      obst.push({ o: o, z: z, pts: pts.slice(0, 8) });
-    }
-    // equipamento grande ou espalhado (tripé, estufa com balança ao lado) entra peça por peça
-    function split(c, z, pts) {
-      const d = dims(pts);
-      if (Math.max(d.dx, d.dy, d.z1 - d.z0) <= 70 || !c.children.length) { push(c, z, pts); return; }
-      c.children.forEach(function (cc) { const p = S.bb([cc]); if (p.length) split(cc, z, p); });
-    }
-    Object.keys(S.zones).forEach(function (z) {
-      S.zones[z].children.forEach(function (c) {
-        const pts = S.bb([c]);
-        if (isEq[c.uuid] && pts.length) { split(c, z, pts); return; }
-        push(c, z, pts);
-      });
-    });
-    // árvores do caminho, que só aparecem no campo
-    if (S.outside[1]) S.outside[1].children.forEach(function (c) { push(c, 'cam', S.bb([c])); });
-  })();
-  // ponto do equipamento onde a linha da etiqueta termina
+  // ponto 3D de ancoragem do pino de cada equipamento (topo central, sem desvio de colisão)
   const eqPt = {};
   Object.keys(S.tv).forEach(function (k) {
     const p = S.tv[k].slice(0, 8);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     p.forEach(function (a) { x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); z0 = Math.min(z0, a[2]); z1 = Math.max(z1, a[2]); });
     const zt = Math.max(z0, 0);
-    eqPt[k] = [(x0 + x1) / 2, (y0 + y1) / 2, z1 - Math.min(25, (z1 - zt) * 0.3)];
+    eqPt[k] = [(x0 + x1) / 2, (y0 + y1) / 2, z1 + Math.min(18, Math.max(8, (z1 - zt) * 0.14))];
     if (z1 - zt > 150) {
-      // equipamento alto e espalhado: a linha vai até o topo da peça mais alta (a roldana do tripé, por exemplo)
       let top = null, tz = -1e9;
       S.eq[k].traverse(function (o) {
         if (!o.isMesh) return;
@@ -460,202 +445,51 @@ function start() {
         const m = Math.max(q[0][2], q[1][2]);
         if (m > tz) { tz = m; top = q; }
       });
-      if (top) eqPt[k] = [(top[0][0] + top[7][0]) / 2, (top[0][1] + top[7][1]) / 2, tz - 10];
+      if (top) eqPt[k] = [(top[0][0] + top[7][0]) / 2, (top[0][1] + top[7][1]) / 2, tz + 8];
     }
   });
-  // posições candidatas em volta do ponto preferido, da mais perto para a mais longe
-  function ring(upCost, xWeight, minDist) {
-    const o = [];
-    const xw = xWeight || 1, md = minDist || 0;
-    for (let dx = -360; dx <= 360; dx += 8) for (let dy = -300; dy <= 300; dy += 8) {
-      if (md && Math.hypot(dx, dy) < md) continue;
-      o.push({ dx: dx, dy: dy, c: Math.hypot(dx * xw, dy * (dy < 0 ? upCost : 1 / upCost)) });
-    }
-    return o.sort(function (a, b) { return a.c - b.c; });
-  }
-  // zonas no laboratório: preferem ficar abaixo/próximas ao tampo; ensaios na bancada: acima e bem alinhados em X
-  const ringDown = ring(1.35, 1.15, 24), ringUp = ring(0.55, 1.55, 26);
-  const NS = 'http://www.w3.org/2000/svg';
-  const lines = document.createElementNS ? document.createElementNS(NS, 'svg') : null;
-  const lk = {};
-  if (lines && lines.setAttribute) {
-    lines.setAttribute('class', 'lk'); lines.setAttribute('aria-hidden', 'true');
-    box.insertBefore(lines, box.firstChild);
-    Object.keys(lab).forEach(function (id) {
-      const g = document.createElementNS(NS, 'g');
-      g.setAttribute('class', id.slice(0, 2) === 'z:' ? 'lz' : 'lt');
-      g.innerHTML = '<line class="h"/><line class="f"/><circle r="4"/>';
-      g.style.display = 'none';
-      lines.appendChild(g);
-      lk[id] = g;
-    });
-  }
-  function hull(ps) {
-    ps.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-    const cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); };
-    const lo = [], hi = [];
-    ps.forEach(function (p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
-    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop();
-    return lo.concat(hi);
-  }
-  function hitPoly(r, P) {
-    if (r.x1 < P.x0 || r.x0 > P.x1 || r.y1 < P.y0 || r.y0 > P.y1) return false;
-    const h = P.h, n = h.length;
-    const rc = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
-    for (let i = 0; i < n; i++) {
-      const a = h[i], b = h[(i + 1) % n];
-      const nx = a[1] - b[1], ny = b[0] - a[0];
-      let pmin = 1e9, pmax = -1e9, rmin = 1e9, rmax = -1e9;
-      h.forEach(function (q) { const d = q[0] * nx + q[1] * ny; if (d < pmin) pmin = d; if (d > pmax) pmax = d; });
-      rc.forEach(function (q) { const d = q[0] * nx + q[1] * ny; if (d < rmin) rmin = d; if (d > rmax) rmax = d; });
-      if (rmax < pmin || rmin > pmax) return false;
-    }
-    return true;
-  }
   function scr(a) {
     vv.set(a[0], a[2], a[1]).applyMatrix4(pv);
     return [(vv.x + 1) / 2 * W, (1 - vv.y) / 2 * H];
   }
-  function uiRect(el) {
-    if (!el || el.hidden || !el.offsetWidth) return null;
-    return { x0: (el.offsetLeft || 0) - 6, y0: (el.offsetTop || 0) - 6, x1: (el.offsetLeft || 0) + el.offsetWidth + 6, y1: (el.offsetTop || 0) + (el.offsetHeight || 0) + 6 };
-  }
-  const tt = $('tt');
-  const last = {};
   let placeSig = '';
   function place() {
     pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    // com a câmera, o tamanho, a sala e o destaque iguais ao quadro anterior, as etiquetas já estão no lugar
     let sig = pv.elements.join(',') + '|' + W + 'x' + H + '|' + st.lv + '|' + st.z + '|' + (intro ? 1 : 0) + '|' + tv + '|' + over;
-    for (const id in fade) sig += '|' + fade[id].k;
     if (sig === placeSig) return;
     placeSig = sig;
-    const items = [];
-    function add(id, a, tip, on) {
-      let hide = !on || !!intro || tv < 0.85;
-      if (!hide) {
-        const p = scr(a);
-        hide = p[0] < 20 || p[0] > W - 20 || p[1] < 20 || p[1] > H - 20;
-        if (!hide) items.push({ id: id, x: p[0], y: p[1], tip: tip ? scr(tip) : p, zn: id.slice(0, 2) === 'z:' });
+
+    const showDock = !intro && tv >= 0.85 && (st.lv === 'lab' || st.lv === 'zone');
+    dock.hidden = st.lv === 'test';
+    dock.classList.toggle('off', !showDock);
+
+    function sync(id, anchor, on) {
+      const card = lab[id];
+      const pin = pins[id];
+      const active = over === id;
+      card.hidden = !on;
+      card.classList.toggle('on', active);
+      const hidePin = !on || !showDock || !anchor;
+      if (hidePin) {
+        setHide(pin, true);
+        pin.classList.remove('on');
+        return;
       }
-      if (hide) { setHide(lab[id], true); if (lk[id]) lk[id].style.display = 'none'; }
-      lab[id].classList.toggle('on', over === id);
-    }
-    ZONES.forEach(function (z) { add('z:' + z[0], S.zoneAnchors[z[0]], null, st.lv === 'lab'); });
-    TESTS.forEach(function (t) { add(t[0], eqPt[t[0]], eqPt[t[0]], st.lv === 'zone' && S.zoneOf[t[0]] === st.z); });
-    if (!items.length) return;
-    // contornos na tela de tudo que está à vista
-    const polys = [];
-    obst.forEach(function (ob) {
-      if (!S.zones[ob.z].visible || fade[ob.z].k < 0.5) return;
-      let n = ob.o; while (n) { if (!n.visible) return; n = n.parent; }
-      const h = hull(ob.pts.map(scr));
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      h.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
-      if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return;
-      polys.push({ h: h, x0: x0, x1: x1, y0: y0, y1: y1 });
-    });
-    const ui = [uiRect(back), uiRect(steps)].filter(Boolean);
-    const top = tt ? (tt.offsetTop || 0) + (tt.offsetHeight || 0) + 6 : 60;
-    const done = [], doneLines = [];
-    function segHitSeg(ax, ay, bx, by, cx, cy, dx, dy) {
-      const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
-      const d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
-      const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-      const d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
-      return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
-    }
-    function segHitRect(x1, y1, x2, y2, r, pad) {
-      const p = pad || 3;
-      const rx0 = r.x0 - p, rx1 = r.x1 + p, ry0 = r.y0 - p, ry1 = r.y1 + p;
-      if (Math.max(x1, x2) < rx0 || Math.min(x1, x2) > rx1 || Math.max(y1, y2) < ry0 || Math.min(y1, y2) > ry1) return false;
-      if ((x1 >= rx0 && x1 <= rx1 && y1 >= ry0 && y1 <= ry1) || (x2 >= rx0 && x2 <= rx1 && y2 >= ry0 && y2 <= ry1)) return true;
-      return segHitSeg(x1, y1, x2, y2, rx0, ry0, rx1, ry0) ||
-             segHitSeg(x1, y1, x2, y2, rx1, ry0, rx1, ry1) ||
-             segHitSeg(x1, y1, x2, y2, rx1, ry1, rx0, ry1) ||
-             segHitSeg(x1, y1, x2, y2, rx0, ry1, rx0, ry0);
-    }
-    function lineOf(it, r) {
-      const px = it.tip[0], py = it.tip[1];
-      const qx = Math.min(Math.max(px, r.x0 + 10), r.x1 - 10), qy = Math.min(Math.max(py, r.y0), r.y1);
-      return [px, py, qx, qy];
-    }
-    function free(r, it) {
-      if (r.x0 < 6 || r.x1 > W - 6 || r.y0 < top || r.y1 > H - 6) return false;
-      for (let i = 0; i < done.length; i++) { const d = done[i]; if (r.x1 + 8 > d.x0 && r.x0 - 8 < d.x1 && r.y1 + 8 > d.y0 && r.y0 - 8 < d.y1) return false; }
-      for (let i = 0; i < ui.length; i++) { const d = ui[i]; if (r.x1 > d.x0 && r.x0 < d.x1 && r.y1 > d.y0 && r.y0 < d.y1) return false; }
-      // não cobrir o ponto-alvo de nenhuma etiqueta
-      for (let i = 0; i < items.length; i++) {
-        const tp = items[i].tip;
-        if (tp[0] >= r.x0 - 6 && tp[0] <= r.x1 + 6 && tp[1] >= r.y0 - 6 && tp[1] <= r.y1 + 6) return false;
+      const p = scr(anchor);
+      const out = p[0] < 16 || p[0] > W - 16 || p[1] < 16 || p[1] > H - 76;
+      if (out) {
+        setHide(pin, true);
+        pin.classList.remove('on');
+        return;
       }
-      // não cruzar linhas já colocadas nem deixar a própria linha atravessar outro cartão
-      const ln = lineOf(it, r);
-      for (let i = 0; i < done.length; i++) if (segHitRect(ln[0], ln[1], ln[2], ln[3], done[i], 4)) return false;
-      for (let i = 0; i < doneLines.length; i++) {
-        const dl = doneLines[i];
-        if (segHitRect(dl[0], dl[1], dl[2], dl[3], r, 4)) return false;
-        if (segHitSeg(ln[0], ln[1], ln[2], ln[3], dl[0], dl[1], dl[2], dl[3])) return false;
-      }
-      const g = { x0: r.x0 - 4, x1: r.x1 + 4, y0: r.y0 - 4, y1: r.y1 + 4 };
-      for (let i = 0; i < polys.length; i++) if (hitPoly(g, polys[i])) return false;
-      return true;
+      pin.style.left = p[0].toFixed(1) + 'px';
+      pin.style.top = p[1].toFixed(1) + 'px';
+      setHide(pin, false);
+      pin.classList.toggle('on', active);
     }
-    function rect(cx, cy, sz) { return { x0: cx - sz.w / 2, x1: cx + sz.w / 2, y0: cy - sz.h / 2, y1: cy + sz.h / 2 }; }
-    // na vista de bancada, ordena da esquerda para a direita para distribuir 1, 2, 3... sem cruzar hastes
-    items.sort(st.lv === 'zone' ? function (a, b) { return a.x - b.x || a.y - b.y; } : function (a, b) { return a.y - b.y || a.x - b.x; });
-    items.forEach(function (it) {
-      const sz = size(it.id);
-      const cands = it.zn ? ringDown : ringUp;
-      let best = null;
-      for (let i = 0; i < cands.length; i++) {
-        const o = cands[i];
-        if (free(rect(it.x + o.dx, it.y + o.dy, sz), it)) { best = o; break; }
-      }
-      const l = last[it.id];
-      if (l && best && l.c - best.c < 28 && free(rect(it.x + l.dx, it.y + l.dy, sz), it)) best = l;
-      if (!best) {
-        // nenhum lugar 100% livre: escolhe onde há menos sobreposição e penaliza fortemente cruzamento de linhas
-        let low = 1e9;
-        for (let i = 0; i < cands.length; i += 2) {
-          const o = cands[i], r = rect(it.x + o.dx, it.y + o.dy, sz);
-          if (r.x0 < 6 || r.x1 > W - 6 || r.y0 < top || r.y1 > H - 6) continue;
-          let sc = o.c * 0.004;
-          const ln = lineOf(it, r);
-          done.forEach(function (d) {
-            if (r.x1 + 6 > d.x0 && r.x0 - 6 < d.x1 && r.y1 + 6 > d.y0 && r.y0 - 6 < d.y1) sc += 12;
-            if (segHitRect(ln[0], ln[1], ln[2], ln[3], d, 3)) sc += 9;
-          });
-          doneLines.forEach(function (dl) {
-            if (segHitRect(dl[0], dl[1], dl[2], dl[3], r, 3)) sc += 9;
-            if (segHitSeg(ln[0], ln[1], ln[2], ln[3], dl[0], dl[1], dl[2], dl[3])) sc += 7;
-          });
-          const g = { x0: r.x0 - 4, x1: r.x1 + 4, y0: r.y0 - 4, y1: r.y1 + 4 };
-          polys.forEach(function (pl) { if (hitPoly(g, pl)) sc += 1.2; });
-          if (sc < low) { low = sc; best = o; }
-        }
-        if (!best) best = { dx: 0, dy: 0, c: 0 };
-      }
-      last[it.id] = best;
-      const r = rect(it.x + best.dx, it.y + best.dy, sz);
-      done.push(r);
-      const ln = lineOf(it, r);
-      doneLines.push(ln);
-      const el = lab[it.id];
-      el.style.left = (r.x0 + sz.w / 2) + 'px'; el.style.top = r.y0 + 'px';
-      setHide(el, false);
-      // linha da etiqueta até o que ela nomeia
-      const g = lk[it.id];
-      if (!g) return;
-      const px = ln[0], py = ln[1], qx = ln[2], qy = ln[3];
-      if (Math.hypot(px - qx, py - qy) < 10) { g.style.display = 'none'; return; }
-      g.style.display = '';
-      const ls = g.querySelectorAll('line');
-      for (let i = 0; i < ls.length; i++) { ls[i].setAttribute('x1', px); ls[i].setAttribute('y1', py); ls[i].setAttribute('x2', qx); ls[i].setAttribute('y2', qy); }
-      const c = g.querySelector('circle'); c.setAttribute('cx', px); c.setAttribute('cy', py);
-      g.classList.toggle('on', over === it.id);
-    });
+
+    ZONES.forEach(function (z) { sync('z:' + z[0], S.zoneAnchors[z[0]], st.lv === 'lab'); });
+    TESTS.forEach(function (t) { sync(t[0], eqPt[t[0]], st.lv === 'zone' && S.zoneOf[t[0]] === st.z); });
   }
 
   // entrada: vista do terreno inteiro, os equipamentos pousam e a câmera entra no laboratório

@@ -536,6 +536,9 @@
             stream.visible = false;
             if (xItem.ripple) xItem.ripple.visible = false;
             if (anim.SND && anim.SND.put) anim.SND.put('garrafa_cafe');
+            if (anim.hud && anim.hud.setHeldCard) {
+              anim.hud.setHeldCard(['Xícara de café', 'Segure o clique para beber. Clique curto pousa no balcão; Q devolve ao pires.']);
+            }
             if (anim.hud && anim.hud.toast) {
               anim.hud.toast('Café servido! Segure o clique para tomar.', 'info');
             }
@@ -584,8 +587,13 @@
           }
         }
         if (u >= 1) {
-          if (drinkAnim.hud && drinkAnim.hud.toast && drinkAnim.endLvl <= 0.02) {
-            drinkAnim.hud.toast('Café finalizado! Sirva mais na garrafa ou aperte Q para guardar a xícara.', 'info');
+          if (drinkAnim.endLvl <= 0.02) {
+            if (drinkAnim.hud && drinkAnim.hud.setHeldCard) {
+              drinkAnim.hud.setHeldCard(['Xícara de café', 'Clique na garrafa de café aberta para servir. Q devolve emborcada ao pires.']);
+            }
+            if (drinkAnim.hud && drinkAnim.hud.toast) {
+              drinkAnim.hud.toast('Café finalizado! Sirva mais na garrafa ou aperte Q para guardar a xícara.', 'info');
+            }
           }
           drinkAnim = null;
         }

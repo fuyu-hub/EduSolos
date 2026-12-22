@@ -29,7 +29,8 @@
     let focusTarget = null, estHover = null;
     let selfUnlock = false;           // a própria página soltou o mouse (saída do ensaio): não abre o menu
     let btnHold = null, btnLit = null; // botão da estufa apertado (repete enquanto segura) e botão aceso sob o cursor
-    let curX = 0, curY = 0;           // posição do cursor (o desenhado ou o de verdade) em pixels do palco
+    let curX = 0, curY = 0, resT = 0; // posição do cursor em pixels do palco e timer de resultado
+    const REACH = 155, _mP = new T.Vector3();
     const retFilter = AR.createReticleFilter(0.35);
     const openState = function () { return lc.isOpen(); };
     let open = false;
@@ -75,7 +76,9 @@
       onEst: function () { enterEstFocus(); },
       onDone: function () {
         leaveFocus();
-        setTimeout(function () {
+        clearTimeout(resT);
+        resT = setTimeout(function () {
+          if (!open) return;
           hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); });
         }, reduce.matches ? 0 : 750);
       }
@@ -112,7 +115,8 @@
     // o que está na mira: item, estação, vaga da estufa ou botão (o raio vem de engine/interaction.js)
     function pickRay(sx, sy, skip, objs) {
       sc.scene.updateMatrixWorld();
-      const hs = io.cast(sx, sy, objs || sc.root3.children);
+      const maxD = objs ? Infinity : (focusMode ? 260 : REACH);
+      const hs = io.cast(sx, sy, objs || sc.root3.children, maxD);
       for (let i = 0; i < hs.length; i++) {
         let n = hs[i].object, vis = true, sk = false;
         for (let p = n; p; p = p.parent) {
@@ -137,8 +141,8 @@
               while (m && m.userData.it == null) m = m.parent;
               if (m && m.userData.it === mId) return { it: mId };
             }
-            const mP = new T.Vector3(); sc.IT[mId].g.getWorldPosition(mP);
-            if (hs[i].point.distanceTo(mP) < 8.5) return { it: mId };
+            sc.IT[mId].g.getWorldPosition(_mP);
+            if (hs[i].point.distanceTo(_mP) < 8.5) return { it: mId };
           }
           return { it: hitId };
         }
@@ -163,10 +167,10 @@
       return r ? (r.it || r.st || null) : null;
     }
 
-    function dropPointCenter(lift) { return dropPointAt(0, 0, lift); }
-    function dropPointAt(sx, sy, lift, it) {
+    function dropPointCenter(lift, preview) { return dropPointAt(0, 0, lift, null, preview); }
+    function dropPointAt(sx, sy, lift, it, preview) {
       const obj = it || held;
-      const opt = obj ? { item: obj, sc: sc, ignore: handList(), rot: obj.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0] } : null;
+      const opt = obj ? { item: obj, sc: sc, ignore: handList(), rot: obj.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0], maxDist: focusMode ? 260 : REACH, preview: !!preview } : { maxDist: focusMode ? 260 : REACH };
       return io.dropAt(sx, sy, lift, sc.DROPS, opt);
     }
 
@@ -278,6 +282,7 @@
     }
     function putBack() {
       if (!held) return;
+      if (coffee && held === coffee.xItem && coffee.isBusy()) return;
       const it = held;
       nextHeld();
       showRing(null);
@@ -599,14 +604,13 @@
       if (coffee) {
         const clb = coffee.labelFor(tg, held);
         if (clb) return clb;
-        if (!tg && coffee.canDrink(held)) return { kind: 'ok', text: 'Segure o clique para beber · Clique curto pousa no balcão' };
       }
       if (held && sc.IT[tg] && canStack(sc.IT[tg])) return { kind: 'ok', text: 'Pegar também a ' + sc.IT[tg].name.toLowerCase(), ring: true };
       if (held && tg === 'des' && held.kind === 'capsula' && stack.length) return { kind: 'ok', text: 'Pôr as ' + handList().length + ' cápsulas no dessecador', ring: true };
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
-        const dp = sx == null ? dropPointCenter(0) : dropPointAt(sx, sy, 0);
+        const dp = sx == null ? dropPointCenter(0, true) : dropPointAt(sx, sy, 0, null, true);
         if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
@@ -680,6 +684,7 @@
     }
 
     function reset() {
+      clearTimeout(resT);
       an.reset();
       if (coffee) coffee.reset();
       leaveFocus();
@@ -702,8 +707,8 @@
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
-      onBeforeExit: function () { open = false; },
-      onBeforeDestroy: function () { open = false; },
+      onBeforeExit: function () { clearTimeout(resT); open = false; },
+      onBeforeDestroy: function () { clearTimeout(resT); open = false; },
       onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }

@@ -39,24 +39,18 @@
       })();
     }
 
-    // zoom suave de mini-cutscene: aproxima o FOV durante ações-chave e devolve suavemente ao normal
-    function camZoom(dur, zoomFov) {
-      if (!cam || (reduce && reduce.matches)) return;
-      if (!zoomTask) baseFov = cam.fov;
-      const target = zoomFov != null ? zoomFov : Math.max(36, baseFov - 10);
-      zoomTask = { t: 0, d: Math.max(0.25, dur || 1.2), from: baseFov, to: target };
-      cam.userData = cam.userData || {};
-      cam.userData.animFov = true;
-    }
+    // zoom automático em animações desativado para manter o campo de visão estável
+    function camZoom() {}
 
-    // deslocamento em arco suave (sobe arcH no meio do trajeto e pousa macio no alvo)
+    // deslocamento em arco suave (sobe arcH no meio do trajeto e pousa macio no alvo com slerp de quaternion)
     function arcGlide(h, to, rot, d, done, arcH) {
-      const p0 = posOf(h), r0 = [h.g.rotation.x, h.g.rotation.y, h.g.rotation.z];
+      const p0 = posOf(h), q0 = h.g.quaternion.clone();
       const tr = rot || [0, 0, 0], lift = arcH != null ? arcH : 6;
+      const q1 = new T.Quaternion().setFromEuler(new T.Euler(tr[0] || 0, tr[1] || 0, tr[2] || 0, 'XYZ'));
       anim(d || 0.34, function (u) {
         const e = sm(u);
         setPos(h, lerp(p0[0], to[0], e), lerp(p0[1], to[1], e), lerp(p0[2], to[2], e) + Math.sin(Math.PI * u) * lift);
-        h.g.rotation.set(lerp(r0[0], tr[0], e), lerp(r0[1], tr[1], e), lerp(r0[2], tr[2], e));
+        h.g.quaternion.copy(q0).slerp(q1, e);
       }, done);
     }
 
@@ -80,16 +74,12 @@
     }
 
     function glide(it, to, rot, dur, done) {
-      const p0 = posOf(it);
-      const r0 = [it.g.rotation.x, it.g.rotation.y, it.g.rotation.z];
+      const p0 = posOf(it), q0 = it.g.quaternion.clone();
+      const q1 = rot ? new T.Quaternion().setFromEuler(new T.Euler(rot[0] || 0, rot[1] != null ? rot[1] : it.g.rotation.y, rot[2] || 0, 'XYZ')) : null;
       anim(dur, function (k) {
         const e = sm(k), lift = Math.sin(Math.PI * k) * 6;
         setPos(it, lerp(p0[0], to[0], e), lerp(p0[1], to[1], e), lerp(p0[2], to[2], e) + lift);
-        if (rot) {
-          it.g.rotation.x = lerp(r0[0], rot[0], e);
-          it.g.rotation.y = lerp(r0[1], rot[1] != null ? rot[1] : r0[1], e);
-          it.g.rotation.z = lerp(r0[2], rot[2], e);
-        }
+        if (q1) it.g.quaternion.copy(q0).slerp(q1, e);
       }, done);
     }
 

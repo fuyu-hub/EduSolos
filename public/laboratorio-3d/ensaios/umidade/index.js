@@ -17,8 +17,9 @@
     const AR = root.EduSolosAssayRunner;
     const coffee = root.EduSolosCoffee ? root.EduSolosCoffee.mount({ T: T, sc: sc, MT: sc.mats, gx: 354, gy: 58, px: 372, py: 68 }) : null;
 
-    let rubDx = 0, rubLast = 0;
+    let rubDx = 0, rubLast = 0, resT = 0;
     let open = false;
+    const REACH = 155, _espP = new T.Vector3();
     // um só relógio para o som de atrito que acaba sozinho: um novo cancela o anterior, e sair do ensaio cancela
     let rubT = 0;
     function rubFor(kind, ms) { clearTimeout(rubT); SND.rub(kind); rubT = setTimeout(function () { SND.stopRub(); }, ms); }
@@ -72,7 +73,8 @@
       onDone: function () {
         leaveFocus();
         if (hud.isCadOpen()) hud.toggleCad();
-        setTimeout(function () { hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }); }, reduce.matches ? 0 : 600);
+        clearTimeout(resT);
+        resT = setTimeout(function () { if (!open) return; hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }); }, reduce.matches ? 0 : 600);
       }
     });
 
@@ -105,7 +107,7 @@
 
     function pickRay(sx, sy, skip) {
       sc.scene.updateMatrixWorld();
-      const hs = io.cast(sx, sy, sc.root3.children);
+      const hs = io.cast(sx, sy, sc.root3.children, focusMode ? 260 : REACH);
       for (let i = 0; i < hs.length; i++) {
         let n = hs[i].object, vis = true, sk = false;
         for (let p = n; p; p = p.parent) { if (!p.visible) vis = false; if (skip && p === skip.g) sk = true; }
@@ -125,8 +127,8 @@
               if (m && m.userData.it === 'esp') return 'esp';
             }
             // se o pote está em chamas (não pode ser pego) ou o raio caiu bem perto da espátula, seleciona a espátula
-            const espP = new T.Vector3(); sc.IT.esp.g.getWorldPosition(espP);
-            if ((hitId === 'pote' && rules.getState().alc.burning) || hs[i].point.distanceTo(espP) < 7.5) return 'esp';
+            sc.IT.esp.g.getWorldPosition(_espP);
+            if ((hitId === 'pote' && rules.getState().alc.burning) || hs[i].point.distanceTo(_espP) < 7.5) return 'esp';
           }
           return hitId;
         }
@@ -165,6 +167,7 @@
     }
     function putBack() {
       if (!held) return;
+      if (coffee && held === coffee.xItem && coffee.isBusy()) return;
       const it = held; held = null; heldCard(); showRing(null);
       if (coffee && it === coffee.xItem) {
         coffee.onReturn(it, true);
@@ -190,7 +193,7 @@
         return;
       }
       if (r && r.msg) { hud.toast(r.msg); if (SND) SND.no(); return; }
-      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc });
+      const dp = io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, maxDist: focusMode ? 260 : REACH });
       if (dp) {
         held = null; heldCard();
         if (coffee && it === coffee.xItem) coffee.onReturn(it, false);
@@ -328,13 +331,12 @@
       if (coffee) {
         const clb = coffee.labelFor(tg, held);
         if (clb) return clb;
-        if (!tg && coffee.canDrink(held)) return { kind: 'ok', text: 'Segure o clique para beber · Clique curto pousa no balcão' };
       }
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
         if (held.noDrop) return { kind: '', text: '' };
-        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc });
+        const dp = io.dropAt(sx == null ? 0 : sx, sy == null ? 0 : sy, 0, sc.DROPS, { item: held, sc: sc, maxDist: focusMode ? 260 : REACH, preview: true });
         if (!dp && io.wasDropBlocked && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + held.name.toLowerCase() : '' };
       }
@@ -388,6 +390,7 @@
     }
 
     function reset() {
+      clearTimeout(rubT); clearTimeout(resT);
       an.reset(); leaveFocus(); hud.reset(); ringCtrl.reset();
       rules.reset();
       Object.keys(sc.IT).forEach(function (k) { const it = sc.IT[k]; sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); it.g.scale.set(1, 1, 1); });
@@ -406,8 +409,8 @@
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
-      onBeforeExit: function () { clearTimeout(rubT); open = false; },
-      onBeforeDestroy: function () { clearTimeout(rubT); open = false; },
+      onBeforeExit: function () { clearTimeout(rubT); clearTimeout(resT); open = false; },
+      onBeforeDestroy: function () { clearTimeout(rubT); clearTimeout(resT); open = false; },
       onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }
