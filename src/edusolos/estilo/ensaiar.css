@@ -98,8 +98,8 @@
 }
 .ep-passos b { display: block; font-size: clamp(14px, 1.2vw, 16px); font-weight: 700; }
 .ep-passos span span { display: block; font-size: clamp(14px, 1.05vw, 14px); color: #3a2a22; }
-/* o laboratório ocupa o que sobra; o palco não tem proporção fixa */
-.ep-lab { flex: 1 1 0; min-height: 300px; position: relative; }
+/* o laboratório ocupa o que sobra sem sofrer a escala dinâmica de Escala.jsx (fator efetivo = 1) */
+.ep-lab { flex: 1 1 0; min-height: 300px; position: relative; zoom: calc(1 / var(--esc, 1)); }
 .ep-lab .stage.lab3d { border-radius: 26px; }
 @media (max-width: 900px) {
   .ep-faixa h1 { white-space: normal; }
