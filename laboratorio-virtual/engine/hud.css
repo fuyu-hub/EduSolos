@@ -141,6 +141,10 @@
 .ens-fade[hidden]{display:none}
 .ens-fade b{font-size:34px;font-weight:600}
 .ens-fade span{min-height:26px;font-size:18px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+/* seta-guia fora da tela: aparece devagar, para não piscar enquanto se vira */
+.ens-edge{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;border-radius:50%;background:rgba(16,26,34,.55);color:#7be0a4;opacity:0;pointer-events:none;transition:opacity .2s}
+.ens-edge.on{opacity:.9;transition:opacity .5s .6s}
+.ens-edge svg{display:block}
 /* mostrador da vista de perto: menisco ampliado e temperatura */
 .ens-gauge{position:absolute;left:calc(50% + 150px);top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:center;gap:4px;min-width:184px;padding:14px 16px;border-radius:16px;background:#101a22;color:#f1f4fb;pointer-events:none}
 .ens-gauge[hidden]{display:none}

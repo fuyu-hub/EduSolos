@@ -55,6 +55,8 @@ const CORE_SCRIPTS = [
   'engine/scene-composer.js',
   'engine/coffee.js',
   'engine/assay-runner.js',
+  'engine/systems.js',
+  'engine/assay-shell.js',
   'scenes/labroom.layout.js',
   'engine/labroom.js',
   'engine/poses.js',
@@ -472,7 +474,7 @@ async function main() {
 
   // Testa engine/assay-runner.js (relógio, anti-pisca da mira, lifecycle destroy chamando an.destroy e dispose seguro)
   const AR = sb.EduSolosAssayRunner;
-  assert(!!(AR && AR.createLifecycle && AR.createClock && AR.createRing && AR.createReticleFilter && AR.disposeScene), 'EduSolosAssayRunner incompleto');
+  assert(!!(AR && AR.createLifecycle && AR.createClock && AR.createReticleFilter && AR.disposeScene), 'EduSolosAssayRunner incompleto');
   const rf = AR.createReticleFilter(0.3);
   assert(!rf.push('A', 0.1) && rf.push('A', 0.25) && !rf.push('B', 0.05), 'createReticleFilter falhou');
   let adv = 0;
@@ -496,7 +498,7 @@ async function main() {
   // Garante zero referência morta a `anim && anim.destroy` nos index.js dos ensaios
   ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js'].forEach(rel => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert(src.indexOf('anim && anim.destroy') < 0 && src.indexOf('EduSolosAssayRunner') >= 0, `${rel} não migrado corretamente`);
+    assert(src.indexOf('EduSolosShell.create') >= 0, `${rel} não usa a casca comum (engine/assay-shell.js)`);
   });
 
   console.log(`[4/4] LabRoom (bench + lab, invalidateShadow, out=${LR.meshes} meshes, dynamic=${dynCount}) + 4 cenas de ensaio + assay-runner: OK`);

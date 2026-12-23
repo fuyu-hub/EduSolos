@@ -90,7 +90,7 @@
     // níveis no picnômetro, em cm a partir do fundo: metade do volume, 1 cm abaixo da base do gargalo (14 cm),
     // 1 cm abaixo do traço e a base do menisco no traço (5.2.8, 5.2.9, 5.2.10 e 5.2.12)
     const Y = { meio: 4.6, gargalo: 13.0, perto: 19.2, traco: 20.2 };
-    const TOL = 0.05, GOTA = 0.03, T_GOTA = 0.15;
+    const TOL = 0.05, GOTA = 0.03;
 
     const PIC_CALIB = {
       1: { num: 1, nome: 'P-1', massaVazio: 172.45, vol20: 500.04 },
@@ -98,7 +98,8 @@
     };
 
     let rnd = Math.random;
-    let balSettle = null, vacAnim = null, drop = null;
+    let vacAnim = null;
+    const SYS = root.EduSolosSystems;
     const dispAnims = { 1: null, 2: null };
     const lastR = { bal: '0,00 g' };
 
@@ -151,20 +152,13 @@
       return it.kind === 'picnometro' ? picMass(it) : 0;
     }
     function readouts() {
-      const it = S.balItem ? IT[S.balItem] : null, moving = !!(balSettle && balSettle.item === it);
-      const txt = fmtNum(moving ? balSettle.disp : itemMass(it), 2) + ' g';
-      lastR.bal = txt + (moving ? ' · …' : it ? ' · ESTÁVEL' : '');
+      const mov = bal.moving('bal'), txt = fmtNum(bal.disp('bal'), 2) + ' g';
+      lastR.bal = txt + (mov ? ' · …' : S.balItem ? ' · ESTÁVEL' : '');
       if (sc.balTex) sc.redraw(sc.balTex, txt);
-      if (cb && cb.onReadouts) cb.onReadouts(lastR);
       return lastR;
     }
-    function startBalSettle(it) {
-      const target = itemMass(it);
-      balSettle = { item: it, t: 0, dur: 0.85, target: target, disp: target * 0.90 };
-      readouts();
-    }
+    const bal = SYS.balance({ read: function () { return itemMass(S.balItem ? IT[S.balItem] : null); }, show: readouts, done: function (st, it) { onBalSettled(it); } });
     function onBalSettled(it) {
-      snd('balancaEstavel'); readouts();
       const g = itemMass(it), r = S.reps[it.num];
       if (it.kind === 'capsula') {
         if (moved(r)) return;                       // cápsula já usada: a pesagem não muda a determinação
@@ -212,13 +206,12 @@
     }
     function reset() {
       Object.assign(S, { h: 0, balItem: null, funilOn: null, reps: { 1: mkRep(1), 2: mkRep(2) }, issues: [], logs: [], done: false });
-      balSettle = null; vacAnim = null; drop = null; dispAnims[1] = dispAnims[2] = null;
+      bal.cancel(); vacAnim = null; dispAnims[1] = dispAnims[2] = null;
       ['bal', 'disp1', 'disp2'].forEach(function (k) { ST[k].slots[0].it = null; });
       IT.cap1.massG = 0; IT.cap2.massG = 0; IT.concha.load = false;
       IT.contagotas.ref.parts.bulbo.scale.set(1, 1, 1);
       const col = IT.termometro.g.getObjectByName('coluna');
       if (col) { col.scale.y = 1; col.position.y = 6.6; }
-      REPS.forEach(function (n) { IT['pic' + n].ref.parts.markRing.material.color.set(COR_TRACO); });
       snd('stopBombaVacuo'); snd('stopRub');
       const H = sc.animHelpers;
       H.setVacuumHoses(false); H.tickDispersor(1, 0.016, false); H.tickDispersor(2, 0.016, false); H.tickVacuum(0.5, false);
@@ -233,18 +226,14 @@
       return null;
     }
     function unseat(it) {
-      if (S.balItem === it.id) { S.balItem = null; ST.bal.slots[0].it = null; balSettle = null; readouts(); }
+      if (S.balItem === it.id) { S.balItem = null; ST.bal.slots[0].it = null; bal.cancel('bal'); readouts(); }
       if (it.kind === 'copo_disp') {
         const r = S.reps[it.num];
         if (r.copoOnDisp) { ST['disp' + r.copoOnDisp].slots[0].it = null; r.copoOnDisp = null; }
       }
       if (it.id === 'funil') S.funilOn = null;
     }
-    function returnHome(it, o, done) {
-      unseat(it);
-      const hp = o && o.freeSpotNear ? o.freeSpotNear(it.home0, it) : it.home0;
-      glide(it, [hp[0], hp[1], hp[2]], it.restRot || [0, 0, 0], 0.30, done);
-    }
+    function isPlaced(it) { return S.balItem === it.id || S.funilOn === it.id || (it.id === 'funil' && !!S.funilOn) || (it.kind === 'copo_disp' && !!S.reps[it.num].copoOnDisp); }
 
     // ================================================= clique de mão vazia nos equipamentos
     function tap(tg) {
@@ -297,7 +286,7 @@
         if (S.balItem) return { label: 'Balança ocupada', msg: 'Tire o que está na balança antes.' };
         return { label: 'Pesar', go: function () {
           unseat(h); S.balItem = h.id; ST.bal.slots[0].it = h;
-          arcGlide(h, ST.bal.pan.slice(0, 3), [0, 0, 0], 0.34, function () { snd('put', h.snd || h.kind); startBalSettle(h); });
+          arcGlide(h, ST.bal.pan.slice(0, 3), [0, 0, 0], 0.34, function () { snd('put', h.snd || h.kind); bal.start('bal', h); });
         } };
       }
       if ((tg === 'disp1' || tg === 'disp2') && h.kind === 'copo_disp') {
@@ -327,7 +316,7 @@
             lot: SOIL.id, dur: 0.65,
             onProgress: function (p) { t.massG = m * p; t.show(); },
             mid: function () { t.massG = m; h.load = false; h.show(); t.show(); },
-            done: function () { if (S.balItem === t.id) startBalSettle(t); regrab(h); }
+            done: function () { if (S.balItem === t.id) bal.start('bal', t); regrab(h); }
           });
         } };
       }
@@ -431,17 +420,17 @@
           const col = h.g.getObjectByName('coluna'), T1 = simular(r).T, T0 = T1 - 3.4;
           const ler = function (v) {
             if (col) { const k = 0.55 + 0.45 * (v - T0) / (T1 - T0); col.scale.y = k; col.position.y = 2.2 + 4.4 * k; }
-            gauge({ t: fmtNum(v, 1) + ' °C', label: 'Temperatura do P-' + t.num });
+            cb.onGauge({ t: fmtNum(v, 1) + ' °C', label: 'Temperatura do P-' + t.num });
           };
-          if (cb && cb.onFocus) cb.onFocus({ eye: [p[0] + 6, p[1] + 44, p[2] + 30], at: [p[0], p[1], p[2] + 23], label: 'Medindo a temperatura' });
+          cb.onFocus({ eye: [p[0] + 6, p[1] + 44, p[2] + 30], at: [p[0], p[1], p[2] + 23], label: 'Medindo a temperatura' });
           an.seq([
             [0.55, function (u) { an.carry(h, p0, q0, top, 0, 0, an.sm(u), 3); }],
             [0.9, function (u) { setPos(h, p[0], p[1], an.lerp(top[2], fundo, an.sm(u))); }],
             [2.2, function (u) { ler(T0 + (T1 - T0) * (1 - Math.exp(-u * 5)) / (1 - Math.exp(-5))); }],
             [0.6, function () { ler(T1); }],
-            [0.6, function (u) { gauge(null); setPos(h, p[0], p[1], an.lerp(fundo, top[2], an.sm(u))); }]
+            [0.6, function (u) { cb.onGauge(null); setPos(h, p[0], p[1], an.lerp(fundo, top[2], an.sm(u))); }]
           ], function () {
-            if (cb && cb.onFocus) cb.onFocus(null);
+            cb.onFocus(null);
             const cal = PIC_CALIB[t.num];
             r.T = simular(r).T; r.rhoW = getRhoAgua(r.T); r.M1 = getM1Calibrado(r.T, cal.massaVazio, cal.vol20);
             snd('beep');
@@ -455,69 +444,25 @@
 
     // ================================================= conta-gotas: a pessoa segura o clique e solta no traço
     // Abaixo do traço, segurar pinga; se passar, segurar de novo retira o excesso.
+    const dropper = SYS.dropper({
+      T: sc.T, an: an, sc: sc, sound: snd, toast: function (t, k) { hud.toast(t, k); },
+      onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: regrab
+    });
     function openDrop(h, t) {
-      const r = S.reps[t.num], p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t);
+      const r = S.reps[t.num], p = posOf(t);
       if (r.rep < REPOUSO) addIssue('O menisco do P-' + t.num + ' foi acertado sem esperar a temperatura igualar à do ambiente.');
-      const over = [p[0] + 0.95, p[1], p[2] + 34.6];
-      if (cb && cb.onDrop) cb.onDrop(Object.assign({ label: 'Segure o clique para pingar' }, sc.animHelpers.meniscusFocusFor(t)));
-      drop = { h: h, t: t, r: r, on: false, dir: 1, acc: 0, fall: 1, ready: false };
-      an.anim(0.5, function (u) {
-        const e = an.sm(u);
-        setPos(h, an.lerp(p0[0], over[0], e), an.lerp(p0[1], over[1], e), an.lerp(p0[2], over[2], e) + Math.sin(Math.PI * e) * 3);
-        h.g.quaternion.copy(q0).slerp(QV, e);
-      }, function () { if (drop) { drop.ready = true; hud.toast('Segure o clique para pingar e solte quando a base do menisco tocar o traço.', 'info'); } });
-    }
-    const QV = new sc.T.Quaternion().setFromAxisAngle(new sc.T.Vector3(0, 0, 1), Math.PI / 2);
-    const COR_TRACO = '#2f7bff';
-    function gauge(g) { if (cb && cb.onGauge) cb.onGauge(g); }
-    function dropActive() { return !!drop; }
-    function dropHold(on) {
-      if (!drop || !drop.ready) return;
-      const d = drop;
-      if (on) { d.on = true; d.acc = T_GOTA * 0.6; d.dir = d.r.nivel > Y.traco + TOL ? -1 : 1; return; }
-      if (!d.on) return;
-      d.on = false;
-      const dy = d.r.nivel - Y.traco;
-      if (Math.abs(dy) <= TOL) {
-        d.r.nivel = Y.traco; d.r.menisco = true;
-        d.t.ref.setY(Y.traco, true);
-        closeDrop();
-        hud.toast('Menisco no traço. O gargalo e a parte de fora foram enxutos com papel.', 'ok');
-        cad();
-      } else if (dy > 0) hud.toast('Passou do traço. Segure o clique para retirar o excesso.');
-      else hud.toast('Ainda abaixo do traço. Segure o clique para pingar mais.', 'info');
-    }
-    function closeDrop() {
-      if (!drop) return;
-      const h = drop.h, ring = drop.t.ref.parts.markRing; drop = null;
-      ring.material.color.set(COR_TRACO); gauge(null);
-      h.ref.parts.bulbo.scale.set(1, 1, 1);
-      sc.drops.forEach(function (q) { q.visible = false; });
-      if (cb && cb.onDrop) cb.onDrop(null);
-      regrab(h);
-    }
-    function tickDrop(dt) {
-      const d = drop;
-      if (!d || !d.ready) return;
-      const dr = sc.drops[0], p = posOf(d.t);
-      if (d.on) {
-        d.acc += dt;
-        while (d.acc >= T_GOTA) {
-          d.acc -= T_GOTA;
-          d.r.nivel = Math.max(Y.perto, Math.min(22, d.r.nivel + d.dir * GOTA));
-          if (d.dir > 0) { d.fall = 0; snd('gota'); }
+      dropper.open({
+        tool: h, level: function () { return r.nivel; }, set: function (v) { r.nivel = v; t.ref.setY(v, true); },
+        target: Y.traco, tol: TOL, min: Y.perto, max: 22, step: GOTA,
+        over: [p[0] + 0.95, p[1], p[2] + 34.6], drip: [p[0], p[1], p[2] + 27.2], surface: function () { return p[2] + r.nivel; },
+        focus: sc.animHelpers.meniscusFocusFor(t), mark: t.ref.parts.markRing,
+        ok: function () { r.menisco = true; cad(); },
+        msg: {
+          start: 'Segure o clique para pingar e solte quando a base do menisco tocar o traço.',
+          above: 'Passou do traço. Segure o clique para retirar o excesso.', below: 'Ainda abaixo do traço. Segure o clique para pingar mais.',
+          ok: 'Menisco no traço. O gargalo e a parte de fora foram enxutos com papel.'
         }
-        d.t.ref.setY(d.r.nivel, true);
-      }
-      const dy = d.r.nivel - Y.traco;
-      gauge({ dy: dy, tol: TOL });
-      d.t.ref.parts.markRing.material.color.set(Math.abs(dy) <= TOL ? '#22c55e' : COR_TRACO);
-      d.fall = Math.min(1, d.fall + dt / 0.13);
-      dr.visible = d.fall < 1;
-      dr.scale.setScalar(0.6);
-      dr.position.set(p[0], an.lerp(p[2] + 27.2, p[2] + d.r.nivel, d.fall * d.fall), p[1]);
-      const k = d.on ? 0.10 * Math.abs(Math.sin(d.acc / T_GOTA * Math.PI)) : 0;
-      d.h.ref.parts.bulbo.scale.set(1 - k, 1, 1 - k);
+      });
     }
 
     // ================================================= tempo
@@ -537,12 +482,7 @@
       });
     }
     function tickReal(dt) {
-      if (balSettle) {
-        balSettle.t += dt;
-        const u = Math.min(1, balSettle.t / balSettle.dur);
-        if (u >= 1) { const it = balSettle.item; balSettle = null; onBalSettled(it); }
-        else { balSettle.disp = Math.max(0, balSettle.target * (1 - 0.14 * Math.exp(-u * 4.5) * Math.cos(u * 16))); readouts(); }
-      }
+      bal.tick(dt);
       REPS.forEach(function (d) {
         const da = dispAnims[d];
         if (!da) return;
@@ -571,7 +511,7 @@
           cad();
         }
       } else sc.animHelpers.tickVacuum(dt, false);
-      tickDrop(dt);
+      dropper.tick(dt);
     }
 
     // ================================================= o próximo passo: a mesma conta serve à dica e à seta-guia.
@@ -606,14 +546,13 @@
       if (first(function (r) { return !r.vac2 && !r.menisco; })) return ['Clique na bomba para o ' + (first(function (r) { return !r.vac1; }) ? '1º' : '2º') + ' vácuo.', null, 'bomba'];
       if ((n = first(function (r) { return !r.agua3; }))) return ['Com a pisseta, ponha água no P-' + n + ' até perto do traço.', 'pisseta', 'pic' + n];
       if (first(function (r) { return !r.menisco && r.rep < REPOUSO; })) return ['Passe uns 30 min (R) até a temperatura igualar à do ambiente.', null, null];
-      if (drop) return ['Segure o clique para pingar e solte quando a base do menisco tocar o traço.', null, null];
+      if (dropper.active()) return ['Segure o clique para pingar e solte quando a base do menisco tocar o traço.', null, null];
       if ((n = first(function (r) { return !r.menisco; }))) return ['Com o conta-gotas, acerte o menisco do P-' + n + ' no traço.', 'contagotas', 'pic' + n];
       if ((n = first(function (r) { return r.M2 == null; }))) return ['Leve o picnômetro P-' + n + ' à balança de precisão.', 'pic' + n, 'bal'];
       if ((n = first(function (r) { return r.T == null; }))) return ['Meça a temperatura do P-' + n + ' com o termômetro.', 'termometro', 'pic' + n];
       return ['', null, null];
     }
-    function hintText(held) { return next(held)[0]; }
-    function guideTarget(held) { const q = next(held); return q[1] ? (held === IT[q[1]] ? q[2] : q[1]) : q[2]; }
+    const G = SYS.guide(IT, next);
 
     function steps() {
       const cnt = function (f) { return REPS.filter(function (n) { return f(S.reps[n]); }).length; };
@@ -628,12 +567,7 @@
         ['Acertar o menisco no traço com o conta-gotas', function (r) { return r.menisco; }],
         ['Pesar os picnômetros e medir a temperatura', function (r) { return r.rhoS != null; }]
       ];
-      let cur = false;
-      return L.map(function (l) {
-        const n = cnt(l[1]), q = { t: l[0], n: n, of: 2, done: n === 2, cur: n < 2 && !cur };
-        if (q.cur) cur = true;
-        return q;
-      });
+      return SYS.steps(L.map(function (l) { return [l[0], cnt(l[1]), 2]; }));
     }
     function infoText(id) {
       const it = IT[id], st = ST[id];
@@ -671,10 +605,10 @@
 
     reset();
     return {
-      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: unseat, returnHome: returnHome,
-      advance: advance, tickReal: tickReal, readouts: readouts, lastReadouts: function () { return lastR; },
-      dropActive: dropActive, dropHold: dropHold, closeDrop: closeDrop,
-      steps: steps, hintText: hintText, guideTarget: guideTarget, infoText: infoText, issues: function () { return S.issues.slice(); },
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: unseat, 
+      advance: advance, tickReal: tickReal, readouts: readouts, readings: function () { return lastR; },
+      dropper: dropper, isPlaced: isPlaced,
+      steps: steps, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, issues: function () { return S.issues.slice(); },
       clockInfo: clockInfo, timeSugs: timeSugs, validarEnsaio: validarEnsaio, getRhoAgua: getRhoAgua, getM1Calibrado: getM1Calibrado,
       PIC_CALIB: PIC_CALIB, WH: WH, Y: Y, setRandom: function (fn) { rnd = fn; }
     };

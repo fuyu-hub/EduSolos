@@ -54,7 +54,7 @@
       const ids = shuffle();
       mixJob = null;   // uma mistura em curso não pode anotar no ensaio seguinte
       Object.assign(S, {
-        slots: { A: ids[0], B: ids[1], C: ids[2] }, h: 0, logs: [], done: false,
+        slots: { A: ids[0], B: ids[1], C: ids[2] }, h: 0, logs: [], issues: [], done: false,
         obs: { A: {}, B: {}, C: {} },
         // placa: limpa; molhada; com solo seco; mistura (observar); pasta; com resíduo (pede o pano)
         placa: { st: 'limpa', s: null, k: 0, ordem: null, agua: 0, pend: false },
@@ -525,10 +525,6 @@
       }
       return false;
     }
-    // sem gesto de "procurar torrão" na bacia: cada amostra agora tem seu potinho dedicado à frente
-    function holdKind(tg) {
-      return null;
-    }
     // segurar o clique com algo na mão
     function heldHoldKind(it) {
       if (!it) return null;
@@ -537,7 +533,6 @@
       if (it.kind === 'punhado') return { k: 'esfregar', dur: 2.2, label: '' };
       return null;
     }
-    function holdEnd() {}
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; showPro(); }
@@ -558,35 +553,35 @@
     const STEPS = ['Pegar um punhado de cada bacia e observar cor e aspecto', 'Esfregar o punhado entre os dedos',
       'Misturar solo e água na placa e lavar na pia', 'Apertar um torrão seco de cada amostra', 'Pôr solo nas provetas, agitar e esperar decantar'];
     function steps() {
-      const out = STEPS.map(function (t, i) { const n = count(i + 1); return { t: t, n: n, of: 3, done: n === 3 }; });
-      const cl = L.filter(function (k) { return S.cls[k]; }).length;
-      out.push({ t: 'Classificar as amostras no caderno', n: cl, of: 3, done: S.done });
-      let cur = false;
-      out.forEach(function (s) { if (!s.done && !cur) { s.cur = true; cur = true; } });
-      return out;
+      return root.EduSolosSystems.steps(STEPS.map(function (t, i) { return [t, count(i + 1), 3]; })
+        .concat([['Classificar as amostras no caderno', S.done ? 3 : Math.min(2, L.filter(function (k) { return S.cls[k]; }).length), 3]]));
     }
-    function issues() { return []; }
-    function hintText(held) {
-      if (S.done) return 'Identificação concluída. Esc abre o menu para sair ou refazer.';
-      const pl = S.placa;
-      if (held && held.kind === 'torrao') return 'Segure o clique para apertar o torrão. Q devolve à bacia.';
-      if (held && held.kind === 'punhado') return S.obs[held.letter][2] ? 'Clique na bacia ' + held.letter + ' (ou Q) para devolver o punhado.' : 'Segure o clique e mova o mouse para os lados para esfregar o punhado.';
-      if (pl.st === 'mistura') return 'Observe o que a água faz com o solo na placa.';
-      if (pl.st === 'pasta') return 'Leve a placa à pia para lavar e ver se a amostra ' + pl.s + ' gruda.';
-      if (pl.st === 'residuo') return held && held.kind === 'pano' ? 'Clique na placa para passar o pano.' : 'Pegue o pano e passe na placa para tirar a argila grudada.';
-      if (pl.st === 'seco') return 'Com a pisseta, jogue água no solo seco da placa e observe.';
-      if (pl.st === 'molhada') return 'Com a concha, ponha um punhado de uma amostra na placa molhada e observe.';
-      if (L.some(function (k) { return S.pro[k].shaken && sc.IT['pro:' + k] !== held && !S.obs[k][5]; })) return 'Passe o tempo (R ou 1 a 4) e veja as provetas clarearem.';
+    function issues() { return S.issues.slice(); }
+    // o próximo passo: [dica, peça a pegar, onde usar]
+    function next(held) {
+      if (S.done) return ['Identificação concluída. Esc abre o menu para sair ou refazer.', null, null];
+      const pl = S.placa, falta = function (n) { return L.filter(function (q) { return !S.obs[q][n]; })[0]; };
+      const comSolo = function (k, alvo) { return IT.concha.load ? alvo : 'band:' + k; };
+      if (held && held.kind === 'torrao') return ['Segure o clique para apertar o torrão.', null, null];
+      if (held && held.kind === 'punhado') return S.obs[held.letter][2] ? ['Clique na bacia ' + held.letter + ' (ou Q) para devolver o punhado.', null, 'band:' + held.letter] : ['Segure o clique e mova o mouse para os lados para esfregar.', null, null];
+      if (pl.st === 'mistura') return ['Observe o que a água faz com o solo na placa.', null, 'placa'];
+      if (pl.st === 'pasta') return ['Leve a placa à pia para lavar e ver se a amostra ' + pl.s + ' gruda.', 'placa', 'pia'];
+      if (pl.st === 'residuo') return ['Passe o pano na placa para tirar a argila grudada.', 'pano', 'placa'];
+      if (pl.st === 'seco') return ['Com a pisseta, jogue água no solo seco da placa.', 'pisseta', 'placa'];
+      if (pl.st === 'molhada') return ['Com a concha, ponha solo na placa molhada.', 'concha', comSolo(falta(3) || 'A', 'placa')];
+      if (L.some(function (k) { return S.pro[k].shaken && !S.obs[k][5]; }) && !(held && held.kind === 'proveta')) return ['Passe o tempo (R) e veja a proveta clarear.', null, null];
       for (let n = 1; n <= TESTES.length; n++) {
-        const k = L.filter(function (q) { return !S.obs[q][n]; })[0];
+        const k = falta(n);
         if (!k) continue;
-        if (n === 1 || n === 2) return 'Clique na bacia ' + k + ' para pegar um punhado e segure o clique para esfregar.';
-        if (n === 3) return 'Plasticidade e dilatância: ponha a amostra ' + k + ' na placa (punhado ou concha) e jogue água com a pisseta (em qualquer ordem).';
-        if (n === 4) return 'Resistência a seco: clique no potinho na frente da amostra ' + k + ' (torrões ou grãos).';
-        if (n === 5) return S.pro[k].soil ? 'Pegue a proveta ' + k + ' e segure o clique para agitar.' : 'Leve um punhado da amostra ' + k + ' para a proveta ' + k + ' com a concha.';
+        if (n < 3) return ['Pegue um punhado da bacia ' + k + ' e segure o clique para esfregar.', null, 'band:' + k];
+        if (n === 3) return ['Ponha solo da amostra ' + k + ' na placa e jogue água com a pisseta, em qualquer ordem.', 'concha', comSolo(k, 'placa')];
+        if (n === 4) return ['Clique no pote da amostra ' + k + ' para testar a resistência a seco.', null, 'pot:' + k];
+        if (S.pro[k].soil) return ['Pegue a proveta ' + k + ' e segure o clique para agitar.', null, 'pro:' + k];
+        return ['Com a concha, leve solo da amostra ' + k + ' à proveta ' + k + '.', 'concha', IT.concha.load === k ? 'pro:' + k : 'band:' + k];
       }
-      return 'Abra o caderno (C) e diga qual amostra é arenosa, siltosa e argilosa.';
+      return ['Abra o caderno (C) e diga qual amostra é arenosa, siltosa e argilosa.', null, 'caderno'];
     }
+    const G = root.EduSolosSystems.guide(IT, next);
     function infoText(id) {
       const it = IT[id], st = sc.ST[id];
       if (it && it.kind === 'concha') return ['Concha', it.load ? 'Com um punhado da amostra ' + it.load + '.' : 'Vazia. Pega um punhado de uma amostra.'];
@@ -615,19 +610,24 @@
         S.warnLow = true;
         return 'Alguma amostra tem menos de 3 testes. Clique de novo para entregar mesmo assim.';
       }
+      L.forEach(function (k) { if (nDone(k) < 3) S.issues.push('A amostra ' + k + ' foi classificada com menos de 3 testes.'); });
       S.done = true;
       log('Classificação: ' + L.map(function (k) { return k + ' ' + NOMES[S.cls[k]].toLowerCase(); }).join(', ') + '.');
       cb.onDone();
       return 'ok';
     }
 
+    // botões do caderno (data-cad)
+    function cadAction(a, v) { if (a === 'cls') { setCls(v[0], v[1]); return ''; } const r = conclude(); return r === 'ok' ? '' : r; }
+
     reset();
     return {
-      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, heldHoldKind: heldHoldKind,
-      holdEnd: holdEnd, shakeStart: shakeStart, shakeEnd: shakeEnd,
+      cadAction: cadAction,
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, heldHoldKind: heldHoldKind,
+      shakeStart: shakeStart, shakeEnd: shakeEnd,
       pickTor: pickTor, returnTor: returnTor, squeeze: squeeze, squeezeEnd: squeezeEnd, pickPun: pickPun, rubOpen: rubOpen, rubDone: rubDone, putBack: putBack,
       advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
-      steps: steps, issues: issues, hintText: hintText, infoText: infoText, setCls: setCls, conclude: conclude,
+      steps: steps, issues: issues, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, setCls: setCls, conclude: conclude,
       proText: proText, nDone: nDone, setOrder: function (o) { order = o; }, PROPS: PROPS, TESTES: TESTES, NOMES: NOMES
     };
   }

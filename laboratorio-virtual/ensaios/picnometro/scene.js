@@ -39,28 +39,11 @@
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 340], ys: [60, 170] } });
     if (!LR) P.bench(root3, BL, Z, { pillars: [0, 150, 300, 440] });
 
-    const IT = {}, ST = {};
-    function grp(p, x, y, z) { const g = new T.Group(); g.position.set(x, z, y); p.add(g); return g; }
-    function posOf(o) { const p = o.g.position; return [p.x, p.z, p.y]; }
-    function setPos(o, x, y, z) { o.g.position.set(x, z, y); }
-    function item(id, kind, g, extra) {
-      g.userData.it = id;
-      const hd = root.EduSolosPoses.get(kind);
-      const o = Object.assign({ id: id, kind: kind, g: g, drag: true, lip: 3, hw: 4, tilt: 0.9, holdOffset: hd[0], holdRot: hd[1] }, extra);
-      IT[id] = o;
-      return o;
-    }
-    function station(id, g, slots, extra) {
-      g.userData.st = id;
-      const o = Object.assign({ id: id, g: g, slots: (slots || []).map(function (p) { return { p: p, it: null }; }) }, extra);
-      ST[id] = o;
-      return o;
-    }
+    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT });
+    const IT = kit.IT, ST = kit.ST, item = kit.item, station = kit.station, grp = kit.grp, posOf = kit.posOf, setPos = kit.setPos;
 
-    // Material e geometria orgânica realista de solo arenoso/siltoso granulado (< 2,0 mm)
-    function soilM() {
-      return new T.MeshStandardMaterial({ color: MT.col(SOIL.cor), map: MT.tex.soil || null, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 });
-    }
+    function soilM() { return kit.soilMat(MT.col(SOIL.cor)); }
+
     const dCar = { T: T, M: M, MT: MT, P: P };
 
     // =========================================================================

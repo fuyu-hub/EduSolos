@@ -157,6 +157,24 @@ ensaios/<id>/
 └── index.js      -> Orquestrador: conecta scene, rules, notebook, HUD, FPS, Anim, Interaction, Sound e expõe { enter, exit, destroy }.
 ```
 
+### Casca e Sistemas Comuns (versão 17)
+
+O `index.js` de um ensaio novo tem poucas linhas: chama `EduSolosShell.create(o, cfg)` (`engine/assay-shell.js`) e só declara o que é próprio dele. A lista de opções e o contrato das regras estão no começo desse arquivo; `ensaios/picnometro/index.js` é o exemplo mais curto. **Nada que sirva a outro ensaio fica na pasta de um ensaio.**
+
+| Sistema | Onde | Uso |
+| :--- | :--- | :--- |
+| Mão com várias peças, troca com X, devolver, pousar, organizar | casca | `hand: { kind, max }` |
+| Gestos de segurar o clique | casca | regras devolvem `{ k, dur }` em `holdKind` ou `heldHoldKind`; `gestures[k]` tem `start`, `step`, `end` |
+| Peça dentro de outra na mira | casca | `inside(id, held)` |
+| Dica, seta-guia e aviso na borda da tela | `EduSolosSystems.guide` | uma função `next(held, posto)` que devolve `[dica, peça, alvo]` |
+| Balança que estabiliza e anota | `EduSolosSystems.balance` | `start`, `cancel`, `tick`, `disp` |
+| Pingar até o ponto certo | `EduSolosSystems.dropper` | `open({ tool, level, set, target, tol, ... })` |
+| Itens, estações e solo da cena | `EduSolosSystems.sceneKit` | `item`, `station`, `soilMat` |
+| Mostrador ao lado da mira | `cb.onGauge` | `{ t, label }` ou `{ dy, tol }` |
+| Etapas | `EduSolosSystems.steps` | linhas `[texto, feitas, total]` |
+| Tempo, café, reinício, resultado, quadro branco | casca | automático |
+| Botões do caderno | casca | `data-cad="ação:valor"` chama `rules.cadAction` |
+
 ### Contrato de Registro (`ensaios/registry.js`)
 
 Ao criar um ensaio novo (por exemplo, `lim` — Limites de liquidez e plasticidade), adicione uma única entrada em `ensaios/registry.js`:

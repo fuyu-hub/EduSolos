@@ -38,8 +38,9 @@
     const bb = new T.Box3().setFromObject(t.g);
     const c = [(bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, (bb.min.y + bb.max.y) / 2];
     const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-    const dist = Math.max(28, Math.min(80, size * 2.4));
-    return { eye: [c[0], c[1] + dist * 0.8, c[2] + dist * 0.6], at: c };
+    const dist = Math.max(36, Math.min(95, size * 2.3));
+    // de frente para a bancada (a pessoa fica do lado de +y), um pouco de cima
+    return { eye: [c[0], c[1] + (c[1] < 140 ? 1 : -1) * dist * 0.8, c[2] + dist * 0.6], at: c };
   }
 
   function aimAt(fps, p) {
@@ -134,15 +135,6 @@
     };
   }
 
-  // Stub compatível do anel legado (substituído por createGuideArrow + createGhost)
-  function createRing(T, sc) {
-    if (sc && sc.ring) sc.ring.visible = false;
-    return {
-      show: function () { if (sc && sc.ring) sc.ring.visible = false; },
-      reset: function () { if (sc && sc.ring) sc.ring.visible = false; }
-    };
-  }
-
   // Seta guia 3D verde translúcida flutuando e girando sobre o alvo do passo atual (tecla G)
   function createGuideArrow(T, sc) {
     const STORAGE_KEY = 'edusolos_guide3d';
@@ -198,6 +190,7 @@
 
     return {
       isOn: function () { return on; },
+      position: function () { return on && hasTarget ? g.position : null; },
       setOn: setOn,
       toggle: function () { setOn(!on); return on; },
       reset: function () { lastTarget = null; hasTarget = false; g.visible = false; },
@@ -323,21 +316,6 @@
         if (host.parent) host.parent.remove(host);
         matOk.dispose(); matBad.dispose();
       }
-    };
-  }
-
-  // Modo de inspeção 3D do item segurado (tecla V ou F): aproxima a 32 cm da câmera e gira com arraste
-  function createInspector(T, cam, fps, hud) {
-    // Modo Inspecionar (F/V) desativado por decisão de produto para evitar travamentos acidentais de câmera
-    return {
-      isActive: function () { return false; },
-      open: function () {},
-      close: function () {},
-      toggle: function () {},
-      update: function () {},
-      onPointerDown: function () {},
-      onPointerMove: function () {},
-      onPointerUp: function () {}
     };
   }
 
@@ -494,10 +472,8 @@
     aimAt: aimAt,
     fmtRealClock: fmtRealClock,
     createClock: createClock,
-    createRing: createRing,
     createGuideArrow: createGuideArrow,
     createGhost: createGhost,
-    createInspector: createInspector,
     createReticleFilter: createReticleFilter,
     createLifecycle: createLifecycle
   };

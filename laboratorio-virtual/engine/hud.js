@@ -37,6 +37,7 @@
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
+      '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
@@ -452,6 +453,16 @@
       gT.textContent = '';
     }
 
+    // seta-guia fora da tela: um sinal na borda, na direção dela (ângulo em radianos, para cima positivo)
+    const elEdge = q('.ens-edge');
+    function setEdge(a) {
+      elEdge.classList.toggle('on', a != null);
+      if (a == null) return;
+      elEdge.style.left = (50 + Math.cos(a) * 36).toFixed(1) + '%';
+      elEdge.style.top = (50 - Math.sin(a) * 38).toFixed(1) + '%';
+      elEdge.firstChild.style.transform = 'rotate(' + (-a * 180 / Math.PI).toFixed(0) + 'deg)';
+    }
+
     // passagem de tempo: escurece, mid() faz o tempo andar e devolve a hora nova, e a cena volta
     const elFade = q('.ens-fade'), elFadeB = q('.ens-fade b'), elFadeS = q('.ens-fade span');
     let covered = false, fadeTimers = [];
@@ -536,6 +547,8 @@
       timeFade: timeFade,
       isCovered: function () { return covered; },
       setGauge: setGauge,
+      setEdge: setEdge,
+      scrollCad: function (dy) { elCadB.scrollTop += dy; },
       reset: reset,
       isResultOpen: function () { return !elRes.hidden; },
       isCadOpen: function () { return !elCad.hidden; },
