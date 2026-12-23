@@ -57,11 +57,9 @@
 
     // 2. Bacia com amostra de solo seco ao ar (< 2,0 mm) (X=46, Y=36)
     const soloG = grp(root3, 46, 36, Z);
-    REC.baciaComSolo({ M: M, lathe: lathe }, soloG, { scale: 0.72, segs: 52, soilMat: soilM() });
-    station('solo', soloG, [], {
-      name: 'Bacia com a amostra',
-      anchor: [46, 36, Z + 7]
-    });
+    // a mesma bacia do ensaio 1: uma peça, que se pega e se leva
+    REC.baciaComSolo({ M: M, lathe: lathe }, soloG, { scale: 1, segs: 56, soilMat: soilM() });
+    item('solo', 'saco', soloG, { name: 'Bacia com a amostra', lip: 8.5, hw: 17, tilt: 0.85, home0: [46, 36, Z], holdOffset: [18, -18, -45] });
 
     // 3. Concha metálica com cabo virado para o jogador (X=48, Y=70)
     const conchaG = grp(root3, 48, 70, Z);
@@ -74,8 +72,8 @@
     item('concha', 'concha', conchaG, {
       name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05,
       home0: [48, 70, Z], restRot: [0, Math.PI / 2, 0],
-      load: false,
-      show: function () { if (coSoil) coSoil.visible = !!this.load; }
+      load: 0,
+      show: function () { root.EduSolosSystems.scoopLoad(coSoil, this.load / root.EduSolosSystems.CONCHA); }
     });
 
     // 4. Duas cápsulas metálicas numeradas (Cápsula 1 para P-1, Cápsula 2 para P-2)

@@ -142,7 +142,7 @@
     ).soil;
     item('concha', 'concha', conchaG, {
       name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: null, home0: [112, 78, Z], restRot: [0, Math.PI / 2, 0],
-      show: function (sid) { coSoil.visible = !!this.load; if (this.load && sid) { coM.map = soilTex[sid]; coM.needsUpdate = true; } }
+      show: function (sid) { root.EduSolosSystems.scoopLoad(coSoil, this.load ? 1 : 0); if (this.load && sid) { coM.map = soilTex[sid]; coM.needsUpdate = true; } }
     });
 
     // ================================================= posto 2: placa de cerâmica, pia e pano
@@ -187,8 +187,8 @@
     const RS = [];
     L.forEach(function (k, i) {
       const x = 262 + i * 16, y = 34;
-      RS.push([x, y, Z + 1.6]);
-      const g = grp(root3, x, y, Z + 1.6);
+      RS.push([x, y, Z + 2.26]);
+      const g = grp(root3, x, y, Z + 2.26);   // em cima do apoio de borracha do suporte
       // base hexagonal chanfrada de vidro + colar de transição
       cyl(g, 0, 0, 0, 3.65, 0.65, M.glassEdge, 6);
       cyl(g, 0, 0, 0.65, 2.75, 0.45, M.glassEdge, 24, 3.25);
@@ -247,7 +247,7 @@
       const lb = new T.MeshLambertMaterial({ map: MT.plateTex([k], { w: 96, h: 96, bg: '#fffdf4', fg: '#14213d' }) });
       const lab = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 2.6, 16, 1, true, Math.PI - 0.65, 1.3), lb); lab.position.y = H - 3.0; g.add(lab);
       PROV.push({ k: k, g: g, turbM: turbM, setTurb: setTurb, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
-      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 1.6], holdOffset: [16, -25, -45] });
+      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 2.26], holdOffset: [16, -25, -45] });
     });
     station('suporte', rack, { name: 'Suporte das provetas', anchor: [276, 34, Z + 2] });
     const cad = grp(root3, 318, 74, Z);

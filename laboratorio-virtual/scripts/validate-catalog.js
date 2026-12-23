@@ -455,7 +455,7 @@ async function main() {
   const tatSc = sb.EduSolosTatScene({ T, kit: ctx.K, soils: sb.EduSolosSoil.list(['arenoso', 'siltoso', 'argiloso']) });
   assert(!!(tatSc.ST.pia && tatSc.jet && tatSc.jet.name === 'jato_agua' && tatSc.IT.placa && tatSc.IT.pano && tatSc.IT.punhado && tatSc.ST.suporte), 'tatil/scene.js refs quebradas');
   const umiSc = sb.EduSolosUmiScene({ T, kit: ctx.K, soils: ctx.soils });
-  assert(!!(umiSc.ST.bacia && umiSc.IT.rec && umiSc.IT.vidro && umiSc.IT.vidro.embM && umiSc.emb && umiSc.ST.amp), 'umidade/scene.js refs quebradas');
+  assert(!!(umiSc.IT.bacia && umiSc.IT.rec && umiSc.IT.vidro && umiSc.IT.vidro.embM && umiSc.emb && umiSc.ST.amp), 'umidade/scene.js refs quebradas');
   // Verifica DROPS de tatil e umidade cobrindo os 450 cm da bancada real (LR.benches.frente) e profundidade completa
   const tatScFull = sb.EduSolosTatScene({ T, kit: ctx.K, soils: sb.EduSolosSoil.list(['arenoso', 'siltoso', 'argiloso']), B: sb.buildLab, labOpt: {} });
   const umiScFull = sb.EduSolosUmiScene({ T, kit: ctx.K, soils: ctx.soils, B: sb.buildLab, labOpt: {} });

@@ -73,7 +73,7 @@
   const AMBIENT_RATE = 24 / 1200; // 24 h in-game em 20 min reais (10 min in-game a cada ~8,33 s reais)
   function createClock(opts) {
     const hud = opts.hud, rules = opts.rules, onResume = opts.onResume;
-    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false;
+    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false, lapse = null;
 
     return {
       win: function (on) {
@@ -88,9 +88,12 @@
         }
       },
       // saltos de 10 min ou mais: a tela escurece, o tempo passa e a cena volta já mudada
+      // rules.lapse(dh) devolve { secs, focus } quando vale a pena ver acontecer: o tempo corre à vista, começando devagar
       queue: function (dh) {
-        if (dh < 0.16 || !hud.timeFade) { queue += dh; return; }
         if (skipping) return;
+        const L = rules.lapse && rules.lapse(dh);
+        if (L) { skipping = true; lapse = { dh: dh, secs: L.secs, t: 0, u: 0 }; if (opts.onLapse) opts.onLapse(L); return; }
+        if (dh < 0.16 || !hud.timeFade) { queue += dh; return; }
         skipping = true;
         hud.timeFade(spanText(dh), function () {
           for (let i = 0; i < 24; i++) rules.advance(dh / 24);
@@ -101,11 +104,11 @@
       setHold: function (v) { holdKey = !!v; },
       isHold: function () { return holdKey; },
       speed: function () { return speed; },
-      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; },
+      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; lapse = null; },
       step: function (dt, paused) {
         speed = 0;
         if (!paused && !holdKey && dt > 0) {
-          rules.advance(dt * AMBIENT_RATE);
+          rules.advance(dt * (rules.rate ? rules.rate(AMBIENT_RATE) : AMBIENT_RATE));
         }
         if (holdKey) {
           holdT += dt;
@@ -113,6 +116,13 @@
           rules.advance(dt * speed);
         } else {
           holdT = 0;
+        }
+        if (lapse && !hud.isMenuOpen()) {
+          const q = lapse, u0 = q.u;
+          q.t += dt; q.u = Math.pow(Math.min(1, q.t / q.secs), 2.2);
+          speed = Math.max(speed, q.dh * (q.u - u0) / dt);
+          rules.advance(q.dh * (q.u - u0));
+          if (q.t >= q.secs) { lapse = null; skipping = false; if (opts.onLapseEnd) opts.onLapseEnd(); }
         }
         if (queue > 1e-6) {
           const st = Math.min(queue, Math.max(queue * dt * 5, dt * 3));
@@ -283,29 +293,10 @@
         const ry = (yawOverride != null) ? yawOverride : (rr[1] + yawOffset);
         placeGrounded(pos[0], pos[2], pos[1], [rr[0], ry, rr[2]]);
       },
-      showSnapped: function (item, targetId, ok) {
-        if (!item || !targetId || !sc) { host.visible = false; return; }
-        const t = (sc.ST && sc.ST[targetId]) || (sc.IT && sc.IT[targetId]);
-        if (!t) { host.visible = false; return; }
-        let px = 0, py = 0, pz = 0;
-        if (t.slots && t.slots.length) {
-          const freeSlot = t.slots.filter(function (s) { return !s.it; })[0];
-          if (!freeSlot || !freeSlot.p) { host.visible = false; return; }
-          px = freeSlot.p[0]; py = freeSlot.p[2]; pz = freeSlot.p[1];
-        } else if (t.anchor) {
-          px = t.anchor[0]; py = t.anchor[2]; pz = t.anchor[1];
-        } else if (item.kind === 'pen' && t.kind === 'fundo' && t.g) {
-          t.g.updateMatrixWorld(true);
-          bb.setFromObject(t.g);
-          px = (bb.min.x + bb.max.x) / 2; py = bb.max.y; pz = (bb.min.z + bb.max.z) / 2;
-        } else {
-          // Não exibe holograma flutuando em cima de itens que não têm encaixe (ex.: cápsulas, bacia, bandeja)
-          host.visible = false;
-          return;
-        }
-        if (!ensureClone(item, ok)) { host.visible = false; return; }
-        const rr = item.restRot || (item.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0]);
-        placeGrounded(px, py, pz, [rr[0], rr[1] + yawOffset, rr[2]]);
+      // a peça encaixada: a mesma posição e o mesmo giro em que ela vai ficar
+      showFit: function (item, p, rot) {
+        if (!ensureClone(item, true)) { host.visible = false; return; }
+        host.position.set(p[0], p[2], p[1]); host.rotation.set(rot[0], rot[1], rot[2]); host.visible = true;
       },
       hide: function () { host.visible = false; },
       rotate: function (d) { yawOffset += d; },

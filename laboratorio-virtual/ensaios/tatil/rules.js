@@ -97,7 +97,7 @@
     // O solo e a água são simulados (engine/soil-plate.js). A pessoa molha onde e quanto quer, amassa com a espátula e
     // sacode a placa. A observação sai quando o solo foi molhado, amassado no ponto e sacudido.
     const PR = sc.placa.prato, PLT = root.EduSolosSoilPlate, SYS = root.EduSolosSystems;
-    const MIN = { sat: 0.45, pasta: 0.45, sac: 1.2 };
+    const MIN = { sat: 0.45, pasta: 0.45, sac: 2 };
     function showPlaca() { sc.placa.res.visible = S.placa.st === 'residuo'; }
     function placaCentro() { const p = sc.posOf(IT.placa); return [p[0], p[1], p[2] + sc.placa.topZ]; }
     function porSolo(k, x, z, v) {
@@ -105,14 +105,30 @@
       if (!pl.s) { const id = S.slots[k]; pl.s = k; PR.setSoil(id, sc.soilCol(id), sc.soilTex[id]); sc.placa.resM.color.copy(sc.soilCol(id)); }
       pl.st = 'solo'; PR.addSoil(x, z, v); showPlaca();
     }
-    function feito() { const q = PR.stats(), pl = S.placa; return { agua: q.sat >= MIN.sat || q.livre > 0.35 * q.solo, pasta: q.pasta >= MIN.pasta, sac: pl.sac >= MIN.sac, q: q }; }
-    function placaGauge() { const q = PR.stats(); return { t: PLT.estado(q), label: q.solo < 5 ? 'Água na placa' : q.pasta < 0.05 ? 'Solo na placa' : 'Amassado: ' + Math.round(Math.min(1, q.pasta / 0.8) * 100) + ' %' }; }
+    // na argila a água fica por cima: vale a que entrou ou a que está pronta para ser amassada
+    function agua(q) { return Math.max(q.sat / MIN.sat, q.solo > 5 ? q.livre / (0.25 * q.solo) : 0); }
+    function feito() { const q = PR.stats(), pl = S.placa; return { agua: agua(q) >= 1, pasta: q.pasta >= MIN.pasta, sac: pl.sac >= MIN.sac, q: q }; }
+    // molhando: a borda acende até o solo ter água bastante. amassando: até virar pasta
+    function molharGauge() {
+      const q = PR.stats(), g = SYS.dose(agua(q), 1, 99, q.solo < 5 ? 'Água na placa' : q.sat < 0.3 && agua(q) >= 1 ? 'Água por cima do solo' : PLT.estado(q));
+      if (q.solo < 5) { g.k = 0; g.z = ''; }
+      if (q.excesso > 0.9) { g.z = 'alto'; g.label = 'Água demais'; }
+      if (g.z === 'ok') g.pronto = 'Já tem água bastante. Agora amasse com a espátula.';
+      return g;
+    }
+    function amassarGauge() {
+      const q = PR.stats(), f = feito();
+      if (!f.agua) return { t: PLT.estado(q), label: 'Falta água para amassar', k: 0, z: '', pronto: 'Falta água: volte com a pisseta.' };
+      const g = SYS.dose(q.pasta, MIN.pasta, 9, Math.round(Math.min(1, q.pasta / MIN.pasta) * 100) + ' %', 'Amassado');
+      if (g.z === 'ok') g.pronto = 'Pasta pronta. Agora pegue a placa e sacuda.';
+      return g;
+    }
     function tickPlaca(dt) {
       PR.step(dt);
       const pl = S.placa;
       if (pl.st !== 'solo') return;
       const f = feito();
-      if (!pl.aviso && f.q.excesso > 0.6 && f.q.pasta > 0.1) { pl.aviso = true; hud.toast('Água demais: o solo virou lama. Ponha mais solo da mesma amostra ou continue amassando.'); }
+      if (!pl.aviso && f.q.excesso > 0.9 && f.q.pasta > 0.1) { pl.aviso = true; hud.toast('Água demais: o solo virou lama. Ponha mais solo da mesma amostra ou continue amassando.'); }
       if (!f.agua || !f.pasta || !f.sac) return;
       const p = P(pl.s);
       pl.st = 'pronta'; pl.pend = true;
@@ -122,15 +138,15 @@
     const surf = SYS.surface({ T: sc.mats.T, an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
       onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: regrab });
     const session = SYS.sessions([surf]);
-    function vista(label) { const c = placaCentro(); return { label: label, eye: [c[0], c[1] + 25, c[2] + 31], at: [c[0], c[1] + 1, c[2]] }; }
-    // pisseta: o frasco fica do lado da pessoa e o jato cai onde está o cursor
+    function vista(label) { const c = placaCentro(); return { label: label, eye: [c[0] + 3, c[1] + 30, c[2] + 50], at: [c[0] + 3, c[1] + 1, c[2]] }; }
+    // pisseta: o frasco fica à direita da placa, com o bico virado para ela, e o jato cai onde está o cursor
     function molhar(it) {
-      const c = placaCentro(), TILT = 0.5;
+      const c = placaCentro(), TILT = 0.3;
       surf.open({
-        tool: it, center: c, R: PR.R - 1, focus: vista('Segure o clique para molhar'), height: PR.height, snd: 'rub', sndA: 'suave', gauge: placaGauge,
-        pose: function (h, p) { h.g.rotation.set(0, Math.PI / 2, -TILT); h.g.position.set(p[0] + 2, Math.max(sc.Z + 2.4, c[2] - 9), p[1] + 21); },
+        tool: it, center: c, R: PR.R - 1, focus: vista('Segure o clique para molhar'), height: PR.height, snd: 'rub', sndA: 'suave', gauge: molharGauge,
+        pose: function (h, p) { h.g.rotation.set(0, Math.PI, -TILT); h.g.position.set(c[0] + 23 + (p[0] - c[0]) * 0.4, sc.Z + 3, c[1] + (p[1] - c[1]) * 0.6); },
         act: function (x, z, vx, vz, dt) {
-          an.pourStream(an.lipW(it), [c[0] + x, c[1] + z, c[2] + PR.height(x, z)], 0.5, { color: '#bce4ff', radius: 0.16, opacity: 0.6, arc: 1.2 });
+          an.pourStream(an.lipW(it), [c[0] + x, c[1] + z, c[2] + PR.height(x, z)], 0.5, { color: '#bce4ff', radius: 0.16, opacity: 0.6, arc: 2 });
           PR.addWater(x, z, 7 * dt);
           if (S.placa.st === 'limpa') { S.placa.st = 'molhada'; showPlaca(); }
         },
@@ -140,23 +156,32 @@
     // espátula: a ponta segue o cursor; segurando, amassa
     function amassar(it) {
       const c = placaCentro();
+      let alt = 2.6, rol = 0, ult = [c[0], c[1]];
       surf.open({
-        tool: it, center: c, R: PR.R - 1.4, focus: vista('Segure o clique e mova para amassar'), height: function () { return 0; }, snd: 'rub', sndA: 'suave', gauge: placaGauge,
-        pose: function (h, p, on) {
-          const y = on ? 0.25 : 2.2, L = 7.6, tl = 0.5;   // cabo (+x) virado para a pessoa
-          h.g.rotation.set(0, -Math.PI / 2, tl);
-          h.g.position.set(p[0], c[2] + y + L * Math.sin(tl) - 0.5, p[1] + L * Math.cos(tl));
+        tool: it, center: c, R: PR.R - 1.4, focus: vista('Segure o clique e mova para amassar'), height: function () { return 0; }, snd: 'rub', sndA: 'suave', gauge: amassarGauge,
+        // o cabo sai para a direita, para não cobrir o solo; a lâmina deita um pouco para o lado em que vai
+        pose: function (h, p, on, dt) {
+          const L = 7.6, tl = 0.42, ya = -0.55, k = Math.min(1, (dt || 0) * 10);
+          alt += ((on ? 0.25 : 2.6) - alt) * (dt ? k : 1);
+          const vx = dt ? (p[0] - ult[0]) / dt : 0, vz = dt ? (p[1] - ult[1]) / dt : 0; ult = [p[0], p[1]];
+          rol += ((on ? Math.max(-0.4, Math.min(0.4, (vz * 0.8 - vx * 0.5) * 0.02)) : 0) - rol) * k;
+          h.g.rotation.set(0, ya + rol * 0.35, tl); h.g.rotateX(rol);
+          h.g.position.set(p[0] + L * Math.cos(tl) * Math.cos(ya), c[2] + alt + L * Math.sin(tl) - 0.5, p[1] - L * Math.cos(tl) * Math.sin(ya));
         },
         act: function (x, z, vx, vz, dt) { PR.stir(x, z, vx, vz, dt); },
         msg: { start: 'Segure o clique e mova o mouse para amassar o solo com a água.' }
       });
     }
     // sacudir a placa na mão: no silte a água aflora, brilhante
+    const VIU = { entra: 'A água já entrou no solo', aflora: 'A água aflorou', fica: 'A água ficou por cima' };
     function sacudir(dt) {
       PR.shake(dt);
       const f = feito();
-      if (f.agua && f.pasta) S.placa.sac += dt;
-      return placaGauge();
+      if (!f.agua) return { t: 'Falta água', label: 'Molhe com a pisseta antes', k: 0, z: '' };
+      if (!f.pasta) return { t: 'Falta amassar', label: 'Use a espátula antes', k: 0, z: '' };
+      S.placa.sac += dt;
+      const ok = S.placa.sac >= MIN.sac;
+      return SYS.dose(S.placa.sac, MIN.sac, 1e9, ok ? VIU[P(S.placa.s).dilatK] : 'Sacudindo', ok ? 'Solte o clique' : 'Olhe a superfície');
     }
     // lavar a placa na pia: sobe acima da cuba em arco limpo, inclina sob o jato com zoom suave e volta à bancada
     function lavar(it) {
@@ -474,7 +499,7 @@
       if (it.kind === 'proveta') {
         if (tg === 'suporte' || (ti && ti.kind === 'proveta')) return { label: 'Pôr a proveta ' + it.letter + ' no suporte', go: function () {
           an.glide(it, it.home0, [0, 0, 0], 0.32, function () { if (cb.sound) cb.sound('vidro'); });
-        } };
+        }, fit: [it.home0, [0, 0, 0]] };
         return null;
       }
       return null;
@@ -502,15 +527,23 @@
     // segurar o clique com algo na mão
     function heldHoldKind(it, tg) {
       if (!it) return null;
-      if (it.kind === 'placa' && tg !== 'pia' && (S.placa.st === 'solo' || S.placa.st === 'pronta')) return { k: 'sacudir', dur: 2 };
-      if (it.kind === 'proveta' && S.pro[it.letter].soil) return { k: 'agitar', dur: 1.2, label: '' };
-      if (it.kind === 'torrao' && it.tor && !it.tor.broken) return { k: 'apertar', dur: 2.4, label: '' };
-      if (it.kind === 'punhado') return { k: 'esfregar', dur: 2.2, label: '' };
+      if (it.kind === 'placa' && tg !== 'pia' && (S.placa.st === 'solo' || S.placa.st === 'pronta')) return { k: 'sacudir', dur: 2, label: 'sacudir a placa' };
+      if (it.kind === 'proveta' && S.pro[it.letter].soil) return tg === 'suporte' ? null : { k: 'agitar', dur: 1.2, label: 'agitar' };
+      if (it.kind === 'torrao' && it.tor && !it.tor.broken) return { k: 'apertar', dur: 2.4, label: 'apertar' };
+      if (it.kind === 'punhado') return { k: 'esfregar', dur: 2.2, label: 'esfregar' };
       return null;
     }
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; showPro(); }
+    // com uma proveta decantando, o relógio anda devagar; e um salto de tempo é visto acontecer, em vez de escurecer a tela
+    function decantando() { return L.filter(function (k) { return S.pro[k].t0 != null && proTurb(k) >= 0.02; }); }
+    function rate(r) { return decantando().length ? 10 / 3600 : r; }
+    function lapse(dh) {
+      if (!decantando().length || dh > 12) return null;
+      const a = sc.ST.suporte.anchor;
+      return { secs: Math.max(9, Math.min(15, 9 + Math.log(1 + dh) * 3.5)), focus: { label: 'O tempo está passando', eye: [a[0] + 2, a[1] + 62, a[2] + 24], at: [a[0] + 2, a[1], a[2] + 15] } };
+    }
     function tickReal(dt) { tickPlaca(dt); session.tick(dt); advance(dt / 3600); }
     function clockInfo() {
       const rows = [];
@@ -548,7 +581,7 @@
       const comSolo = function (k, alvo) { return IT.concha.load ? alvo : 'band:' + k; };
       if (held && held.kind === 'torrao') return ['Segure o clique para apertar o torrão.', null, null];
       if (held && held.kind === 'punhado') return S.obs[held.letter][2] ? ['Clique na bacia ' + held.letter + ' (ou Q) para devolver o punhado.', null, 'band:' + held.letter] : ['Segure o clique e mova o mouse para os lados para esfregar.', null, null];
-      if (session.active()) return ['Segure o clique e mova o mouse sobre a placa. Esc ou botão direito sai.', null, null];
+      if (session.active()) return ['Segure o clique e mova o mouse sobre a placa.', null, null];
       if (pl.st === 'pronta') return ['Leve a placa à pia para lavar e ver se a amostra ' + pl.s + ' gruda.', 'placa', 'pia'];
       if (pl.st === 'residuo') return ['Passe o pano na placa para tirar a argila grudada.', 'pano', 'placa'];
       if (pl.st === 'molhada') return ['Com a concha, ponha solo na placa molhada.', 'concha', comSolo(falta(3) || 'A', 'placa')];
@@ -616,7 +649,7 @@
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, heldHoldKind: heldHoldKind,
       shakeStart: shakeStart, shakeEnd: shakeEnd,
       pickTor: pickTor, returnTor: returnTor, squeeze: squeeze, squeezeEnd: squeezeEnd, pickPun: pickPun, rubOpen: rubOpen, rubDone: rubDone, putBack: putBack,
-      advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
+      advance: advance, rate: rate, lapse: lapse, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
       steps: steps, issues: issues, session: session, sacudir: sacudir, peek: peek, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, setCls: setCls, conclude: conclude,
       proText: proText, nDone: nDone, setOrder: function (o) { order = o; }, PROPS: PROPS, TESTES: TESTES, NOMES: NOMES
     };

@@ -36,6 +36,7 @@
       '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
+      '<div class="ens-glow" aria-hidden="true"></div><div class="ens-dose" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
       '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
       '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
@@ -289,11 +290,22 @@
       return true;
     }
 
+    let focusTxt = '', pronto = null;
     function setFocus(text) {
+      focusTxt = text; pronto = null;
       if (!text) { elFocus.hidden = true; return; }
-      elFocusP.textContent = text;
+      showFocus();
       elFocus.hidden = false;
     }
+    // com o trabalho no ponto, a barra diz o que vem depois e o botão vira Continuar
+    function showFocus() {
+      elFocusP.textContent = pronto ? pronto + ' Esc ou botão direito continua.' : focusTxt;
+      elFocus.classList.toggle('ok', !!pronto);
+      q('.ens-focus button').textContent = pronto ? 'Continuar' : 'Voltar';
+    }
+    function setPronto(t) { if (t === pronto) return; pronto = t; if (focusTxt) showFocus(); }
+    // some com etapas, relógio, caderno e avisos leves enquanto a pessoa trabalha com a mão
+    function setQuiet(on) { ui.classList.toggle('quieto', !!on); }
 
     function setHeldCard(info) {
       if (!info) { elHeld.hidden = true; return; }
@@ -437,11 +449,26 @@
       elRes.hidden = false;
     }
 
-    // mostrador ao lado da vista de perto: o menisco ampliado ({ dy: cm acima do traço }) ou a temperatura ({ t, label })
+    // mostradores. O menisco ({ dy: cm acima do traço, tol }) e a proveta ({ bands }) vêm ampliados ao lado; o resto
+    // ({ t, label }) é uma linha embaixo. k (0 a 1) acende a borda da tela; z: 'ok' no ponto, 'alto' passou; pronto: texto
+    // que avisa que dá para continuar.
+    const elGl = q('.ens-glow'), elDo = q('.ens-dose'), doB = q('.ens-dose b'), doT = q('.ens-dose span');
+    let gKey = '';
+    function setGlow(g) {
+      const k = g && g.k != null ? (g.z ? 1 : 0.55 * g.k) : 0, key = k.toFixed(2) + (g && g.z || '');
+      if (key === gKey) return;
+      gKey = key;
+      elGl.style.opacity = k.toFixed(2);
+      elGl.classList.toggle('ok', !!g && g.z === 'ok'); elGl.classList.toggle('alto', !!g && g.z === 'alto');
+    }
+    function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
     const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gX = q('.ens-gauge .g-fx'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
     function setGauge(g) {
-      elG.hidden = !g;
+      const lado = !!g && (g.dy != null || !!g.bands);
+      elG.hidden = !lado; elDo.hidden = !g || lado;
+      setGlow(g); setPronto(g && g.pronto || null);
       if (!g) return;
+      if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
       const men = g.dy != null, fx = g.bands;
       gS.style.display = men || fx ? '' : 'none';
       gS.setAttribute('class', fx ? 'fx' : '');
@@ -454,7 +481,6 @@
       }
       elG.classList.toggle('ok', men && Math.abs(g.dy) <= g.tol);
       elG.classList.toggle('alto', men && g.dy > g.tol);
-      if (!men) { gB.textContent = g.t; gT.textContent = g.label || ''; return; }
       const y = 110 - Math.max(-1.1, Math.min(1.4, g.dy)) * 62;
       const c = 'M40 ' + (y - 26) + 'C43 ' + (y - 6) + ' 60 ' + y + ' 80 ' + y + 'S117 ' + (y - 6) + ' 120 ' + (y - 26);
       gC.setAttribute('d', c); gL.setAttribute('d', c + 'V184H40Z');
@@ -538,7 +564,7 @@
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       if (elIntro) elIntro.hidden = true;
-      setCursor(false); setGauge(null); rd = null; elRd.hidden = true;
+      setCursor(false); setGauge(null); setQuiet(false); rd = null; elRd.hidden = true;
       toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = ''; guideKey = '';
       setReticle('', '');
     }
@@ -579,6 +605,7 @@
       timeFade: timeFade,
       isCovered: function () { return covered; },
       setGauge: setGauge,
+      setQuiet: setQuiet,
       setEdge: setEdge,
       askReading: askReading,
       isReading: function () { return !elRd.hidden; },

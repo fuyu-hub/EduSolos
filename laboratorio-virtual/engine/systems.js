@@ -4,8 +4,12 @@
 //   dropper    pingar segurando o clique e soltar no ponto certo (menisco, umedecer aos poucos etc.)
 //   pourer     despejar segurando o clique (líquido ou solo), vendo o quanto já foi
 //   surface    trabalhar sobre uma superfície com uma ferramenta: o cursor diz onde, segurar faz
-//   sessions   junta os três acima: a casca só conversa com o que estiver aberto
+//   stirrer    mexer dentro de um recipiente: segurar mexe, e a vista fecha sozinha quando acaba
+//   sessions   junta os quatro acima: a casca só conversa com o que estiver aberto
+//   dose       mostrador comum: valor, rótulo e o quanto falta (borda verde da tela)
+//   scoopLoad  quanto solo aparece na concha
 //   column     decantação numa coluna de água, por faixas de tamanho de grão
+//   match      riscar o fósforo perto da vista e levar o palito aceso até o alvo
 //   guide      dica e seta-guia tiradas da mesma função next(na mão) -> [texto, peça a pegar, onde usar]
 //   steps      etapas no formato do painel, com a atual marcada
 //   num        número com vírgula
@@ -38,6 +42,19 @@
         return new T.MeshStandardMaterial(Object.assign({ color: color, map: MT.tex.soil || null, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 }, x || {}));
       }
     };
+  }
+
+  // ---- mostrador comum: v de min a max está bom. k (0 a 1) acende a borda da tela; z diz se está no ponto ou passou
+  function dose(v, min, max, t, label) { return { t: t, label: label || '', k: Math.max(0, Math.min(1, v / min)), z: v < min ? '' : v <= max ? 'ok' : 'alto' }; }
+
+  // ---- concha: CONCHA é o que ela leva cheia nos ensaios de porção pequena (g); r é a fração cheia
+  const CONCHA = 250;
+  function scoopLoad(mesh, r) {
+    mesh.visible = r > 0.001;
+    if (!mesh.visible) return;
+    const q = Math.min(1, r), sy = 0.42 + 0.58 * q;
+    mesh.scale.set(0.80 + 0.20 * q, sy, 0.72 + 0.28 * q);
+    mesh.position.y = (1 - sy) * 2.15;
   }
 
   // ---- balança: o = { read(st) massa, over(st)?, show(st, valor, oscilando), done(st, item) }
@@ -114,7 +131,7 @@
         }
       }
       const dy = d.level() - d.target, dr = sc.drops[0];
-      o.onGauge({ dy: dy, tol: d.tol });
+      o.onGauge({ dy: dy, tol: d.tol, k: Math.max(0, 1 - Math.abs(dy)), z: Math.abs(dy) <= d.tol ? 'ok' : dy > 0 ? 'alto' : '' });
       paintMark(Math.abs(dy) <= d.tol ? COR_OK : COR_TRACO);
       d.fall = Math.min(1, d.fall + dt / 0.13);
       dr.visible = d.fall < 1; dr.scale.setScalar(0.6);
@@ -125,19 +142,20 @@
   }
 
   // ---- despejar aos poucos. o = { an, sc, onFocus, onGauge, onEnd(peça), toast, sound }
-  // open({ tool, at: [x, y, z], tilt, reach, lift, rate, min, max, level(), add(dv), gauge(v) -> { t, label },
-  //        flow(from, at, fase), before(fim), after(fim), ok(v), msg: { start, below, over } })
-  // Segurar inclina e despeja; soltar endireita. Com pelo menos min, soltar conclui; em max, para sozinho.
+  // open({ tool, at: [x, y, z], tilt, reach, lift, rate, min, max, level(), left() (o que resta na ferramenta), add(dv),
+  //        gauge(v) (veja dose), view: [atrás, de lado, acima], flow(from, at, fase), before(fim), after(fim), ok(v),
+  //        msg: { start, below, over, empty } })
+  // Segurar inclina e despeja; soltar endireita. Com pelo menos min, soltar conclui; em max ou vazia, para sozinho.
   function pourer(o) {
     const an = o.an, sc = o.sc;
     let d = null;
     function pose() { d.tool.g.rotation.set(0, d.yaw, -d.a); }
     function stopFlow() { an.hideStream(); sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
     function open(c) {
-      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), yaw = an.yawTo(p0, c.at);
+      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), yaw = an.yawTo(p0, c.at), vw = c.view || [30, 12, 26];
       const base = [c.at[0] - c.reach * Math.cos(yaw), c.at[1] + c.reach * Math.sin(yaw), c.at[2] + c.lift];
       const vx = -Math.cos(yaw), vy = Math.sin(yaw);   // do alvo para a pessoa
-      o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + vx * 30 - vy * 12, c.at[1] + vy * 30 + vx * 12, c.at[2] + 26], at: [c.at[0], c.at[1], c.at[2] + 3] });
+      o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + vx * vw[0] - vy * vw[1], c.at[1] + vy * vw[0] + vx * vw[1], c.at[2] + vw[2]], at: [c.at[0], c.at[1], c.at[2] + 3] });
       d = Object.assign({ yaw: yaw, base: base, a: 0, on: false, ready: false, t: 0, closing: false }, c);
       const me = d;
       an.anim(0.4, function (u) { an.carry(h, p0, q0, base, yaw, 0, an.sm(u), 3); }, function () {
@@ -169,7 +187,9 @@
       if (d.on && d.a > d.tilt * 0.85) {
         if (!d.t && o.sound) o.sound(d.snd || 'agua', 'jato');
         d.t += dt;
-        d.add(Math.min(d.rate * dt, d.max - d.level()));
+        const resta = d.left ? d.left() : Infinity;
+        if (resta <= 1e-6) { const ok = d.level() >= d.min; if (!ok) o.toast(d.msg.empty); finish(ok); return; }
+        d.add(Math.min(d.rate * dt, d.max - d.level(), resta));
         d.flow(an.lipW(d.tool), d.at, d.t);
         if (d.level() >= d.max - 1e-6) { o.toast(d.msg.over); finish(true); return; }
       } else d.t = 0;
@@ -231,6 +251,78 @@
     return { open: open, close: close, hold: hold, aim: aim, tick: tick, active: function () { return !!d; }, reset: function () { d = null; an.hideStream(); } };
   }
 
+  // ---- mexer com a ferramenta que já está dentro do recipiente. o = { onFocus, onGauge, toast }
+  // open({ focus, stir(liga), gauge(), done() -> true quando acabou, msg: { start } })
+  function stirrer(o) {
+    let d = null, fim = 0;
+    function open(c) { o.onFocus(c.focus); d = c; fim = 0; if (c.msg) o.toast(c.msg.start, 'info'); }
+    function close() { if (!d) return; const c = d; d = null; c.stir(false); o.onGauge(null); o.onFocus(null); }
+    return {
+      open: open, close: close, active: function () { return !!d; },
+      hold: function (on) { if (d) d.stir(on); },
+      tick: function (dt) {
+        if (!d) return;
+        if (d.done()) { d.stir(false); fim += dt; if (fim > 0.7) close(); return; }
+        o.onGauge(d.gauge());
+      },
+      reset: function () { d = null; }
+    };
+  }
+
+  // ---- fósforo. o = { T, an, sc, sound, onReturn(peça) }; strike(caixa, alvo, fogo): alvo = { p: onde a cabeça do palito
+  // encosta, yaw, tilt: para onde o palito aponta }. Ele entra e sai no próprio eixo, então nunca passa por cima da peça.
+  function match(o) {
+    const T = o.T, an = o.an, sc = o.sc, _q = new T.Quaternion();
+    return function strike(it, alvo, fogo) {
+      const pal = it.palito, gav = it.gaveta, fl = it.fl, p0 = sc.posOf(it), r0 = it.g.quaternion.clone(), cam = sc.cam;
+      cam.updateMatrixWorld();
+      const B = new T.Vector3(4.5, -7.5, -27).applyMatrix4(cam.matrixWorld);
+      const qB = new T.Quaternion().setFromEuler(new T.Euler(0.42, new T.Euler().setFromQuaternion(cam.quaternion, 'YXZ').y - 0.15, 0, 'YXZ'));
+      const ct = Math.cos(alvo.tilt), eixo = new T.Vector3(ct * Math.cos(alvo.yaw), Math.sin(alvo.tilt), -ct * Math.sin(alvo.yaw));
+      const fim = new T.Vector3(alvo.p[0], alvo.p[2], alvo.p[1]), fora = fim.clone().addScaledVector(eixo, -13); fora.y += 0.8;
+      const qF = new T.Quaternion().setFromEuler(new T.Euler(0, alvo.yaw, alvo.tilt));
+      let w = null, q = null, t = 0, acesa = false;
+      // a chama fica sempre em pé, em qualquer giro do palito
+      function chama(k) { t += 0.4; pal.updateMatrixWorld(true); pal.getWorldQuaternion(_q); fl.quaternion.copy(_q).invert(); fl.scale.set(k * (0.94 + 0.08 * Math.cos(t * 1.7)), k * (0.94 + 0.12 * Math.sin(t)), k); }
+      function solta() { sc.root3.attach(pal); w = pal.position.clone(); q = pal.quaternion.clone(); }
+      an.seq([
+        [0.34, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], B.x, e), an.lerp(p0[1], B.z, e), an.lerp(p0[2], B.y, e)); it.g.quaternion.copy(r0).slerp(qB, e); }],
+        [0.24, function (u) { gav.position.x = 2.8 * an.sm(u); }],
+        [0.30, function (u) { const e = an.sm(u); pal.visible = true; pal.position.set(2.2 + 3 * e, 0.6 + 2.6 * Math.sin(e * 1.8), 0.5 * e); pal.rotation.set(0, 0, 0.3 * e); }],
+        [0.30, function (u) { const e = an.sm(u); gav.position.x = 2.8 * (1 - e); pal.position.set(an.lerp(5.2, -1.5, e), an.lerp(3.1, 0.85, e), an.lerp(0.5, 2.75, e)); pal.rotation.set(0, 0.55 * e, an.lerp(0.3, -0.1, e)); }],
+        // encosta na lixa e recua um pouco antes do golpe
+        [0.16, function (u) { const e = an.sm(u); pal.position.set(-1.5 - 0.7 * e, 0.85, 2.75 - 0.5 * e); }],
+        // risca rápido, de uma vez; a caixa cede com o golpe
+        [0.17, function (u) {
+          const e = u * u;
+          pal.position.set(-2.2 + 5 * e, 0.85 + 0.2 * e, 2.25); it.g.position.x = B.x + 0.35 * Math.sin(Math.PI * u);
+          if (u > 0.55) { if (!acesa) { acesa = true; fl.visible = true; if (o.sound) o.sound('fosforo'); } chama(0.3 + 1.2 * (u - 0.55)); }
+        }],
+        // a cabeça estoura e a chama assenta
+        [0.42, function (u) {
+          const e = an.sm(u);
+          pal.position.set(2.8 + 1.4 * e, 1.05 + 1.9 * e, 2.25 + 0.9 * e); pal.rotation.set(0, 0.55, -0.1 + 0.35 * e);
+          chama(u < 0.3 ? an.lerp(0.85, 2.1, u / 0.3) : an.lerp(2.1, 1, an.sm((u - 0.3) / 0.7)));
+        }],
+        [0.55, function (u) { if (!w) solta(); const e = an.sm(u); pal.position.lerpVectors(w, fora, e); pal.quaternion.copy(q).slerp(qF, e); chama(1 - 0.18 * Math.sin(Math.PI * u)); }],
+        [0.34, function (u) { pal.position.lerpVectors(fora, fim, an.sm(u)); chama(0.85); }],
+        [0.24, function (u) { chama(0.85 + 0.2 * u); if (u > 0.6 && fogo) { const f = fogo; fogo = null; f(); } }],
+        [0.30, function (u) { pal.position.lerpVectors(fim, fora, an.sm(u)); chama(0.9); }],
+        // duas sacudidas apagam o palito
+        [0.42, function (u) {
+          const s = Math.sin(u * Math.PI * 4) * (1 - u);
+          pal.position.set(fora.x + s * 1.8, fora.y + 1.5 * u, fora.z); pal.quaternion.copy(qF).multiply(_q.setFromAxisAngle(new T.Vector3(0, 1, 0), s * 0.35));
+          if (u < 0.4) chama(0.9 - u); else fl.visible = false;
+        }]
+      ], function () {
+        if (fogo) fogo();
+        fl.visible = false; fl.scale.setScalar(1); fl.quaternion.identity(); pal.visible = false; gav.position.x = 0;
+        it.g.attach(pal); pal.position.set(0, 0.6, 0); pal.rotation.set(0, 0, 0);
+        o.onReturn(it);
+      });
+    };
+  }
+
   function sessions(list) {
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
     function call(fn) { return function (a) { const s = cur(); if (s && s[fn]) s[fn](a); }; }
@@ -270,5 +362,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, match: match, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

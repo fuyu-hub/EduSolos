@@ -164,13 +164,19 @@ O `index.js` de um ensaio novo tem poucas linhas: chama `EduSolosShell.create(o,
 | Sistema | Onde | Uso |
 | :--- | :--- | :--- |
 | Mão com várias peças, troca com X, devolver, pousar, organizar | casca | `hand: { kind, max }` |
-| Gestos de segurar o clique | casca | regras devolvem `{ k, dur }` em `holdKind` ou `heldHoldKind`; `gestures[k]` tem `start`, `step`, `end` |
+| Gestos de segurar o clique | casca | regras devolvem `{ k, dur, label }` (o rótulo vira "Segure o clique para…") em `holdKind` ou `heldHoldKind`; `gestures[k]` tem `start`, `step`, `end` |
 | Peça dentro de outra na mira | casca | `inside(id, held)` |
 | Dica, seta-guia e aviso na borda da tela | `EduSolosSystems.guide` | uma função `next(held, posto)` que devolve `[dica, peça, alvo]` |
 | Balança que estabiliza e anota | `EduSolosSystems.balance` | `start`, `cancel`, `tick`, `disp` |
 | Pingar até o ponto certo | `EduSolosSystems.dropper` | `open({ tool, level, set, target, tol, ... })` |
 | Despejar aos poucos (líquido ou solo) | `EduSolosSystems.pourer`, `scoopPour` | `open({ tool, at, rate, min, max, level, add, gauge, ok, msg })` |
 | Ferramenta sobre uma superfície, guiada pelo cursor | `EduSolosSystems.surface` | `open({ tool, center, R, focus, pose, act, gauge, msg })` |
+| Mexer dentro de um recipiente, com a vista de perto | `EduSolosSystems.stirrer` | `open({ focus, stir(liga), gauge, done, msg })` |
+| Riscar o fósforo e acender | `EduSolosSystems.match` | `strike(caixa, { p, yaw, tilt }, fogo)` |
+| Mostrador com a borda da tela em verde | `EduSolosSystems.dose` | `dose(v, min, max, texto, rótulo)`; `pronto` diz o que vem depois |
+| Concha com massa | `CONCHA`, `scoopLoad` | o que sobra fica nela (`left` no `pourer`) |
+| Relógio mais lento e tempo que passa à vista | regras | `rate(ritmo)` e `lapse(horas)` → `{ secs, focus }` |
+| Grãos soltos | `recipientes.graos` | `set(quantidade, tamanho)` |
 | Juntar os gestos acima | `EduSolosSystems.sessions` | as regras devolvem `session` |
 | Solo e água numa malha | `engine/soil-plate.js` | `addSoil`, `addWater`, `stir`, `shake`, `wash`, `step`, `stats` |
 | Decantação por tamanho de grão | `EduSolosSystems.column` | `at(profundidade, h)`, `mean`, `clearTime` |
@@ -503,7 +509,7 @@ Se um novo ensaio precisar de um som inédito (ex.: batida metálica do soquete 
 
 - **Janela inicial de controles:** ao entrar em qualquer ensaio, exibe-se apenas o modal limpo de controles (sem abrir o menu inteiro por cima).
 - **Dica e avisos compactos:** `hud.toast()` e `hud.showInfo()` exibem avisos discretos abaixo do painel `ETAPAS` no canto direito — **nunca** modais brancos no centro da tela ao clicar em estações.
-- **Hologramas apenas em encaixes reais (`isSnapTarget`):** `ghost.showSnapped()` só aparece quando o item na mão realmente encaixa no alvo (balança, suporte, estufa, dessecador, fundo/peneira, pires); em interações de uso (despejar, esguichar, garrafa), o holograma fica oculto.
+- **Hologramas apenas em encaixes reais (`fit`):** a regra que encaixa uma peça devolve `fit: [[x, y, z], [rx, ry, rz]]`, o lugar exato onde ela vai ficar. Só então o holograma aparece. Uma estação com vaga (`slots`) também atrai a peça apontada perto dela.
 - **Colisão unificada e zonas reservadas (`extraObstacles`):** o preview (`preview: true`) e o pouso real (`dropAt`) compartilham exatamente a mesma folga (`0,35 cm` cápsulas / `0,55 cm` demais itens) e margem de borda (`0,4 cm`). Zonas onde peças animadas pousam na bancada (como a tampa desenroscada do Speedy em `CAPOFF`) devem ser registradas em `sc.extraObstacles` **e** protegidas defensivamente na animação para evitar softlock.
 - **Orientação na mesa:** soltar um item preserva o ângulo da mão conforme a orientação do jogador (`dropYawFor`), ajustável com a roda do mouse.
 - **Estabilização de balanças:** balanças digitais usam oscilação de ~0,85 s (`balSettle`) antes de travar e registrar a leitura no caderno.

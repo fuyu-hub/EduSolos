@@ -173,7 +173,7 @@
       bcRocks.push(rk);
     });
     item('saco', 'saco', sacoG, {
-      name: 'Bacia com a amostra', lip: 7.9, hw: 17, tilt: 0.85, holdOffset: [18, -18, -45],
+      name: 'Bacia com a amostra', tare: 0.62, lip: 7.9, hw: 17, tilt: 0.85, holdOffset: [18, -18, -45],
       show: function () {
         const m = mass(this.lot), h = Math.min(4.6, m / 7.5 * 4.4);
         lvl(bcSoil, h); paint(bcM, this.lot);
@@ -191,14 +191,7 @@
     item('concha', 'concha', conchaG, {
       name: 'Concha', lip: 1.6, hw: 8, tilt: 1.05, restRot: [0, Math.PI / 2, 0],
       show: function () {
-        const m = mass(this.lot);
-        coSoil.visible = m > 0.0005;
-        if (coSoil.visible) {
-          const r = Math.max(0, Math.min(1, m / 0.6));
-          const sy = 0.42 + 0.58 * r;
-          coSoil.scale.set(0.80 + 0.20 * r, sy, 0.72 + 0.28 * r);
-          coSoil.position.y = (1 - sy) * 2.15;
-        }
+        root.EduSolosSystems.scoopLoad(coSoil, mass(this.lot) / 0.6);
         paint(coM, this.lot);
       }
     });
@@ -285,8 +278,8 @@
     );
     station('balP', balP, [[273, 50, Z + 6]], {
       readout: { key: 'p', post: 1 },   // a lupa mostra esta leitura (lastR.p) quando o trecho 1 está aberto
-      name: 'Balança de 20 kg', accepts: 'bandeja',
-      info: 'Balança de plataforma de 20 kg com resolução de 5 g.'
+      name: 'Balança de 20 kg', accepts: ['bandeja', 'saco', 'almofariz'],
+      info: 'Balança de plataforma de 20 kg com resolução de 5 g. Mostra o solo com o recipiente.'
     });
 
     // ---- bandeja grande de aço escovado (modelo canônico REC.bandeja)
@@ -304,7 +297,7 @@
       const m = rock(bandG, c[0], c[1], c[2], bdM); m.visible = false; clods.push(m);
     });
     item('bandeja', 'bandeja', bandG, {
-      name: 'Bandeja grande', lip: 6, hw: 33, tilt: 0.75, holdOffset: [18, -18, -46],
+      name: 'Bandeja grande', tare: 1.85, lip: 6, hw: 33, tilt: 0.75, holdOffset: [18, -18, -46],
       show: function () {
         const m = mass(this.lot), h = Math.min(4, m / 8 * 4);
         lvl(bdSoil, h); paint(bdM, this.lot);
@@ -337,7 +330,7 @@
       }
     }
     item('almofariz', 'almofariz', morG, {
-      name: 'Almofariz', lip: 11, hw: 13.5, tilt: 1.2, soilMesh: moSoil,
+      name: 'Almofariz', tare: 3.1, lip: 11, hw: 13.5, tilt: 1.2, soilMesh: moSoil,
       show: function () {
         const m = mass(this.lot), h = Math.min(4.5, m / 0.6 * 3.5);
         lvl(moSoil, h); paint(moM, this.lot);
@@ -391,7 +384,7 @@
     addContactAO(EX + EW / 2, EY + ED / 2, Z + 0.12, EW + 8, ED + 8, 0.78);
     addContactAO(DX, DY, Z + 0.12, 30, 30, 0.65);
     addContactAO(273, 50, Z + 0.12, 44, 48, 0.76);
-    addContactAO(394, 61, Z + 0.12, 34, 40, 0.72);
+    addContactAO(394, 64, Z + 0.12, 34, 40, 0.72);
     addContactAO(qx, qy + 8, 0.14, 94, 92, 0.72);
 
     // ---- mesa auxiliar baixa para o repartidor de amostras (M30: altura ergonômica à direita da bancada)
@@ -427,7 +420,7 @@
       );
       const s = _pan.soil; lvl(s, 0);
       PANS.push(item('pan' + (i + 1), 'pan', g, {
-        name: 'Bandeja pequena', lip: 6, hw: 15, tilt: 0.95, soilMesh: s,
+        name: 'Bandeja pequena', tare: 0.38, lip: 6, hw: 15, tilt: 0.95, soilMesh: s,
         show: function () { lvl(s, Math.min(4.6, mass(this.lot) / 3.6 * 4.2)); paint(m, this.lot); }
       }));
     });
@@ -437,7 +430,7 @@
     root.EduSolosModels.prep.suportePeneiras({ T: T, M: M, MT: MT, bx: bx, cyl: cyl }, rack, { Z: Z });
     station('rack', rack, [[362, 17, Z + 1.5], [384, 17, Z + 1.5], [406, 17, Z + 1.5]], {
       name: 'Suporte das peneiras', accepts: 'sieve',
-      info: 'Guardar a peneira aqui descarta o que ficou retido nela.'
+      info: 'Guarde aqui as peneiras vazias.'
     });
     const SIEVES = [];
     ['4,8 mm', '2,0 mm', '0,42 mm'].forEach(function (s, i) {
@@ -446,9 +439,17 @@
       const m = soilM();
       const so = new T.Mesh(new T.CylinderGeometry(9.8, 9.8, 1, 32).translate(0, 0.5, 0), m);
       so.position.set(0, 1.7, 0); g.add(so); lvl(so, 0);
+      // o retido: grãos soltos maiores que a malha
+      const gr = root.EduSolosModels.recipientes.graos({ T: T }, g, { soilMat: m, r: 9.2, y: 1.75, n: [70, 130, 220][i] }), tam = [0.42, 0.24, 0.14][i];
       const it = item('pen' + (i + 1), 'sieve', g, {
-        name: 'Peneira de ' + s, size: s, lip: 6, un: null, ret: 0, tampa: null, soilMesh: so,
-        show: function () { const md = (this.un ? this.un.md : 0) + this.ret; lvl(so, md > 0.002 ? Math.max(0.18, Math.min(3.5, md / 1.6 * 2.5)) : 0); paint(m, this.un || { w: WH }); }
+        name: 'Peneira de ' + s, size: s, tare: 0.46, lip: 6, un: null, ret: 0, tampa: null, soilMesh: so,
+        show: function () {
+          const md = this.un ? this.un.md : 0;
+          lvl(so, md > 0.002 ? Math.max(0.18, Math.min(3.5, md / 1.6 * 2.5)) : 0);
+          gr.set(this.ret > 1e-5 ? Math.min(1, 0.35 + this.ret / 0.4) : 0, tam);
+          if (this.un) this.wRet = this.un.w;   // o retido guarda a cor (e a umidade) do solo que veio
+          paint(m, { w: this.wRet != null ? this.wRet : WH });
+        }
       });
       it.home = [362 + i * 22, 17, Z + 1.5, 'rack', i];
       SIEVES.push(it);
@@ -456,13 +457,13 @@
 
     // ---- balança de 10 kg e fundo de peneira
     const balS = new T.Group(); root3.add(balS);
-    const balSTex = balancaBancada(balS, 380, 44, 28, 34, Z + 7.9, 11, { digits: 5, unit: 'g' }, 'balS');
-    station('balS', balS, [[394, 60, Z + 7.9]], {
+    const balSTex = balancaBancada(balS, 380, 47, 28, 34, Z + 7.9, 11, { digits: 5, unit: 'g' }, 'balS');
+    station('balS', balS, [[394, 63, Z + 7.9]], {
       readout: { key: 's', post: 2 },   // a lupa mostra esta leitura (lastR.s) quando o trecho 2 está aberto
-      name: 'Balança de 10 kg', accepts: 'fundo',
-      info: 'Balança de 10 kg com resolução de 1 g.'
+      name: 'Balança de 10 kg', accepts: ['fundo', 'pan', 'sieve', 'almofariz'],
+      info: 'Balança de 10 kg com resolução de 1 g. Mostra o solo com o recipiente.'
     });
-    const fundoG = grp(root3, 426, 62, Z);
+    const fundoG = grp(root3, 434, 62, Z);
     const _CARf = root.EduSolosModels && root.EduSolosModels.car;
     if (_CARf && _CARf.buildFundo) {
       _CARf.buildFundo({ T: T, M: M, MT: MT, P: P, lathe: lathe, cyl: cyl }, fundoG, { r: 10.68, h: 4.5, segs: 52, finish: 'brass' });
@@ -473,11 +474,11 @@
     const fuSoil = new T.Mesh(new T.CylinderGeometry(10, 10, 1, 32).translate(0, 0.5, 0), fuM);
     fuSoil.position.set(0, 0.55, 0); fundoG.add(fuSoil); lvl(fuSoil, 0);
     item('fundo', 'fundo', fundoG, {
-      name: 'Fundo de peneira', lip: 4, hw: 10, tilt: 1.1, sieve: null, soilMesh: fuSoil,
+      name: 'Fundo de peneira', tare: 0.39, lip: 4, hw: 10, tilt: 1.1, sieve: null, soilMesh: fuSoil,
       show: function () { lvl(fuSoil, Math.min(3.4, mass(this.lot) / 3.2 * 3)); paint(fuM, this.lot); }
     });
     // ---- tampa de latão para peneiramento manual (encaixa sobre a peneira)
-    const tampaG = grp(root3, 426, 32, Z);
+    const tampaG = grp(root3, 434, 32, Z);
     const tampaMat = new T.MeshStandardMaterial({ color: MT.col('#cfa244'), metalness: 0.82, roughness: 0.28, side: T.DoubleSide });
     lathe(tampaG, [
       [10.2, 0], [10.85, 0], [10.85, 1.4], [10.55, 1.75], [0.01, 2.05]
@@ -485,7 +486,7 @@
     const knobT = new T.Mesh(new T.TorusGeometry(2.1, 0.36, 8, 20, Math.PI), tampaMat);
     knobT.position.set(0, 2.0, 0); put(tampaG, knobT);
     item('tampa', 'tampa', tampaG, {
-      name: 'Tampa de peneira', lip: 2.2, hw: 10, tilt: 0.4, onS: null
+      name: 'Tampa de peneira', tare: 0.21, lip: 2.2, hw: 10, tilt: 0.4, onS: null
     });
 
     // ---- grãos caindo
@@ -530,7 +531,7 @@
       // vistas de perto (botão direito): de frente para o painel de cada balança e do dessecador
       FOC: {
         balC: { eye: [64, 74, Z + 26], at: [64, 34, Z + 6] },
-        balS: { eye: [394, 104, Z + 30], at: [394, 62, Z + 7] },
+        balS: { eye: [394, 106, Z + 30], at: [394, 65, Z + 7] },
         balP: { eye: [273, 104, Z + 60], at: [273, 36, Z + 36] },
         des: { eye: [150, 92, Z + 32], at: [150, 46, Z + 8] },
         rep: { eye: [qx - 50, qy + 68, RZ + 68], at: [qx, qy, RZ + 28] },

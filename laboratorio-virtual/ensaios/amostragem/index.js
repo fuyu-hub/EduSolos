@@ -36,7 +36,7 @@
       if (b) b.m.material = sh.sc.btnHi;
     }
     // quantos por cento do solo já foi: a leitura ao lado da mira enquanto se segura o clique
-    function progresso(k, label) { sh.hud.setGauge({ t: Math.round(k * 100) + ' %', label: label }); }
+    function progresso(k, label) { sh.hud.setGauge(root.EduSolosSystems.dose(k, 0.995, 2, Math.round(k * 100) + ' %', label)); }
 
     return root.EduSolosShell.create(o, {
       id: 'amo', short: 'Ensaio 1', title: 'Ensaio 1 · Amostragem e preparação',
@@ -47,10 +47,6 @@
       scene: root.EduSolosAmoScene, notebook: root.EduSolosAmoNotebook,
       rules: function (s, cb) { sh = s; cb.onEst = fillOven; return root.EduSolosAmoRules(s.sc, s.an, s.hud, cb); },
       hand: { kind: 'capsula', max: 3 },
-      snap: function (tg, h) {
-        const t = sh.sc.IT[tg];
-        return /^(bal[CPS]|est|des|rack)$/.test(tg) || (tg === 'almofariz' && h.kind === 'mao') || (tg === 'fundo' && h.kind === 'sieve') || (!!t && t.kind === 'sieve' && h.kind === 'tampa');
-      },
       // a mão de gral dentro do almofariz; a cápsula atrás do vidro do dessecador ou dentro da estufa aberta
       inside: function (id, held) {
         const IT = sh.sc.IT;

@@ -11,7 +11,6 @@
       scene: root.EduSolosPicScene, notebook: root.EduSolosPicNotebook,
       rules: function (sh, cb) { return root.EduSolosPicRules(sh.sc, sh.an, sh.hud, cb); },
       hand: { kind: 'capsula', max: 2 },
-      snap: function (tg, h) { return tg === 'bal' || (/^disp/.test(tg) && h.kind === 'copo_disp') || (/^pic/.test(tg) && h.kind === 'funil'); },
       label: function (tg, it, st) { return /^disp|^bomba/.test(tg) ? st.name + ' · clique para ligar' : null; }
     });
   };
