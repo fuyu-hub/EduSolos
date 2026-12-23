@@ -139,7 +139,7 @@
       return { label: 'Abrir a ranhura', go: function () {
         const r = con.raioSolo(); let z = -r + s.passo * 2 * r, alto = 2.6; obra = { id: id, fecha: false };
         surf.open({ tool: IT.cinzel, center: C, R: r * 1.5, focus: vista(st, 'Segure o clique e puxe o cinzel para você'), snd: 'rub', sndA: 'suave', height: function () { return 0; },
-          pose: function (h, p, on, dt) { alto += ((on ? 0 : s.passo > 0 ? 0.4 : 2.6) - alto) * (dt ? Math.min(1, dt * 12) : 1); h.em([C[0], C[1] + z, C[2] + con.piso(Math.abs(z)) + alto], 0.45); },
+          pose: function (h, p, on, dt) { alto += ((on ? 0 : s.passo > 0 ? 0.4 : 2.6) - alto) * (dt ? Math.min(1, dt * 12) : 1); const e = con.encosta(z, h.raio); h.em([C[0], C[1] + e[0], C[2] + e[1] + alto], 0.45); },
           act: function (a, b, vx, vz, dt) { if (b <= z || alto > 0.5) return; z = Math.min(r, z + Math.min(b - z, dt * 9)); s.passo = (z + r) / (2 * r); if (s.passo > 0.985) { s.passo = 1; obra.fecha = true; } cavar(st, s.passo === 1 ? 99 : z); },
           gauge: function () { return s.passo >= 1 ? { t: 'Ranhura aberta', label: '', k: 1, z: 'ok' } : { t: 'Puxe para baixo', label: 'Uma passada só, do fundo até a frente', k: s.passo, z: '' }; },
           msg: { start: 'Segure o clique e puxe o mouse para baixo, até a frente da concha.' } });

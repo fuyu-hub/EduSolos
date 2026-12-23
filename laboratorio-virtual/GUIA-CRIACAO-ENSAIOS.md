@@ -178,7 +178,7 @@ Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os av
       return null;   // sem uso aqui: a peça pode ser solta na bancada
     }
 
-    // ---- o próximo passo: [dica, peça a pegar, onde usar]. A dica e a seta saem daqui
+    // ---- o próximo passo: [dica, peça a pegar, onde usar, outros lugares que servem?]. A dica e as setas saem daqui
     function next() {
       if (S.done) return ['Pesagem concluída. Esc abre o menu.', null, null];
       if (S.vazia == null) return ['Leve a cápsula vazia à balança.', 'cap', 'bal'];

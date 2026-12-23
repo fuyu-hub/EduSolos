@@ -285,4 +285,6 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Luz verde:** a borda de quem procura a seta ficou menor e mais fraca; a do ponto, mais fraca.
    - **Pasta:** o resto da concha volta à cápsula do LL. A lixeira só troca a pasta que passou do ponto.
    - **Concha:** espalhar virou animação. O solo escondido sob o latão não fura mais a concha com pontinhos.
-   - **Cinzel:** seguro pelo cabo, com a lâmina para longe.
+   - **Cinzel:** seguro pelo cabo, com a lâmina para longe, e menor: tamanho real (uns 12 cm), sem a ampliação do aparelho.
+   - **Setas:** quando mais de um lugar serve, cada um ganha a sua (`next` devolve os outros no quarto item). Já vale para os aparelhos de Casagrande e os dispersores do ensaio 4.
+   - A lâmina do cinzel acompanha a curva da concha, sem entrar no latão, e o cabo fino ficou fácil de mirar.

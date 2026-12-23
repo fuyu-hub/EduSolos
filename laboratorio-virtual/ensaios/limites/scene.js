@@ -42,7 +42,7 @@
       station(q[0], g, [], { name: q[3], motor: q[2], anchor: [q[1], 42, Z + 16], centro: [q[1] + p[0], 42 + p[1], Z + p[2]], con: a.con, mat: m, sol: null });
     });
     const cinG = grp(root3, 226, 78, Z), cin = LIM.cinzel(d, cinG);
-    item('cinzel', 'cinzel', cinG, { name: 'Cinzel', lip: 0.4, hw: 0, home0: [226, 78, Z], em: cin.em, snd: 'concha' });
+    item('cinzel', 'cinzel', cinG, { name: 'Cinzel', lip: 0.4, hw: 0, home0: [226, 78, Z], em: cin.em, raio: cin.raio, snd: 'concha' });
 
     // ================================================= trecho 3: placa de vidro, bolinha e gabarito
     const vG = grp(root3, 350, 40, Z), vid = LIM.placaVidro(d, vG), gb = grp(vG, 0, -10, vid.topo); LIM.gabarito(d, gb);

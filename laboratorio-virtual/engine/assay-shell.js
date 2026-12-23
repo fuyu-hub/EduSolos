@@ -459,14 +459,21 @@
       const ok = retFilter.push(lb.text, dt);
       hud.setReticle(ok || lb.text ? lb.kind : '', ok ? lb.text : '');
     }
-    // alvo da seta fora do campo de visão: a borda acende do lado para onde virar
-    function updateEdge(tg) {
-      const p = tg ? arrow.position() : null;
-      if (!p || focusOn || quiet) { hud.setEdge(null); return; }
-      _v.copy(p).project(sc.cam);
-      const behind = _v.z > 1;
-      if (!behind && Math.abs(_v.x) < 0.94 && Math.abs(_v.y) < 0.94) { hud.setEdge(null); return; }
-      hud.setEdge(Math.atan2(behind ? -_v.y : _v.y, behind ? -_v.x : _v.x));
+    // nenhuma seta no campo de visão: a borda acende do lado para onde virar, rumo à mais próxima
+    function updateEdge() {
+      let melhor = null, dm = Infinity;
+      if (!focusOn && !quiet) for (const p of arrow.positions()) {
+        _v.copy(p).project(sc.cam);
+        const behind = _v.z > 1, x = behind ? -_v.x : _v.x, y = behind ? -_v.y : _v.y;
+        if (!behind && Math.abs(x) < 0.94 && Math.abs(y) < 0.94) { melhor = null; break; }
+        const d = sc.cam.position.distanceTo(p) * (behind ? 2 : 1); if (d < dm) { dm = d; melhor = Math.atan2(y, x); }
+      }
+      hud.setEdge(melhor);
+    }
+    // o alvo da dica e, quando a seta já está no lugar de uso, os outros lugares que também servem
+    function alvos(spot) {
+      const tg = blocked() ? null : rules.guideTarget(held, spot); if (!tg) return null;
+      const q = rules.next(held, spot); return q[3] && tg === q[2] ? [tg].concat(q[3]) : [tg];
     }
 
     function onFrame(dt) {
@@ -491,13 +498,13 @@
       if (pk || peeking) hud.setGauge(pk); peeking = !!pk;
       updateReticle(dt);
       if (rules.readings) hud.updateLupa(sc.ST, rules.readings(), fps.state.spotIndex, lastTarget);
-      const spot = fps.state.spotIndex, tg = blocked() ? null : rules.guideTarget(held, spot);
+      const spot = fps.state.spotIndex, tgs = quiet ? null : alvos(spot);
       hud.tick(dt, rules.hintText(held, spot));
       const ck = rules.clockInfo();
       hud.updateClock(ck, speed);
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(ck.h);
-      arrow.update(dt, quiet ? null : tg);
-      updateEdge(tg);
+      arrow.update(dt, tgs);
+      updateEdge();
     }
 
     function reset() {

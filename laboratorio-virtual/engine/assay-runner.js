@@ -154,70 +154,58 @@
       if (saved === '0' || saved === 'false') on = false;
     } catch (e) { /* file:// ou privado */ }
 
-    const g = new T.Group();
-    g.visible = false;
-    g.scale.setScalar(0.5);
-    g.userData.ns = true;
     const mat = new T.MeshBasicMaterial({
       color: 0x22c55e,
       transparent: true,
       opacity: 0.84,
       depthWrite: false
     });
-    const head = new T.Mesh(new T.ConeGeometry(4.2, 8.5, 14), mat);
-    head.rotation.x = Math.PI;
-    head.position.y = 4.25;
-    head.castShadow = false; head.receiveShadow = false;
-    head.userData.ns = true; head.raycast = function () {};
-    const stem = new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 7.5, 12), mat);
-    stem.position.y = 12.2;
-    stem.castShadow = false; stem.receiveShadow = false;
-    stem.userData.ns = true; stem.raycast = function () {};
-    g.add(head); g.add(stem);
-    if (sc && sc.scene) sc.scene.add(g);
+    const cone = new T.ConeGeometry(4.2, 8.5, 14), haste = new T.CylinderGeometry(1.5, 1.5, 7.5, 12), setas = [];
+    // uma seta por alvo: quando mais de um lugar serve, cada um tem a sua
+    function nova() {
+      const g = new T.Group(), head = new T.Mesh(cone, mat), stem = new T.Mesh(haste, mat);
+      g.visible = false; g.scale.setScalar(0.5); g.userData.ns = true;
+      head.rotation.x = Math.PI; head.position.y = 4.25; stem.position.y = 12.2;
+      [head, stem].forEach(function (m) { m.castShadow = false; m.receiveShadow = false; m.userData.ns = true; m.raycast = function () {}; g.add(m); });
+      if (sc && sc.scene) sc.scene.add(g);
+      setas.push(g); return g;
+    }
 
     const bb = new T.Box3();
-    let phase = 0, lastTarget = null, baseX = 0, baseY = 0, baseZ = 0, hasTarget = false;
+    let phase = 0;
 
     function resolveTarget(tg) {
-      if (!tg || !sc) return false;
-      const t = (sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]);
-      if (!t || !t.g || !t.g.visible) return false;
+      const t = tg && sc && ((sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]));
+      if (!t || !t.g || !t.g.visible) return null;
       t.g.updateMatrixWorld(true);
       bb.setFromObject(t.g);
-      if (bb.isEmpty() || bb.min.y < -40) return false;
-      baseX = (bb.min.x + bb.max.x) / 2;
-      baseY = bb.max.y + 15;
-      baseZ = (bb.min.z + bb.max.z) / 2;
-      return true;
+      if (bb.isEmpty() || bb.min.y < -40) return null;
+      return [(bb.min.x + bb.max.x) / 2, bb.max.y + 15, (bb.min.z + bb.max.z) / 2];
     }
+    function hide() { setas.forEach(function (g) { g.visible = false; }); }
 
     function setOn(v) {
       on = !!v;
       try { if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch (e) {}
-      if (!on) g.visible = false;
+      if (!on) hide();
     }
 
     return {
       isOn: function () { return on; },
-      position: function () { return on && hasTarget ? g.position : null; },
+      // onde estão as setas à vista
+      positions: function () { return setas.filter(function (g) { return g.visible; }).map(function (g) { return g.position; }); },
       setOn: setOn,
       toggle: function () { setOn(!on); return on; },
-      reset: function () { lastTarget = null; hasTarget = false; g.visible = false; },
-      update: function (dt, targetKey) {
-        if (!on || !targetKey) { g.visible = false; lastTarget = null; hasTarget = false; return; }
-        if (targetKey !== lastTarget || !hasTarget) {
-          lastTarget = targetKey;
-          hasTarget = resolveTarget(targetKey);
-        } else {
-          // acompanha itens que mudam de posição
-          hasTarget = resolveTarget(targetKey);
-        }
-        if (!hasTarget) { g.visible = false; return; }
+      reset: hide,
+      // alvos: lista de peças ou estações, ou null
+      update: function (dt, alvos) {
+        const l = on && alvos ? alvos : [];
         phase += (dt || 0.016) * 3.2;
-        g.position.set(baseX, baseY + Math.sin(phase) * 3.2, baseZ);
-        g.rotation.y = phase * 0.7;
-        g.visible = true;
+        for (let i = 0; i < Math.max(l.length, setas.length); i++) {
+          const g = setas[i] || nova(), p = i < l.length ? resolveTarget(l[i]) : null;
+          g.visible = !!p; if (!p) continue;
+          g.position.set(p[0], p[1] + Math.sin(phase) * 3.2, p[2]); g.rotation.y = phase * 0.7;
+        }
       }
     };
   }

@@ -16,7 +16,7 @@
     }
     function passoLL(held) {
       const c = esp.carga, id = x.APS.filter(function (k) { return ST[k].sol; })[0], s = id && ST[id].sol;
-      if (c && c.de === 'pasta') { const v = x.APS.filter(function (k) { return !ST[k].sol; })[0]; return v ? ['Leve a pasta à concha de um dos aparelhos.', 'esp', v] : ['Devolva a pasta à cápsula do LL.', 'esp', 'porcL']; }
+      if (c && c.de === 'pasta') { const v = x.APS.filter(function (k) { return !ST[k].sol; }); return v.length ? ['Leve a pasta à concha de um dos aparelhos.', 'esp', v[0], v.slice(1)] : ['Devolva a pasta à cápsula do LL.', 'esp', 'porcL']; }
       if (!s) return preparo('LL') || ['Com a espátula, pegue uma porção da pasta do LL.', 'esp', 'porcL'];
       if (!x.aberta(s)) return ['Com o cinzel, clique no aparelho e puxe para baixo, uma vez.', 'cinzel', id];
       if (!s.fim && s.n > 60) return ['A pasta está seca demais. Limpe a concha com a espátula.', 'esp', id];

@@ -14,6 +14,11 @@
   function mesh(T, p, geo, m, x, y, z) { const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; }
   function caixa(T, p, w, h, d, m, x, y, z) { return mesh(T, p, new T.BoxGeometry(w, h, d), m, x, y, z); }
   function eixo(T, p, r, l, m, x, y, z, dir) { const o = mesh(T, p, new T.CylinderGeometry(r, r, l, 18), m, x, y, z); if (dir === 'x') o.rotation.z = Math.PI / 2; else if (dir === 'z') o.rotation.x = Math.PI / 2; return o; }
+  // peça fina: a mira acerta numa versão mais grossa dela, que não aparece
+  function miraFacil(T, m, geo) {
+    const alvo = new T.Mesh(geo, m.material);
+    m.raycast = function (rc, hits) { const n = hits.length; alvo.matrixWorld.copy(m.matrixWorld); alvo.raycast(rc, hits); for (let i = n; i < hits.length; i++) hits[i].object = m; };
+  }
   function extrude(T, pts, alt, bis) {
     const s = new T.Shape(); pts.forEach(function (q, i) { if (i) s.lineTo(q[0], q[1]); else s.moveTo(q[0], q[1]); }); s.closePath();
     const g = new T.ExtrudeGeometry(s, { depth: alt, bevelEnabled: !!bis, bevelThickness: bis || 0, bevelSize: bis || 0, bevelSegments: 2 }); g.rotateX(-Math.PI / 2);
@@ -143,8 +148,8 @@
     }
     function alisa(u) { const k = Math.max(0, Math.min(1, u)); for (let i = 0; i < lev.length; i++) lev[i] = Math.max(lev0[i], fundo(raios[i]) * 0.9) * (1 - k) + k; redesenha(); }
     return { g: g, solo: solo, estado: est, k: w.scale.x, R: R, ESP: ESP, BOCA: BOCA * w.scale.x, raioSolo: function () { return Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2))) * w.scale.x; },
-      // altura do latão a r cm (já na escala da peça) do centro
-      piso: function (r) { return piso(Math.min(BOCA, r / w.scale.x)) * w.scale.x; },
+      // onde fica o ponto mais baixo de uma roda de raio re que toca o latão a z cm do centro: [z, altura]
+      encosta: function (z, re) { const Rk = R * w.scale.x, s = z / Rk, d = Rk - re; return [d * s, (R + ESP) * w.scale.x - d * Math.sqrt(1 - s * s) - re]; },
       // topo da pasta (ou o latão) em (x, z), na escala da peça
       topo: function (x, z) { const k = w.scale.x, i = Math.round((z / k + L) / PASSO) * N + Math.round((x / k + L) / PASSO), r = Math.hypot(x, z) / k; return Math.max(piso(Math.min(BOCA, r)), est.t > 0.02 && lev[i] != null && r < RM ? ESP + lev[i] : 0) * k; },
       comprimento: comprimento, monte: monte, alisa: alisa, volume: volume,
@@ -152,22 +157,22 @@
   };
 
   // ---- cinzel curvo: lâmina em meia-lua, de 2 mm na borda de fora a 11 mm na de dentro, com cabo e contrapeso.
-  // Descansa deitado. em(posição do corte, inclinação): deixa em g a pose de quem corta puxando para +z
+  // Fica em tamanho real, menor que o aparelho ampliado. Descansa deitado. em(posição do corte, inclinação): deixa em g a pose de quem corta puxando para +z
   LIM.cinzel = function (d, g, opt) {
-    const T = d.T, M = d.M, k = (opt && opt.scale) || ESC, w = new T.Group(); w.scale.setScalar(k); g.add(w);
-    const RE = 2.2, RI = 1.15, a0 = -Math.PI * 0.98, a1 = -0.06, n = 30, p = [];
+    const T = d.T, M = d.M, k = (opt && opt.scale) || 1, w = new T.Group(); w.scale.setScalar(k); g.add(w);
+    const RE = 2.2, RI = 0.95, a0 = -Math.PI * 0.98, a1 = -0.06, n = 30, p = [];
     // a meia-lua fica no plano xy, com o ponto mais baixo na origem; seção em cunha, com a ponta para fora
-    function ponto(a) { const c = Math.cos(a), s = Math.sin(a); return [[RE * c, RE + RE * s, 0.1], [RE * c, RE + RE * s, -0.1], [RI * c, RE + RI * s, -0.55], [RI * c, RE + RI * s, 0.55]]; }
+    function ponto(a) { const c = Math.cos(a), s = Math.sin(a); return [[RE * c, RE + RE * s, 0.1], [RE * c, RE + RE * s, -0.1], [RI * c, RE + RI * s, -0.62], [RI * c, RE + RI * s, 0.62]]; }
     function quad(a, b, c, e) { [a, b, c, a, c, e].forEach(function (v) { p.push(v[0], v[1], v[2]); }); }
     for (let i = 0; i < n; i++) { const A = ponto(a0 + (a1 - a0) * i / n), B = ponto(a0 + (a1 - a0) * (i + 1) / n); for (let j = 0; j < 4; j++) quad(A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]); }
     const I = ponto(a0), E = ponto(a1); quad(I[3], I[2], I[1], I[0]); quad(E[0], E[1], E[2], E[3]);
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); geo.computeVertexNormals();
     mesh(T, w, geo, M.brass).name = 'lamina';
-    const yc = RE - 0.28; eixo(T, w, 0.42, 10.2, M.brass, 1.7 + 5.1, yc, 0, 'x'); mesh(T, w, new T.CylinderGeometry(0.42, 0.68, 0.5, 18), M.brass, 11.7, yc, 0).rotation.z = Math.PI / 2;
-    eixo(T, w, 0.95, 2.0, M.brass, 12.6, yc, 0, 'z');
-    const alto = 1.0 * k, Qi = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), Qw = Qi.clone().invert(), b = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3();
+    const yc = RE - 0.28; miraFacil(T, eixo(T, w, 0.34, 7.6, M.brass, 1.6 + 3.8, yc, 0, 'x'), new T.CylinderGeometry(1.3, 1.3, 8.4, 10)); mesh(T, w, new T.CylinderGeometry(0.34, 0.55, 0.4, 18), M.brass, 9.2, yc, 0).rotation.z = Math.PI / 2;
+    eixo(T, w, 0.72, 1.6, M.brass, 9.9, yc, 0, 'z');
+    const alto = 0.8 * k, Qi = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), Qw = Qi.clone().invert(), b = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3();
     w.quaternion.copy(Qi); w.position.y = alto;   // deitado: o contrapeso apoia na bancada
-    return { g: g, em: function (P, inc) {
+    return { g: g, raio: RE * k, em: function (P, inc) {
       const c = Math.cos(inc), s = Math.sin(inc);
       b.makeBasis(new T.Vector3(0, s, c), new T.Vector3(0, c, -s), new T.Vector3(-1, 0, 0)); q.setFromRotationMatrix(b);
       g.quaternion.copy(q).multiply(Qw);
