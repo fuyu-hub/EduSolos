@@ -547,7 +547,7 @@
       if ((n = first(function (r) { return r.beqHasSoil && !r.beqHasWater; }))) return ['Cubra o solo do béquer ' + n + ' com água, usando a pisseta.', 'pisseta', 'beq' + n];
       if (first(function (r) { return r.beqHasWater && r.beqImmH < 12; })) return ['Passe o tempo (R) até completar 12 h em água.', null, null];
       if ((n = first(function (r) { return r.beqHasWater; }))) return ['Despeje o béquer ' + n + ' no copo ' + n + '.', 'beq' + n, 'copo' + n];
-      if ((n = first(function (r) { return r.copoHasSusp && !r.copoDispersed && !r.copoOnDisp; }))) return ['Encaixe o copo ' + n + ' num dispersor.', 'copo' + n, ST.disp1.slots[0].it ? 'disp2' : 'disp1'];
+      if ((n = first(function (r) { return r.copoHasSusp && !r.copoDispersed && !r.copoOnDisp; }))) return ['Encaixe o copo ' + n + ' num dispersor.', 'copo' + n].concat(ST.disp1.slots[0].it ? ['disp2'] : ST.disp2.slots[0].it ? ['disp1'] : ['disp1', ['disp2']]);
       if ((n = first(function (r) { return r.copoHasSusp && !r.copoDispersed; }))) return ['Clique no dispersor para ligar.', null, 'disp' + S.reps[n].copoOnDisp];
       if ((n = first(function (r) { return r.copoHasSusp; }))) {
         if (S.funilOn !== 'pic' + n) return ['Encaixe o funil no picnômetro P-' + n + '.', 'funil', 'pic' + n];

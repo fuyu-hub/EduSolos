@@ -103,6 +103,10 @@ if (parte === 'tudo') {
   const con = ST.casM.con; ok(!r.session.active() && t.naMao() === 'esp' && !I.esp.carga && Math.abs(con.volume() - 16.7) < 1.2, 'a concha fica cheia e lisa: ' + con.volume().toFixed(1) + ' cm³');
   const g = con.solo.geometry, pos = g.attributes.position; let fora = 0; for (let i = 0; i < g.drawRange.count; i++) fora = Math.max(fora, Math.hypot(pos.getX(g.index.getX(i)), pos.getZ(g.index.getX(i)))); ok(fora < 3.5, 'nenhum solo fora da pasta (raio ' + fora.toFixed(1) + ' cm)');
   ST.casM.sol.n = 30; ST.casM.sol.fim = ST.casM.sol.colhido = true; ST.casM.sol.N = 30; t.mira('casM'); t.clica(3.5); ok(!ST.casM.sol && !I.esp.carga && p2().ms > m0 - 11 && p2().ms < m0, 'o resto volta à cápsula: faltam só ' + (m0 - p2().ms).toFixed(1) + ' g, os da umidade'); t.tecla('q', 1.2);
+  // duas setas quando os dois aparelhos servem; uma quando só resta um
+  const setas = function () { let n = 0; sc.scene.traverse(function (o) { if (o.isMesh && o.visible && o.parent.visible && o.geometry.type === 'ConeGeometry' && o.material.color.getHex() === 0x22c55e) n++; }); return n; };
+  ['casM', 'casE'].forEach(function (k) { ST[k].sol = null; ST[k].con.set({ t: 0, p: 0 }); }); t.usa('esp', 'porcL', 1.8); ok(setas() === 2, 'com a pasta na espátula, uma seta em cada aparelho');
+  ST.casM.sol = { passo: 1, n: 0, p: 0 }; t.corre(0.2); ok(setas() === 1, 'um ocupado: só a do outro'); ST.casM.sol = null; t.tecla('q', 1.2);
   // LP: pasta seca não vira bolinha; bolinha seca quebra antes e volta à cápsula
   const lp = S.porc.LP; Object.assign(lp, { mexido: true, primeira: false }); lp.mw = lp.ms * 0.27; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /gruda/.test(t.dica()), 'pasta mole gruda na mão');
   lp.mw = lp.ms * 0.15; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /desfaz/.test(t.dica()), 'pasta seca não vira bolinha');
