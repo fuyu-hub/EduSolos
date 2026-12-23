@@ -250,7 +250,7 @@ Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os av
 | `FOC` | Vista do botão direito: `{ id: { eye, at } }`. Sem ela, a casca calcula uma |
 | `extraObstacles` | Área reservada na bancada, como onde a tampa do speedy pousa |
 
-**Peça** (`item(id, kind, grupo, {...})`): `name`; `home0`, o lugar dela; `restRot`, o giro em repouso; `lip` e `hw`, a altura e o raio da boca, por onde sai o que se despeja; `tilt`, quanto inclina; `show()`, que redesenha conforme o estado. `noDrop` impede soltar na bancada. O `kind` escolhe a pose em `engine/poses.js`.
+**Peça** (`item(id, kind, grupo, {...})`): `name`; `home0`, o lugar dela; `restRot`, o giro em repouso; `lip` e `hw`, a altura e o raio da boca, por onde sai o que se despeja; `tilt`, quanto inclina; `show()`, que redesenha conforme o estado. `noDrop` impede soltar na bancada. `com` diz em que outra peça ela vai junto (a cápsula na bandeja). O `kind` escolhe a pose em `engine/poses.js`.
 
 **Estação** (`station(id, grupo, vagas, {...})`): `name`, `anchor`, `accepts` e `readout: { key, post }`, que mostra a leitura ampliada.
 
@@ -295,7 +295,7 @@ Além do que está no exemplo, `EduSolosShell.create(o, cfg)` aceita:
 | :--- | :--- |
 | `hand: { kind, max }` | Levar várias peças do mesmo tipo |
 | `inside(id, peça)` | A mira prefere o que está dentro: `{ ids, near }` |
-| `redirect(alvo, peça)` | Mirar numa peça guardada vale pelo equipamento |
+| `redirect(alvo, peça)` | Mirar numa peça guardada vale pelo equipamento. A peça vem vazia quando a mão está vazia |
 | `label(id, item, estação)` | Rótulo próprio de mão vazia |
 | `gestures: { nome: { start, step, end, move, pose } }` | Um gesto de segurar. `step` devolve `'fim'` para acabar |
 | `on: { ... }` | Ganchos: `press`, `grab`, `pickUp`, `use`, `useLabel`, `sendHome`, `land`, `focus`, `hover`, `release`, `frame`, `reset`, `close`, `q` |
@@ -310,13 +310,17 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 
 | Preciso de… | Use |
 | :--- | :--- |
-| Começar a cena | `labScene(opt, { active, BL, staticOven, mark })` e `soilGrains` |
+| Começar a cena | `labScene(opt, { active, BL, staticOven, mark })` e `soilGrains`. `bench: 'car'` usa a bancada de Caracterização |
+| Estufa com porta, botões e secagem | `EduSolosOven` (`scene`, `rules` e `hooks`), em `engine/oven.js` |
 | Balança que oscila e anota | `balance({ read, show, done })` |
 | Despejar aos poucos | `pourer`, e `scoopPour` para a concha |
 | Pingar até o traço | `dropper` |
 | Trabalhar com o cursor sobre uma superfície | `surface` |
 | Mexer dentro de um recipiente | `stirrer` |
-| Reunir os quatro acima | `sessions([...])`, devolvido como `session` |
+| Espátula que fica e mexe dentro de peças | `spatula` |
+| Manter uma cadência, à mão ou com motor | `ritmo` |
+| Pôr e tirar até uma medida | `ajuste` |
+| Reunir os gestos acima | `sessions([...])`, devolvido como `session` |
 | Pegar peça quente, uma por vez | `gripper` (o pegador da estufa) |
 | Acender com fósforo | `match` |
 | Solo que aparece mesmo quando é pouco | `soilView` |
@@ -325,6 +329,7 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Solo e água numa placa | `EduSolosSoilPlate` |
 | Mostrador com a borda verde | `dose(valor, min, max, texto, rótulo)` |
 | Dica e seta juntas | `guide(IT, next)` |
+| Gráfico no caderno, com eixo logarítmico | `grafico` |
 | Etapas do painel | `steps([[texto, feitas, total], ...])` |
 
 **Mostrador** (`onGauge`): `{ t, label, k, z, pronto }`. `k` de 0 a 1 acende a borda; `z` é `'ok'` no ponto e `'alto'` quando passou; `pronto` diz o próximo passo e troca o botão "Voltar" por "Continuar". O menisco usa `{ dy, tol }` e a proveta, `{ bands }`, e os dois aparecem ampliados.
@@ -445,7 +450,7 @@ O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por
 
 ## 15. Conferir antes de entregar
 
-1. `node testes/rodar.js` termina com "Tudo certo". Leva cerca de meio minuto e não precisa de navegador. Para um ensaio novo:
+1. `node testes/rodar.js` termina com "Tudo certo". Leva perto de um minuto e meio e não precisa de navegador. Para um ensaio novo:
    - ponha o nome em `NOME` (`testes/base.js`) e o id em `ENS` (`testes/rodar.js`);
    - em `testes/guia.js`, diga em `ESPECIAL` o que fazer nos gestos que não são "leve a peça ao alvo";
    - crie `testes/<id>.js` com o que só ele tem, usando `testes/tela.js` (mira, clique, segurar, teclas);

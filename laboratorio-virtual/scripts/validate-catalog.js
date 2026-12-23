@@ -56,6 +56,7 @@ const CORE_SCRIPTS = [
   'engine/coffee.js',
   'engine/assay-runner.js',
   'engine/systems.js',
+  'engine/oven.js',
   'engine/soil-plate.js',
   'engine/assay-shell.js',
   'scenes/labroom.layout.js',
@@ -67,6 +68,7 @@ const CORE_SCRIPTS = [
   'models/termicos.js',
   'models/ensaios-prep.js',
   'models/ensaios-car.js',
+  'models/limites.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
@@ -81,7 +83,8 @@ const ASSAY_SCENES = [
   'ensaios/amostragem/scene.js',
   'ensaios/tatil/scene.js',
   'ensaios/umidade/scene.js',
-  'ensaios/picnometro/scene.js'
+  'ensaios/picnometro/scene.js',
+  'ensaios/limites/scene.js'
 ];
 
 function runScripts(sb, list) {
@@ -465,6 +468,9 @@ async function main() {
   // Ensaio 4 (pic): monta na bancada real de Caracterização (frame: 'lab') e testa helpers de animação
   const picScFull = sb.EduSolosPicScene({ T, kit: ctx.K, soils: ctx.soils, B: sb.buildLab, labOpt: {} });
   assert(!!(picScFull.LR && picScFull.DROPS.length === 2 && picScFull.DROPS[0].x1 === 446 && picScFull.LR.hasStaticOven && picScFull.ST.disp1 && picScFull.ST.disp2 && picScFull.ST.bomba && picScFull.ST.bal && picScFull.IT.cap1 && picScFull.IT.cap2 && picScFull.IT.beq1 && picScFull.IT.beq2 && picScFull.IT.copo1 && picScFull.IT.copo2 && picScFull.IT.pic1 && picScFull.IT.pic2 && picScFull.IT.funil && picScFull.IT.contagotas && picScFull.IT.termometro), 'picnometro/scene.js refs ou frame lab quebrados');
+  // Ensaio 5 (lim): na mesma bancada, com os dois aparelhos de Casagrande
+  const limSc = sb.EduSolosLimScene({ T, kit: ctx.K, soils: ctx.soils, soil: sb.EduSolosSoil.resolve()[0], B: sb.buildLab, labOpt: {} });
+  assert(!!(limSc.LR && limSc.ST.casM && limSc.ST.casE && limSc.estufa && limSc.CAPS.length === 10 && limSc.IT.cinzel && limSc.IT.band), 'limites/scene.js refs quebradas');
   picScFull.animHelpers.setVacuumHoses(true);
   picScFull.animHelpers.tickDispersor(0.05, true);
   let kpa = 0;
@@ -497,12 +503,12 @@ async function main() {
   assert(destroyed.shMat === 0 && destroyed.locMat === 1 && destroyed.geo === 2, 'disposeScene não respeitou userData.shared');
 
   // Garante zero referência morta a `anim && anim.destroy` nos index.js dos ensaios
-  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js'].forEach(rel => {
+  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js', 'ensaios/limites/index.js'].forEach(rel => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert(src.indexOf('EduSolosShell.create') >= 0, `${rel} não usa a casca comum (engine/assay-shell.js)`);
   });
 
-  console.log(`[4/4] LabRoom (bench + lab, invalidateShadow, out=${LR.meshes} meshes, dynamic=${dynCount}) + 4 cenas de ensaio + assay-runner: OK`);
+  console.log(`[4/4] LabRoom (bench + lab, invalidateShadow, out=${LR.meshes} meshes, dynamic=${dynCount}) + 5 cenas de ensaio + assay-runner: OK`);
 
   if (failures > 0) {
     console.error(`\nTOTAL DE FALHAS: ${failures}`);

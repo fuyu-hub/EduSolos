@@ -393,84 +393,26 @@
   // 5. LIMITES DE LIQUIDEZ E PLASTICIDADE (lim) — Casagrande + placa de vidro
   // =========================================================================
   ES.lim = function (ctx, g, z) {
-    const T = ctx.T, box = ctx.box, cbox = ctx.cbox, cyl = ctx.cyl, cylX = ctx.cylX, cylY = ctx.cylY;
-    const rod = ctx.rod, sphere = ctx.sphere, bowl = ctx.bowl, lathe = ctx.lathe, prism = ctx.prism, pivot = ctx.pivot;
-    const mat = ctx.mat, dispMat = ctx.dispMat, espatula = ctx.espatula, capsula = ctx.capsula;
-    const STEEL = ctx.STEEL, STEEL2 = ctx.STEEL2, BRASS = ctx.BRASS, soilMat = ctx.soilMat;
-
-    // ---- Aparelho de Casagrande (escala 1.7x para legibilidade) ----
-    const s = 1.7, x = 262, y = 36;
-    const cg = pivot(g, x - 12.5 * s, y - 7.5 * s, z);
-    cg.scale.set(s, s, s);
-    const BK = '#1b1f23', BK2 = '#2b3238', LT = '#d8b13c', LT2 = '#b38924';
-    // 4 pés de borracha + base de ebonite polida
-    [[1.8, 1.8], [23.2, 1.8], [1.8, 13.2], [23.2, 13.2]].forEach(function (fp) {
-      cyl(cg, fp[0], fp[1], 0, 1.1, 0.35, '#111417', 12);
+    const T = ctx.T, LIM = root.EduSolosModels.limites, MT = ctx.MT || root.EduSolosMats(T);
+    const d = { T: T, M: ctx.M || MT.M, MT: MT, K: ctx, lathe: function (p, pts, m, lx, ly, lz, seg) { return ctx.lathe(p, lx || 0, ly || 0, lz || 0, pts, m, seg); } };
+    function em(x, y, dz) { const q = new T.Group(); q.position.set(x, z + (dz || 0), y); g.add(q); return q; }
+    // os dois aparelhos (models/limites.js), cada um com a sua concha, solo e ranhura
+    const cheia = new Float32Array(LIM.BINS).fill(1);
+    const apar = [[238, false], [270, true]].map(function (q) {
+      const a = LIM.casagrande(d, em(q[0], 40), { motor: q[1], scale: 1.45 }), cg = new T.Group(); a.g.add(cg);
+      const c = LIM.conchaCasagrande(d, cg, { soilMat: ctx.soilMat, scale: 1.45 }); c.set({ t: 1, corte: cheia, p: 0 });
+      return { a: a, cg: cg };
     });
-    box(cg, 0, 0, 0.35, 25, 15, 4.2, BK);
-    box(cg, 0.3, 0.3, 4.55, 24.4, 14.4, 0.1, BK2, false);
-    // bloco do mecanismo com came
-    prism(cg, [[1.5, 4.55], [9.6, 4.55], [9.6, 10.6], [8.4, 12.0], [1.5, 12.0]], 3.0, 11.6, BK);
-    // suporte superior de latão + abas do eixo + parafusos fenda + parafuso de regulagem traseiro
-    box(cg, 4.2, 3.6, 12.0, 8.6, 7.2, 1.0, LT);
-    [3.6, 9.9].forEach(function (yy) { box(cg, 10.8, yy, 8.6, 2.0, 0.9, 3.4, LT); });
-    cylY(cg, 11.8, 3.2, 9.4, 0.42, 8.2, STEEL2, 12);
-    [5.4, 9.0].forEach(function (yy) {
-      cyl(cg, 7.2, yy, 13.0, 0.98, 0.62, LT2, 16);
-      cbox(cg, 7.2, yy, 13.62, 1.55, 0.22, 0.12, '#3d2f12', false);
-    });
-    rod(cg, [4.2, 7.2, 12.5], [2.2, 7.2, 13.4], 0.32, STEEL2, 8);
-    cylX(cg, 0.8, 7.2, 13.4, 1.0, 1.45, LT2, 14);
-    // contador mecânico de golpes com visor '25' e botão lateral de zeragem
-    box(cg, 9.6, 0.4, 4.55, 5.2, 3.3, 8.0, [mat(BK), mat(BK), dispMat('25', '#7dffb0'), mat(BK), mat(BK), mat(BK)]);
-    cylX(cg, 14.8, 2.0, 9.5, 0.65, 1.0, STEEL2, 12);
-
-    // concha de latão + solo + ranhura trapezoidal central
-    const cup = pivot(cg, 11.8, 7.5, 9.4);
-    const cupIn = new T.Group();
-    cupIn.position.set(5.9, -4.75, 0);
-    cup.add(cupIn);
-    bowl(cupIn, 0, 0, 0, 2.2, 5.4, 2.7, BRASS);
-    const pat = lathe(cupIn, 0, 0, 0, [[0, 0.35], [2.0, 0.35], [2.85, 0.9], [3.6, 1.6], [0, 1.6]], soilMat, 28);
-    box(cupIn, -3.4, -0.18, 1.6, 6.8, 0.36, 0.08, '#3a2212', false);
-    rod(cup, [0, 0, 0], [0.9, 0, -2.4], 0.38, LT, 8);
-    rod(cup, [0.9, 0, -2.4], [2.0, 0, -2.4], 0.38, LT, 8);
-
-    // manivela frontal com cabo giratório preto
-    cylY(cg, 5.2, 11.6, 8.4, 0.56, 1.2, STEEL2, 14);
-    const crank = pivot(cg, 5.2, 12.8, 8.4);
-    cyl(crank, 0, 0, -0.6, 0.88, 1.2, LT2, 14).rotation.x = Math.PI / 2;
-    cbox(crank, 0, 0.3, -3.2, 1.15, 0.55, 3.6, LT);
-    cylY(crank, 0, 0.55, -3.0, 0.42, 1.2, STEEL2, 10);
-    cylY(crank, 0, 1.7, -3.0, 0.64, 3.7, '#15181b', 14);
-    sphere(crank, 0, 5.4, -3.0, 0.64, '#15181b', 1);
-
-    // cinzel de Casagrande (cabo + ponta curva) + espátula + 2 cápsulas
-    espatula(g, x - 30, y + 22, z, 1.4);
-    box(g, x - 12, y + 30, z, 12, 1.7, 0.45, '#d8b13c');
-    box(g, x, y + 29.3, z, 5.2, 3.1, 0.45, '#c4963a');
-    box(g, x + 5.2, y + 30.3, z, 1.6, 1.1, 0.9, '#b38924');
-    capsula(g, x + 24, y + 26, z, 1.6);
-    capsula(g, x + 36, y + 17, z, 1.6);
-
-    // ---- Placa de vidro fosco (LP) + rolinho de solo + gabarito 3 mm ----
-    const xp = 326, yp = 40;
-    box(g, xp - 16, yp - 14, z, 32, 30, 1.1, '#d8e6ed');
-    box(g, xp - 15.6, yp - 13.6, z + 1.1, 31.2, 29.2, 0.08, '#eaf3f7', false);
-    const roll = pivot(g, xp - 3, yp + 2, z + 1.8);
-    cylX(roll, -7, 0, 0, 1.1, 14, soilMat, 16);
-    // gabarito metálico cilíndrico de 3 mm
-    cylX(g, xp - 10, yp + 9.2, z + 1.7, 0.6, 14.5, STEEL, 14);
-    capsula(g, xp + 26, yp + 4, z, 1.6);
-
-    const baseRollZ = roll.position.z;
-    return function (t, a) {
-      crank.rotation.z = -t * 6;
-      const ph = ((t * 6) / (2 * Math.PI)) % 1;
-      cup.rotation.z = (ph < 0.85 ? ph / 0.85 : 0) * 0.17 * a;
-      pat.visible = true;
-      roll.position.z = baseRollZ + Math.sin(t * 3) * 3 * a;
-      roll.rotation.x = (-Math.sin(t * 3) * 3) / 1.2 * a;
+    LIM.cinzel(d, em(248, 66)); ctx.espatula(g, 222, 62, z, 1.2);
+    LIM.capsulaPorcelana(d, em(274, 68), { soilMat: ctx.soilMat }).nivel(0.7);
+    // placa de vidro com o rolinho e o gabarito de 3 mm
+    const pv = LIM.placaVidro(d, em(310, 40)), rg = em(310, 42, pv.topo), rol = LIM.rolinho(d, rg, { soilMat: ctx.soilMat }); rol.set(0.42, 0);
+    LIM.gabarito(d, em(310, 31, pv.topo));
+    ctx.capsula(g, 334, 40, z, 1.6);
+    const y0 = rg.position.z;
+    return function (t, k) {
+      apar.forEach(function (q, i) { const f = (t * 1.2 + i * 0.5) % 1, p = q.a.concha((f < 0.85 ? f / 0.85 : 0) * k); q.a.manivela(-t * 1.2 * 2 * Math.PI); q.cg.position.set(p.pos[0], p.pos[2], p.pos[1]); q.cg.rotation.set(p.rot[0], 0, 0); });
+      rg.position.z = y0 + Math.sin(t * 3) * 5 * k; rg.rotation.x = 0;
     };
   };
 
@@ -639,25 +581,6 @@
     }
     hose(g, [[xd + 2.6, yd + 2, z + 46], [xd + 6, yd - 4, z + 52], [xd + 6, yd - 15, z + 40], [xd + 8, yd - 16, z + 2]], 0.36, '#1f272c');
     return { dsp: dsp };
-  };
-
-  // ---- Cinzel de Casagrande (padronizado NBR 6459) isolado
-  PC.cinzelCasagrande = function (ctx, g, x, y, z) {
-    const box = ctx.box;
-    box(g, x - 6, y - 0.85, z, 12, 1.7, 0.45, '#d8b13c');
-    box(g, x + 6, y - 1.55, z, 5.2, 3.1, 0.45, '#c4963a');
-    box(g, x + 11.2, y - 0.55, z, 1.6, 1.1, 0.9, '#b38924');
-  };
-
-  // ---- Placa de vidro fosco + gabarito 3 mm (Limite de Plasticidade) isolada
-  PC.placaVidroLP = function (ctx, g, xp, yp, z) {
-    const box = ctx.box, cylX = ctx.cylX, pivot = ctx.pivot, STEEL = ctx.STEEL, soilMat = ctx.soilMat;
-    box(g, xp - 16, yp - 14, z, 32, 30, 1.1, '#d8e6ed');
-    box(g, xp - 15.6, yp - 13.6, z + 1.1, 31.2, 29.2, 0.08, '#eaf3f7', false);
-    const roll = pivot(g, xp - 3, yp + 2, z + 1.8);
-    cylX(roll, -7, 0, 0, 1.1, 14, soilMat, 16);
-    cylX(g, xp - 10, yp + 9.2, z + 1.7, 0.6, 14.5, STEEL, 14);
-    return { roll: roll };
   };
 
   // ---- Molde Proctor (10 x 12,73 cm) com base, colarinho, tirantes e 4 borboletas isolado

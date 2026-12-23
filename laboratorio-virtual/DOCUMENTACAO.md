@@ -263,3 +263,10 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - Grão retido na bandeja grande não desmarca mais a etapa de secar ao ar.
    - Este arquivo ficou só com o histórico. A descrição dos ensaios foi para `ENSAIOS.md`.
    - Rejeitados por enquanto: salvar o progresso, modo avaliação, levar a amostra de um ensaio a outro, escolha de solo, simplificar a sala, trocar o vidro do dessecador, solos com textura própria e mãos nos gestos. Os gráficos ficam como estão.
+
+44. Versão 22 (23/12/2026), ensaio 5, limites:
+   - **Ensaio novo**, jogável, pela NBR 6459:2025 e NBR 7180:2025, na bancada de Caracterização. Dois aparelhos de Casagrande, manual e elétrico.
+   - **Modelos refeitos** em `models/limites.js`, com as medidas da norma: aparelho (escala 1,3 no ensaio e 1,45 na vista geral, no lugar de 1,7), cinzel, placa de vidro com gabarito, cápsula de porcelana. Novos: bandeja de cápsulas e dessecador de gabinete.
+   - **Na engine:** a estufa do ensaio 1 virou `engine/oven.js` e a espátula do ensaio 3 virou `SYS.spatula`; os dois ensaios passaram a usar as versões comuns. Novos: `ritmo`, `ajuste` e `grafico`.
+   - **Casca:** `redirect` vale também de mão vazia, e a peça com `com` acompanha a que está na mão.
+   - Umidade por golpes simulada com o método de um ponto do DNER-ME 122/94.

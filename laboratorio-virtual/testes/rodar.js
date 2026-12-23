@@ -2,7 +2,8 @@
 'use strict';
 const { spawn } = require('child_process'), os = require('os'), path = require('path');
 const ENS = ['amo', 'tat', 'umi', 'pic'], filtro = process.argv[2];
-let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['placa.js'], ['exemplo.js']].concat(ENS.map(function (e) { return [e + '.js']; }), ENS.map(function (e) { return ['guia.js', e]; }), ENS.map(function (e) { return ['comum.js', e]; }));
+let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['placa.js'], ['exemplo.js']].concat(ENS.map(function (e) { return [e + '.js']; }), ENS.map(function (e) { return ['guia.js', e]; }), ENS.concat('lim').map(function (e) { return ['comum.js', e]; }),
+  ['ll1', 'll2', 'lp', 'fim', 'erros'].map(function (p) { return ['lim.js', p]; }));   // o ensaio 5 se joga pela dica no próprio lim.js, em partes
 if (filtro) lista = lista.filter(function (q) { return q.join(' ').indexOf(filtro) >= 0; });
 const t0 = Date.now(); let ruins = 0, total = 0;
 function um() {

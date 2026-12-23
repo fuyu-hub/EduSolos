@@ -1,6 +1,6 @@
 # Os ensaios do EduSolos 3D
 
-Como estão feitos os ensaios 1 a 4 e o rascunho dos outros 12. Os rascunhos existem para começar a modelar e a jogar; **a norma decide o final**.
+Como estão feitos os ensaios 1 a 5 e o rascunho dos outros 11. Os rascunhos existem para começar a modelar e a jogar; **a norma decide o final**.
 
 ## Como ler os números
 
@@ -18,7 +18,7 @@ Os métodos do DNER (1994) servem de apoio e podem diferir da NBR atual. Onde ho
 | 2 | `tat` | Identificação tátil-visual | Vídeo da UFOP | Pronto |
 | 3 | `umi` | Umidade por métodos rápidos | DNIT 456/2025-ME; DNER-ME 088/94 (cancelada, só base) | Pronto |
 | 4 | `pic` | Massa específica dos sólidos | NBR 17212:2025 | Pronto |
-| 5 | `lim` | Limites de liquidez e plasticidade | NBR 6459 e NBR 7180, 09/2025 | Rascunho |
+| 5 | `lim` | Limites de liquidez e plasticidade | NBR 6459:2025 e NBR 7180:2025 | Pronto para jogar e revisar |
 | 6 | `pen` | Granulometria por peneiramento | NBR 7181, 01/2025, com errata de 12/2025 | Rascunho |
 | 7 | `sed` | Sedimentação | NBR 7181, 01/2025, com errata de 12/2025 | Rascunho |
 | 8 | `pc` | Compactação Proctor | NBR 7182, 02/2025 | Rascunho |
@@ -37,8 +37,8 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 - **Percurso:** a pessoa pega, leva, segura o clique para dosar e solta no ponto. A dica e a seta saem da mesma conta e levam ao fim.
 - **Resultado:** o valor vem do que ela mediu. O erro permitido muda o número e aparece em "Pontos a rever".
-- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1 e 3), `notebook.js` mostra e `index.js` liga à casca.
-- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330).
+- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1, 3 e 5), `notebook.js` mostra e `index.js` liga à casca.
+- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330). O quinto usa a de Caracterização.
 
 ---
 
@@ -167,13 +167,50 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 ---
 
+## 5. Limites de liquidez e plasticidade (`lim`)
+
+**Objetivo.** Achar LL (NBR 6459:2025) e LP (NBR 7180:2025) e, com eles, IP = LL − LP.
+
+**Trechos:** Amostra e balança; Aparelhos de Casagrande; Placa de vidro; Dessecador e estufa.
+
+**Etapas**
+1. Juntar água à cápsula do LL e espatular de 15 a 30 min. Nas vezes seguintes, pelo menos 3 min.
+2. Encher a concha com 10 mm no centro, abrir a ranhura com o cinzel e golpear a 2 voltas por segundo até fechar 13 mm.
+3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Devolver o resto e limpar a concha.
+4. Repetir até cinco pontos, de cerca de 35 a 15 golpes.
+5. Preparar a pasta do LP, fazer bolinhas de 10 g e rolar na placa até quebrar com 3 mm. São três valores a até 5 % da média.
+6. Levar a bandeja à estufa por 16 h, esfriar no dessecador e pesar tudo seco.
+
+**Os dois aparelhos.** São a mesma peça, com escala 1,3 no ensaio e 1,45 na vista geral (era 1,7).
+
+| | Manual | Elétrico |
+| :--- | :--- | :--- |
+| Como golpeia | A pessoa segura e solta para manter 2 voltas por segundo | Um clique liga, outro desliga |
+| Erro possível | Ritmo fora do pedido | Demorar a desligar |
+
+**Mecânica própria**
+- **Água:** a borda fica verde quando a pasta serve para o próximo ponto (35, 30, 25, 20 e 16 golpes). Passou: esperar ou espatular, que ela perde água.
+- **Ranhura:** o cinzel corre pelo meio da concha. O solo do jogo, arenoso, pede duas passadas; um argiloso pediria uma.
+- **Rolinho:** mover o mouse para a frente e para trás afina e seca o solo. Com 3 mm e inteiro, soltar amassa; quebrou antes, volta à cápsula.
+- **Bandeja:** dez cápsulas com massa já conhecida. Vai inteira à estufa e ao dessecador. Depois de duas pesagens secas, um clique na balança pesa as outras.
+
+**Erros que contam:** espatular pouco; girar fora do ritmo; golpear depois de fechar; pontos que não cobrem o intervalo; estufa fora da faixa ou por pouco tempo.
+
+**Contas.** Reta da umidade pelo logaritmo dos golpes, lida em 25. LP é a média dos valores a até 5 % dela. Tudo arredondado ao inteiro.
+
+**Inventado para o jogo:** a relação entre umidade e golpes vem do método de um ponto do DNER-ME 122/94 (expoente 0,156). A velocidade de secagem do rolinho, as massas de pasta e as taras são exemplos.
+
+**Ficou de fora:** calibrar a queda de 10 mm com o cabo do cinzel; o solo que não dá LL ou LP (NL e NP); trocar o solo.
+
+---
+
 # Parte 2. Rascunhos
 
 ## Ordem sugerida
 
 | Lote | Ensaios | Por quê |
 | :--- | :--- | :--- |
-| 1 | Limites, depois granulometria | Abrem a bancada de Caracterização. Reaproveitam solo, cápsulas, estufa e peneiras |
+| 1 | Granulometria | Usa a bancada de Caracterização, que o ensaio 5 abriu, com a estufa e as peneiras |
 | 2 | Compactação, depois ISC | O corpo de prova da compactação é o começo do ISC |
 | 3 | SPT e frasco de areia | Abrem o pátio. O frasco fecha a história da compactação, no campo |
 | 4 | Sedimentação | Completa a granulometria e usa a decantação que já existe |
@@ -183,27 +220,22 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 ## A bancada de Caracterização
 
-Limites e granulometria vão para a bancada de verdade, sem mudar os ensaios 1 a 4.
+O ensaio 5 abriu esta bancada, sem mudar os ensaios 1 a 4. A granulometria usa o mesmo começo.
 
-- O motor já aceita `frame: 'lab'`: a sala usa as coordenadas do laboratório e a bancada fica no lugar. Montei essa sala num teste e ela abre, mas falta jogar nela.
-- Na bancada (`x` 60 a 480, `y` 0 a 90) estão hoje: massa específica em 60 a 145, limites em 149 a 286, agitador em 299 a 334 e sedimentação em 350 a 456.
-- Cada ensaio tira do lugar **só o que é dele** (`active` e `hide`) e monta a versão jogável ali. O resto fica parado e bloqueado.
+- `labScene(opt, { bench: 'car', active, hide })` põe a sala nas coordenadas do laboratório. `active` tira da vista geral as estações do ensaio, e `hide` esconde o resto que atrapalhar.
+- A bancada vai de `x` 60 a 480 e `y` 0 a 90. O ensaio 5 usa de 150 a 476, com a estufa em 430 e o dessecador em 404.
 - A prateleira de cima (`x` 170 a 400, altura de 126 a 181 cm) já tem a série toda: 50, 38, 25, 19, 9,5, 4,8, 2,0, 1,2, 0,6, 0,42, 0,25, 0,15 e 0,075 mm, tampa e fundo.
 - O tanque de lavagem está em `x` 570 a 666, `y` 844 a 940, a uns 7 m: 4 s andando, 2 s correndo.
-- `labScene` monta hoje só a bancada da frente. Precisa de uma opção para a de Caracterização, que serve aos dois.
-- A estufa e o dessecador do ensaio 1 precisam estar ao alcance. A saída mais simples é uma estufa pequena na ponta da bancada.
 
-**Teste que protege os outros:** `node testes/rodar.js` tem que continuar passando nos quatro.
+**Teste que protege os outros:** `node testes/rodar.js` tem que continuar passando em todos.
 
 ## Sistemas novos que os rascunhos pedem
 
-Cada um entra em `engine/systems.js` e serve a mais de um ensaio.
+Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadência) e `grafico` já existem, feitos no ensaio 5.
 
 | Sistema | O que faz | Quem usa |
 | :--- | :--- | :--- |
-| `ritmo` | Gesto repetido numa cadência: mostra se está lento, no ponto ou rápido, e conta | Casagrande, rolinho, soquete, martelo |
-| `grafico` | Gráfico no caderno com pontos, reta ou curva e escala logarítmica | Quase todos |
-| `pilha` | Empilhar, travar e desmontar peças em ordem | Peneiras, cilindros, células |
+| `pilha` | Empilhar, travar e desmontar peças em ordem. Hoje só há a pilha fixa do modelo do agitador e, no ensaio 1, uma peneira com fundo e tampa | Peneiras, cilindros, células |
 | `camadas` | Encher e compactar em camadas, com altura e golpes de cada uma | Compactação, ISC |
 | `leitura` | Ler relógio comparador, régua, bureta, densímetro ou mira. Já existe para o speedy | Oito ensaios |
 | `prensa` | Avanço lento e contínuo, com leituras em pontos marcados | ISC, cisalhamento, adensamento |
@@ -212,65 +244,6 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio.
 **Dados do solo.** Cada perfil de `engine/soil.js` vai precisar de curva granulométrica, umidade ótima e massa específica máxima, ISC, k, parâmetros de adensamento, c′ e φ′. Hoje só há LL, LP, Gs e os passantes em três peneiras.
 
 ---
-
-## 5. Limites de liquidez e plasticidade (`lim`)
-
-**Objetivo.** Achar LL e LP e, com eles, IP = LL − LP.
-
-**Apoio lido:** DNER-ME 122/94 e DNER-ME 082/94.
-
-### Os aparelhos
-
-**O de hoje está grande demais.** Ele foi ampliado 1,7 vez para aparecer na vista geral: 43 × 32 × 24 cm com a manivela, e uma concha de 18 cm. A concha de verdade tem uns 9 cm ✱.
-
-- **Proposta:** escala 1,1 no ensaio, 35 % menor. A concha fica com uns 12 cm: perto do real e ainda boa de ver.
-- Fazer a peça em `models/ensaios-car.js`, com a escala como opção. A vista geral pode continuar com a grande.
-
-| | Manual | Automático |
-| :--- | :--- | :--- |
-| Como golpeia | A pessoa gira, segurando o clique no ritmo | Liga no botão e golpeia sozinho |
-| O que se decide | A cadência e a hora de parar | Só a hora de parar |
-| Contagem | A pessoa acompanha o contador | O visor conta |
-| Erro possível | Ritmo fora de 2 golpes por segundo | Demorar a desligar |
-
-A preparação e a ranhura são iguais nos dois. A pessoa escolhe em qual golpear, e o caderno registra. Confira se a NBR aceita o motorizado.
-
-### Liquidez
-
-1. **Amostra:** 70 g do que passou em 0,42 mm.
-2. **Calibrar a queda** em 1 cm, com o cabo do cinzel. É rápido e ensina; pode já vir pronto na primeira versão.
-3. **Misturar:** 15 a 20 cm³ de água e espatular de 15 a 30 min, mais tempo se for argiloso. Depois, de 1 a 3 cm³ por vez.
-4. **Encher a concha** em cerca de 2/3, com 1 cm na parte mais alta, e alisar.
-5. **Abrir a ranhura** com o cinzel. Argila: uma passada. Areia: várias, aprofundando.
-6. **Golpear** a 2 voltas por segundo até a ranhura fechar em 1 cm.
-7. **Tirar solo** do trecho que fechou, pôr na cápsula, pesar e secar.
-8. **Repetir** com mais água, pelo menos mais três vezes, com pontos entre 15 e 35 golpes.
-
-**Conta.** Umidade por golpes, com golpes em escala logarítmica. LL é a umidade da reta em 25 golpes, arredondada ao inteiro.
-
-**Conta de um ponto** (método expedito do DNER, entre 20 e 30 golpes): LL = h × (N ÷ 25)^0,156. Serve para o jogo calcular quantos golpes cada umidade dá.
-
-### Plasticidade
-
-1. Separar uns 20 g da massa plástica (a NBR pode pedir 10 g ✱).
-2. **Rolar** na placa de vidro fosca, de 80 a 90 vezes por minuto.
-3. Comparar com o gabarito de 3 mm.
-4. Chegou a 3 mm sem quebrar: juntar, amassar e rolar de novo.
-5. **Fragmentou em 3 mm:** pesar os pedaços e secar.
-6. Repetir até três valores próximos da média (até 5 % dela ✱).
-
-### Mecânica
-
-- **Água:** pisseta segurando o clique, como na placa do ensaio 2. O solo muda de brilho e consistência.
-- **Ranhura:** a malha da placa ganha o corte. Os golpes aproximam as bordas aos poucos, e a pessoa vê fechar 1 cm.
-- **Rolinho:** mover o mouse para a frente e para trás. O diâmetro cai, a umidade também, e trincas avisam o fim.
-- **Tempo:** a estufa entra uma vez, com todas as cápsulas juntas.
-
-**Erros que contam:** golpear fora do ritmo; tirar solo de outro trecho; pontos todos do mesmo lado de 25; rolinho grosso demais ou fino demais.
-
-**Já existe:** aparelho, cinzel, placa de vidro com gabarito, cápsulas, espátula, pisseta, balança, estufa.
-**Falta modelar:** aparelho motorizado, cápsula de porcelana de 500 mL.
-**Decidir com a norma:** massa do LP, tolerância das repetições, número de pontos, motorizado.
 
 ## 6. Granulometria por peneiramento (`pen`)
 
@@ -657,13 +630,14 @@ A pessoa escolhe em cada jogo. No agitador, a pilha fica transparente em corte e
 
 ## O que preciso de você
 
-1. **Normas:** a NBR do ensaio que vier primeiro. Para o lote 1, a 6459, a 7180 e a 7181. Não vão para o repositório.
+1. **Normas:** a 6459, a 7180 e a 7181 já vieram. Falta a do ensaio que vier depois da granulometria. Não vão para o repositório.
 2. **A pasta da versão 14**, se ainda existir, com o ensaio de peneiramento.
-3. **Fotos** do Casagrande motorizado e do soquete da UFCA, se houver.
+3. **Fotos** do Casagrande elétrico, para conferir o modelo, e do soquete da UFCA, se houver.
 4. **Um professor** para os de água, expansão e cisalhamento: qual método a UFCA usa e o que o aluno mais erra.
 
 ## Fontes consultadas
 
+- NBR 6459:2025, NBR 7180:2025 e NBR 7181:2025, nos arquivos que você mandou. As duas primeiras, lidas para o ensaio 5; a 7181, só por cima.
 - [DNER-ME 122/94, limite de liquidez](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_122_94-1.pdf), [DNER-ME 082/94, limite de plasticidade](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_082_94-1.pdf) e [DNER-ME 162/94, compactação](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_162_94-1.pdf), lidos.
 - [FAG, permeabilidade pelo método B da NBR 14545](https://www2.fag.edu.br/coopex/arquivos/producao/148098606058460dcc2cdd2.pdf), lido em parte.
 - [Biopdi, cisalhamento direto](https://biopdi.com.br/artigos/ensaio-de-cisalhamento-direto/), lido.
