@@ -108,10 +108,24 @@
     // amostra seca ao ar passante na peneira 2,0 mm (ABNT NBR 17212:2025)
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
-  // os próximos, quando existirem:
-  // register('lim', { n: 'Limites de liquidez e plasticidade', files: ['ensaios/limites/...'], factory: 'EduSolosEnsaioLim', ... });
+  register('lim', {
+    n: 'Limites de liquidez e plasticidade',
+    files: [
+      'ensaios/limites/scene.js',
+      'ensaios/limites/liquidez.js',
+      'ensaios/limites/plasticidade.js',
+      'ensaios/limites/umidade.js',
+      'ensaios/limites/guia.js',
+      'ensaios/limites/rules.js',
+      'ensaios/limites/notebook.js',
+      'ensaios/limites/index.js'
+    ],
+    factory: 'EduSolosEnsaioLim',
+    // a parte do ensaio 1 que passou em 0,42 mm (LL 32, LP 19)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
 
-  const ORDER = ['amo', 'tat', 'umi', 'pic'];
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim'];
   function nextOf(id) {
     const idx = ORDER.indexOf(id);
     if (idx < 0 || idx >= ORDER.length - 1) return null;

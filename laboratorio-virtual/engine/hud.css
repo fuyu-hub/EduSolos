@@ -351,6 +351,12 @@
 .tat-mx tbody th{font-weight:600;width:24%}
 .tat-mx td{width:25%}
 .tat-mx td.nd{color:#a3a9b4;text-align:center}
+.cad-gr{display:block;width:100%;height:auto;margin:4px 0 8px;font:500 11px 'Outfit',sans-serif;fill:#4a566e}
+.cad-gr .gd{stroke:#e3ddcc;stroke-width:1}
+.cad-gr .ln{fill:none;stroke:#1d4fc4;stroke-width:2}
+.cad-gr .mk{fill:none;stroke:#c0392b;stroke-width:1.5;stroke-dasharray:4 3}
+.cad-gr .mt{fill:#c0392b;font-weight:700}
+.cad-gr circle{fill:#14213d}
 .cad-nt{margin:0 0 4px;color:#4a566e;font-size:12.5px}
 .tat-cls{border-top:2px solid #1d4fc4;padding-top:8px}
 .tat-cls>b{display:block;margin-bottom:4px}

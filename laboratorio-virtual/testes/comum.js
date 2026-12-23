@@ -1,8 +1,8 @@
 // O que a casca promete em qualquer ensaio: relógio, menu, caderno, café, reinício, saída.
-//   node testes/comum.js amo|tat|umi|pic
+//   node testes/comum.js amo|tat|umi|pic|lim
 'use strict';
 const id = process.argv[2] || 'amo', t = require('./tela')(id), ok = t.ok, sb = t.sb;
-const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'] }[id];
+const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'], lim: ['pisseta', 'porcL'] }[id];
 if (id === 'tat') t.setOrder(['siltoso', 'argiloso', 'arenoso']);
 t.corre(0.1);
 

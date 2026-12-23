@@ -41,7 +41,7 @@
       // a espátula volta para a bancada, fora de qualquer recipiente
       const e = IT.esp;
       if (e.g.parent !== sc.root3) sc.root3.attach(e.g);
-      x.giro.indo = false;
+      x.esp.reset();
       e.inC = null; e.g.rotation.set(0, 0, 0);
       // speedy fechado, com a tampa no lugar; frasco de álcool tampado; caixa de fósforos fechada
       sc.SK.cap.position.copy(sc.CAP0); sc.SK.cap.rotation.set(0, 0, 0);
@@ -299,7 +299,7 @@
       if (it.kind === 'esp') {
         if (tg === 'pote' || tg === 'frig') {
           const c = IT[tg];
-          return { label: 'Pôr a espátula ' + (tg === 'pote' ? 'no pote' : 'na frigideira'), go: function () { x.putEsp(it, tg); } };
+          return { label: 'Pôr a espátula ' + (tg === 'pote' ? 'no pote' : 'na frigideira'), go: function () { x.esp.poe(tg); } };
         }
         return null;
       }
@@ -315,7 +315,7 @@
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; }
-    function tickReal(dt) { S.h += dt / 3600; x.tickEsp(dt); x.tickAlc(dt); x.tickFrig(dt); bal.tick(dt); session.tick(dt); }
+    function tickReal(dt) { S.h += dt / 3600; x.esp.tick(dt); x.tickAlc(dt); x.tickFrig(dt); bal.tick(dt); session.tick(dt); }
 
     // ---- o que as partes do ensaio enxergam: x tem a base e o que cada parte devolve
     const x = { T3: T3, sc: sc, IT: IT, S: S, an: an, bal: bal, cb: cb, KSP: KSP, hud: hud, fmt: fmt, ST: ST, BURN_ML: BURN_ML, mexer: mexer, SYS: SYS,

@@ -49,7 +49,7 @@
       const p = sc.posOf(IT.pote);
       mexer.open({
         focus: { label: 'Segure o clique para mexer', eye: [p[0] + 16, p[1] + 46, p[2] + 40], at: [p[0], p[1], p[2] + 5] },
-        stir: function (on) { if (on) x.giro.alvo = x.handleAng(IT.pote); x.stir('pote', on); if (cb.sound) cb.sound(on ? 'rub' : 'stop', 'suave'); },
+        stir: function (on) { x.stir('pote', on); if (cb.sound) cb.sound(on ? 'rub' : 'stop', 'suave'); },
         done: function () { return !a.burning; },
         gauge: function () { return SYS.dose(a.stirT, a.dur * 0.5, 1e9, S.stir ? 'Mexendo' : 'Mexa o solo', 'A chama dura mais ' + Math.max(0, Math.ceil(a.dur - a.burnT)) + ' s'); },
         msg: { start: 'O álcool pegou fogo. Segure o clique para mexer até a chama apagar.' }

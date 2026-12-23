@@ -395,7 +395,7 @@
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, geral: 1 };
+    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, geral: 1 };
     const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
     let boardCtrl = null, clockCtrl = null;
     // quadro branco dinâmico por ensaio na parede da esquerda

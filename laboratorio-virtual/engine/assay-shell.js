@@ -11,7 +11,7 @@
 //   hand                             { kind, max }: a peça que se leva em grupo
 //   label(tg, it, st)                rótulo próprio de mão vazia, ou null para o padrão
 //   inside(id, held)                 peças dentro de outra, com prioridade na mira: { ids, near } ou null
-//   redirect(tg, held)               troca o alvo da mira com algo na mão (a peça já guardada vale pelo equipamento)
+//   redirect(tg, held)               troca o alvo da mira, com ou sem algo na mão (a peça já guardada vale pelo equipamento)
 //   gestures                         { tipo: { start(h), step(dt, h), end(h), pose } }; step devolve 'fim' para acabar
 //   on                               ganchos: press, pickUp, grab, use, sendHome, land, focus, hover, release, frame, reset, close
 //   lookPose, freeCad                vista de perto própria; caderno aberto sem soltar a câmera
@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
-  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os' };
+  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', concha_lim: 'a', bola: 'a', band_cap: 'a' };
 
   function create(o, cfg) {
     const T = o.T, renderer = o.renderer, stage = o.stage, reduce = o.reduce, cv = renderer.domElement, doc = document;
@@ -157,6 +157,7 @@
         for (let p = m; p; p = p.parent) if (mine.some(function (q) { return q.g === p; })) own = true;
         const id = own ? null : idOf(m);
         if (id == null) continue;
+        if (sc.IT[id] && sc.IT[id].com && mine.indexOf(sc.IT[id].com) >= 0) continue;   // vai junto com a peça da mão
         const ins = cfg.inside ? cfg.inside(id, held) : null;
         if (ins) {
           for (let j = i + 1; j < hs.length; j++) { const q = shown(hs[j].object) ? idOf(hs[j].object) : null; if (q !== id && ins.ids.indexOf(q) >= 0) return q; }
@@ -170,7 +171,7 @@
     // o que a peça na mão tem na mira: a estação com vaga ao lado do ponto apontado também vale
     function target(sx, sy) {
       let tg = pick(sx, sy);
-      if (tg && held && cfg.redirect) tg = cfg.redirect(tg, held);
+      if (tg && cfg.redirect) tg = cfg.redirect(tg, held);
       if (tg || !held || isCup(held)) return tg;
       const dp = dropPoint(held, sx, sy, true) || io.rawDropPos();
       if (!dp) return null;

@@ -64,6 +64,19 @@
       ],
       formula: 'ρs = Ms / (M1 − M2 + Ms) × ρw'
     },
+    lim: {
+      title: 'ENSAIO 5: LIMITES DE LIQUIDEZ E DE PLASTICIDADE',
+      sub: 'ABNT NBR 6459:2025 e NBR 7180:2025',
+      lines: [
+        '1. Juntar água e espatular a pasta',
+        '2. Encher a concha e abrir a ranhura',
+        '3. Golpear até fechar em 13 mm (5 pontos, de 35 a 15)',
+        '4. Rolar a bolinha até quebrar com 3 mm (3 vezes)',
+        '5. Pesar, secar na estufa e pesar de novo',
+        '6. Ler o LL em 25 golpes e calcular o IP'
+      ],
+      formula: 'IP = LL − LP   |   w = Mw / Ms × 100'
+    },
     geral: {
       title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',
@@ -71,7 +84,8 @@
         '1. Amostragem e preparação (NBR 6457)',
         '2. Identificação tátil-visual',
         '3. Umidade por métodos rápidos (DNIT 456)',
-        '4. Massa específica dos sólidos (NBR 17212)'
+        '4. Massa específica dos sólidos (NBR 17212)',
+        '5. Limites de liquidez e de plasticidade (NBR 6459 e 7180)'
       ],
       formula: 'w = Mw / Ms × 100   |   e = Vv / Vs   |   S = Vw / Vv'
     }

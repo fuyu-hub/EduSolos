@@ -200,15 +200,6 @@
     station('caderno', cadG, [], { name: 'Caderno', info: 'Aperte C para abrir ou recolher o caderno no canto da tela.' });
 
     // ---- balança centesimal de bancada (corpo creme, painel escuro inclinado, prato quadrado)
-    // botões que se apertam na vista de perto: { m: peça, st: estação, k: 'tara' | 'mais' | 'menos' }
-    const BTN = [];
-    const btnHi = new T.MeshLambertMaterial({ color: MT.col('#ffc83d'), emissive: MT.col('#5a4300') });
-    function button(mesh, st, k, pick) {
-      const b = { m: mesh, st: st, k: k, mat: mesh.material, pick: pick || mesh };
-      (pick || mesh).userData.btn = b;
-      BTN.push(b);
-      return b;
-    }
     function balancaBancada(g, x0, y0, w, d, panTop, round, lcdOpt) {
       return root.EduSolosModels.balancas.bancada(
         { T: T, M: M, MT: MT, Z: Z, bx: bx, cyl: cyl, put: put },
@@ -223,25 +214,14 @@
       info: 'Balança centesimal de 200 g, com resolução de 0,01 g, para as cápsulas da umidade.'
     });
 
-    // ---- estufa de secagem (geometria 3D centralizada em models/termicos.js)
-    const est = new T.Group(); root3.add(est);
-    const EX = 84, EW = 46, ED = 40, EH = 46, EY = 2;
-    const _est = root.EduSolosModels.termicos.estufa(
-      { T: T, M: M, MT: MT, Z: Z, K: K, bx: bx, cyl: cyl, plane: plane, label: label, button: button },
-      est, { EX: EX, EW: EW, ED: ED, EH: EH, EY: EY }
-    );
-    const estTex = _est.estTex, door = _est.door, ESL = _est.ESL, estPick = _est.estPick;
-    const ST_EST = station('est', est, ESL, {
-      name: 'Estufa', accepts: 'capsula', open: false, ang: 0,
-      info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C; as cápsulas secam de 16 h a 24 h. Clique nela para abrir: os botões − e + do painel mudam a temperatura.'
-    });
-    station('porta', door, [], { name: 'Porta da estufa', info: 'A estufa só seca com a porta fechada.' });
+    // ---- estufa de secagem (engine/oven.js)
+    const EX = 84, EW = 46, ED = 40, EY = 2, estufa = root.EduSolosOven.scene(L0, { x: EX, accepts: 'capsula' }), ST_EST = estufa.est;
     // pegador de cápsulas, deitado em cima da estufa
-    const pegG = grp(root3, 118, 31, Z + EH + 6.2);
+    const pegG = grp(root3, 118, 31, estufa.topo);
     const _peg = root.EduSolosModels.recipientes.pegador({ T: T, M: M, K: K }, pegG);
     _peg.abre(0.3); pegG.rotation.y = Math.PI;
     item('pegador', 'pegador', pegG, { name: 'Pegador de cápsulas', lip: 1, hw: 13, restRot: [0, Math.PI, 0], snd: 'concha', abre: _peg.abre, cap: null, noDrop: false });
-    const estFocus = { eye: [EX + EW / 2, 108, Z + 30], at: [EX + EW / 2, 18, Z + 26] };
+
 
     // ---- dessecador de vidro borossilicato (M31: aproximado para frente da bancada)
     const des = new T.Group(); root3.add(des);
@@ -508,8 +488,7 @@
       W0: W0, WH: WH, DRY0: DRY0, MAO_X: MAO_X, PASS: PASS,
       T: T, scene: scene, cam: cam, root3: root3,
       IT: IT, ST: ST, CAPS: CAPS, PANS: PANS, SIEVES: SIEVES, DEST: DEST,
-      ST_EST: ST_EST, ST_DES: ST_DES, door: door, lid: lid, lidPose: lidPose,
-      estPick: estPick, estFocus: estFocus, estTex: estTex, BTN: BTN, btnHi: btnHi,
+      estufa: estufa, ST_EST: ST_EST, ST_DES: ST_DES, door: estufa.door, lid: lid, lidPose: lidPose,
       showBag: function (d, l) { if (!d.bag) return; d.bag.visible = !!l; if (l) { d.bag.scale.set(1, 1, 0.78).multiplyScalar(Math.max(0.55, Math.min(1.05, Math.cbrt(l.md / 3.1)))); paint(d.sm, l); lvl(d.soil, 0); } },
       // vistas de perto (botão direito): de frente para o painel de cada balança e do dessecador
       FOC: {
@@ -518,7 +497,7 @@
         balP: { eye: [273, 104, Z + 60], at: [273, 36, Z + 36] },
         des: { eye: [150, 92, Z + 32], at: [150, 46, Z + 8] },
         rep: { eye: [qx - 50, qy + 68, RZ + 68], at: [qx, qy, RZ + 28] },
-        est: estFocus
+        est: estufa.foco
       },
       balCTex: balCTex, balPTex: balPTex, balSTex: balSTex,
       grains: grains, grM: grM,

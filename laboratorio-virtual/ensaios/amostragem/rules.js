@@ -17,7 +17,7 @@
       return { warnMass: false, h: 0, auto: false, mao: null, nsplit: 0, dest: {}, parc: {}, porc: false, sacoH: null, done: false, logs: [], warnedPorc: false, ar0: null, morDone: false,
         // estufa: temperatura escolhida nos botões; começa a 60 °C, como se viesse de um solo orgânico.
         // Ela já está na temperatura marcada (sem esperar aquecer), então estT acompanha estSP.
-        estSP: 60, estT: 60, spShow: 0, spBlink: 0 };
+        estSP: 60, estT: 60 };
     }
     const lot = SO.lot, mass = SO.mass, mix = SO.mix, take = SO.take;
     const pourer = SYS.pourer({ an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
@@ -72,8 +72,7 @@
         if (it.kind === 'fundo') it.sieve = null;
       });
       IT.saco.lot = lot(DRY0, W0);
-      ST_EST.open = false; ST_EST.ang = 0; sc.door.rotation.y = 0;
-      if (sc.estTex) sc.redraw(sc.estTex, String(Math.round(S.estT)));
+      x.forno.reset();
       ST_DES.open = false; ST_DES.k = 0; sc.lidPose(0);
       sc.lid.position.y = Z + 12.2;
       DEST.forEach(function (d) { lvl(d.soil, 0); if (sc.showBag) sc.showBag(d, null); });
@@ -394,18 +393,10 @@
       if (S.sacoH != null) ['bandeja', 'concha', 'almofariz', 'pan1', 'pan2', 'pan3', 'pan4', 'fundo'].forEach(function (k) {
         const l = IT[k].lot; if (l && l.w > WH) { SO.airDry(l, WH, dh); IT[k].show(); }
       });
-      // a estufa já está na temperatura marcada
-      S.estT = S.estSP;
-      const Tm = S.estT;
       if (!ST_EST.open) ST.est.slots.forEach(function (s) {
         const c = s.it; if (!c) return;
-        c.estH += dh;
-        if (Tm >= 103 && Tm <= 112) c.estOk += dh; else if (Tm < 100) c.estLow += dh; else if (Tm > 115) c.estHigh += dh;
-        if (c.lot) {
-          // a 105 °C seca em poucas horas; mais frio, seca devagar e guarda um pouco de água
-          const tt = Tm >= 100 ? 2.5 : 2.5 * 80 / Math.max(5, Tm - 25), wr = Tm >= 100 ? 0 : 0.02 * (105 - Tm) / 80;
-          c.lot.w = Math.max(0, wr + (c.lot.w - wr) * Math.exp(-dh / tt)); c.show();
-        }
+        const w = x.forno.seca(c, c.lot ? c.lot.w : 0, dh);
+        if (c.lot) { c.lot.w = w; c.show(); }
       });
       if (!ST_DES.open) ST.des.slots.forEach(function (s) {
         const c = s.it; if (!c || !c.hot) return;
@@ -416,12 +407,7 @@
       if (cb && cb.onCad && S.sacoH != null) cb.onCad();
     }
     function tickReal(dt) {
-      bal.tick(dt); session.tick(dt); x.pinca.tick(IT.pegador);
-      if (S.spShow <= 0 || !sc.estTex) return;
-      S.spShow -= dt; S.spBlink += dt;
-      if (S.spShow <= 0) { S.spShow = 0; sc.redraw(sc.estTex, String(Math.round(S.estT))); return; }
-      const on = (S.spBlink % 0.5) < 0.32;
-      sc.redraw(sc.estTex, on ? String(S.estSP) : '   ');
+      bal.tick(dt); session.tick(dt); x.pinca.tick(IT.pegador); x.forno.tick(dt);
     }
 
     function reset() {

@@ -4,6 +4,7 @@
   root.EduSolosAmoEstufa = function (x) {
     const { SYS, sc, an, cb, bal, glide, ST_DES, anim, lerp, sm, ST, seq, empty, S, hud, ST_EST } = x;
 
+    const forno = root.EduSolosOven.rules({ an: an, sc: sc, S: S, toast: function (t) { hud.toast(t); } });
     const ESQUENTA = 0.1;   // h na estufa fechada até a cápsula queimar a mão
     function quente(c) { return !!c.hot || !!(c.slot && c.slot[0] === 'est' && c.estH >= ESQUENTA); }
     // devolve a recusa, ou null se dá para pegar com a mão
@@ -97,25 +98,10 @@
       avisaTemp();
       return true;
     }
-    function avisaTemp() {
-      if (S.estSP < 105 || S.estSP > 110) hud.toast('Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).');
-    }
-    // botões − e + da estufa: o visor mostra a temperatura escolhida, piscando, e depois volta à de dentro
-    function estAdjust(d) {
-      S.estSP = Math.max(30, Math.min(250, Math.round(S.estSP + d)));
-      S.estT = S.estSP;
-      S.spShow = 1.2; S.spBlink = 0;
-      if (sc.estTex) sc.redraw(sc.estTex, String(S.estSP));
-    }
-    function setDoor(open, done) {
-      if (ST_EST.open === open) { if (done) done(); return; }
-      const o0 = ST_EST.ang, o1 = open ? -1.45 : 0;
-      ST_EST.open = open;
-      anim(0.75, function (k) { ST_EST.ang = lerp(o0, o1, sm(k)); sc.door.rotation.y = ST_EST.ang; }, done);
-    }
+    const avisaTemp = forno.avisa;
 
-    return { ESQUENTA: ESQUENTA, quente: quente, onPick: onPick, pinca: pinca, resolvePeg: resolvePeg, guardaPeg: guardaPeg, putInDes: putInDes,
+    return { forno: forno, ESQUENTA: ESQUENTA, quente: quente, onPick: onPick, pinca: pinca, resolvePeg: resolvePeg, guardaPeg: guardaPeg, putInDes: putInDes,
       putInDesMany: putInDesMany, takeManyFromDes: takeManyFromDes, takeFromDes: takeFromDes, estCheck: estCheck, placeEst: placeEst,
-      estAdjust: estAdjust, setDoor: setDoor };
+      estAdjust: forno.adjust, setDoor: forno.setDoor };
   };
 })(this);
