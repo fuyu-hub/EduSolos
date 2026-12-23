@@ -1,0 +1,117 @@
+// Registro dos ensaios jogáveis do EduSolos. O laboratório 3D (lab3d.js) mostra "Fazer o ensaio"
+// só para os ensaios registrados aqui, e cria cada um na primeira vez que alguém entra nele
+// (os arquivos já vêm carregados em segundo plano logo depois de a página abrir).
+//
+// Cada entrada:
+//   n          nome do ensaio
+//   files      scripts do ensaio, carregados sob demanda (o motor, em engine/, já vem na página)
+//   factory    nome da função global que o último arquivo define: factory(ctx) devolve { enter, exit, destroy }
+//   soilConfig o solo ou os solos que o ensaio usa (veja engine/soil.js, resolve)
+//
+// Para pôr um ensaio novo: crie ensaios/<nome>/ (uma palavra inteira, ex.: limites/)
+// e registre aqui com o id do laboratório (o mesmo de TESTS em lab3d.js, como 'tat' ou 'umi').
+(function (root) {
+  const REG = {};
+  const loading = {};
+
+  function register(id, def) { REG[id] = Object.assign({ id: id }, REG[id] || {}, def); }
+  function has(id) { return !!REG[id]; }
+  function get(id) { return REG[id] || null; }
+  function list() { return Object.keys(REG).map(function (k) { return REG[k]; }); }
+  function ready(id) { const d = REG[id]; return !!(d && root[d.factory]); }
+
+  // carrega os scripts do ensaio, em ordem, a partir da pasta da página; cb(true) quando a função existe
+  function load(id, cb) {
+    const d = REG[id];
+    if (!d) { cb(false); return; }
+    if (ready(id)) { cb(true); return; }
+    if (loading[id]) { loading[id].push(cb); return; }
+    loading[id] = [cb];
+    const files = (d.files || []).slice();
+    function done(ok) { const q = loading[id] || []; delete loading[id]; q.forEach(function (f) { f(ok); }); }
+    // todos de uma vez: o navegador baixa em paralelo e executa na ordem (async=false)
+    if (!files.length) { done(ready(id)); return; }
+    let left = files.length, failed = false;
+    files.forEach(function (f) {
+      const sEl = document.createElement('script');
+      sEl.src = f;
+      sEl.async = false;
+      sEl.onload = function () { if (--left === 0 && !failed) done(ready(id)); };
+      sEl.onerror = function () { if (!failed) { failed = true; done(false); } };
+      document.head.appendChild(sEl);
+    });
+  }
+  // carrega antes de alguém clicar, para a entrada acontecer no mesmo clique (tela cheia e mouse preso)
+  function preload(id) { if (REG[id] && !ready(id)) load(id, function () {}); }
+
+  // cria uma instância do ensaio; quem guarda e destrói é o laboratório que a criou.
+  // ctx vem do laboratório ({ T, B, kit, bb, renderer, stage, reduce })
+  function create(id, ctx) {
+    const d = REG[id];
+    if (!d || !ready(id)) return null;
+    return root[d.factory](Object.assign({ soilConfig: d.soilConfig }, ctx));
+  }
+
+  register('amo', {
+    n: 'Amostragem e preparação',
+    files: [
+      'ensaios/amostragem/scene.js',
+      'ensaios/amostragem/rules.js',
+      'ensaios/amostragem/notebook.js',
+      'ensaios/amostragem/index.js'
+    ],
+    factory: 'EduSolosEnsaioAmo',
+    // amostra padrão curada: abre direto com a areia argilosa, que serve a todas as porções da preparação
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+  register('tat', {
+    n: 'Identificação tátil-visual',
+    files: [
+      'ensaios/tatil/scene.js',
+      'ensaios/tatil/rules.js',
+      'ensaios/tatil/notebook.js',
+      'ensaios/tatil/lupa.js',
+      'ensaios/tatil/index.js'
+    ],
+    factory: 'EduSolosEnsaioTat',
+    // três solos contrastantes ao mesmo tempo, como no vídeo de referência: viram as amostras cegas A, B e C
+    soilConfig: { modo: 'conjunto', solos: ['arenoso', 'siltoso', 'argiloso'] }
+  });
+  register('umi', {
+    n: 'Umidade por métodos rápidos',
+    files: [
+      'ensaios/umidade/scene.js',
+      'ensaios/umidade/rules.js',
+      'ensaios/umidade/notebook.js',
+      'ensaios/umidade/index.js'
+    ],
+    factory: 'EduSolosEnsaioUmi',
+    // a mesma areia argilosa úmida nos três métodos; a referência é a umidade em estufa dela (W0)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+  register('pic', {
+    n: 'Massa específica dos grãos',
+    files: [
+      'ensaios/picnometro/scene.js',
+      'ensaios/picnometro/rules.js',
+      'ensaios/picnometro/notebook.js',
+      'ensaios/picnometro/index.js'
+    ],
+    factory: 'EduSolosEnsaioPic',
+    // amostra seca ao ar passante na peneira 2,0 mm (ABNT NBR 17212:2025)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+  // os próximos, quando existirem:
+  // register('lim', { n: 'Limites de liquidez e plasticidade', files: ['ensaios/limites/...'], factory: 'EduSolosEnsaioLim', ... });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic'];
+  function nextOf(id) {
+    const idx = ORDER.indexOf(id);
+    if (idx < 0 || idx >= ORDER.length - 1) return null;
+    const nxt = REG[ORDER[idx + 1]];
+    return nxt ? { id: nxt.id, n: nxt.n } : null;
+  }
+
+  root.EduSolosAssays = { register: register, has: has, get: get, list: list, ready: ready, load: load, preload: preload,
+    create: create, nextOf: nextOf };
+})(this);

@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduSolos — Estúdio 3D (Catálogo de Modelos)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #162033;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #ff8a5c;
+    --accent2: #38bdf8;
+    --green: #34d399;
+    --active: rgba(255, 138, 92, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 14px/1.4 'Outfit', 'Segoe UI', sans-serif; }
+  .app { display: grid; grid-template-columns: 315px 1fr; height: 100vh; height: 100dvh; }
+  .side {
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .brand {
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .brand h1 span { color: var(--accent); }
+  .brand a {
+    font-size: 12px; font-weight: 600; color: var(--accent2); text-decoration: none;
+    padding: 4px 9px; border-radius: 99px; background: rgba(56, 189, 248, 0.12);
+  }
+  .brand a:hover { background: rgba(56, 189, 248, 0.22); }
+  .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .search {
+    width: 100%; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font: inherit; outline: none;
+  }
+  .search:focus { border-color: var(--accent2); }
+  .list { flex: 1; overflow-y: auto; padding: 8px 10px 18px; }
+  .cat {
+    margin: 12px 6px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); display: flex; justify-content: space-between;
+  }
+  .cat:first-child { margin-top: 4px; }
+  .item {
+    width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+    color: var(--text); font: 500 13.5px/1.3 inherit; padding: 7px 10px; border-radius: 9px;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 2px; transition: background 0.12s, border-color 0.12s;
+  }
+  .item:hover { background: rgba(148, 163, 184, 0.1); }
+  .item.active { background: var(--active); border-color: rgba(255, 138, 92, 0.45); color: #fff; font-weight: 600; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px;
+    background: rgba(52, 211, 153, 0.14); color: var(--green); flex: none;
+  }
+  .main { position: relative; min-width: 0; min-height: 0; background: #1e293b; }
+  #viewport { width: 100%; height: 100%; display: block; cursor: grab; }
+  #viewport:active { cursor: grabbing; }
+  .toolbar {
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto;
+    background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
+    padding: 5px; border-radius: 14px; border: 1px solid var(--border);
+  }
+  .btn {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    font: 600 12px/1 inherit; padding: 7px 10px; border-radius: 9px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+  }
+  .btn:hover:not(:disabled) { background: rgba(148, 163, 184, 0.16); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn.on { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.5); color: #e0f2fe; }
+  .btn.anim-on { background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.55); color: #d1fae5; }
+  .hud {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .card {
+    pointer-events: auto; background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #fff; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted); }
+  .stats b { color: var(--text); font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .hint kbd {
+    display: inline-block; padding: 1px 6px; border-radius: 5px; font: 600 11px/1.4 monospace;
+    background: rgba(148, 163, 184, 0.18); color: #fff;
+  }
+  .mode-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 8px 12px 0;
+  }
+  .mode-tab {
+    border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
+    color: var(--muted); font: 700 12.5px/1 inherit; padding: 8px 6px;
+    border-radius: 9px; cursor: pointer; transition: all 0.14s;
+  }
+  .mode-tab:hover { color: #fff; background: rgba(148, 163, 184, 0.14); }
+  .mode-tab.active {
+    background: rgba(255, 138, 92, 0.2); border-color: rgba(255, 138, 92, 0.55); color: #fff;
+  }
+  .pose-panel {
+    position: absolute; top: 64px; right: 14px; width: 278px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+    display: none; flex-direction: column; gap: 8px; z-index: 4;
+  }
+  .pose-panel.show { display: flex; }
+  .pose-panel h3 { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .pose-panel h3 span { font-size: 11px; color: var(--accent2); font-weight: 600; }
+  .pose-row { display: grid; grid-template-columns: 62px 1fr 44px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .pose-row input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .pose-row output { text-align: right; font: 600 11.5px/1 monospace; color: #fff; }
+  .pose-sep { height: 1px; background: var(--border); margin: 2px 0; }
+  .pose-acts { display: flex; gap: 6px; margin-top: 2px; }
+  .pose-acts .btn { flex: 1; background: rgba(148, 163, 184, 0.14); text-align: center; }
+  .pose-acts .btn.pri { background: rgba(255, 138, 92, 0.24); border-color: rgba(255, 138, 92, 0.5); color: #fff; }
+  .pose-reticle {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+    margin: -4px 0 0 -4px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 0 4px rgba(0,0,0,0.6); pointer-events: none; display: none;
+  }
+  .pose-reticle.show { display: block; }
+  @media (max-width: 780px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 42vh 1fr; }
+    .side { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <h1><span>Edu</span>Solos 3D</h1>
+      <a href="index.html">← Laboratório</a>
+    </div>
+    <div class="mode-tabs" role="tablist">
+      <button id="tabModels" class="mode-tab active" role="tab" aria-selected="true">Modelos 3D</button>
+      <button id="tabPoses" class="mode-tab" role="tab" aria-selected="false">Poses na Mão</button>
+    </div>
+    <div class="search-wrap">
+      <input id="q" class="search" type="search" placeholder="Filtrar modelo (ex.: speedy, pia, cbr, estufa...)" autocomplete="off">
+    </div>
+    <div id="list" class="list" role="listbox" aria-label="Catálogo de Modelos 3D"></div>
+  </aside>
+
+  <main class="main">
+    <canvas id="viewport"></canvas>
+
+    <div class="toolbar">
+      <div class="pill-group">
+        <button id="bPrev" class="btn" title="Modelo anterior (←)">← Anterior</button>
+        <button id="bNext" class="btn" title="Próximo modelo (→)">Próximo →</button>
+        <button id="bReset" class="btn" title="Centralizar câmera (R)">Centralizar (R)</button>
+        <button id="bAnim" class="btn" title="Ligar/Pausar animação (Espaço)" disabled>▶ Animar</button>
+      </div>
+      <div class="pill-group">
+        <button id="bLights" class="btn on" title="Alternar iluminação 3 pontos / luz plana">Luzes: ON</button>
+        <button id="bShadows" class="btn on" title="Ligar/Desligar sombras em tempo real">Sombras: ON</button>
+        <button id="bTex" class="btn on" title="Alternar texturas reais / modo argila (Clay)">Texturas: ON</button>
+        <button id="bWire" class="btn">Wireframe</button>
+        <button id="bGrid" class="btn on">Grade (cm)</button>
+        <button id="bSpin" class="btn">Auto-girar</button>
+        <button id="bBg" class="btn">Fundo claro</button>
+      </div>
+    </div>
+
+    <div id="poseReticle" class="pose-reticle" aria-hidden="true"></div>
+
+    <aside id="posePanel" class="pose-panel" aria-label="Editor de Pose na Mão">
+      <h3>Ajuste na Mão <span id="pKind">concha</span></h3>
+      <div class="pose-row"><label for="slX">X (dir)</label><input id="slX" type="range" min="-25" max="32" step="0.5"><output id="outX">0</output></div>
+      <div class="pose-row"><label for="slY">Y (alt)</label><input id="slY" type="range" min="-32" max="5" step="0.5"><output id="outY">0</output></div>
+      <div class="pose-row"><label for="slZ">Z (dist)</label><input id="slZ" type="range" min="-72" max="-14" step="0.5"><output id="outZ">0</output></div>
+      <div class="pose-sep"></div>
+      <div class="pose-row"><label for="slRX">Rot X</label><input id="slRX" type="range" min="-1.6" max="1.6" step="0.02"><output id="outRX">0</output></div>
+      <div class="pose-row"><label for="slRY">Rot Y</label><input id="slRY" type="range" min="-3.14" max="3.14" step="0.02"><output id="outRY">0</output></div>
+      <div class="pose-row"><label for="slRZ">Rot Z</label><input id="slRZ" type="range" min="-1.6" max="1.6" step="0.02"><output id="outRZ">0</output></div>
+      <div class="pose-sep"></div>
+      <div class="pose-row"><label for="slPitch">Câmera</label><input id="slPitch" type="range" min="-0.75" max="0.15" step="0.02" value="-0.38"><output id="outPitch">-0.38</output></div>
+      <div class="pose-acts">
+        <button id="bPoseBob" class="btn" title="Simular balanço ao andar">Andar: OFF</button>
+        <button id="bPoseReset" class="btn">Resetar</button>
+        <button id="bPoseCopy" class="btn pri">Copiar JS</button>
+      </div>
+    </aside>
+
+    <div class="hud">
+      <div class="card">
+        <h2 id="mTitle">Carregando catálogo...</h2>
+        <div class="stats" id="mStats"></div>
+      </div>
+      <div class="card hint">
+        Arrastar: girar &nbsp;·&nbsp; Scroll: zoom &nbsp;·&nbsp; Botão direito / <kbd>Shift</kbd>: mover &nbsp;·&nbsp; <kbd>Espaço</kbd> animar &nbsp;·&nbsp; <kbd>R</kbd> resetar
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="engine/soil.js"></script>
+<script src="engine/mats.js"></script>
+<script src="engine/models.js"></script>
+<script src="engine/scene-composer.js"></script>
+<script src="scenes/labroom.layout.js"></script>
+<script src="engine/labroom.js"></script>
+<script src="engine/poses.js"></script>
+<!-- Catálogo modular de modelos individuais -->
+<script src="models/catalog.js"></script>
+<script src="models/recipientes.js"></script>
+<script src="models/balancas.js"></script>
+<script src="models/termicos.js"></script>
+<script src="models/ensaios-prep.js"></script>
+<script src="models/ensaios-car.js"></script>
+<script src="models/world/caracterizacao.js"></script>
+<script src="models/world/mecanica.js"></script>
+<script src="models/world/estacoes.js"></script>
+<script src="models/labroom/sala.js"></script>
+<script src="models/labroom/externo.js"></script>
+<script src="models/labroom/mobiliario.js"></script>
+<script src="models/labroom/casca.js"></script>
+<script src="models/labroom/patio.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE;
+  const CAT = window.EduSolosCatalog;
+  if (!T || !CAT) {
+    document.getElementById('mTitle').textContent = 'Erro: Three.js ou EduSolosCatalog não carregou.';
+    return;
+  }
+
+  // ---- Renderer & Scene ----
+  const canvas = document.getElementById('viewport');
+  const renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.outputEncoding = T.sRGBEncoding;
+  if (T.ACESFilmicToneMapping != null) {
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+  }
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+  const scene = new T.Scene();
+  let darkBg = true;
+  const BG_DARK = new T.Color('#1c2536');
+  const BG_LIGHT = new T.Color('#e6edf3');
+  scene.background = BG_DARK;
+
+  const cam = new T.PerspectiveCamera(42, 1, 0.5, 9000);
+
+  // ---- Lighting rig (Studio 3-point vs Flat inspection) ----
+  const hemi = new T.HemisphereLight(0xfdf8ef, 0x4b5563, 0.72);
+  scene.add(hemi);
+  const key = new T.DirectionalLight(0xfff6e5, 0.92);
+  key.position.set(160, 260, 180);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.0004;
+  key.shadow.camera.left = -220; key.shadow.camera.right = 220;
+  key.shadow.camera.top = 220; key.shadow.camera.bottom = -220;
+  key.shadow.camera.near = 10; key.shadow.camera.far = 1600;
+  scene.add(key);
+  const fill = new T.DirectionalLight(0xcfe2ff, 0.35);
+  fill.position.set(-180, 120, -140);
+  scene.add(fill);
+  const flatAmb = new T.AmbientLight(0xffffff, 0.0);
+  scene.add(flatAmb);
+
+  // ---- Ground shadow catcher + cm Grid ----
+  const grid = new T.GridHelper(400, 40, 0x475569, 0x334155);
+  grid.position.y = -0.05;
+  scene.add(grid);
+  const shadowFloor = new T.Mesh(
+    new T.PlaneGeometry(600, 600),
+    new T.ShadowMaterial({ opacity: 0.24 })
+  );
+  shadowFloor.rotation.x = -Math.PI / 2;
+  shadowFloor.position.y = -0.02;
+  shadowFloor.receiveShadow = true;
+  scene.add(shadowFloor);
+
+  const stageGroup = new T.Group();
+  scene.add(stageGroup);
+
+  // ---- Shared Context + Catalog Assembly ----
+  const ctx = CAT.createContext(T);
+  if (ctx.MT && ctx.MT.labEnv) {
+    const studioEnv = ctx.MT.labEnv(renderer);
+    if (studioEnv) scene.environment = studioEnv;
+  }
+
+  const SECTIONS = [
+    {
+      cat: 'Vistas Completas (Cenas)',
+      items: [
+        {
+          id: 'view:iso', name: 'Laboratório Isométrico (world.js)', fullScene: true, iso: true, animated: true,
+          build: function () {
+            const anims = ctx.B.anim || {};
+            const keys = Object.keys(anims);
+            return {
+              g: ctx.B.scene, live: true,
+              animate: function (t) {
+                for (let i = 0; i < keys.length; i++) anims[keys[i]](t, 1);
+              }
+            };
+          }
+        },
+        {
+          id: 'view:room', name: 'Sala Completa (labroom.js)', fullScene: true, animated: true,
+          build: function () {
+            const LR = ctx.getLabRoom();
+            return {
+              g: LR.g, live: true,
+              animate: function (t, dt) {
+                if (LR.door && LR.update) {
+                  LR.door.want = Math.sin(t * 0.7) > 0 ? 1 : 0;
+                  LR.update(dt);
+                }
+              }
+            };
+          }
+        }
+      ]
+    }
+  ].concat(CAT.categories().map(function (c) {
+    return {
+      cat: c.cat,
+      items: c.items.map(function (it) {
+        return {
+          id: it.id, name: it.name, animated: !!it.animated,
+          build: function () { return CAT.create(it.id, ctx); }
+        };
+      })
+    };
+  }));
+
+  const FLAT = [];
+  SECTIONS.forEach(function (sec) {
+    sec.items.forEach(function (it) { it.cat = sec.cat; FLAT.push(it); });
+  });
+
+  // ---- Visual State ----
+  const orbit = {
+    yaw: 0.68, pitch: 0.48, dist: 60,
+    target: new T.Vector3(0, 10, 0),
+    defYaw: 0.68, defPitch: 0.48, defDist: 60,
+    defTarget: new T.Vector3(0, 10, 0)
+  };
+  let lightsOn = true, shadowsOn = true, texturesOn = true;
+  let wireframe = false, showGrid = true, autoSpin = false, animPlaying = false;
+  let currentIdx = 0, animTime = 0, currentAnim = null;
+  let liveRestore = null, currentBuilt = null;
+
+  const clayMat = new T.MeshLambertMaterial({ color: 0xb8c0c8 });
+  const origMats = new WeakMap();
+
+  function restoreLive() {
+    if (!liveRestore) return;
+    const r = liveRestore;
+    if (r.parent) r.parent.add(r.obj);
+    r.obj.position.copy(r.pos);
+    r.obj.quaternion.copy(r.quat);
+    r.obj.scale.copy(r.scale);
+    r.obj.visible = r.vis;
+    liveRestore = null;
+  }
+
+  function applyVisualOverrides(root) {
+    clayMat.wireframe = wireframe;
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      if (!origMats.has(o)) origMats.set(o, o.material);
+      const orig = origMats.get(o);
+      if (texturesOn) {
+        o.material = orig;
+        const mats = Array.isArray(orig) ? orig : [orig];
+        mats.forEach(function (m) {
+          if (m && 'wireframe' in m) m.wireframe = wireframe;
+          if (m) m.needsUpdate = true;
+        });
+      } else {
+        o.material = clayMat;
+      }
+    });
+  }
+
+  function applyLighting() {
+    if (lightsOn) {
+      hemi.intensity = 0.72;
+      key.intensity = 0.92;
+      fill.intensity = 0.35;
+      flatAmb.intensity = 0.0;
+    } else {
+      hemi.intensity = 0.0;
+      key.intensity = 0.0;
+      fill.intensity = 0.0;
+      flatAmb.intensity = 1.05;
+    }
+    renderer.shadowMap.enabled = shadowsOn && lightsOn;
+    key.castShadow = shadowsOn && lightsOn;
+    shadowFloor.visible = shadowsOn && lightsOn && !FLAT[currentIdx].fullScene;
+    applyVisualOverrides(stageGroup);
+  }
+
+  function applyCam() {
+    const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
+    const cy = Math.cos(orbit.yaw), sy = Math.sin(orbit.yaw);
+    cam.position.set(
+      orbit.target.x + orbit.dist * cp * sy,
+      orbit.target.y + orbit.dist * sp,
+      orbit.target.z + orbit.dist * cp * cy
+    );
+    cam.lookAt(orbit.target);
+  }
+
+  function computeStats(root) {
+    let meshes = 0, tris = 0;
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.visible || !o.geometry) return;
+      for (let p = o.parent; p && p !== root.parent; p = p.parent) {
+        if (!p.visible) return;
+      }
+      meshes++;
+      const g = o.geometry;
+      const cnt = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0);
+      tris += Math.floor(cnt / 3);
+    });
+    const box = new T.Box3().setFromObject(root);
+    const sz = new T.Vector3();
+    box.getSize(sz);
+    return { meshes: meshes, tris: tris, size: sz, box: box };
+  }
+
+  function updateAnimButton() {
+    const b = document.getElementById('bAnim');
+    if (!currentAnim) {
+      b.disabled = true;
+      b.classList.remove('anim-on');
+      b.textContent = 'Sem animação';
+    } else {
+      b.disabled = false;
+      b.classList.toggle('anim-on', animPlaying);
+      b.textContent = animPlaying ? '⏸ Pausar' : '▶ Animar';
+    }
+  }
+
+  function showModel(idx) {
+    currentIdx = (idx + FLAT.length) % FLAT.length;
+    const entry = FLAT[currentIdx];
+
+    // Restore any previous live object, dispose dynamic textures (ex.: lcdTex) and clear stage
+    restoreLive();
+    if (currentBuilt && !currentBuilt.live && currentBuilt.tex && currentBuilt.tex.dispose) {
+      currentBuilt.tex.dispose();
+    }
+    currentBuilt = null;
+    while (stageGroup.children.length) stageGroup.remove(stageGroup.children[0]);
+
+    const built = entry.build();
+    currentBuilt = built;
+    const obj = built && built.g;
+    if (!obj) {
+      document.getElementById('mTitle').textContent = entry.name + ' (indisponível)';
+      return;
+    }
+
+    if (built.live) {
+      liveRestore = {
+        obj: obj, parent: obj.parent,
+        pos: obj.position.clone(), quat: obj.quaternion.clone(),
+        scale: obj.scale.clone(), vis: obj.visible
+      };
+    }
+
+    const holder = new T.Group();
+    obj.visible = true;
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    obj.scale.set(1, 1, 1);
+    holder.add(obj);
+    holder.updateMatrixWorld(true);
+
+    const box = new T.Box3().setFromObject(holder);
+    const center = new T.Vector3(), size = new T.Vector3();
+    box.getCenter(center); box.getSize(size);
+    obj.position.set(-center.x, -box.min.y, -center.z);
+    stageGroup.add(holder);
+
+    currentAnim = built.animate || null;
+    animTime = 0;
+    if (!currentAnim) animPlaying = false;
+    updateAnimButton();
+
+    // Fit shadow frustum, grid and camera
+    const maxDim = Math.max(size.x, size.y, size.z, 8);
+    const shHalf = Math.max(40, maxDim * 0.9);
+    key.shadow.camera.left = -shHalf; key.shadow.camera.right = shHalf;
+    key.shadow.camera.top = shHalf; key.shadow.camera.bottom = -shHalf;
+    key.shadow.camera.far = Math.max(800, maxDim * 5);
+    key.shadow.camera.updateProjectionMatrix();
+    key.position.set(maxDim * 1.1, maxDim * 1.7, maxDim * 1.2);
+
+    const gridScale = entry.fullScene ? 6 : Math.max(0.2, Math.min(3, maxDim / 60));
+    grid.scale.set(gridScale, 1, gridScale);
+    grid.visible = showGrid && !entry.fullScene;
+
+    orbit.defTarget.set(0, size.y * 0.45, 0);
+    orbit.defDist = Math.max(12, maxDim * (entry.fullScene ? 1.35 : 1.75));
+    orbit.defYaw = entry.iso ? 0.785 : 0.68;
+    orbit.defPitch = entry.iso ? 0.62 : 0.44;
+    orbit.target.copy(orbit.defTarget);
+    orbit.dist = orbit.defDist;
+    orbit.yaw = orbit.defYaw;
+    orbit.pitch = orbit.defPitch;
+    cam.near = entry.fullScene ? Math.max(2.5, orbit.dist / 220) : Math.max(0.2, orbit.dist / 500);
+    cam.far = Math.max(4500, orbit.dist * 10);
+    cam.updateProjectionMatrix();
+    applyCam();
+    applyLighting();
+
+    const st = computeStats(holder);
+    document.getElementById('mTitle').textContent = entry.name;
+    document.getElementById('mStats').innerHTML =
+      '<span>Categoria: <b>' + entry.cat + '</b></span>' +
+      '<span>Malhas: <b>' + st.meshes + '</b></span>' +
+      '<span>Triângulos: <b>' + st.tris.toLocaleString('pt-BR') + '</b></span>' +
+      '<span>Dimensões: <b>' + st.size.x.toFixed(1) + ' × ' + st.size.y.toFixed(1) + ' × ' + st.size.z.toFixed(1) + ' cm</b></span>';
+
+    document.querySelectorAll('.item').forEach(function (el) {
+      el.classList.toggle('active', Number(el.dataset.idx) === currentIdx);
+    });
+    const activeBtn = document.querySelector('.item.active');
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---- Build Sidebar ----
+  const listEl = document.getElementById('list');
+  function renderList(filter) {
+    const f = (filter || '').trim().toLowerCase();
+    listEl.innerHTML = '';
+    SECTIONS.forEach(function (group) {
+      const matched = group.items.filter(function (it) {
+        return !f || it.name.toLowerCase().indexOf(f) >= 0 || group.cat.toLowerCase().indexOf(f) >= 0;
+      });
+      if (!matched.length) return;
+      const h = document.createElement('div');
+      h.className = 'cat';
+      h.innerHTML = '<span>' + group.cat + '</span><span>' + matched.length + '</span>';
+      listEl.appendChild(h);
+      matched.forEach(function (it) {
+        const idx = FLAT.indexOf(it);
+        const btn = document.createElement('button');
+        btn.className = 'item' + (idx === currentIdx ? ' active' : '');
+        btn.dataset.idx = idx;
+        btn.innerHTML = '<span>' + it.name + '</span>' + (it.animated ? '<span class="badge">▶</span>' : '');
+        btn.addEventListener('click', function () { showModel(idx); });
+        listEl.appendChild(btn);
+      });
+    });
+  }
+  renderList('');
+
+  // ---- Pointer & Wheel Orbit Controls ----
+  let dragMode = null, lastX = 0, lastY = 0;
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('pointerdown', function (e) {
+    canvas.setPointerCapture(e.pointerId);
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dragMode || studioMode === 'poses') return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 'orbit') {
+      orbit.yaw -= dx * 0.007;
+      orbit.pitch = Math.max(-1.45, Math.min(1.48, orbit.pitch + dy * 0.007));
+    } else {
+      const scale = orbit.dist * 0.0014;
+      const right = new T.Vector3(Math.cos(orbit.yaw), 0, -Math.sin(orbit.yaw));
+      const up = new T.Vector3(0, 1, 0);
+      orbit.target.addScaledVector(right, -dx * scale);
+      orbit.target.addScaledVector(up, dy * scale);
+    }
+    applyCam();
+  });
+  canvas.addEventListener('pointerup', function () { dragMode = null; });
+  canvas.addEventListener('pointercancel', function () { dragMode = null; });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (studioMode === 'poses') return;
+    orbit.dist = Math.max(4, Math.min(5000, orbit.dist * Math.exp(e.deltaY * 0.0012)));
+    applyCam();
+  }, { passive: false });
+
+  // ---- Toolbar Buttons ----
+  document.getElementById('bPrev').addEventListener('click', function () { if (studioMode === 'poses') showPose(poseIdx - 1); else showModel(currentIdx - 1); });
+  document.getElementById('bNext').addEventListener('click', function () { if (studioMode === 'poses') showPose(poseIdx + 1); else showModel(currentIdx + 1); });
+  document.getElementById('bReset').addEventListener('click', function () {
+    orbit.target.copy(orbit.defTarget); orbit.dist = orbit.defDist;
+    orbit.yaw = orbit.defYaw; orbit.pitch = orbit.defPitch;
+    applyCam();
+  });
+  document.getElementById('bAnim').addEventListener('click', function () {
+    if (!currentAnim) return;
+    animPlaying = !animPlaying;
+    updateAnimButton();
+  });
+  document.getElementById('bLights').addEventListener('click', function (e) {
+    lightsOn = !lightsOn;
+    e.currentTarget.textContent = lightsOn ? 'Luzes: ON' : 'Luz Plana';
+    e.currentTarget.classList.toggle('on', lightsOn);
+    applyLighting();
+  });
+  document.getElementById('bShadows').addEventListener('click', function (e) {
+    shadowsOn = !shadowsOn;
+    e.currentTarget.textContent = shadowsOn ? 'Sombras: ON' : 'Sombras: OFF';
+    e.currentTarget.classList.toggle('on', shadowsOn);
+    applyLighting();
+  });
+  document.getElementById('bTex').addEventListener('click', function (e) {
+    texturesOn = !texturesOn;
+    e.currentTarget.textContent = texturesOn ? 'Texturas: ON' : 'Modo Argila';
+    e.currentTarget.classList.toggle('on', texturesOn);
+    applyVisualOverrides(stageGroup);
+  });
+  document.getElementById('bWire').addEventListener('click', function (e) {
+    wireframe = !wireframe;
+    e.currentTarget.classList.toggle('on', wireframe);
+    applyVisualOverrides(stageGroup);
+  });
+  document.getElementById('bGrid').addEventListener('click', function (e) {
+    showGrid = !showGrid;
+    e.currentTarget.classList.toggle('on', showGrid);
+    grid.visible = showGrid && !FLAT[currentIdx].fullScene;
+  });
+  document.getElementById('bSpin').addEventListener('click', function (e) {
+    autoSpin = !autoSpin;
+    e.currentTarget.classList.toggle('on', autoSpin);
+  });
+  document.getElementById('bBg').addEventListener('click', function (e) {
+    darkBg = !darkBg;
+    scene.background = darkBg ? BG_DARK : BG_LIGHT;
+    e.currentTarget.textContent = darkBg ? 'Fundo claro' : 'Fundo escuro';
+    e.currentTarget.classList.toggle('on', !darkBg);
+  });
+
+  window.addEventListener('keydown', function (e) {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); showModel(currentIdx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); showModel(currentIdx - 1); }
+    else if (e.key === 'r' || e.key === 'R') { document.getElementById('bReset').click(); }
+    else if (e.key === ' ') { e.preventDefault(); document.getElementById('bAnim').click(); }
+  });
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width)), h = Math.max(1, Math.floor(rect.height));
+    renderer.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---- Modo Poses na Mão (primeira pessoa sobre bancada) ----
+  const POSES_API = window.EduSolosPoses;
+  let studioMode = 'models'; // 'models' | 'poses'
+  let poseIdx = 0;
+  let poseItems = POSES_API ? POSES_API.list() : [];
+  let poseOrig = {};
+  poseItems.forEach(function (p) { poseOrig[p.kind] = { offset: p.offset.slice(), rot: p.rot.slice() }; });
+  let poseCamPitch = -0.38;
+  let poseBob = false;
+  let poseBobPhase = 0;
+  let poseObj = null;
+
+  // Cenário de bancada FPS para visualizar o item na mão com referência real
+  const fpsBackdrop = new T.Group();
+  fpsBackdrop.visible = false;
+  scene.add(fpsBackdrop);
+  (function buildFpsBackdrop() {
+    const benchTop = new T.Mesh(
+      new T.BoxGeometry(360, 4, 92),
+      new T.MeshLambertMaterial({ map: ctx.MT.graniteTex ? ctx.MT.graniteTex() : null, color: 0xb7b2a6 })
+    );
+    benchTop.position.set(0, 90, 0); benchTop.receiveShadow = true; fpsBackdrop.add(benchTop);
+    const benchBody = new T.Mesh(new T.BoxGeometry(356, 88, 86), new T.MeshLambertMaterial({ color: 0xd9d5cc }));
+    benchBody.position.set(0, 44, -2); benchBody.receiveShadow = true; fpsBackdrop.add(benchBody);
+    const wall = new T.Mesh(new T.BoxGeometry(520, 260, 6), new T.MeshLambertMaterial({ color: 0xd4c9b8 }));
+    wall.position.set(0, 130, -49); wall.receiveShadow = true; fpsBackdrop.add(wall);
+    const floor = new T.Mesh(new T.PlaneGeometry(520, 360), new T.MeshLambertMaterial({ color: 0xc8c4bc }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 120); floor.receiveShadow = true; fpsBackdrop.add(floor);
+  })();
+
+  const poseHolder = new T.Group();
+  poseHolder.visible = false;
+  scene.add(poseHolder);
+
+  let poseBuilt = null;
+  function buildPoseMesh(kind) {
+    if (poseBuilt && poseBuilt.tex && poseBuilt.tex.dispose) poseBuilt.tex.dispose();
+    poseBuilt = null;
+    const info = window.EduSolosPoses && window.EduSolosPoses.info ? window.EduSolosPoses.info(kind) : null;
+    if (info && info.catId && CAT.get(info.catId)) {
+      const built = CAT.create(info.catId, ctx);
+      poseBuilt = built;
+      const g = (built && built.g) ? built.g : new T.Group();
+      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.visible = true;
+      return g;
+    }
+    return new T.Group();
+  }
+
+  const _pOff = new T.Vector3(), _pEul = new T.Euler(0, 0, 0, 'YXZ'), _pQuat = new T.Quaternion();
+  function applyPoseCameraAndItem() {
+    if (studioMode !== 'poses' || !poseObj) return;
+    cam.fov = 55;
+    cam.near = 0.5; cam.far = 2500;
+    cam.position.set(0, 158, 108);
+    cam.rotation.order = 'YXZ';
+    cam.rotation.set(poseCamPitch, 0, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+
+    const p = poseItems[poseIdx];
+    const bobX = poseBob ? Math.cos(poseBobPhase * 0.5) * 0.7 : 0;
+    const bobY = poseBob ? Math.abs(Math.sin(poseBobPhase * 0.5)) * 0.9 : 0;
+    _pOff.set(p.offset[0] + bobX, p.offset[1] - bobY, p.offset[2]);
+    _pOff.applyMatrix4(cam.matrixWorld);
+    poseObj.position.copy(_pOff);
+
+    _pEul.setFromQuaternion(cam.quaternion, 'YXZ');
+    _pQuat.setFromEuler(_pEul.set(p.rot[0], _pEul.y + p.rot[1], p.rot[2], 'YXZ'));
+    poseObj.quaternion.copy(_pQuat);
+  }
+
+  function syncPoseSliders() {
+    const p = poseItems[poseIdx];
+    if (!p) return;
+    document.getElementById('pKind').textContent = p.kind;
+    const vals = [
+      ['X', p.offset[0]], ['Y', p.offset[1]], ['Z', p.offset[2]],
+      ['RX', p.rot[0]], ['RY', p.rot[1]], ['RZ', p.rot[2]]
+    ];
+    vals.forEach(function (q) {
+      document.getElementById('sl' + q[0]).value = q[1];
+      document.getElementById('out' + q[0]).textContent = Number(q[1]).toFixed(2);
+    });
+    document.getElementById('slPitch').value = poseCamPitch;
+    document.getElementById('outPitch').textContent = Number(poseCamPitch).toFixed(2);
+  }
+
+  function showPose(idx) {
+    if (!poseItems.length) return;
+    poseIdx = ((idx % poseItems.length) + poseItems.length) % poseItems.length;
+    const p = poseItems[poseIdx];
+    while (poseHolder.children.length) poseHolder.remove(poseHolder.children[0]);
+    poseObj = buildPoseMesh(p.kind);
+    poseHolder.add(poseObj);
+    syncPoseSliders();
+    applyPoseCameraAndItem();
+    document.getElementById('mTitle').textContent = p.label + ' (na mão)';
+    document.getElementById('mStats').innerHTML =
+      '<span>Tipo: <b>' + p.kind + '</b></span>' +
+      '<span>Offset: <b>[' + p.offset.map(function (v) { return v.toFixed(1); }).join(', ') + '] cm</b></span>' +
+      '<span>Rot: <b>[' + p.rot.map(function (v) { return v.toFixed(2); }).join(', ') + '] rad</b></span>';
+    document.querySelectorAll('.item').forEach(function (el) {
+      el.classList.toggle('active', Number(el.dataset.idx) === poseIdx);
+    });
+    const activeBtn = document.querySelector('.item.active');
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+  }
+
+  const ASSAY_LABELS = { comum: 'Compartilhados', amo: 'Ensaio 1 — Amostragem', tat: 'Ensaio 2 — Tátil-Visual', umi: 'Ensaio 3 — Umidade' };
+  function renderPoseList(filter) {
+    const f = (filter || '').trim().toLowerCase();
+    listEl.innerHTML = '';
+    ['comum', 'amo', 'tat', 'umi'].forEach(function (ak) {
+      const matched = poseItems.filter(function (p) {
+        return p.assay === ak && (!f || p.label.toLowerCase().indexOf(f) >= 0 || p.kind.toLowerCase().indexOf(f) >= 0);
+      });
+      if (!matched.length) return;
+      const h = document.createElement('div');
+      h.className = 'cat';
+      h.innerHTML = '<span>' + ASSAY_LABELS[ak] + '</span><span>' + matched.length + '</span>';
+      listEl.appendChild(h);
+      matched.forEach(function (p) {
+        const idx = poseItems.indexOf(p);
+        const btn = document.createElement('button');
+        btn.className = 'item' + (idx === poseIdx ? ' active' : '');
+        btn.dataset.idx = idx;
+        btn.innerHTML = '<span>' + p.label + '</span><span class="badge">' + p.kind + '</span>';
+        btn.addEventListener('click', function () { showPose(idx); });
+        listEl.appendChild(btn);
+      });
+    });
+  }
+
+  function setStudioMode(mode) {
+    studioMode = mode;
+    const isPoses = mode === 'poses';
+    document.getElementById('tabModels').classList.toggle('active', !isPoses);
+    document.getElementById('tabPoses').classList.toggle('active', isPoses);
+    document.getElementById('posePanel').classList.toggle('show', isPoses);
+    document.getElementById('poseReticle').classList.toggle('show', isPoses);
+    stageGroup.visible = !isPoses;
+    grid.visible = !isPoses && showGrid && !(FLAT[currentIdx] && FLAT[currentIdx].fullScene);
+    shadowFloor.visible = !isPoses;
+    fpsBackdrop.visible = isPoses;
+    poseHolder.visible = isPoses;
+    document.getElementById('q').value = '';
+    if (isPoses) {
+      scene.background = new T.Color('#d6e5ee');
+      renderPoseList('');
+      showPose(poseIdx);
+    } else {
+      cam.fov = 42;
+      cam.updateProjectionMatrix();
+      scene.background = darkBg ? BG_DARK : BG_LIGHT;
+      renderList('');
+      showModel(currentIdx);
+    }
+  }
+
+  document.getElementById('tabModels').addEventListener('click', function () { setStudioMode('models'); });
+  document.getElementById('tabPoses').addEventListener('click', function () { setStudioMode('poses'); });
+  document.getElementById('q').addEventListener('input', function (e) {
+    if (studioMode === 'poses') renderPoseList(e.target.value);
+    else renderList(e.target.value);
+  });
+
+  [['X', 'offset', 0], ['Y', 'offset', 1], ['Z', 'offset', 2], ['RX', 'rot', 0], ['RY', 'rot', 1], ['RZ', 'rot', 2]].forEach(function (cfg) {
+    document.getElementById('sl' + cfg[0]).addEventListener('input', function (e) {
+      const p = poseItems[poseIdx]; if (!p) return;
+      const v = parseFloat(e.target.value);
+      p[cfg[1]][cfg[2]] = v;
+      document.getElementById('out' + cfg[0]).textContent = v.toFixed(2);
+      if (POSES_API) POSES_API.set(p.kind, p.offset, p.rot);
+      applyPoseCameraAndItem();
+      document.getElementById('mStats').innerHTML =
+        '<span>Tipo: <b>' + p.kind + '</b></span>' +
+        '<span>Offset: <b>[' + p.offset.map(function (n) { return n.toFixed(1); }).join(', ') + '] cm</b></span>' +
+        '<span>Rot: <b>[' + p.rot.map(function (n) { return n.toFixed(2); }).join(', ') + '] rad</b></span>';
+    });
+  });
+  document.getElementById('slPitch').addEventListener('input', function (e) {
+    poseCamPitch = parseFloat(e.target.value);
+    document.getElementById('outPitch').textContent = poseCamPitch.toFixed(2);
+    applyPoseCameraAndItem();
+  });
+  document.getElementById('bPoseBob').addEventListener('click', function (e) {
+    poseBob = !poseBob;
+    e.currentTarget.textContent = poseBob ? 'Andar: ON' : 'Andar: OFF';
+    e.currentTarget.classList.toggle('on', poseBob);
+    applyPoseCameraAndItem();
+  });
+  document.getElementById('bPoseReset').addEventListener('click', function () {
+    const p = poseItems[poseIdx]; if (!p) return;
+    const orig = poseOrig[p.kind];
+    p.offset = orig.offset.slice();
+    p.rot = orig.rot.slice();
+    if (POSES_API) POSES_API.set(p.kind, p.offset, p.rot);
+    syncPoseSliders();
+    applyPoseCameraAndItem();
+  });
+  document.getElementById('bPoseCopy').addEventListener('click', function (e) {
+    const p = poseItems[poseIdx]; if (!p) return;
+    const line = p.kind + ': { offset: [' + p.offset.map(function (n) { return Number(n.toFixed(1)); }).join(', ') +
+      '], rot: [' + p.rot.map(function (n) { return Number(n.toFixed(2)); }).join(', ') + '] }';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line);
+    const b = e.currentTarget;
+    b.textContent = 'Copiado!';
+    setTimeout(function () { b.textContent = 'Copiar JS'; }, 1200);
+  });
+
+  showModel(0);
+
+  let lastT = performance.now();
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (animPlaying && currentAnim) {
+      animTime += dt;
+      currentAnim(animTime, dt);
+    }
+    if (studioMode === 'poses') {
+      if (poseBob) { poseBobPhase += dt * 7.5; applyPoseCameraAndItem(); }
+    } else if (autoSpin && !dragMode) {
+      orbit.yaw += dt * 0.45;
+      applyCam();
+    }
+    renderer.render(scene, cam);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
