@@ -1,0 +1,522 @@
+// Motor dos ensaios do EduSolos: a casca que todo ensaio em primeira pessoa usa.
+// Mão (com várias peças), mira, rótulos, holograma, gestos de segurar o clique, vistas de perto, teclado, relógio,
+// caderno, seta-guia, café, reinício e resultado. O index.js de cada ensaio só diz o que ele tem de próprio.
+//
+// EduSolosShell.create(o, cfg): o vem do laboratório; cfg:
+//   id, short, title, enterText      nomes
+//   keys                             teclas a mais na lista de controles: [['Segurar', 'Mexer'], ...]
+//   coffee                           { gx, gy, px, py }: lugar do café na bancada
+//   scene(ctx), notebook             a cena e o caderno do ensaio
+//   rules(sh, cb)                    cria as regras; cb são os avisos que elas dão à casca
+//   hand                             { kind, max }: a peça que se leva em grupo
+//   snap(tg, held)                   true se a peça encaixa no alvo (holograma)
+//   label(tg, it, st)                rótulo próprio de mão vazia, ou null para o padrão
+//   inside(id, held)                 peças dentro de outra, com prioridade na mira: { ids, near } ou null
+//   gestures                         { tipo: { start(h), step(dt, h), end(h), pose } }; step devolve 'fim' para acabar
+//   on                               ganchos: press, pickUp, grab, use, sendHome, land, focus, hover, release, frame, reset, close
+//   lookPose, freeCad                vista de perto própria; caderno aberto sem soltar a câmera
+//
+// Contrato das regras: reset, getState, resolve(h, tg), next(h, posto), steps, issues, infoText(id), clockInfo, timeSugs,
+// advance(h), tickReal(dt) e, se houver: tap(tg), holdKind(tg), heldHoldKind(h), onPick(it) (devolve a recusa),
+// onDrop(it, aoLugar), readings(), dropper.
+(function (root) {
+  'use strict';
+  const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
+  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os' };
+
+  function create(o, cfg) {
+    const T = o.T, renderer = o.renderer, stage = o.stage, reduce = o.reduce, cv = renderer.domElement, doc = document;
+    const H = cfg.on || {}, GEST = cfg.gestures || {}, AR = root.EduSolosAssayRunner;
+    const soils = root.EduSolosSoil.resolve(o.soilConfig, o.soilChoice);
+    const sc = cfg.scene({ T: T, kit: o.kit, soils: soils, soil: soils[0], B: o.B, labOpt: o.labOpt });
+    const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam, scene: sc.scene });
+    const an = root.EduSolosAnim({ T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos, grains: sc.grains, paint: sc.paint, grM: sc.grM, drops: sc.drops, cam: sc.cam, scene: sc.root3 });
+    const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
+    const coffee = root.EduSolosCoffee && cfg.coffee ? root.EduSolosCoffee.mount(Object.assign({ T: T, sc: sc, MT: sc.mats }, cfg.coffee)) : null;
+    const isCup = function (it) { return !!(coffee && it && it === coffee.xItem); };
+
+    let open = false, held = null, stack = [], hold = null, capturing = false;
+    let focusOn = false, focusT = 0, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
+    let timers = [], rubT = 0;
+    const retFilter = AR.createReticleFilter(0.3), arrow = AR.createGuideArrow(T, sc), ghost = AR.createGhost(T, sc);
+    const hands = Object.assign({ kind: null, max: 1 }, cfg.hand);
+
+    // ---- sons pedidos pelas regras, com os mesmos nomes em todos os ensaios
+    function after(fn, ms) { const id = setTimeout(function () { timers = timers.filter(function (x) { return x !== id; }); if (open) fn(); }, ms); timers.push(id); return id; }
+    function stopTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(rubT); }
+    function rubFor(kind, ms) { clearTimeout(rubT); SND.rub(kind); rubT = setTimeout(function () { SND.stopRub(); }, ms); }
+    const SOUND = {
+      put: function (a) { SND.put(a); }, agua: function (a) { SND.agua(a === 'torneira' ? 1.4 : 0.9, a || 'jato'); }, solo: function (a) { SND.solo(0.55, a); },
+      rub: function (a) { SND.rub(a || 'suave'); }, stop: function () { SND.stopRub(); }, pano: function () { rubFor('suave', 1000); }, agitar: function () { rubFor('peneira', 3500); },
+      ceramica: function () { SND.hit('ceramica'); }, vidro: function () { SND.hit('vidro'); }, gota: function () { SND.hit('vidro', 0.18); }, beep: function () { SND.beep(); }, porta: function () { SND.porta(); },
+      fosforo: function () { SND.fosforo(); }, fogo: function () { SND.fogo(1.0); }, rosca: function (a) { SND.rosca(a !== 'fechar'); }, esferas: function () { SND.esferas(); },
+      bombaVacuo: function () { SND.bombaVacuo(true); }, stopBombaVacuo: function () { SND.stopBombaVacuo(); }
+    };
+    function sound(k, a) { if (SND && SOUND[k]) SOUND[k](a); }
+
+    // ---- interface
+    const base = [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar']].concat(cfg.keys || [],
+      [['Scroll', 'Girar ao pousar'], ['Botão direito', 'Aproximar'], ['Q', 'Devolver']], hands.max > 1 ? [['X', 'Trocar a peça da mão']] : [],
+      [['C', 'Caderno'], ['G', 'Seta-guia'], ['R / T', 'Tempo']]);
+    function toggleArrow() { const on = arrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); }
+    const hud = root.EduSolosHud({
+      stage: stage, reduce: reduce, short: cfg.short, title: cfg.title, controls: base, wideCad: cfg.wideCad !== false,
+      onExit: function () { exit(); }, onCad: function () { hud.toggleCad(renderCad); }, onFull: function () { io.toggleFull(); },
+      onTime: function (dh) { clock.queue(dh); }, onTimeWin: function (on) { clock.win(on); }, onFocusBack: function () { leaveFocus(); },
+      onResultClose: function () { resume(); }, onPost: function (i) { leaveFocus(); fps.teleport(i); },
+      onMenu: function (on) { if (!lc.isOpen()) return; fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
+      guide: function () { return { now: '', steps: rules.steps(), issues: rules.issues() }; },
+      onGuide3d: toggleArrow, onOrganize: organize, onReset: restart
+    });
+    hud.setGuide3d(arrow.isOn());
+    function renderCad() { const S = rules.getState(); hud.setNotebook(hud.isCadOpen() ? cfg.notebook.html(S, sc, rules) : '', S.logs.length); }
+
+    // ---- avisos das regras
+    const sh = {
+      T: T, sc: sc, io: io, an: an, hud: hud, SND: SND, soils: soils, ghost: ghost, sound: sound, after: after,
+      held: function () { return held; }, hand: function () { return held ? [held].concat(stack) : []; }, holding: function () { return hold; },
+      setHeld: function (it) { held = it; heldCard(); }, nextHeld: nextHeld, pickUp: pickUp, putBack: putBack, useHeld: useHeld,
+      enterFocus: enterFocus, leaveFocus: leaveFocus, homeSpot: homeSpot, cursor: function () { return [curX, curY]; }, canStack: canStack
+    };
+    const cb = {
+      onCad: renderCad, sound: sound,
+      onGauge: function (g) { hud.setGauge(g); },
+      // a peça volta à mão; se outra já ocupa a mão, vai para o lugar dela
+      onRegrab: function (h) { if (held && held !== h) sendHome(h); else { held = h; heldCard(); } },
+      onReturn: function (it, done) { sendHome(it, done); },
+      // vista de perto por id ou pose, com tempo para voltar sozinha; null volta já
+      onFocus: function (tg, secs) { if (!tg) { leaveFocus(); return; } enterFocus(tg); focusT = secs || 0; },
+      onDone: function () {
+        leaveFocus();
+        if (hud.isCadOpen()) hud.toggleCad();
+        after(showResult, reduce.matches ? 0 : 2400);
+      }
+    };
+    const rules = sh.rules = cfg.rules(sh, cb);
+    const drop = rules.dropper || null;
+    function showResult() {
+      const nxt = o.openNext ? root.EduSolosAssays.nextOf(cfg.id) : null;
+      hud.showResult(cfg.notebook.result(rules.getState(), sc, rules), function () { exit(); }, restart,
+        nxt ? { label: nxt.n, fn: function () { exit(function () { o.openNext(nxt.id); }); } } : null);
+    }
+    // botões do caderno: [data-cad="ação:valor"] chama rules.cadAction(ação, valor); o texto devolvido vira aviso
+    hud.ui.addEventListener('click', function (e) {
+      const b = e.target && e.target.closest ? e.target.closest('[data-cad]') : null;
+      if (!b || b.disabled) return;
+      const v = b.getAttribute('data-cad').split(':'), r = rules.cadAction(v[0], v.slice(1));
+      if (SND) SND.ui();
+      if (r) hud.toast(r); else renderCad();
+    });
+
+    const fps = sh.fps = root.EduSolosFps({
+      T: T, cam: sc.cam, canvas: cv, reduce: reduce, spots: sc.SPOTS, bounds: sc.BOUNDS, blocked: sc.BLOCKED, roomRect: sc.LR ? sc.LR.roomRect : null,
+      onSpot: function (i, s) { hud.setSpot(i, s, fps.spots.length); },
+      // o mouse só se solta com Esc ou troca de janela: aí o menu abre
+      onLock: function (locked) {
+        if (!lc.isOpen() || locked) return;
+        if (selfUnlock) { selfUnlock = false; return; }
+        clock.setHold(false);
+        if (hud.isResultOpen()) return;
+        if (hud.isTimeOpen()) hud.closeTime();
+        hud.menu(true);
+      },
+      onMoveInFocus: function () { leaveFocus(); }, size: function () { return io.size(); },
+      onCursor: function (on, x, y) { hud.setCursor(on, x, y); if (on) { curX = x; curY = y; } }
+    });
+    const clock = AR.createClock({
+      hud: hud, rules: rules, onResume: resume,
+      // de vez em quando, de mão vazia, a pessoa volta da espera com um café
+      onSkipped: function (dh) {
+        if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
+        pickUp(coffee.xItem);
+        hud.toast('Deu tempo de passar um café.', 'info');
+      }
+    });
+    function resume() { if (lc) lc.resume(); }
+    function restart() { hud.curtain('Reiniciando o ensaio…', function () { reset(); resume(); }); }
+    function cadCursor() { return hud.isCadOpen() && !cfg.freeCad; }
+    function blocked() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen(); }
+    function needCursor() { return blocked() || cadCursor() || focusOn; }
+
+    // ---- mira
+    function shown(m) { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; }
+    function idOf(m) { while (m && m.userData.it == null && m.userData.st == null) m = m.parent; return m ? (m.userData.it != null ? m.userData.it : m.userData.st) : null; }
+    const _v = new T.Vector3();
+    function pick(sx, sy) {
+      sc.root3.updateMatrixWorld();
+      const hs = io.cast(sx, sy, sc.root3.children, focusOn ? REACH_FOCUS : REACH), mine = sh.hand();
+      for (let i = 0; i < hs.length; i++) {
+        const m = hs[i].object;
+        if (!shown(m) || sc.grains.indexOf(m) >= 0) continue;
+        let own = false;
+        for (let p = m; p; p = p.parent) if (mine.some(function (q) { return q.g === p; })) own = true;
+        const id = own ? null : idOf(m);
+        if (id == null) continue;
+        const ins = cfg.inside ? cfg.inside(id, held) : null;
+        if (ins) {
+          for (let j = i + 1; j < hs.length; j++) { const q = shown(hs[j].object) ? idOf(hs[j].object) : null; if (q !== id && ins.ids.indexOf(q) >= 0) return q; }
+          if (ins.near && hs[i].point.distanceTo(sc.IT[ins.ids[0]].g.getWorldPosition(_v)) < ins.near) return ins.ids[0];
+        }
+        return id;
+      }
+      return null;
+    }
+
+    // ---- mão
+    function canStack(it) { return !!(held && it && hands.kind && held.kind === hands.kind && it.kind === hands.kind && it !== held && stack.indexOf(it) < 0 && stack.length < hands.max - 1); }
+    function nextHeld() { held = stack.shift() || null; ghost.hide(); ghost.resetYaw(); heldCard(); }
+    function swapHeld() { if (!stack.length) return; stack.push(held); held = stack.shift(); ghost.resetYaw(); heldCard(); if (SND) SND.pick(held.snd || held.kind); }
+    function heldCard() {
+      if (!held) { hud.setHeldCard(null); return; }
+      if (isCup(held)) {
+        hud.setHeldCard(['Xícara de café', held.coffeeLevel > 0.05 ? 'Segure o clique para beber. Clique curto pousa no balcão; Q devolve ao pires.' : 'Clique na garrafa de café aberta para servir. Q devolve ao pires.']);
+        return;
+      }
+      const inf = rules.infoText(held.id).slice();
+      if (stack.length) { inf[0] += ' (' + (stack.length + 1) + ' na mão)'; inf[1] = 'Também na mão: ' + stack.map(function (c) { return c.name.replace(/^\S+ /, ''); }).join(', ') + ' (X troca). ' + inf[1]; }
+      hud.setHeldCard(inf);
+    }
+    // do balcão, a nova vai para a frente; de volta de um equipamento, para o fim: a vez é da que falta
+    function pickUp(it) {
+      const cup = isCup(it), extra = canStack(it), used = !!(it.slot || it.on || (rules.isPlaced && rules.isPlaced(it)));
+      if (!cup) { const no = rules.onPick ? rules.onPick(it) : null; if (no) { hud.toast(no); if (SND) SND.no(); return false; } }
+      if (extra && used) stack.push(it);
+      else { if (extra) stack.unshift(held); held = it; }
+      it.g.visible = true;
+      if (cup) coffee.onPick(it); else if (H.pickUp) H.pickUp(it);
+      ghost.resetYaw();
+      if (SND) SND.pick(it.snd || it.kind);
+      heldCard();
+      return true;
+    }
+    function layRot(it, yaw) { const r = it.restRot || [0, 0, 0]; return [r[0], yaw == null ? r[1] : yaw, r[2]]; }
+    function putSnd(it) { return function () { if (SND) SND.put(it.snd || it.kind); }; }
+    // o lugar da peça; só desvia se outra peça tirada do lugar estiver em cima dele
+    function homeSpot(it) {
+      const quieto = Object.keys(sc.ST).map(function (k) { return sc.ST[k]; });
+      Object.keys(sc.IT).forEach(function (k) {
+        const q = sc.IT[k], c = sc.posOf(q), h = q.home0;
+        if (h && Math.hypot(c[0] - h[0], c[1] - h[1]) < 1) quieto.push(q);
+      });
+      return io.freeSpotNear(it.home0.slice(0, 3), it, sc, sc.DROPS, { ignore: sh.hand().concat(quieto, [it]), rot: layRot(it) });
+    }
+    function sendHome(it, done) {
+      const end = function () { putSnd(it)(); if (H.land) H.land(it); if (done) done(); };
+      if (H.sendHome && H.sendHome(it, end)) return;
+      if (rules.onDrop) rules.onDrop(it, true);
+      an.glide(it, homeSpot(it), layRot(it), 0.3, end);
+    }
+    function putBack() {
+      if (!held || (isCup(held) && coffee.isBusy())) return;
+      endHold(true);
+      const it = held; nextHeld();
+      if (isCup(it)) { coffee.onReturn(it, true); an.glide(it, it.home0.slice(0, 3), [0, 0, 0], 0.3, putSnd(it)); return; }
+      sendHome(it);
+    }
+    function dropYaw(it) { return fps.state.yaw + (it.holdRot ? it.holdRot[1] : 0) + ghost.getYaw(); }
+    function dropPoint(it, sx, sy, preview) {
+      return io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, ignore: sh.hand(), rot: layRot(it, dropYaw(it)), maxDist: focusOn ? REACH_FOCUS : REACH, preview: preview });
+    }
+    function useHeld(tg, sx, sy) {
+      const it = held;
+      if (isCup(it)) { if (tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; } if (tg === 'pires') { putBack(); return; } }
+      else {
+        if (canStack(sc.IT[tg])) { grab(sc.IT[tg]); return; }
+        if (H.use && H.use(tg, it)) return;
+        const r = rules.resolve(it, tg);
+        if (r && r.go) { nextHeld(); if (SND && /^(concha|pisseta|alcool)$/.test(it.kind)) SND.use(it.kind === 'alcool' ? 'pisseta' : it.kind, tg); r.go(); return; }
+        if (r) { if (r.msg) { hud.toast(r.msg); if (SND) SND.no(); } return; }
+        if (it.noDrop) { hud.toast(rules.next(it, fps.state.spotIndex)[0]); return; }
+      }
+      const dp = dropPoint(it, sx, sy, false);
+      if (!dp) {
+        const cheio = io.wasDropBlocked();
+        hud.toast(cheio ? 'Sem espaço livre aqui. Aponte para uma área vazia ou aperte Q para devolver.' : 'Aponte para a bancada para soltar. Q devolve ao lugar.');
+        if (cheio && SND) SND.no();
+        return;
+      }
+      const rot = layRot(it, dropYaw(it));
+      nextHeld();
+      if (isCup(it)) coffee.onReturn(it, false); else if (rules.onDrop) rules.onDrop(it, false);
+      an.glide(it, [dp[0], dp[1], dp[2] + (it.restZ || 0)], rot, 0.22, function () { putSnd(it)(); if (H.land) H.land(it); });
+    }
+    function organize() {
+      let n = 0;
+      Object.keys(sc.IT).forEach(function (k) {
+        const it = sc.IT[k], h = it.home0;
+        if (!it.drag || it.noDrop || !h || !it.g.visible || isCup(it) || sh.hand().indexOf(it) >= 0 || it.slot || it.on || it.inC || (rules.isPlaced && rules.isPlaced(it))) return;
+        const c = sc.posOf(it);
+        if (Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]) < 2) return;
+        an.glide(it, homeSpot(it), layRot(it), 0.28);
+        n++;
+      });
+      if (n && SND) SND.put('rec');
+      hud.toast(n ? 'Bancada organizada.' : 'Tudo já está no lugar.', 'info');
+    }
+    function grab(it) { if (!(H.grab && H.grab(it))) pickUp(it); }
+
+    // ---- vistas de perto
+    function enterFocus(tg) {
+      if (!tg) return;
+      const pose = typeof tg === 'object';
+      if (!pose) {
+        const it = sc.IT[tg];
+        if (it && it.slot && sc.FOC && sc.FOC[it.slot[0]]) tg = it.slot[0];   // em cima da balança: a vista é a da balança
+        if (H.focus && H.focus(tg)) return;
+        if (!sc.IT[tg] && !sc.ST[tg]) return;
+      }
+      leaveFocus();
+      focusOn = true;
+      fps.setFocus(pose ? tg : (sc.FOC && sc.FOC[tg]) || (cfg.lookPose || AR.lookPose)(T, sc, tg));
+      hud.setFocus((pose ? tg.label || 'De perto' : (sc.ST[tg] || sc.IT[tg]).name) + ' · Esc ou botão direito para sair');
+    }
+    function leaveFocus() {
+      if (!focusOn) return;
+      focusOn = false; focusT = 0; capturing = false;
+      fps.setFocus(null); hud.setFocus(null); hud.hideInfo(); hud.setGauge(null);
+      if (H.hover) H.hover(null, false);
+      if (drop && drop.active()) drop.close();
+    }
+
+    // ---- clique e gestos de segurar
+    function press(tg, sx, sy) {
+      if (held) {
+        if (coffee && coffee.pointerDown(tg, sx, sy, held, useHeld, hud, SND)) return;
+        const hk = !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held) : null;
+        if (hk) hold = { tg: tg, hk: hk, t: 0, u: 0, inHand: true, sx: sx, sy: sy }; else useHeld(tg, sx, sy);
+        return;
+      }
+      if (H.press && H.press(tg, sx, sy)) return;
+      if (!tg) return;
+      const hk = rules.holdKind ? rules.holdKind(tg) : null;
+      if (hk) hold = { tg: tg, hk: hk, t: 0, u: 0 }; else shortTap(tg);
+    }
+    function shortTap(tg) {
+      const it = sc.IT[tg];
+      if (it && it.drag) { grab(it); return; }
+      if (coffee && tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; }
+      if (tg === 'caderno') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
+      if (rules.tap && rules.tap(tg) && SND) SND.tap(tg);
+    }
+    function endHold(cancel) {
+      const h = hold; hold = null;
+      if (!h) return;
+      if (h.t < HOLD_MIN) { if (cancel) return; if (h.inHand) useHeld(h.tg, h.sx, h.sy); else shortTap(h.tg); return; }
+      if (SND) SND.stopRub();
+      const g = GEST[h.hk.k]; if (g && g.end) g.end(h);
+    }
+    function stepHold(dt) {
+      const h = hold;
+      if (!h) return;
+      const t0 = h.t; h.t += dt;
+      if (h.t < HOLD_MIN) return;
+      const g = GEST[h.hk.k] || {};
+      h.u = Math.min(1, (h.t - HOLD_MIN) / (h.hk.dur || 1));
+      if (t0 < HOLD_MIN && g.start) g.start(h);
+      if (g.step && g.step(dt, h) === 'fim') { hold = null; if (SND) SND.stopRub(); }
+    }
+    function release() {
+      if (capturing) { capturing = false; drop.hold(false); }
+      if (coffee) coffee.pointerUp();
+      if (H.release) H.release();
+      endHold();
+    }
+
+    const on = io.on;
+    on(cv, 'contextmenu', function (e) { if (open) e.preventDefault(); });
+    function touchPosts() { if (!hud.postsShown()) hud.setPosts(fps.spots, fps.state.spotIndex); }
+    on(cv, 'pointerdown', function (e) {
+      if (!open) return;
+      if (e.pointerType === 'touch') touchPosts();
+      if (SND) SND.wake();
+      let px, py;
+      if (fps.state.locked && fps.state.cursor) {   // cursor desenhado
+        px = fps.state.cx; py = fps.state.cy;
+        const el = hud.uiAt(px, py);
+        if (el) { if (e.button === 0) hud.uiClick(el); return; }
+      } else { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }
+      if (blocked()) return;
+      if (drop && drop.active()) { if (e.button === 0) { capturing = true; drop.hold(true); } else leaveFocus(); return; }
+      const free = focusOn || cadCursor(), nd = free ? io.ndc(px, py) : [0, 0];
+      if (!free && !fps.state.locked && e.pointerType !== 'touch') { fps.requestLock(); return; }
+      if (e.button === 2) { if (focusOn) leaveFocus(); else if (!free) enterFocus(pick(0, 0)); return; }
+      if (e.button !== 0 || an.isBusy()) return;
+      const had = held;
+      press(pick(nd[0], nd[1]), nd[0], nd[1]);
+      if (cfg.leaveOnPick && focusOn && held && held !== had) leaveFocus();
+    });
+    on(doc, 'mousemove', function (e) { if (open && hold && hold.t >= HOLD_MIN && GEST[hold.hk.k] && GEST[hold.hk.k].move) GEST[hold.hk.k].move(e.movementX || 0, e.movementY || 0); });
+    on(cv, 'pointermove', function (e) {
+      if (!open || (fps.state.locked && fps.state.cursor)) return;
+      const r = cv.getBoundingClientRect(); curX = e.clientX - r.left; curY = e.clientY - r.top;
+    });
+    on(doc, 'pointerup', release);
+    on(cv, 'wheel', function (e) { if (!open) return; e.preventDefault(); if (hud.isCadOpen()) hud.scrollCad(e.deltaY); else if (held && !blocked()) ghost.rotate(e.deltaY > 0 ? 0.28 : -0.28); }, { passive: false });
+    const KEYS = {
+      g: toggleArrow, r: function () { clock.win(true); }, x: swapHeld,
+      q: function () { if (held) putBack(); else if (H.q && H.q(lastTarget)) return; else leaveFocus(); },
+      c: function () { hud.toggleCad(renderCad); if (SND) SND.page(); },
+      1: function () { clock.queue(1 / 6); }, 2: function () { clock.queue(1); }, 3: function () { clock.queue(6); }, 4: function () { clock.queue(24); },
+      t: function (e) { clock.setHold(true); e.preventDefault(); }
+    };
+    on(doc, 'keydown', function (e) {
+      if (!open || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape') {
+        e.preventDefault();
+        if (hud.isTimeOpen()) clock.win(false);
+        else if (hud.isMenuOpen()) hud.menu(false);
+        else if (hud.isResultOpen()) return;
+        else if (hud.isCadOpen()) hud.toggleCad(renderCad);
+        else if (focusOn) leaveFocus();
+        else hud.menu(true);
+        return;
+      }
+      if (k === 'f') { io.toggleFull(); return; }
+      if (!blocked() && KEYS[k]) KEYS[k](e);
+    });
+    on(doc, 'keyup', function (e) { if (e.key.toLowerCase() === 't') clock.setHold(false); });
+    on(root, 'blur', function () { clock.setHold(false); release(); });
+    io.observe(function () { return open; });
+
+    // ---- rótulo e holograma
+    function labelFor(tg, sx, sy) {
+      const cl = coffee ? coffee.labelFor(tg, held) : null;
+      if (cl) return cl;
+      if (held) {
+        if (canStack(sc.IT[tg])) return { kind: 'ok', text: 'Pegar também a ' + low(sc.IT[tg].name) };
+        const r = isCup(held) ? null : (H.useLabel && H.useLabel(tg, held)) || rules.resolve(held, tg);
+        if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
+        if (held.noDrop) return { kind: '', text: '' };
+        const dp = dropPoint(held, sx, sy, true);
+        if (!dp && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
+        return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + low(held.name) : '' };
+      }
+      if (!tg) return { kind: '', text: '' };
+      const it = sc.IT[tg], st = sc.ST[tg], own = cfg.label ? cfg.label(tg, it, st) : null;
+      return { kind: 'hit', text: own || (tg === 'caderno' ? 'Caderno (C)' : it ? 'Pegar ' + (ART[it.kind] || 'o') + ' ' + low(it.name) : st.name) };
+    }
+    // minúscula só na primeira letra: "cápsula C-2", "picnômetro P-1"
+    function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+    function updateGhost(tg, lb, sx, sy) {
+      if (!held || hold || an.isBusy() || (isCup(held) && coffee.isBusy())) { ghost.hide(); return; }
+      if (tg) {
+        if (lb.ring && lb.kind === 'ok' && ((tg === 'pires' && isCup(held)) || (cfg.snap && cfg.snap(tg, held)))) ghost.showSnapped(held, tg, true); else ghost.hide();
+        return;
+      }
+      if (held.noDrop) { ghost.hide(); return; }
+      const dp = dropPoint(held, sx, sy, true), raw = !dp && io.wasDropBlocked() ? io.rawDropPos() : null;
+      if (dp || raw) ghost.showBench(held, dp || raw, !!dp, dropYaw(held)); else ghost.hide();
+    }
+    function updateReticle(dt) {
+      if (needCursor() && !hold) {
+        hud.setReticleShown(false);
+        const live = (focusOn || cadCursor()) && !blocked() && !(drop && drop.active()) && !hud.uiAt(curX, curY);
+        const b = fps.state.blend, sig = [Math.round(curX), Math.round(curY), held ? held.id : '', live, b > 0.01 && b < 0.99 ? b.toFixed(2) : Math.round(b)].join();
+        if (sig === hoverSig) return;
+        hoverSig = sig;
+        if (!live) { ghost.hide(); hud.setReticle('', ''); if (H.hover) H.hover(null, false); return; }
+        const nd = io.ndc(curX, curY), tg = pick(nd[0], nd[1]), own = H.hover ? H.hover(tg, true, nd) : null, lb = own || labelFor(tg, nd[0], nd[1]);
+        updateGhost(tg, lb, nd[0], nd[1]);
+        hud.setReticle(lb.kind, tg || own ? lb.text : '', [curX, curY]);
+        return;
+      }
+      hoverSig = '';
+      hud.setReticleShown(!needCursor());
+      if ((hold && hold.t >= HOLD_MIN) || an.isBusy()) { retFilter.reset(); ghost.hide(); hud.setReticle('', ''); if (H.hover) H.hover(null, false); return; }
+      const tg = pick(0, 0), own = H.hover ? H.hover(tg, true, [0, 0]) : null, lb = own || labelFor(tg);
+      lastTarget = tg;
+      if (own) ghost.hide(); else updateGhost(tg, lb);
+      // o rótulo espera um instante no mesmo alvo, para não piscar
+      const ok = retFilter.push(lb.text, dt);
+      hud.setReticle(ok || lb.text ? lb.kind : '', ok ? lb.text : '');
+    }
+    // alvo da seta fora do campo de visão: um sinal discreto na borda diz para que lado virar
+    function updateEdge(tg) {
+      const p = tg ? arrow.position() : null;
+      if (!p || focusOn) { hud.setEdge(null); return; }
+      _v.copy(p).project(sc.cam);
+      const behind = _v.z > 1;
+      if (!behind && Math.abs(_v.x) < 0.94 && Math.abs(_v.y) < 0.94) { hud.setEdge(null); return; }
+      hud.setEdge(Math.atan2(behind ? -_v.y : _v.y, behind ? -_v.x : _v.x));
+    }
+
+    function onFrame(dt) {
+      an.step(dt);
+      if (coffee) coffee.step(dt, sc.cam, held);
+      const posing = hold && hold.t >= HOLD_MIN && hold.inHand && GEST[hold.hk.k] && GEST[hold.hk.k].pose;
+      sh.hand().forEach(function (it, i) {
+        if ((i === 0 && posing) || (isCup(it) && (coffee.isPouring() || coffee.isDrinking()))) return;
+        an.updateHeldSlot(it, sc.cam, dt, fps.state.bobPhase, fps.state.bobAmt, i);
+      });
+      const paused = fps.state.paused || blocked(), speed = clock.step(dt, paused);
+      if (!blocked()) stepHold(dt);
+      fps.setCursor(needCursor() && fps.state.locked);
+      if (!paused) rules.tickReal(dt);
+      if (focusT > 0) { focusT -= dt; if (focusT <= 0) leaveFocus(); }
+      if (H.frame) H.frame(dt);
+      updateReticle(dt);
+      if (rules.readings) hud.updateLupa(sc.ST, rules.readings(), fps.state.spotIndex, lastTarget);
+      const spot = fps.state.spotIndex, tg = blocked() ? null : rules.guideTarget(held, spot);
+      hud.tick(dt, rules.hintText(held, spot));
+      const ck = rules.clockInfo();
+      hud.updateClock(ck, speed);
+      if (sc.LR && sc.LR.setTime) sc.LR.setTime(ck.h);
+      arrow.update(dt, tg);
+      updateEdge(tg);
+    }
+
+    function reset() {
+      stopTimers();
+      if (SND) SND.stopRub();
+      an.reset(); hold = null; capturing = false;
+      if (drop) drop.reset();
+      leaveFocus(); hud.reset(); hud.setEdge(null);
+      if (H.reset) H.reset();
+      rules.reset();
+      Object.keys(sc.IT).forEach(function (k) {
+        const it = sc.IT[k], h = it.home0, r = layRot(it);
+        if (h) sc.setPos(it, h[0], h[1], h[2]);
+        it.g.rotation.set(r[0], r[1], r[2]); it.g.scale.set(1, 1, 1);
+      });
+      if (coffee) coffee.reset();
+      held = null; stack = []; lastTarget = null; hoverSig = '';
+      clock.reset(); retFilter.reset(); ghost.hide(); ghost.resetYaw(); arrow.reset();
+      if (sc.LR && sc.LR.setTime) sc.LR.setTime(0);
+      if (sc.LR && sc.LR.setBoardDone) sc.LR.setBoardDone(0);
+      fps.state.paused = false; fps.teleport(0);
+      hud.setSpot(0, fps.spots[0], fps.spots.length);
+      renderCad();
+    }
+    function closing(gone) {
+      stopTimers();
+      if (SND) { SND.stopRub(); SND.stopBombaVacuo(); }
+      if (H.close) H.close();
+      hold = null; hud.setEdge(null); arrow.reset();
+      if (gone) ghost.destroy(); else ghost.hide();
+      open = false;
+    }
+    const lc = AR.createLifecycle({
+      stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND, enterText: cfg.enterText,
+      onReset: function () { open = true; reset(); }, onTouchPosts: touchPosts, onLeaveFocus: leaveFocus,
+      onSelfUnlock: function (v) { selfUnlock = v; }, onBeforeExit: function () { closing(false); }, onBeforeDestroy: function () { closing(true); },
+      steps: rules.boardSteps || rules.steps, onFrame: onFrame
+    });
+    function exit(after) { lc.exit(after); }
+
+    // ganchos de teste
+    const _t = {
+      IT: sc.IT, ST: sc.ST, S: rules.getState, sc: sc, fps: fps, hud: hud, rules: rules, reset: reset,
+      steps: rules.steps, issues: rules.issues, advance: rules.advance,
+      held: function () { return held ? held.id : null; }, hand: function () { return sh.hand().map(function (c) { return c.id; }); },
+      look: function (i) { leaveFocus(); fps.teleport(i); }, focusOn: enterFocus, aim: function (p) { AR.aimAt(fps, p); },
+      setOrder: function (q) { rules.setOrder(q); reset(); },
+      grab: function (id) { while (held) putBack(); for (let i = 0; i < 400 && an.isBusy(); i++) an.step(0.016); pickUp(sc.IT[id]); return held && held.id; },
+      step: function (dt) { an.step(dt); rules.tickReal(dt); }
+    };
+    return { enter: function (b) { lc.enter(b); }, exit: exit, destroy: function () { lc.destroy(); }, isOpen: function () { return lc.isOpen(); },
+      _s: rules.getState, _scene: sc.scene, _cam: sc.cam, _ui: hud.ui, _t: _t, _sh: sh };
+  }
+
+  root.EduSolosShell = { create: create };
+})(this);

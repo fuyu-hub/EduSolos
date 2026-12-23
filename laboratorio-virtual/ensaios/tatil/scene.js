@@ -55,23 +55,8 @@
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
     if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
-    const IT = {}, ST = {};
-    // poses na mão centralizadas em engine/poses.js
-    function item(id, kind, g, o) {
-      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-      const it = Object.assign({ id: id, kind: kind, g: g, slot: null, drag: true, lip: 6, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-      g.userData.it = id;
-      IT[id] = it;
-      return it;
-    }
-    function station(id, g, o) {
-      const s = Object.assign({ id: id, g: g, slots: [] }, o || {});
-      g.userData.st = id;
-      ST[id] = s;
-      return s;
-    }
-    function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-    function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
+    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT }), IT = kit.IT, ST = kit.ST, item = kit.item, posOf = kit.posOf, setPos = kit.setPos;
+    function station(id, g, x) { return kit.station(id, g, [], x); }
     function tag(p, x, y, z, txt, w) {
       const tex = MT.plateTex([txt], { w: 128, h: 96, bg: '#fffdf4', fg: '#14213d' });
       return label(p, x - (w || 4) / 2, y, z, w || 4, (w || 4) * 0.75, tex);

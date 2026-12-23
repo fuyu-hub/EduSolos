@@ -32,7 +32,7 @@
     h += row('Umidade', v(f.w != null ? f.w * 100 : null, 1, '%'));
     h += '</tbody></table>';
     h += '<p class="cad-nt">Referência: umidade em estufa do mesmo solo, ' + esc(fmt(rules.W0 * 100, 1)) + ' %.</p>';
-    h += S.done ? '<p class="tat-ok">Comparação concluída.</p>' : '<button type="button" class="tat-fim" data-umi-fim="1">Comparar com a estufa</button>';
+    h += S.done ? '<p class="tat-ok">Comparação concluída.</p>' : '<button type="button" class="tat-fim" data-cad="fim">Comparar com a estufa</button>';
     // sem a lista de anotações (pedido do Samuel, 20/12): o caderno mostra só as tabelas
     return h;
   }

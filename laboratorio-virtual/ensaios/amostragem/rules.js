@@ -23,10 +23,15 @@
     const empty = function (it) { return !it.lot || it.lot.md < 1e-5; };
 
     function slotPos(sid, i) { const p = ST[sid].slots[i].p; return [p[0], p[1], p[2]]; }
-    let balSettle = null; // estabilização de 0,85 s na balança de precisão
+    const SYS = root.EduSolosSystems;
+    const bal = SYS.balance({
+      read: function () { return Math.round(reading('balC') * 100) / 100; },
+      show: function () { readouts(); },
+      done: function () { logCap(); }
+    });
     function unseat(it) {
       if (!it.slot) return;
-      if (it.slot[0] === 'balC') balSettle = null;
+      if (it.slot[0] === 'balC') bal.cancel('balC');
       const s = ST[it.slot[0]];
       s.slots[it.slot[1]].it = null;
       if (it.slot[0] === 'est' && it.estH > 0) it.hot = true;
@@ -92,12 +97,8 @@
       return mass(it.lot);
     }
     function readouts() {
-      const c = Math.round(reading('balC') * 100) / 100;
-      const cItem = ST.balC.slots[0].it;
-      const cLabel = (balSettle && balSettle.item === cItem)
-        ? num(balSettle.disp, 2) + ' g · …'
-        : num(c, 2) + ' g' + (cItem ? ' · ESTÁVEL' : '');
-      const cLcd = (balSettle && balSettle.item === cItem) ? num(balSettle.disp, 2) + ' g' : num(c, 2) + ' g';
+      const mov = bal.moving('balC'), cLcd = num(bal.disp('balC'), 2) + ' g';
+      const cLabel = cLcd + (mov ? ' · …' : ST.balC.slots[0].it ? ' · ESTÁVEL' : '');
       setLcd(sc.balCTex, 'c', cLabel, cLcd);
       const p = Math.round(reading('balP') * 200) / 200;
       setLcd(sc.balPTex, 'p', num(p, 3) + ' kg');
@@ -251,7 +252,7 @@
         if (t.tampa) return { label: 'Tire a tampa', msg: 'Tire a tampa da peneira antes de despejar o solo.' };
         if (['concha', 'pan'].indexOf(h.kind) < 0) return { label: 'Não vai aí', msg: h.kind === 'bandeja' ? 'Reparta antes; a peneira recebe uma porção por vez.' : null };
         if (h.lot.br < 0.99) return { label: 'Não dá', msg: 'Desfaça os torrões antes de peneirar.' };
-        if (h.lot.sv) return { label: 'Já peneirada', msg: 'Esta porção já passou por uma peneira.' };
+        if (h.lot.sv && !(PASS[t.size] < PASS[h.lot.sv])) return { label: 'Já peneirada', msg: 'Esta porção já passou por esta peneira ou por uma mais fina.' };
         return { label: 'Despejar na peneira', go: function () { pour(h, t, function () { t.un = mix(t.un, take(h.lot, hm)); h.show(); t.show(); }); } };
       }
       if (t.kind === 'fundo') return { label: t.sieve ? 'Despeje na peneira' : 'Não vai aí' };
@@ -299,15 +300,10 @@
       const p = slotPos(sid, i);
       ST[sid].slots[i].it = h; h.slot = [sid, i];
       (an.arcGlide || glide)(h, p, [0, 0, 0], 0.34, function () {
-        if (cb && cb.onSeat) cb.onSeat(h, sid);
+        land(h);
         if (sid === 'rack' && h.ret) { h.ret = 0; h.passed = 0; h.show(); hud.toast('O que ficou retido na peneira foi descartado.', 'ok'); checkMass(); }
         if (sid === 'des') h.coolH = 0;
-        if (sid === 'balC' && !h.hot) {
-          const target = Math.round(reading('balC') * 100) / 100;
-          balSettle = { t: 0, dur: 0.85, target: target, disp: target * 0.88, item: h };
-          readouts();
-          return;
-        }
+        if (sid === 'balC' && !h.hot) { bal.start('balC', h); return; }
         readouts(); logCap();
       });
     }
@@ -411,6 +407,38 @@
       }
     }
 
+    // a peça sai de onde estava (a casca chama ao pegar)
+    function lift(it) {
+      it.origin = { p: posOf(it), slot: it.slot, rot: [it.g.rotation.x, it.g.rotation.y, it.g.rotation.z] };
+      if (it.slot && (it.slot[0] === 'est' || it.slot[0] === 'des')) it.origin = { p: it.home0.slice(0, 3), slot: null, rot: [0, 0, 0] };
+      if (it.kind === 'mao') it.inMor = false;
+      if (it.kind === 'tampa' && it.onS) { if (it.g.parent !== sc.root3) sc.root3.attach(it.g); it.onS.tampa = null; it.onS = null; }
+      if (it.kind === 'sieve' && it.onF) {
+        if (it.tampa) { const tp = it.tampa; tp.onS = null; it.tampa = null; if (tp.g.parent !== sc.root3) sc.root3.attach(tp.g); glide(tp, tp.home0.slice(0, 3), [0, 0, 0], 0.25); }
+        if (it.g.parent !== sc.root3) sc.root3.attach(it.g);
+        it.onF = false; IT.fundo.sieve = null;
+      }
+      if (it.kind === 'fundo' && it.sieve) {   // o conjunto vai junto
+        const sv = it.sieve;
+        it.g.add(sv.g); sv.g.position.set(0, 3.6, 0); sv.g.rotation.set(0, 0, 0);
+        if (sv.tampa) { sv.g.add(sv.tampa.g); sv.tampa.g.position.set(0, 5.9, 0); sv.tampa.g.rotation.set(0, 0, 0); }
+      }
+      if (it.kind === 'almofariz') [IT.maoB, IT.maoP].forEach(function (p) { if (p.inMor) { p.inMor = false; glide(p, p.home0.slice(0, 3), p.restRot, 0.3); } });
+      unseat(it); readouts();
+    }
+    // pousou: a peneira e a tampa voltam a ser peças soltas em cima do fundo
+    function land(f) {
+      if (f.kind === 'fundo' && f.sieve) {
+        const sv = f.sieve, p = posOf(f);
+        sc.root3.add(sv.g); setPos(sv, p[0], p[1], p[2] + 3.6); sv.g.rotation.set(0, 0, 0);
+        if (sv.tampa) { sc.root3.add(sv.tampa.g); setPos(sv.tampa, p[0], p[1], p[2] + 9.5); sv.tampa.g.rotation.set(0, 0, 0); }
+      }
+      readouts();
+    }
+    function holdKind(tg) { const m = IT[tg]; return m && m.kind === 'mao' && m.inMor ? { k: 'destorroar', dur: 5 } : null; }
+    function heldHoldKind(h) { return h.kind === 'fundo' && h.sieve && h.sieve.un && h.sieve.un.md > 1e-5 ? { k: 'peneirar', dur: 5 } : null; }
+    function isPlaced(it) { return !!(it.slot || it.inMor || it.onF || it.onS || (it.kind === 'fundo' && it.sieve)); }
+
     const MOR_R = 4.2;
     function morC() { return posOf(IT.almofariz); }
     function pestlePose(h, dx, dy) {
@@ -459,7 +487,7 @@
       let mv = h.un.md * k;
       if (h.un.md - mv < 0.002) mv = h.un.md;
       const part = take(h.un, mv * (1 + h.un.w));
-      const pass = Object.assign({}, part, { md: part.md * PASS[h.size], sv: h.size });
+      const pass = Object.assign({}, part, { md: part.md * PASS[h.size] / (PASS[part.sv] || 1), sv: h.size });
       h.ret += part.md - pass.md;
       h.passed = (h.passed || 0) + pass.md;
       f.lot = mix(f.lot, pass);
@@ -569,25 +597,7 @@
       if (sc.estTex) sc.redraw(sc.estTex, String(S.estSP));
     }
     function tickReal(dt) {
-      if (balSettle) {
-        if (ST.balC.slots[0].it !== balSettle.item) {
-          balSettle = null;
-          readouts();
-        } else {
-          balSettle.t += dt;
-          const u = Math.min(1, balSettle.t / balSettle.dur);
-          if (u >= 1) {
-            balSettle = null;
-            if (root.EduSolosSound) root.EduSolosSound.get().balancaEstavel();
-            readouts();
-            logCap();
-          } else {
-            const osc = 1 - 0.14 * Math.exp(-u * 4.5) * Math.cos(u * 16);
-            balSettle.disp = Math.max(0, Math.round(balSettle.target * osc * 100) / 100);
-            readouts();
-          }
-        }
-      }
+      bal.tick(dt);
       if (S.spShow <= 0 || !sc.estTex) return;
       S.spShow -= dt; S.spBlink += dt;
       if (S.spShow <= 0) { S.spShow = 0; sc.redraw(sc.estTex, String(Math.round(S.estT))); return; }
@@ -633,74 +643,95 @@
       return out;
     }
     function hm(h) { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min'; }
-    function hintText() {
-      if (S.done) return 'A amostra está pronta para os ensaios.';
-      const stage0 = function (c) {
+    // o próximo passo: [dica, peça a pegar, onde usar]
+    function next(held) {
+      if (S.done) return ['A amostra está pronta para os ensaios.', null, null];
+      const fase = function (c) {
         if (c.M3 == null) return 0; if (empty(c)) return 1; if (c.M1 == null) return 2;
         if (c.slot && c.slot[0] === 'est') return 4; if (c.estH === 0) return 3; if (c.hot) return 5; if (c.M2 == null) return 6; return 7;
       };
-      const st = CAPS.map(stage0);
-      const inEst = st.some(function (s) { return s >= 4; });
-      const busyCap = st.some(function (s) { return s >= 2 && s < 7; });
-      if (busyCap || (IT.saco.lot && IT.saco.lot.md > 0.05 && st.every(function (s) { return s < 2; }))) {
+      const st = CAPS.map(fase), hc = held && held.kind === 'capsula' ? held : null;
+      // com uma cápsula na mão, a vez é dela; senão, a da primeira que está nessa fase
+      const vez = function (k) { return hc && fase(hc) === k ? hc : CAPS.filter(function (c, i) { return st[i] === k; })[0]; };
+      const quente = S.estSP < 105 || S.estSP > 110, inEst = st.some(function (s) { return s >= 4; });
+      if (st.some(function (s) { return s >= 2 && s < 7; }) || (IT.saco.lot && IT.saco.lot.md > 0.05 && st.every(function (s) { return s < 2; }))) {
         if (!inEst) {
-          const i = st.indexOf(Math.min.apply(null, st)), c = CAPS[i], s = st[i];
-          if (s === 0) return 'Leve a cápsula ' + c.n + ' vazia à balança de precisão.';
-          if (s === 1) return 'Pegue a concha, encha na bacia e despeje na cápsula ' + c.n + '.';
-          if (s === 2) return 'Leve a cápsula ' + c.n + ' com solo à balança de precisão.';
-          if (s === 3) {
-            if (S.estSP < 105 || S.estSP > 110) return 'Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / − no painel).';
-            return 'Leve a cápsula ' + c.n + ' à estufa: clique nela com a cápsula na mão.';
-          }
-        } else {
-          const out = CAPS.filter(function (c, i) { return st[i] === 3; });
-          if (out.length) return 'Ponha também a cápsula ' + out[0].n + ' na estufa.';
-          const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
-          if (ins.length) {
-            const mh = Math.min.apply(null, ins.map(function (c) { return c.estOk; }));
-            if (S.estSP < 105 || S.estSP > 110) return 'Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).';
-            if (mh < 16) return 'Passe o tempo no relógio (segure T, ou 3 para +6 h) até as cápsulas ficarem de 16 h a 24 h na estufa.';
-            return 'Tire as cápsulas da estufa (clique nela) e leve ao dessecador.';
-          }
-          const hot = CAPS.filter(function (c, i) { return st[i] === 5; });
-          if (hot.length) {
-            const inD = hot.filter(function (c) { return c.slot && c.slot[0] === 'des'; });
-            const fora = hot.filter(function (c) { return !(c.slot && c.slot[0] === 'des'); });
-            if (fora.length) return 'Ponha a cápsula ' + fora[0].n + ' no dessecador para esfriar.';
-            if (inD.length) return 'Passe uns 30 min no relógio (tecla 1 soma 10 min) para as cápsulas esfriarem.';
-          }
-          const cold = CAPS.filter(function (c, i) { return st[i] === 6; });
-          if (cold.length && cold[0].slot && cold[0].slot[0] === 'des') return 'Tire a cápsula ' + cold[0].n + ' do dessecador e pese na balança de precisão.';
-          if (cold.length) return 'Pese a cápsula ' + cold[0].n + ' fria na balança de precisão.';
+          const s = Math.min.apply(null, st), c = vez(s);
+          if (s === 0) return ['Leve a cápsula ' + c.n + ' vazia à balança de precisão.', c.id, 'balC'];
+          if (s === 1) return empty(IT.concha) ? ['Pegue a concha e encha na bacia.', 'concha', 'saco'] : ['Ponha o solo na cápsula ' + c.n + '.', 'concha', c.id];
+          if (s === 2) return ['Leve a cápsula ' + c.n + ' com solo à balança de precisão.', c.id, 'balC'];
+          if (quente) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
+          return ['Leve a cápsula ' + c.n + ' à estufa.', c.id, 'est'];
         }
+        const fora = vez(3);
+        if (fora) return ['Ponha também a cápsula ' + fora.n + ' na estufa.', fora.id, 'est'];
+        if (hc && fase(hc) === 5) return ['Ponha a cápsula ' + hc.n + ' no dessecador para esfriar.', hc.id, 'des'];
+        const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
+        if (ins.length) {
+          if (quente) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
+          if (Math.min.apply(null, ins.map(function (c) { return c.estOk; })) < 16) return ['Passe o tempo (R) até as cápsulas ficarem de 16 h a 24 h na estufa.', null, null];
+          return ['Tire as cápsulas da estufa e leve ao dessecador.', null, 'est'];
+        }
+        const hot = CAPS.filter(function (c, i) { return st[i] === 5; });
+        const solta = hot.filter(function (c) { return !(c.slot && c.slot[0] === 'des'); })[0];
+        if (solta) return ['Ponha a cápsula ' + solta.n + ' no dessecador para esfriar.', solta.id, 'des'];
+        if (hot.length) return ['Passe uns 30 min (R) para as cápsulas esfriarem.', null, null];
+        const fria = vez(6);
+        if (fria) return ['Leve a cápsula ' + fria.n + ' fria à balança de precisão.', fria.id, 'balC'];
       }
-      const co = IT.concha.lot;
-      if (co && co.md > 0.001 && co.w > W0 - 0.005 && IT.saco.lot && IT.saco.lot.md > 0.05) return 'Devolva à bacia o solo que sobrou na concha.';
-      if (IT.saco.lot && IT.saco.lot.md > 0.05) return 'Despeje a bacia na bandeja grande para secar ao ar.';
-      const bd = IT.bandeja.lot;
-      // Não trava esperando secagem ao ar: permite destorroar, repartir e peneirar imediatamente
+      const co = IT.concha.lot, sacoCheio = IT.saco.lot && IT.saco.lot.md > 0.05;
+      if (co && co.md > 0.001 && co.w > W0 - 0.005 && sacoCheio) return ['Devolva à bacia o solo que sobrou na concha.', 'concha', 'saco'];
+      if (sacoCheio) return ['Despeje a bacia na bandeja grande para secar ao ar.', 'saco', 'bandeja'];
+      // destorroar, repartir e peneirar não esperam a secagem ao ar
       if (!S.auto) {
-        const mo = IT.almofariz;
-        if (empty(mo)) return 'Com a concha, passe uma porção da bandeja para o almofariz.';
-        if (mo.lot.br < 1) {
-          const p = IT.maoB.inMor || IT.maoP.inMor;
-          return p ? 'Segure o clique esquerdo na mão de gral para destorroar.' : 'Pegue uma mão de gral e ponha no almofariz.';
-        }
-        return 'Torrões desfeitos. Devolva o solo do almofariz para a bandeja.';
+        const mo = IT.almofariz, mao = IT.maoB.inMor ? 'maoB' : IT.maoP.inMor ? 'maoP' : null;
+        if (empty(mo)) return ['Com a concha, passe uma porção da bandeja para o almofariz.', 'concha', empty(IT.concha) ? 'bandeja' : 'almofariz'];
+        if (mo.lot.br < 1) return mao ? ['Segure o clique na mão de gral para destorroar.', null, mao] : ['Ponha a mão de gral com borracha no almofariz.', 'maoB', 'almofariz'];
+        return ['Torrões desfeitos. Devolva o solo do almofariz para a bandeja.', 'almofariz', 'bandeja'];
       }
-      if (bd && bd.md > 0.05 && !S.nsplit) return 'Leve a bandeja grande ao repartidor (na mesa auxiliar à direita).';
-      const sv = SIEVES.filter(function (s) { return s.onF && s.un && s.un.md > 0.001; })[0];
-      if (sv) return sv.tampa ? 'Clique no fundo para pegar o conjunto e segure o clique para peneirar na mão.' : 'Ponha a tampa na peneira (opcional) ou clique no fundo e segure o clique para peneirar na mão.';
+      const bd = IT.bandeja.lot;
+      if (bd && bd.md > 0.05 && !S.nsplit) return ['Leve a bandeja grande ao repartidor.', 'bandeja', 'rep'];
+      const cheia = SIEVES.filter(function (s) { return s.onF && s.un && s.un.md > 0.001; })[0];
+      if (cheia) return ['Pegue o conjunto pelo fundo e segure o clique para peneirar.', 'fundo', null];
+      const pans = ['pan1', 'pan2', 'pan3', 'pan4'].map(function (k) { return IT[k]; });
+      // repartir pede uma bandeja vazia em cada saída
+      const repartir = function (msg, id) {
+        const sl = ST.rep.slots, cheiaRep = sl.filter(function (s) { return s.it && !empty(s.it); })[0];
+        if (cheiaRep) return ['Tire do repartidor a bandeja com solo e apoie na mesa.', cheiaRep.it.id, null];
+        const vazia = pans.filter(function (q) { return empty(q) && !q.slot; })[0];
+        if (sl.some(function (s) { return !s.it; }) && vazia) return ['Encaixe uma bandeja pequena vazia no repartidor.', vazia.id, 'rep'];
+        return [msg, id, 'rep'];
+      };
       const fl = IT.fundo.lot;
       if (fl && fl.md > 0.005) {
-        const d = DEST.filter(function (d) { return d.s === fl.sv && !S.dest[d.k]; })[0];
-        if (d && mass(fl) > d.need * 2.2) return 'Há solo demais no fundo para ' + d.n.toLowerCase() + ' (máx. ' + fmtG(d.need * 2.2) + '): leve ao repartidor para dividir.';
-        return d ? 'Despeje o fundo na bandeja de ' + d.n.toLowerCase() + ', na prateleira.' : 'Despeje o fundo numa bandeja pequena vazia.';
+        const d = DEST.filter(function (q) { return q.s === fl.sv && !S.dest[q.k]; })[0];
+        if (d && fl.md > d.need * 2.2) return repartir('Há solo demais no fundo para ' + d.n.toLowerCase() + '. Leve ao repartidor para dividir.', 'fundo');
+        const vazia = pans.filter(empty)[0];
+        return d ? ['Despeje o fundo na bandeja de ' + d.n.toLowerCase() + ', na prateleira.', 'fundo', 'dest:' + d.k] : ['Despeje o fundo numa bandeja pequena vazia.', 'fundo', vazia ? vazia.id : null];
       }
-      const d = DEST.filter(function (d) { return !S.dest[d.k]; })[0];
-      if (!d) return '';
-      if (d.s) return d.n + ' precisa de ' + fmtG(d.need) + ' passando em ' + d.s + ': ponha a peneira sobre o fundo e despeje.';
-      return 'A granulometria precisa de 1.000 g da amostra inteira: despeje na bandeja dela.';
+      const d = DEST.filter(function (q) { return !S.dest[q.k]; })[0];
+      if (!d) return ['', null, null];
+      // porção já peneirada, numa bandeja pequena, para uma das bandejas que faltam
+      for (let i = 0; i < DEST.length; i++) {
+        const q = DEST[i], b = q.s && !S.dest[q.k] ? pans.filter(function (x) { return !empty(x) && x.lot.sv === q.s && x.lot.md >= q.need * 0.995; })[0] : null;
+        if (b && b.lot.md > q.need * 2.2) return repartir('Há solo demais para ' + q.n.toLowerCase() + '. Reparta de novo.', b.id);
+        if (b) return ['Despeje a porção na bandeja de ' + q.n.toLowerCase() + ', na prateleira.', b.id, 'dest:' + q.k];
+      }
+      const p = pans.filter(function (q) { 
+        if (empty(q)) return false;
+        if (!d.s) return !q.lot.sv && q.lot.md >= d.need * 0.995;
+        const antes = q.lot.sv ? PASS[q.lot.sv] || 0 : 1;   // já passou numa mais grossa: rende mais na fina
+        return PASS[d.s] < antes && q.lot.md * PASS[d.s] / antes >= d.need * 0.995;
+      }).sort(function (a, b) { return a.lot.md - b.lot.md; })[0];
+      if (!d.s) {
+        if (p && p.lot.md > d.need * 2.2) return repartir('A granulometria pede cerca de 1 kg. Reparta esta porção de novo.', p.id);
+        return ['Despeje uma porção sem peneirar na bandeja de granulometria.', p ? p.id : null, 'dest:gra'];
+      }
+      const pen = SIEVES.filter(function (s) { return s.size === d.s; })[0], outra = SIEVES.filter(function (s) { return s.onF && s !== pen; })[0];
+      if (held && held.kind === 'sieve' && held !== pen) return ['Guarde a ' + held.name.toLowerCase() + ' no suporte.', held.id, 'rack'];
+      if (outra) return ['Tire a ' + outra.name.toLowerCase() + ' do fundo e guarde no suporte.', outra.id, 'rack'];
+      if (!pen.onF) return [d.n + ' pede o que passa em ' + d.s + ': ponha essa peneira sobre o fundo.', pen.id, 'fundo'];
+      return ['Despeje uma porção na peneira de ' + d.s + '.', p ? p.id : null, pen.id];
     }
 
     // o que pode ter saído errado: aparece no menu durante o ensaio e no resumo no fim
@@ -721,7 +752,7 @@
     function steps() {
       const n = function (f) { return CAPS.filter(f).length; };
       const bd = IT.bandeja.lot;
-      const L = [
+      return SYS.steps([
         ['Pesar as três cápsulas vazias na balança de precisão', n(function (c) { return c.M3 != null; }), 3],
         ['Encher cada cápsula com a concha e pesar com o solo úmido', n(function (c) { return c.M1 != null; }), 3],
         ['Ajustar a estufa para 105 °C a 110 °C', S.estSP >= 105 && S.estSP <= 110 ? 1 : 0, 1],
@@ -731,14 +762,7 @@
         ['Destorroar no almofariz com a mão de gral de borracha', S.auto ? 1 : 0, 1],
         ['Repartir a amostra no repartidor', S.nsplit ? 1 : 0, 1],
         ['Peneirar e encher as quatro bandejas da prateleira', DEST.filter(function (d) { return S.dest[d.k]; }).length, 4]
-      ];
-      let cur = false;
-      return L.map(function (l) {
-        const done = l[1] >= l[2];
-        const r = { t: l[0], n: l[1], of: l[2], done: done, cur: !done && !cur };
-        if (r.cur) cur = true;
-        return r;
-      });
+      ]);
     }
 
     function infoText(k) {
@@ -774,10 +798,16 @@
     function reset() {
       S = fresh();
       sc.resetSeed();
-      balSettle = null;
+      bal.cancel();
       homeAll();
     }
 
+    const G = SYS.guide(IT, next);
+    // o quadro branco tem 6 linhas para as 9 etapas
+    function boardSteps() {
+      const s = steps(), d = function (a, b) { return { done: s[a].done && s[b == null ? a : b].done }; };
+      return [d(0, 1), d(2, 3), d(4), d(5), d(6), d(7, 8)];
+    }
     return {
       getState: function () { return S; },
       reset: reset,
@@ -809,7 +839,9 @@
       clockInfo: clockInfo,
       timeSugs: timeSugs,
       hm: hm,
-      hintText: hintText,
+      next: G.next, hintText: G.hintText, guideTarget: G.guideTarget,
+      lift: lift, land: land, holdKind: holdKind, heldHoldKind: heldHoldKind, isPlaced: isPlaced, boardSteps: boardSteps,
+      readings: function () { return lastR; },
       issues: issues,
       steps: steps,
       reading: reading,

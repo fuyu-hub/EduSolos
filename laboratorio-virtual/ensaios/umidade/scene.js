@@ -70,23 +70,8 @@
     const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
     if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
-    const IT = {}, ST = {};
-    // poses na mão centralizadas em engine/poses.js
-    function item(id, kind, g, o) {
-      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-      const it = Object.assign({ id: id, kind: kind, g: g, slot: null, drag: true, lip: 4, on: null, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-      g.userData.it = id;
-      IT[id] = it;
-      return it;
-    }
-    function station(id, g, o) {
-      const s = Object.assign({ id: id, g: g, slots: [] }, o || {});
-      g.userData.st = id;
-      ST[id] = s;
-      return s;
-    }
-    function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-    function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
+    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT }), IT = kit.IT, ST = kit.ST, item = kit.item, posOf = kit.posOf, setPos = kit.setPos;
+    function station(id, g, x) { return kit.station(id, g, x.pan ? [x.pan] : [], x); }
     const FLAME = new T.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.82, depthWrite: false });
     const FLAME_A = new T.MeshBasicMaterial({ color: '#ff6a14', transparent: true, opacity: 0.72, depthWrite: false });
     const FLAME_Y = new T.MeshBasicMaterial({ color: '#ffbd38', transparent: true, opacity: 0.68, depthWrite: false, blending: T.AdditiveBlending });
@@ -126,7 +111,7 @@
     station('bacia', bacia, { name: 'Amostra úmida (' + SOIL.n.toLowerCase() + ')', anchor: [28, 50, Z + 7] });
     const balP = new T.Group(); root3.add(balP);
     const BALP = balancaBancada(balP, 52, 24, 24, 30, Z + 6.8, 0, { digits: 6, unit: 'g' });
-    station('bal', balP, { name: 'Balança de precisão (200 g, 0,01 g)', anchor: [BALP.pan[0], BALP.pan[1], BALP.pan[2]], pan: BALP.pan, cap: 200, d: 0.01, tex: BALP.tex });
+    station('bal', balP, { name: 'Balança de precisão', readout: { key: 'bal', post: 0 }, anchor: [BALP.pan[0], BALP.pan[1], BALP.pan[2]], pan: BALP.pan, cap: 200, d: 0.01, tex: BALP.tex });
 
     // concha de inox curva compartilhada (models/recipientes.js)
     const conchaG = grp(root3, 40, 78, Z);
@@ -228,10 +213,10 @@
       frG
     );
     const frS = _frig.frS, vapor = _frig.vapor;
-    item('frig', 'frig', frG, { name: 'Frigideira com a espátula', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig', holdOffset: [18, -16, -42] });
+    item('frig', 'frig', frG, { name: 'Frigideira', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig', holdOffset: [18, -16, -42] });
     const balG = new T.Group(); root3.add(balG);
     const BALG = balancaBancada(balG, 286, 20, 28, 34, Z + 7.9, 11, { digits: 6, unit: 'g' });
-    station('balG', balG, { name: 'Balança de 1,5 kg (0,1 g)', anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
+    station('balG', balG, { name: 'Balança de 1,5 kg', readout: { key: 'balG', post: 3 }, anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
     // placa de vidro borossilicato lapidada (modelo canônico REC.vidroVapor)
     const viG = grp(root3, 300, 76, Z);
     const _vi = root.EduSolosModels.recipientes.vidroVapor({ T: T, MT: MT }, viG);

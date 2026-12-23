@@ -452,6 +452,13 @@ Desempenho (6.1): sem mapa de ambiente nem luzes pontuais (só hemisférica, amb
    - **Menisco:** vista mais afastada, mostrador ampliado ao lado (`hud.setGauge`) e traço que fica verde no ponto certo. **Termômetro:** desce pelo gargalo, a coluna sobe e a leitura acompanha.
    - **Garrafa de café:** o bico faz parte da borda.
 
+39. Versão 17 (23/12/2026), sistemas comuns:
+   - `engine/assay-shell.js` e `engine/systems.js` concentram mão, mira, gestos, foco, teclado, balança, conta-gotas, dica e seta. Os quatro `index.js` passaram de 2.890 para cerca de 335 linhas.
+   - **Seta-guia fora da tela:** um sinal discreto na borda mostra para que lado virar (`hud.setEdge`).
+   - **Guia:** dica e seta saem de `next`, e seguir só a guia leva ao fim nos quatro ensaios. No ensaio 1, uma porção já peneirada pode ir para uma peneira mais fina.
+   - **Mostrador:** manômetro do speedy com valor e faixa, porcentagem ao destorroar e ao peneirar, força dos dedos no torrão. **Visor:** o ensaio 3 ganhou a leitura das duas balanças na tela.
+   - A peça devolvida volta ao lugar exato dela; só desvia se outra estiver em cima.
+
 ## 7.0.16 Observações dos testes (versão 14)
 
 - `pen_test.js`, `fps_test.js`, `tat_test.js` e `umi_test.js` ok. A cena do ensaio 6 tem 881 malhas e 212 mil triângulos, perto do ensaio 1. No caminho certo a curva sai a menos de 0,2 ponto da referência; sem desmanchar e sem lavar, o Mg sobe de 155 g para 250 g e os dois problemas aparecem no resumo.

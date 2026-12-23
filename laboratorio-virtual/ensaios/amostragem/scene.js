@@ -102,23 +102,8 @@
     if (!LR) P.bench(root3, BL, Z, { pillars: [0, 148, 296, 440] });
 
     function mass(l) { return l ? l.md * (1 + l.w) : 0; }
-    const IT = {}, ST = {};
-    // poses na mão centralizadas em engine/poses.js
-    function item(id, kind, g, o) {
-      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-      const it = Object.assign({ id: id, kind: kind, g: g, lot: null, slot: null, drag: true, lip: 6, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-      g.userData.it = id;
-      IT[id] = it;
-      return it;
-    }
-    function station(id, g, slots, o) {
-      const s = Object.assign({ id: id, g: g, slots: (slots || []).map(function (p) { return { p: p, it: null }; }) }, o || {});
-      g.userData.st = id;
-      ST[id] = s;
-      return s;
-    }
-    function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-    function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
+    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT }), IT = kit.IT, ST = kit.ST, station = kit.station, posOf = kit.posOf, setPos = kit.setPos;
+    function item(id, kind, g, x) { return kit.item(id, kind, g, Object.assign({ lot: null, lip: 6 }, x)); }
 
     // ---- prateleira com as 4 bandejas de destino
     const shelf = new T.Group(); root3.add(shelf);
@@ -378,7 +363,7 @@
       const g = grp(root3, x, y, Z + 3);
       root.EduSolosModels.recipientes.maoGral({ T: T, M: M, put: put }, g, { rubber: rubber });
       g.position.y = Z + 3; g.rotation.z = -Math.PI / 2;
-      return item(id, 'mao', g, { name: rubber ? 'Mão de gral com borracha' : 'Mão de gral de porcelana', rubber: rubber, lie: true });
+      return item(id, 'mao', g, { name: rubber ? 'Mão de gral com borracha' : 'Mão de gral de porcelana', rubber: rubber, restRot: [0, 0, -Math.PI / 2], restZ: 3 });
     }
     pestle('maoB', MAO_X, 74, true);
     pestle('maoP', MAO_X, 83, false);
