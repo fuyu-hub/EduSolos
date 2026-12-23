@@ -432,19 +432,19 @@
       cyl(g, f[0], f[1], z, 9.5, 2.4, '#475569', 12);
     });
     // tambor azul de circulação de água com 3 aros de reforço
-    cyl(g, x - 150, y - 150, z, 26, 80, '#2e6ec6', 32, null, true);
-    [16, 42, 68].forEach(function (rz) { cyl(g, x - 150, y - 150, z + rz, 26.8, 2.2, '#2258a6', 32, null, true); });
-    disc(g, x - 150, y - 150, z + 60, 25, '#3f7ed4');
+    cyl(g, x - 150, y - 150, z, 26, 80, '#40628c', 32, null, true);
+    [16, 42, 68].forEach(function (rz) { cyl(g, x - 150, y - 150, z + rz, 26.8, 2.2, '#335073', 32, null, true); });
+    disc(g, x - 150, y - 150, z + 60, 25, '#50739c');
     // tubos de revestimento empilhados
     for (let k = 0; k < 4; k++) box(g, x - 120 + k * 7.2, y - 150, z, 6, 112, 6, STEEL);
 
     // guincho motorizado amarelo com tambor de corda e alavanca
     const w = [x + 90, y - 90];
     box(g, w[0] - 20, w[1] - 16, z, 40, 32, 3, '#3a454c');
-    box(g, w[0] - 18, w[1] - 14, z + 3, 36, 28, 24, '#e0a63a');
-    cylX(g, w[0] - 18, w[1], z + 35, 8.2, 36, '#d9cfa8', 24);
-    box(g, w[0] - 15, w[1] - 4, z + 27, 4, 8, 9, '#b87d1a');
-    box(g, w[0] + 11, w[1] - 4, z + 27, 4, 8, 9, '#b87d1a');
+    box(g, w[0] - 18, w[1] - 14, z + 3, 36, 28, 24, '#b58c44');
+    cylX(g, w[0] - 18, w[1], z + 35, 8.2, 36, '#cfc7a6', 24);
+    box(g, w[0] - 15, w[1] - 4, z + 27, 4, 8, 9, '#8f6a2e');
+    box(g, w[0] + 11, w[1] - 4, z + 27, 4, 8, 9, '#8f6a2e');
     rod(g, [w[0] + 18, w[1] + 8, z + 20], [w[0] + 24, w[1] + 12, z + 46], 1.1, '#1e293b', 8);
     rod(g, [x + 2, y, z + 476], [w[0], w[1], z + 41], 0.7, '#d9cfa8', 8);
 
