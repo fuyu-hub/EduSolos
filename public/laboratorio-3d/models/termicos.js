@@ -20,6 +20,17 @@
     const bx = d.bx, cyl = d.cyl, plane = d.plane, label = d.label, button = d.button || function () {};
     const EX = cfg.EX, EW = cfg.EW, ED = cfg.ED, EH = cfg.EH, EY = cfg.EY;
 
+    // sombra de contato suave sob a estufa (não bloqueia raycast nem colisão)
+    if (MT && MT.tex && MT.tex.aoContact) {
+      const aoMatE = MT.basicShared('#ffffff', { map: MT.tex.aoContact, transparent: true, opacity: 0.68, depthWrite: false });
+      const aoM = new T.Mesh(new T.PlaneGeometry(EW + 10, ED + 10), aoMatE);
+      aoM.rotation.x = -Math.PI / 2;
+      aoM.position.set(EX + EW / 2, Z + 0.14, EY + ED / 2);
+      aoM.castShadow = false; aoM.receiveShadow = false;
+      aoM.userData.ns = true; aoM.raycast = function () {};
+      est.add(aoM);
+    }
+
     // 4 pés de borracha reforçados
     [[EX + 4, EY + 4], [EX + EW - 4, EY + 4], [EX + 4, EY + ED - 4], [EX + EW - 4, EY + ED - 4]].forEach(function (f) {
       cyl(est, f[0], f[1], Z, 1.9, 0.85, M.foot, 16);
@@ -44,20 +55,28 @@
     cyl(est, EX + EW / 2, EY + ED / 2, Z + EH + 9.7, 2.9, 0.55, M.chrome, 24);
     bx(est, EX + EW / 2 - 1.4, EY + ED / 2 - 0.22, Z + EH + 10.25, 2.8, 0.44, 0.85, M.plasticDark, false);
 
-    // câmara interna de aço inox escovado
-    bx(est, EX + 1.6, EY + 1.6, Z + 2.15, EW - 3.2, 0.35, EH - 2.55, M.steel, false);
-    bx(est, EX + 1.6, EY + 2.0, Z + 2.15, 0.35, ED - 3.6, EH - 2.55, M.steel, false);
-    bx(est, EX + EW - 1.95, EY + 2.0, Z + 2.15, 0.35, ED - 3.6, EH - 2.55, M.steel, false);
-    bx(est, EX + 2.0, EY + 2.0, Z + EH - 0.45, EW - 4.0, ED - 3.6, 0.35, M.steel, false);
-    bx(est, EX + 2.0, EY + 2.0, Z + 2.1, EW - 4.0, ED - 3.6, 0.35, M.steel, false);
+    // M32: câmara interna em aço inox escurecido pelo calor + leve brilho quente da resistência traseira
+    const chamberM = new T.MeshStandardMaterial({ color: 0x7c8288, metalness: 0.72, roughness: 0.38 });
+    bx(est, EX + 1.6, EY + 1.6, Z + 2.15, EW - 3.2, 0.35, EH - 2.55, chamberM, false);
+    bx(est, EX + 1.6, EY + 2.0, Z + 2.15, 0.35, ED - 3.6, EH - 2.55, chamberM, false);
+    bx(est, EX + EW - 1.95, EY + 2.0, Z + 2.15, 0.35, ED - 3.6, EH - 2.55, chamberM, false);
+    bx(est, EX + 2.0, EY + 2.0, Z + EH - 0.45, EW - 4.0, ED - 3.6, 0.35, chamberM, false);
+    bx(est, EX + 2.0, EY + 2.0, Z + 2.1, EW - 4.0, ED - 3.6, 0.35, chamberM, false);
+    // fundo interno limpo em aço inox (sem barra flutuante)
 
-    // 2 prateleiras aramadas cromadas com trilhos laterais
+    // 2 prateleiras aramadas cromadas com arames 3D reais (3-4 mm) e trilhos laterais
     const SHELVES = [Z + 16, Z + 31];
     SHELVES.forEach(function (sz) {
-      const gp = plane(est, EW - 4.2, ED - 6, M.grid, EX + EW / 2, EY + 3 + (ED - 6) / 2, sz, -Math.PI / 2);
-      gp.receiveShadow = true;
-      K.rod(est, [EX + 2.0, EY + 3, sz], [EX + EW - 2.0, EY + 3, sz], 0.3, M.chrome, 8);
-      K.rod(est, [EX + 2.0, EY + ED - 3, sz], [EX + EW - 2.0, EY + ED - 3, sz], 0.3, M.chrome, 8);
+      K.rod(est, [EX + 2.0, EY + 3, sz], [EX + EW - 2.0, EY + 3, sz], 0.32, M.chrome, 8);
+      K.rod(est, [EX + 2.0, EY + ED - 3, sz], [EX + EW - 2.0, EY + ED - 3, sz], 0.32, M.chrome, 8);
+      for (let wi = 0; wi < 7; wi++) {
+        const wy = EY + 5 + wi * ((ED - 10) / 6);
+        K.rod(est, [EX + 2.2, wy, sz], [EX + EW - 2.2, wy, sz], 0.18, M.chrome, 6);
+      }
+      for (let wx = 0; wx < 5; wx++) {
+        const xx = EX + 5 + wx * ((EW - 10) / 4);
+        K.rod(est, [xx, EY + 3, sz - 0.12], [xx, EY + ED - 3, sz - 0.12], 0.16, M.steel, 6);
+      }
       bx(est, EX + 1.98, EY + 2.5, sz - 0.5, 0.4, ED - 5, 0.5, M.steelDark, false);
       bx(est, EX + EW - 2.38, EY + 2.5, sz - 0.5, 0.4, ED - 5, 0.5, M.steelDark, false);
     });

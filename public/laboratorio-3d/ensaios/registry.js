@@ -56,6 +56,9 @@
     n: 'Amostragem e preparação',
     files: [
       'ensaios/amostragem/scene.js',
+      'ensaios/amostragem/estufa.js',
+      'ensaios/amostragem/preparo.js',
+      'ensaios/amostragem/guia.js',
       'ensaios/amostragem/rules.js',
       'ensaios/amostragem/notebook.js',
       'ensaios/amostragem/index.js'
@@ -81,6 +84,10 @@
     n: 'Umidade por métodos rápidos',
     files: [
       'ensaios/umidade/scene.js',
+      'ensaios/umidade/espatula.js',
+      'ensaios/umidade/speedy.js',
+      'ensaios/umidade/fogo.js',
+      'ensaios/umidade/guia.js',
       'ensaios/umidade/rules.js',
       'ensaios/umidade/notebook.js',
       'ensaios/umidade/index.js'
@@ -89,9 +96,43 @@
     // a mesma areia argilosa úmida nos três métodos; a referência é a umidade em estufa dela (W0)
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
-  // os próximos, quando existirem:
-  // register('lim', { n: 'Limites de liquidez e plasticidade', files: ['ensaios/limites/...'], factory: 'EduSolosEnsaioLim', ... });
+  register('pic', {
+    n: 'Massa específica dos grãos',
+    files: [
+      'ensaios/picnometro/scene.js',
+      'ensaios/picnometro/rules.js',
+      'ensaios/picnometro/notebook.js',
+      'ensaios/picnometro/index.js'
+    ],
+    factory: 'EduSolosEnsaioPic',
+    // amostra seca ao ar passante na peneira 2,0 mm (ABNT NBR 17212:2025)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+  register('lim', {
+    n: 'Limites de liquidez e plasticidade',
+    files: [
+      'ensaios/limites/scene.js',
+      'ensaios/limites/liquidez.js',
+      'ensaios/limites/plasticidade.js',
+      'ensaios/limites/umidade.js',
+      'ensaios/limites/guia.js',
+      'ensaios/limites/rules.js',
+      'ensaios/limites/notebook.js',
+      'ensaios/limites/index.js'
+    ],
+    factory: 'EduSolosEnsaioLim',
+    // a parte do ensaio 1 que passou em 0,42 mm (LL 32, LP 19)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim'];
+  function nextOf(id) {
+    const idx = ORDER.indexOf(id);
+    if (idx < 0 || idx >= ORDER.length - 1) return null;
+    const nxt = REG[ORDER[idx + 1]];
+    return nxt ? { id: nxt.id, n: nxt.n } : null;
+  }
 
   root.EduSolosAssays = { register: register, has: has, get: get, list: list, ready: ready, load: load, preload: preload,
-    create: create };
+    create: create, nextOf: nextOf };
 })(this);

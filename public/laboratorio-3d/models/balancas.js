@@ -103,6 +103,17 @@
     const hb = 4.2, hr = panH - 2.2, footH = 0.55;
     const cx = 0, cy = y0 + (depth - 8) / 2 + 1;   // = -3.0 cm
 
+    // sombra de contato suave sob a base da balança (não bloqueia raycast nem colisão)
+    if (MT && MT.tex && MT.tex.aoContact) {
+      const aoMat = MT.basicShared('#ffffff', { map: MT.tex.aoContact, transparent: true, opacity: 0.62, depthWrite: false });
+      const aoS = new T.Mesh(new T.PlaneGeometry(w + 7, depth + 7), aoMat);
+      aoS.rotation.x = -Math.PI / 2;
+      aoS.position.set(0, Z + 0.12, 0);
+      aoS.castShadow = false; aoS.receiveShadow = false;
+      aoS.userData.ns = true; aoS.raycast = function () {};
+      g.add(aoS);
+    }
+
     // 4 pés niveladores de borracha com haste roscada metálica
     [[x0 + 2.0, y0 + 2.0], [x0 + w - 2.0, y0 + 2.0], [x0 + 2.0, y0 + depth - 2.0], [x0 + w - 2.0, y0 + depth - 2.0]].forEach(function (f) {
       cyl(g, f[0], f[1], Z, 1.05, 0.34, M.foot, 14);
@@ -163,7 +174,7 @@
     lcdM.position.set(x0 + w * 0.58, (pz0 + pz1) / 2 + 0.42 * Math.cos(a) + 0.32, py0 + 3.3 + 0.42 * Math.sin(a));
     lcdM.rotation.x = a - Math.PI / 2; g.add(lcdM);
 
-    const keyCols = ['#2563eb', '#16a34a', '#64748b', '#dc2626'];
+    const keyCols = ['#3b5f8a', '#3d7a5a', '#64748b', '#9e4747'];
     for (let i = 0; i < 4; i++) {
       const km = dep.phoKey(keyCols[i], 45);
       const b = new T.Mesh(new T.CylinderGeometry(0.62, 0.68, 0.36, 16), km);
@@ -216,6 +227,17 @@
 
     const g = new T.Group();
     const Z = 0;
+
+    // sombra de contato suave sob a plataforma (não bloqueia raycast nem colisão)
+    if (MT && MT.tex && MT.tex.aoContact) {
+      const aoMatP = MT.basicShared('#ffffff', { map: MT.tex.aoContact, transparent: true, opacity: 0.68, depthWrite: false });
+      const aoP = new T.Mesh(new T.PlaneGeometry(54, 52), aoMatP);
+      aoP.rotation.x = -Math.PI / 2;
+      aoP.position.set(0, Z + 0.14, 0);
+      aoP.castShadow = false; aoP.receiveShadow = false;
+      aoP.userData.ns = true; aoP.raycast = function () {};
+      g.add(aoP);
+    }
 
     // 4 pés de borracha com haste roscada (relativos ao centro da plataforma)
     [[-19, -18], [19, -18], [-19, 18], [19, 18]].forEach(function (f) {
@@ -271,7 +293,7 @@
       lcd.userData = { part: 'visor_lcd', dynamic: true };
     }
 
-    const pKeyCols = ['#2563eb', '#16a34a', '#64748b', '#d97706', '#dc2626'];
+    const pKeyCols = ['#3b5f8a', '#3d7a5a', '#64748b', '#a36b2c', '#9e4747'];
     for (let i = 0; i < 5; i++) {
       bx(head, -11.8 + i * 5.0, 4.06, 1.5, 3.6, 0.55, 2.5, dep.phoKey(pKeyCols[i], 40), false);
     }

@@ -46,7 +46,7 @@
 
       // Painel de janela com luz natural fria
       const winGeo = mkGeo(new T.PlaneGeometry(12, 4.4));
-      const winM = mkMat(1.25, 1.42, 1.62, T.DoubleSide);
+      const winM = mkMat(1.52, 1.56, 1.62, T.DoubleSide);
       const win = new T.Mesh(winGeo, winM);
       win.position.set(-11.9, 1.2, -1);
       win.rotation.y = Math.PI / 2;
@@ -54,7 +54,7 @@
 
       // Rebatedor quente suave no lado oposto
       const warmGeo = mkGeo(new T.PlaneGeometry(10, 4.2));
-      const warmM = mkMat(1.05, 0.96, 0.85, T.DoubleSide);
+      const warmM = mkMat(1.12, 1.04, 0.92, T.DoubleSide);
       const warm = new T.Mesh(warmGeo, warmM);
       warm.position.set(11.9, 0.6, 1.5);
       warm.rotation.y = -Math.PI / 2;
@@ -191,9 +191,33 @@
       }
       speck(g, w, h, 4200, ['rgba(120,116,108,.10)', 'rgba(255,255,255,.14)', 'rgba(150,146,138,.08)'], 0.4, 1.3);
       // rejunte nas bordas de cada placa (metade em cada lado da emenda, para a repetição fechar)
-      g.fillStyle = '#9a968e';
-      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.2, 0, 2.4, h); g.fillRect(0, i * P - 1.2, w, 2.4); }
+      g.fillStyle = '#8b8378';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.3, 0, 2.6, h); g.fillRect(0, i * P - 1.3, w, 2.6); }
     });
+    // rugosidade do piso cerâmico (linear): placas acetinadas (76-100) + rejunte fosco (#ebebeb)
+    tex.pisoRough = draw(512, 512, function (g, w, h) {
+      const P = w / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const v0 = Math.round(76 + rnd() * 24);
+        const v1 = Math.min(110, v0 + Math.round(6 + rnd() * 10));
+        const cx = (i + 0.3 + rnd() * 0.4) * P, cy = (j + 0.3 + rnd() * 0.4) * P;
+        const rg = g.createRadialGradient(cx, cy, P * 0.08, cx, cy, P * 0.85);
+        rg.addColorStop(0, 'rgb(' + v0 + ',' + v0 + ',' + v0 + ')');
+        rg.addColorStop(1, 'rgb(' + v1 + ',' + v1 + ',' + v1 + ')');
+        g.fillStyle = rg;
+        g.fillRect(i * P, j * P, P, P);
+      }
+      g.fillStyle = '#ebebeb';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.5, 0, 3.0, h); g.fillRect(0, i * P - 1.5, w, 3.0); }
+    }, false);
+    // relevo do piso cerâmico (linear): microtextura sutil + sulco do rejunte
+    tex.pisoBump = draw(256, 256, function (g, w, h) {
+      const P = w / 4;
+      g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 1400, ['rgba(255,255,255,.18)', 'rgba(140,140,140,.14)'], 0.4, 1.2);
+      g.fillStyle = '#505050';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.0, 0, 2.0, h); g.fillRect(0, i * P - 1.0, w, 2.0); }
+    }, false);
     // pintura de parede: quase branca, com manchas largas e bem fracas de rolo (multiplica a cor da parede);
     // repete a cada 2 m
     tex.parede = draw(256, 256, function (g, w, h) {
@@ -208,6 +232,20 @@
       }
       speck(g, w, h, 900, ['rgba(0,0,0,.035)', 'rgba(255,255,255,.06)'], 0.4, 1.0);
     });
+    // relevo sutil de pintura a rolo (linear, seamless)
+    tex.paredeBump = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 64; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 8 + rnd() * 24, v = rnd() < 0.5 ? 245 : 165;
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.20)');
+          rg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      speck(g, w, h, 1800, ['rgba(255,255,255,.16)', 'rgba(90,90,90,.15)'], 0.4, 1.1);
+    }, false);
     // reboco da fachada: grão mais grosso e manchas de tempo mais marcadas
     tex.reboco = draw(256, 256, function (g, w, h) {
       g.fillStyle = '#efefef'; g.fillRect(0, 0, w, h);
@@ -221,6 +259,35 @@
       }
       speck(g, w, h, 5000, ['rgba(0,0,0,.06)', 'rgba(255,255,255,.12)', 'rgba(120,110,95,.05)'], 0.4, 1.2);
     });
+    // relevo de reboco externo (linear, seamless, mais marcante que a pintura interna)
+    tex.rebocoBump = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 8 + rnd() * 30, v = rnd() < 0.5 ? 250 : 120;
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.28)');
+          rg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      speck(g, w, h, 3600, ['rgba(255,255,255,.24)', 'rgba(65,65,65,.24)'], 0.4, 1.4);
+    }, false);
+    // relevo granular de solo (linear, seamless) para dar textura tátil às amostras sob luz PBR
+    tex.soilBump = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 3 + rnd() * 14, v = rnd() < 0.5 ? 235 : 45;
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.36)');
+          rg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      speck(g, w, h, 6500, ['rgba(255,255,255,.35)', 'rgba(20,20,20,.38)'], 0.5, 1.9);
+    }, false);
+    tex.soilBump.repeat.set(3, 3);
     // azulejo branco de 15 cm com rejunte cinza (o tanque e a base dos balcões de alvenaria); 4 x 4 peças por repetição
     tex.azulejo = draw(256, 256, function (g, w, h) {
       const P = w / 4;
@@ -229,16 +296,35 @@
         g.fillStyle = 'rgb(' + Math.round(240 * k) + ',' + Math.round(242 * k) + ',' + Math.round(240 * k) + ')';
         g.fillRect(i * P, j * P, P, P);
       }
-      g.fillStyle = '#b9bdbb';
+      g.fillStyle = '#a6aaa6';
       for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1, 0, 2, h); g.fillRect(0, i * P - 1, w, 2); }
     });
-    // forro de PVC branco em réguas
+    // rugosidade e relevo do azulejo branco (linear): esmalte brilhante (44-58) + rejunte fosco e rebaixado
+    tex.azulejoRough = draw(256, 256, function (g, w, h) {
+      const P = w / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const v = Math.round(44 + rnd() * 14);
+        g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        g.fillRect(i * P, j * P, P, P);
+      }
+      g.fillStyle = '#ebebeb';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1.2, 0, 2.4, h); g.fillRect(0, i * P - 1.2, w, 2.4); }
+    }, false);
+    tex.azulejoBump = draw(256, 256, function (g, w, h) {
+      const P = w / 4;
+      g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#bcbcbc'; g.lineWidth = 2;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) g.strokeRect(i * P + 2, j * P + 2, P - 4, P - 4);
+      g.fillStyle = '#484848';
+      for (let i = 0; i <= 4; i++) { g.fillRect(i * P - 1, 0, 2, h); g.fillRect(0, i * P - 1, w, 2); }
+    }, false);
+    // forro de PVC branco em réguas (claro e limpo)
     tex.forro = draw(256, 256, function (g, w, h) {
-      g.fillStyle = '#f4f4f1'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f8f8f5'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 8; i++) {
         const y = i * 32;
-        g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, y, w, 2);
-        g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(0, y + 2, w, 1);
+        g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, y, w, 2);
+        g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, y + 2, w, 1);
       }
     });
     // madeira das mãos de gral e dos bancos
@@ -287,6 +373,67 @@
       g.fillStyle = '#9aa894'; g.fillRect(0, h * 0.9, w, h * 0.1);
     });
 
+    // texturas de iluminação LED, AO de contato/cantos e manchas de sol das janelas
+    tex.ledDiffuser = draw(128, 32, function (g, w, h) {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#cfd4d8');
+      gr.addColorStop(0.18, '#f5f7f8');
+      gr.addColorStop(0.5, '#ffffff');
+      gr.addColorStop(0.82, '#f5f7f8');
+      gr.addColorStop(1, '#cfd4d8');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    tex.ledDiffuser.wrapS = tex.ledDiffuser.wrapT = T.ClampToEdgeWrapping;
+    tex.ledGlow = draw(128, 64, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      g.save();
+      g.translate(w / 2, h / 2);
+      g.scale(1, h / w);
+      const rg = g.createRadialGradient(0, 0, 2, 0, 0, w / 2);
+      rg.addColorStop(0, 'rgba(255,253,244,0.85)');
+      rg.addColorStop(0.35, 'rgba(255,251,236,0.42)');
+      rg.addColorStop(0.72, 'rgba(246,248,255,0.12)');
+      rg.addColorStop(1, 'rgba(246,248,255,0)');
+      g.fillStyle = rg;
+      g.fillRect(-w / 2, -w / 2, w, w);
+      g.restore();
+    });
+    tex.ledGlow.wrapS = tex.ledGlow.wrapT = T.ClampToEdgeWrapping;
+    tex.aoContact = draw(64, 64, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      const rg = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      rg.addColorStop(0, 'rgba(18,16,14,0.72)');
+      rg.addColorStop(0.45, 'rgba(18,16,14,0.42)');
+      rg.addColorStop(0.78, 'rgba(18,16,14,0.12)');
+      rg.addColorStop(1, 'rgba(18,16,14,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    });
+    tex.aoContact.wrapS = tex.aoContact.wrapT = T.ClampToEdgeWrapping;
+    tex.aoCorner = draw(16, 64, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(24,20,16,0.46)');
+      gr.addColorStop(0.35, 'rgba(24,20,16,0.18)');
+      gr.addColorStop(1, 'rgba(24,20,16,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    tex.aoCorner.wrapS = tex.aoCorner.wrapT = T.ClampToEdgeWrapping;
+    tex.sunPatch = draw(128, 128, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      const rg = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.56);
+      rg.addColorStop(0, 'rgba(255,244,212,0.58)');
+      rg.addColorStop(0.65, 'rgba(255,240,204,0.34)');
+      rg.addColorStop(1, 'rgba(255,236,196,0)');
+      g.fillStyle = rg; g.fillRect(8, 8, w - 16, h - 16);
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = 'rgba(0,0,0,0.82)';
+      g.fillRect(w * 0.475, 0, w * 0.05, h);
+      g.fillRect(0, h * 0.34, w, h * 0.045);
+      g.fillRect(0, h * 0.64, w, h * 0.045);
+      g.globalCompositeOperation = 'source-over';
+    });
+    tex.sunPatch.wrapS = tex.sunPatch.wrapT = T.ClampToEdgeWrapping;
+
     // (as texturas de aço escovado, alumínio, porcelana, plástico, pintura, borracha e parede lisa saíram: nenhum material as usava)
       Object.keys(tex).forEach(function (k) { tex[k].userData = Object.assign(tex[k].userData || {}, { shared: true }); });
       if (_texCache) _texCache.set(T, tex);
@@ -311,13 +458,13 @@
     // PBR seletivo otimizado para iGPU: MeshStandardMaterial em metais, porcelana, vidro, granito e azulejo;
     // Lambert leve nas superfícies foscas/grandes para evitar lag spike de compilação GLSL e manter FPS alto.
     const M = {
-      steel: std({ color: '#ccd3d8', map: tex.brushedAlu, metalness: 0.62, roughness: 0.36, envMapIntensity: 0.95 }),
-      aluD: std({ color: '#d4dade', map: tex.brushedAlu, metalness: 0.58, roughness: 0.34, envMapIntensity: 0.95, side: T.DoubleSide }),
-      inoxD: std({ color: '#dce2e6', map: tex.brushedAlu, metalness: 0.72, roughness: 0.26, envMapIntensity: 1.05, side: T.DoubleSide }),
-      steelDark: std({ color: '#7e8992', metalness: 0.42, roughness: 0.48, envMapIntensity: 0.85 }),
-      alum: std({ color: '#d4dade', metalness: 0.60, roughness: 0.35, envMapIntensity: 0.95 }),
+      steel: std({ color: '#b2bbc3', map: tex.brushedAlu, metalness: 0.84, roughness: 0.30, envMapIntensity: 1.18 }),
+      aluD: std({ color: '#b5bec6', map: tex.brushedAlu, metalness: 0.84, roughness: 0.30, envMapIntensity: 1.18, side: T.DoubleSide }),
+      inoxD: std({ color: '#bac3cb', map: tex.brushedAlu, metalness: 0.85, roughness: 0.28, envMapIntensity: 1.20, side: T.DoubleSide }),
+      steelDark: std({ color: '#747f88', metalness: 0.62, roughness: 0.42, envMapIntensity: 1.0 }),
+      alum: std({ color: '#b2bbc3', map: tex.brushedAlu, metalness: 0.84, roughness: 0.30, envMapIntensity: 1.18 }),
       chrome: std({ color: '#e6ebee', metalness: 0.82, roughness: 0.16, envMapIntensity: 1.15 }),
-      brass: std({ color: '#d8ab54', metalness: 0.74, roughness: 0.28, envMapIntensity: 1.05 }),
+      brass: std({ color: '#dfb25c', metalness: 0.85, roughness: 0.24, envMapIntensity: 1.32 }),
       porc: std({ color: '#f7f5f0', metalness: 0.0, roughness: 0.20, envMapIntensity: 0.75 }),
       porcIn: std({ color: '#f7f5f0', metalness: 0.0, roughness: 0.24, envMapIntensity: 0.70 }),
       rubber: lam('#2b2f33'),
@@ -330,23 +477,23 @@
       paintGray: lam('#748087'),
       gasket: lam('#34393d'),
       mesh: lam('#8a8f8f'),
-      glass: std({ color: '#e4f3f7', metalness: 0.10, roughness: 0.08, transparent: true, opacity: 0.30, depthWrite: false, envMapIntensity: 1.25 }),
+      glass: std({ color: '#e6f5fa', metalness: 0.14, roughness: 0.06, transparent: true, opacity: 0.26, depthWrite: false, envMapIntensity: 1.50 }),
       glassEdge: std({ color: '#cbe4ec', metalness: 0.12, roughness: 0.12, transparent: true, opacity: 0.48, depthWrite: false, envMapIntensity: 1.15 }),
       frosted: lam('#eef4f6', null, { transparent: true, opacity: 0.6, depthWrite: false }),
       silica: lam('#5e8fd0'),
       grid: lam('#ffffff', tex.grid, { transparent: true, alphaTest: 0.4, side: T.DoubleSide }),
-      granite: std({ color: '#ffffff', map: tiled(tex.granite, 6, 1.2, true), metalness: 0.03, roughness: 0.40, envMapIntensity: 0.55 }),
-      graniteEdge: std({ color: '#ffffff', map: tiled(tex.granite, 6, 0.08, true), metalness: 0.03, roughness: 0.42, envMapIntensity: 0.55 }),
+      granite: lam('#ffffff', tiled(tex.granite, 6, 1.2, true)),
+      graniteEdge: lam('#ffffff', tiled(tex.granite, 6, 0.08, true)),
       concrete: lam('#c6c5bf'),
       piso: lam('#ffffff', tex.piso),
-      wall: lam('#e6d8bf', tex.parede),
-      wallSide: lam('#ddcfb3', tex.parede),
+      wall: lam('#e8d7bc', tex.parede),
+      wallSide: lam('#dfcbad', tex.parede),
       forro: lam('#ffffff', tiled(tex.forro, 2, 9, true)),
       masonry: lam('#ece5d6'),
-      azulejo: std({ color: '#ffffff', map: tex.azulejo, metalness: 0.0, roughness: 0.28, envMapIntensity: 0.65 }),
+      azulejo: lam('#ffffff', tex.azulejo),
       plinth: lam('#b9ad97'),
       frame: lam('#f6f6f3'),
-      led: basic({ color: '#fdfdf8' }),
+      led: basic({ color: '#d0d5d9', map: tex.ledDiffuser, toneMapped: false }),
       ledHousing: lam('#e6e7e6'),
       sky: basic({ color: '#ffffff', map: tex.sky }),
       shelf: lam('#b49f7c'),
@@ -450,6 +597,9 @@
         p.roughness != null ? p.roughness : '',
         p.metalness != null ? p.metalness : '',
         p.envMapIntensity != null ? p.envMapIntensity : '',
+        p.roughnessMap ? p.roughnessMap.uuid : '',
+        p.bumpMap ? p.bumpMap.uuid : '',
+        p.bumpScale != null ? p.bumpScale : '',
         p.toneMapped === false ? 0 : 1
       ].join('|');
     }

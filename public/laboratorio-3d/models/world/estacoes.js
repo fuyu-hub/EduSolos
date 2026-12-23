@@ -89,29 +89,6 @@
         };
       }
     });
-    C.register('peca_cinzel_casagrande', {
-      name: 'Cinzel de Casagrande (NBR 6459)', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.cinzelCasagrande(kctx(ctx), g, 0, 0, 0);
-        return { g: g };
-      }
-    });
-    C.register('peca_placa_vidro_lp', {
-      name: 'Placa de vidro fosco e gabarito 3 mm (LP)', cat: CAT_PECAS, animated: true,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        const r = PC.placaVidroLP(kctx(ctx), g, 0, 0, 0);
-        const baseZ = r.roll.position.z;
-        return {
-          g: g,
-          animate: function (t) {
-            r.roll.position.z = baseZ + Math.sin(t * 3) * 3;
-            r.roll.rotation.x = (-Math.sin(t * 3) * 3) / 1.2;
-          }
-        };
-      }
-    });
     C.register('peca_molde_proctor', {
       name: 'Molde Proctor (10 x 12,73 cm) com colarinho', cat: CAT_PECAS,
       build: function (ctx) {

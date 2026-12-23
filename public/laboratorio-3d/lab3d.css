@@ -35,6 +35,9 @@
 .lab3d .nav button[hidden],.lab3d .steps[hidden]{display:none}
 .lab3d .steps button.go{background:#ffc83d}.lab3d .steps button[hidden]{display:none}
 .lab3d .steps{position:absolute;right:calc(20px*var(--s));bottom:calc(16px*var(--s));display:flex;gap:8px}
+.lab3d .arr{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:64px;padding:0;display:grid;place-items:center;border:0;border-radius:14px;background:#f1f4fb;color:#14213d;cursor:pointer;box-shadow:0 3px 0 rgba(13,21,25,.35);z-index:4;transition:background .15s ease}
+.lab3d .arr.prev{left:calc(20px*var(--s))}.lab3d .arr.next{right:calc(20px*var(--s))}
+.lab3d .arr:hover{background:#ffd970}.lab3d .arr[hidden],.lab3d.ens-on .arr{display:none}
 .lab3d .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){.lab3d .tt{max-width:none;right:16px;top:auto;bottom:70px}.lab3d .steps button{padding:8px 12px}}
 @media (prefers-reduced-motion: reduce){.lab3d .pin,.lab3d .pin::after,.lab3d .dock,.lab3d .dc{transition:none}}

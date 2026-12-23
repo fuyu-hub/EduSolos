@@ -51,14 +51,15 @@
     return [get(id)];
   }
 
-  // ---- lotes: massa seca md (kg), umidade w (fração), quebra de grãos br (0 a 1), cr (cru), sv (peneira)
+  // ---- lotes: massa seca md (kg), umidade w (fração), quebra de grãos br (0 a 1), cr (cru), sv (peneira por onde
+  // passou), ret (peneira em que ficou retido) e moido (retido que foi destorroado depois)
   function lot(md, w, x) { return Object.assign({ md: md, w: w, br: 0, cr: false, sv: null }, x || {}); }
   function mass(l) { return l ? l.md * (1 + l.w) : 0; }
   function mix(a, b) {
     if (!a || a.md <= 1e-6) return b;
     if (!b || b.md <= 1e-6) return a;
     const md = a.md + b.md;
-    return { md: md, w: (a.w * a.md + b.w * b.md) / md, br: (a.br * a.md + b.br * b.md) / md, cr: a.cr || b.cr, sv: a.sv === b.sv ? a.sv : 'mist' };
+    return { md: md, w: (a.w * a.md + b.w * b.md) / md, br: (a.br * a.md + b.br * b.md) / md, cr: a.cr || b.cr, sv: a.sv === b.sv ? a.sv : 'mist', ret: a.ret === b.ret ? a.ret : null, moido: a.moido || b.moido };
   }
   // tira m kg (massa úmida) do lote l; devolve a parte tirada
   function take(l, m) {

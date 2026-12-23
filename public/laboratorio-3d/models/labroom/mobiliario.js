@@ -5,49 +5,87 @@
   root.EduSolosModels = root.EduSolosModels || {};
   const _mobTexCache = {};
 
-  // ---- Conteúdo dinâmico do quadro branco conforme o ensaio ativo ('amo' | 'tat' | 'umi' | 'geral')
+  // ---- Conteúdo dinâmico do quadro branco conforme o ensaio ativo ('amo' | 'tat' | 'umi' | 'pic' | 'geral')
+  // As linhas acompanham as etapas de cada ensaio, para o quadro ir riscando o que já foi feito.
   const BOARD_CONTENT = {
     amo: {
-      title: 'ENSAIO 1 — AMOSTRAGEM E PREPARAÇÃO',
-      sub: 'ABNT NBR 6457 • Preparação de amostras de solo',
+      title: 'ENSAIO 1: AMOSTRAGEM E PREPARAÇÃO',
+      sub: 'ABNT NBR 6457',
       lines: [
-        '1. Secagem prévia ao ar e desagregação no almofariz',
-        '2. Repartição no repartidor de amostras (Jones)',
-        '3. Peneiramento nas peneiras #4 (4,8 mm) e #10 (2,0 mm)',
-        '4. Determinação da umidade higroscópica em cápsulas'
+        '1. Pesar 3 cápsulas vazias (M3) e com solo úmido (M1)',
+        '2. Ajustar a estufa (105 a 110 °C) e secar de 16 h a 24 h',
+        '3. Esfriar no dessecador e pesar as cápsulas secas (M2)',
+        '4. Despejar a bacia na bandeja grande e secar ao ar',
+        '5. Destorroar no almofariz com mão de gral de borracha',
+        '6. Repartir no repartidor e peneirar nas 4 bandejas'
       ],
-      formula: 'wh = (Mh − Ms) / Ms × 100   |   Estufa: 105–110 °C'
+      formula: 'w = (M1 − M2) / (M2 − M3) × 100'
     },
     tat: {
-      title: 'ENSAIO 2 — IDENTIFICAÇÃO TÁTIL-VISUAL',
-      sub: 'ABNT NBR 6502 • Classificação preliminar de solos',
+      title: 'ENSAIO 2: IDENTIFICAÇÃO TÁTIL-VISUAL',
+      sub: 'Três amostras cegas: A, B e C',
       lines: [
-        '1. Observação da cor, odor e textura (fração grossa/fina)',
-        '2. Teste de dilatância (agitação na palma da mão)',
-        '3. Teste de tenacidade (rolinho de 3 mm na placa)',
-        '4. Resistência seca do torrão entre os dedos'
+        '1. Observar cor e aspecto de cada amostra',
+        '2. Esfregar o punhado entre os dedos',
+        '3. Molhar, amassar e sacudir o solo na placa',
+        '4. Apertar um torrão seco de cada amostra',
+        '5. Agitar as provetas e esperar decantar',
+        '6. Classificar as amostras no caderno'
       ],
-      formula: 'Areia (granular)  •  Silte (dilatante)  •  Argila (plástica)'
+      formula: 'Areia (áspera)  •  Silte (sedoso)  •  Argila (plástica)'
     },
     umi: {
-      title: 'ENSAIO 3 — UMIDADE (MÉTODOS RÁPIDOS)',
-      sub: 'DNER-ME 052 (Speedy) • Queima com álcool • Frigideira',
+      title: 'ENSAIO 3: UMIDADE POR MÉTODOS RÁPIDOS',
+      sub: 'DNIT 456/2025-ME • DNER-ME 088/94 (álcool)',
       lines: [
-        '1. Speedy: solo + ampola CaC₂ + esferas → ler manômetro',
-        '2. Álcool etílico: 3 queimas sucessivas até massa constante',
-        '3. Frigideira: aquecimento com teste de vapor na placa de vidro',
-        '4. Comparar teor de umidade entre os métodos'
+        '1. Speedy: pesar a amostra e pôr na garrafa',
+        '2. Speedy: pôr esferas e cápsula, fechar e sacudir',
+        '3. Álcool: pesar o pote vazio e com o solo',
+        '4. Álcool: queimar de 2 a 3 vezes e pesar seco',
+        '5. Frigideira: pesar com a espátula e com o solo',
+        '6. Frigideira: secar no fogo até a massa constante',
+        '7. Comparar os três métodos no caderno'
       ],
-      formula: 'w = Mw / Ms × 100  (%)'
+      formula: 'w = Mw / Ms × 100'
+    },
+    pic: {
+      title: 'ENSAIO 4: MASSA ESPECÍFICA DOS SÓLIDOS',
+      sub: 'ABNT NBR 17212:2025 • em duplicata',
+      lines: [
+        '1. Pesar as duas cápsulas vazias',
+        '2. Pesar cada cápsula com o solo',
+        '3. Deixar 12 h em água nos béqueres',
+        '4. Dispersar por 15 min',
+        '5. Passar aos picnômetros e aplicar o 1º vácuo',
+        '6. Pôr água até abaixo do gargalo e aplicar o 2º vácuo',
+        '7. Pôr água até perto do traço e deixar em repouso',
+        '8. Acertar o menisco no traço',
+        '9. Pesar os picnômetros e medir a temperatura'
+      ],
+      formula: 'ρs = Ms / (M1 − M2 + Ms) × ρw'
+    },
+    lim: {
+      title: 'ENSAIO 5: LIMITES DE LIQUIDEZ E DE PLASTICIDADE',
+      sub: 'ABNT NBR 6459:2025 e NBR 7180:2025',
+      lines: [
+        '1. Juntar água ao solo seco e misturar',
+        '2. Espalhar na concha e abrir a ranhura',
+        '3. Golpear até fechar em 13 mm (5 pontos, de 35 a 15)',
+        '4. Rolar a bolinha até quebrar com 3 mm (3 vezes)',
+        '5. Pesar, secar na estufa e pesar de novo',
+        '6. Ler o LL em 25 golpes e calcular o IP'
+      ],
+      formula: 'IP = LL − LP   |   w = Mw / Ms × 100'
     },
     geral: {
-      title: 'ENSAIOS DA SEMANA — GEOTECNIA',
+      title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',
       lines: [
-        '1. Amostragem e preparação de amostras (NBR 6457)',
-        '2. Identificação tátil-visual de solos (NBR 6502)',
-        '3. Teor de umidade — métodos rápidos (Speedy / Álcool / Frigideira)',
-        '• Uso obrigatório de jaleco e calçado fechado'
+        '1. Amostragem e preparação (NBR 6457)',
+        '2. Identificação tátil-visual',
+        '3. Umidade por métodos rápidos (DNIT 456)',
+        '4. Massa específica dos sólidos (NBR 17212)',
+        '5. Limites de liquidez e de plasticidade (NBR 6459 e 7180)'
       ],
       formula: 'w = Mw / Ms × 100   |   e = Vv / Vs   |   S = Vw / Vv'
     }
@@ -57,35 +95,69 @@
     const info = BOARD_CONTENT[ensaio] || BOARD_CONTENT.geral;
     if (typeof document === 'undefined' || !document.createElement) return null;
     const cv = document.createElement('canvas');
-    cv.width = 768; cv.height = 480;
+    cv.width = 1024; cv.height = 640;
     const gc = cv.getContext('2d');
     if (!gc) return null;
-    gc.fillStyle = '#fbfcfd'; gc.fillRect(0, 0, 768, 480);
-    // leve brilho / reflexo de quadro melamínico limpo
-    const grad = gc.createLinearGradient(0, 0, 768, 480);
-    grad.addColorStop(0, 'rgba(255,255,255,0.45)');
-    grad.addColorStop(0.5, 'rgba(220,230,240,0.08)');
-    grad.addColorStop(1, 'rgba(200,210,220,0.16)');
-    gc.fillStyle = grad; gc.fillRect(0, 0, 768, 480);
-    // faixa de cabeçalho sutil
-    gc.fillStyle = '#eef4fb'; gc.fillRect(24, 22, 720, 96);
-    gc.fillStyle = '#1d4ed8'; gc.fillRect(24, 22, 8, 96);
-    gc.fillStyle = '#1e3a8a'; gc.font = 'bold 30px sans-serif';
-    gc.fillText(info.title, 48, 60);
-    gc.fillStyle = '#475569'; gc.font = '20px sans-serif';
-    gc.fillText(info.sub, 48, 96);
-    // itens do roteiro
-    gc.fillStyle = '#1f2937'; gc.font = '24px sans-serif';
-    info.lines.forEach(function (t, i) {
-      gc.fillText(t, 44, 174 + i * 54);
-    });
-    // caixa de fórmula em destaque embaixo
-    gc.strokeStyle = '#b91c1c'; gc.lineWidth = 2.5;
-    gc.strokeRect(36, 392, 696, 58);
-    gc.fillStyle = '#b91c1c'; gc.font = 'bold 24px sans-serif';
-    gc.fillText(info.formula, 54, 429);
     const tex = new T.CanvasTexture(cv);
     tex.encoding = T.sRGBEncoding; tex.anisotropy = 8;
+    let lastDone = -1;
+    function paint(doneCount) {
+      const nDone = Math.max(0, Math.min(info.lines.length, Math.floor(doneCount || 0)));
+      if (nDone === lastDone) return;
+      lastDone = nDone;
+      const W = 1024, H = 640;
+      gc.fillStyle = '#fbfcfd'; gc.fillRect(0, 0, W, H);
+      // leve brilho / reflexo de quadro melamínico limpo
+      const grad = gc.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(0.5, 'rgba(220,230,240,0.08)');
+      grad.addColorStop(1, 'rgba(200,210,220,0.14)');
+      gc.fillStyle = grad; gc.fillRect(0, 0, W, H);
+      // faixa de cabeçalho sutil
+      gc.fillStyle = '#eef4fb'; gc.fillRect(32, 26, W - 64, 114);
+      gc.fillStyle = '#1d4ed8'; gc.fillRect(32, 26, 10, 114);
+      gc.fillStyle = '#1e3a8a'; gc.font = 'bold 38px sans-serif';
+      gc.fillText(info.title, 62, 74);
+      gc.fillStyle = '#475569'; gc.font = '25px sans-serif';
+      gc.fillText(info.sub, 62, 116);
+      // itens do roteiro (espaçamento adaptável para 4 ou 6 linhas)
+      const many = info.lines.length > 4;
+      const fontSize = info.lines.length > 7 ? 24 : (many ? 28 : 32);
+      const stepY = many ? Math.min(56, 312 / (info.lines.length - 1)) : 74;
+      const startY = many ? 196 : 226;
+      gc.font = fontSize + 'px sans-serif';
+      info.lines.forEach(function (t, i) {
+        const y = startY + i * stepY;
+        const done = i < nDone;
+        gc.fillStyle = done ? '#64748b' : '#1f2937';
+        gc.fillText(t, 56, y);
+        if (done) {
+          const tw = Math.min(W - 180, gc.measureText(t).width);
+          gc.strokeStyle = '#dc2626';
+          gc.lineWidth = 3.8;
+          gc.lineCap = 'round';
+          gc.beginPath();
+          gc.moveTo(52, y - 9);
+          gc.lineTo(62 + tw, y - 11);
+          gc.stroke();
+          // marca de check vermelha à direita
+          gc.lineWidth = 5.0;
+          gc.beginPath();
+          gc.moveTo(W - 96, y - 11);
+          gc.lineTo(W - 83, y + 3);
+          gc.lineTo(W - 60, y - 23);
+          gc.stroke();
+        }
+      });
+      // caixa de fórmula em destaque embaixo
+      gc.strokeStyle = '#b91c1c'; gc.lineWidth = 3.2;
+      gc.strokeRect(46, 536, W - 92, 72);
+      gc.fillStyle = '#b91c1c'; gc.font = 'bold 30px sans-serif';
+      gc.fillText(info.formula, 70, 583);
+      tex.needsUpdate = true;
+    }
+    paint(0);
+    tex.userData = { paintBoard: paint, totalLines: info.lines.length };
     return tex;
   }
 
@@ -109,7 +181,10 @@
     B(g, -W / 2 + 3.2, 0.2, 3.2, W - 6.4, 1.4, H - 6.4, MT.lamShared('#eef1f4'), false);
     const tex = makeBoardTex(T, o.ensaio || 'geral');
     const face = new T.Mesh(new T.PlaneGeometry(W - 7, H - 7), new T.MeshLambertMaterial(tex ? { map: tex } : { color: 0xfbfcfd }));
-    face.position.set(0, H / 2, 2.0); g.add(face);
+    face.position.set(0, H / 2, 2.0);
+    face.userData.dynamic = true;
+    g.add(face);
+    if (tex && tex.userData) g.userData.boardCtrl = tex.userData;
 
     // calha porta-marcadores + apagador + 3 marcadores coloridos (azul, preto, vermelho)
     B(g, -W / 2 + 10, 0, -2.2, W - 20, 7.6, 2.2, aluM, false);
@@ -171,30 +246,48 @@
     // relógio analógico redondo acima do mural
     const rim = new T.Mesh(new T.CylinderGeometry(16, 16, 3.6, 32), MT.lamShared('#272e35'));
     rim.rotation.x = Math.PI / 2; rim.position.set(0, 108, 1.8); g.add(rim);
-    let ct = _mobTexCache.clock || null;
-    if (!ct && typeof document !== 'undefined' && document.createElement) {
+    let ct = null, paintClock = null;
+    if (typeof document !== 'undefined' && document.createElement) {
       const cv2 = document.createElement('canvas'); cv2.width = 256; cv2.height = 256;
       const g2 = cv2.getContext('2d');
       if (g2) {
-        g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(128, 128, 122, 0, Math.PI * 2); g2.fill();
-        g2.strokeStyle = '#1e293b';
-        for (let i = 0; i < 12; i++) {
-          const a = i / 12 * Math.PI * 2;
-          g2.lineWidth = i % 3 === 0 ? 6 : 3;
-          g2.beginPath(); g2.moveTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96);
-          g2.lineTo(128 + Math.sin(a) * 114, 128 - Math.cos(a) * 114); g2.stroke();
-        }
-        g2.lineWidth = 8; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + 52, 128 + 34); g2.stroke();
-        g2.lineWidth = 5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 18, 128 - 84); g2.stroke();
-        g2.strokeStyle = '#dc2626'; g2.lineWidth = 2.5; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 - 70, 128 + 40); g2.stroke();
-        g2.fillStyle = '#111827'; g2.beginPath(); g2.arc(128, 128, 7, 0, Math.PI * 2); g2.fill();
         ct = new T.CanvasTexture(cv2); ct.encoding = T.sRGBEncoding;
-        ct.userData = { shared: true };
-        _mobTexCache.clock = ct;
+        let lastStep10 = -1;
+        paintClock = function (realHours) {
+          const hNorm = (((realHours != null ? realHours : 8) % 24) + 24) % 24;
+          // degraus de 10 em 10 minutos in-game (evita ponteiro de minuto girando rápido demais)
+          const step10 = Math.floor(hNorm * 6);
+          if (step10 === lastStep10) return;
+          lastStep10 = step10;
+          const h10 = step10 / 6;
+          g2.clearRect(0, 0, 256, 256);
+          g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(128, 128, 122, 0, Math.PI * 2); g2.fill();
+          g2.strokeStyle = '#1e293b'; g2.lineCap = 'round';
+          for (let i = 0; i < 12; i++) {
+            const a = i / 12 * Math.PI * 2;
+            g2.lineWidth = i % 3 === 0 ? 6 : 3;
+            g2.beginPath(); g2.moveTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96);
+            g2.lineTo(128 + Math.sin(a) * 114, 128 - Math.cos(a) * 114); g2.stroke();
+          }
+          const aH = ((h10 % 12) / 12) * Math.PI * 2;
+          const aM = (h10 % 1) * Math.PI * 2;
+          g2.strokeStyle = '#1e293b'; g2.lineWidth = 8;
+          g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + Math.sin(aH) * 62, 128 - Math.cos(aH) * 62); g2.stroke();
+          g2.lineWidth = 5;
+          g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + Math.sin(aM) * 90, 128 - Math.cos(aM) * 90); g2.stroke();
+          // detalhe central vermelho
+          g2.fillStyle = '#dc2626'; g2.beginPath(); g2.arc(128, 128, 6, 0, Math.PI * 2); g2.fill();
+          g2.fillStyle = '#111827'; g2.beginPath(); g2.arc(128, 128, 3, 0, Math.PI * 2); g2.fill();
+          ct.needsUpdate = true;
+        };
+        paintClock(8);
       }
     }
-    const dial = new T.Mesh(new T.CircleGeometry(14.4, 32), ct ? MT.basicShared('#ffffff', { map: ct }) : MT.basicShared('#ffffff'));
-    dial.position.set(0, 108, 3.7); g.add(dial);
+    const dial = new T.Mesh(new T.CircleGeometry(14.4, 32), ct ? new T.MeshBasicMaterial({ color: 0xffffff, map: ct }) : MT.basicShared('#ffffff'));
+    dial.position.set(0, 108, 3.7);
+    dial.userData.dynamic = true;
+    g.add(dial);
+    if (paintClock) g.userData.clockCtrl = { paintClock: paintClock };
   }
 
   // ---- 3. Estante de aço azul (almoxarifado) com 5 prateleiras, vidrarias, peneiras, caixas e frascos âmbar
@@ -300,7 +393,9 @@
   }
 
   // ---- 5. Conjunto de lixeiras (comum cinza + resíduo de solo verde) com tampa articulada, pedal antiderrapante e rótulo curvo
-  function buildLixeirasLab(ctx, g) {
+  // opt.so: 'solo' ou 'comum' monta só aquela, no centro; opt.aberta: sem tampa
+  function buildLixeirasLab(ctx, g, opt) {
+    const o = opt || {};
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
     const chromeM = M.chrome || MT.phoShared('#dce2e8', 120, '#ffffff');
     const lidM = MT.phoShared('#262c32', 46, '#6b7785');
@@ -327,16 +422,16 @@
       return tx;
     }
 
-    [[-24, '#475569', 'RESÍDUO', 'COMUM'], [24, '#2b7a40', 'DESCARTE', 'SOLO']].forEach(function (q) {
+    [[-24, '#586370', 'RESÍDUO', 'COMUM'], [24, '#446e52', 'DESCARTE', 'SOLO']].filter(function (q) { return !o.so || q[3].toLowerCase() === o.so; }).forEach(function (q) {
       const m = MT.phoShared(q[1], 42);
-      const bx = q[0];
+      const bx = o.so ? 0 : q[0];
       // anel de base antiderrapante + corpo cônico + colar superior reforçado
       K.cyl(g, bx, 0, 0, 15.8, 1.4, darkM, 26);
       K.cyl(g, bx, 0, 1.4, 15.5, 48.6, m, 26, 18.2);
       K.cyl(g, bx, 0, 49.4, 19.3, 3.0, m, 26);
       // tampa abaulada com aba frontal + dobradiça traseira + haste do pedal
-      K.lathe(g, bx, 0, 52.2, [[18.9, 0], [18.9, 0.2], [17.8, 1.2], [13.5, 2.5], [0.01, 2.8]], lidM, 26);
-      B(g, bx - 4.5, 18.2, 52.0, 9.0, 1.8, 0.9, lidM, false); // puxador frontal da tampa
+      if (o.aberta) K.cyl(g, bx, 0, 51.6, 17.4, 0.9, darkM, 26); else K.lathe(g, bx, 0, 52.2, [[18.9, 0], [18.9, 0.2], [17.8, 1.2], [13.5, 2.5], [0.01, 2.8]], lidM, 26);
+      if (!o.aberta) B(g, bx - 4.5, 18.2, 52.0, 9.0, 1.8, 0.9, lidM, false); // puxador frontal da tampa
       B(g, bx - 3.5, -19.8, 49.2, 7.0, 2.2, 4.2, darkM, false); // dobradiça traseira
       K.rod(g, [bx, -17.6, 4.5], [bx, -18.8, 49.5], 0.55, chromeM, 8); // tirante traseiro do pedal
       // alças laterais moldadas
@@ -360,9 +455,9 @@
   // ---- 6. Banqueta giratória de laboratório (assento acolchoado, pistão cromado, aro apoia-pés e base 5 pontas)
   function buildBanquetaLab(ctx, g) {
     const T = ctx.T, K = ctx.K, MT = ctx.MT, M = ctx.M;
-    const seatM = MT.phoShared('#262c32', 35);
+    const seatM = new T.MeshStandardMaterial({ color: MT.col('#26282b'), roughness: 0.45, metalness: 0.05 });
     const chromeM = M.chrome || MT.phoShared('#dce2e8', 130, '#ffffff');
-    const footM = M.foot || MT.lamShared('#1a1e22');
+    const footM = new T.MeshStandardMaterial({ color: MT.col('#32373d'), metalness: 0.60, roughness: 0.35 });
 
     // assento estofado chanfrado
     const pts = [[0.01, 0], [15.5, 0], [16.8, 1.5], [16.8, 5.0], [15.2, 6.2], [0.01, 6.4]].map(function (q) { return new T.Vector2(q[0], q[1]); });

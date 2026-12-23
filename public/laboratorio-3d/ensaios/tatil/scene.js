@@ -7,18 +7,12 @@
 // Three.js usa (x, z, y).
 (function (root) {
   function buildTatScene(opt) {
-    const T = opt.T, K = opt.kit;
-    const MT = root.EduSolosMats(T), M = MT.M;
-    const P = root.EduSolosModels(T, K, M);
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['tat'], BL: 330, shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 }, pillars: [0, 160, 320] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, item = L0.item, posOf = L0.posOf, setPos = L0.setPos;
     const SOILS = opt.soils;
-    const Z = 90, BL = 330;
-    const ROOM = { x0: -70, x1: BL + 80, y0: -16, y1: 260, h: 290 };
     const L = ['A', 'B', 'C'];
 
-    const scene = new T.Scene();
-    scene.background = MT.col('#cfc5b3');
-    P.lights(scene, MT, { target: [170, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 } });
-    const cam = new T.PerspectiveCamera(58, 1.6, 2, 3000);
     const canvasTex = P.canvasTex;
     const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label, rock = P.rock;
     function grp(p, x, y, z) { return K.pivot(p, x, y, z); }
@@ -44,34 +38,11 @@
       soilTex[s.id] = draw(false); wetTex[s.id] = draw(true);
       [soilTex[s.id], wetTex[s.id]].forEach(function (t) { t.wrapS = t.wrapT = T.RepeatWrapping; });
     });
-    function soilM(id) { return new T.MeshLambertMaterial({ color: MT.col('#ffffff'), map: soilTex[id || SOILS[0].id] }); }
+    function soilM(id) { return new T.MeshStandardMaterial({ color: MT.col('#ffffff'), map: soilTex[id || SOILS[0].id], bumpMap: MT.tex.soilBump, bumpScale: 0.85, roughness: 0.93, metalness: 0.02 }); }
     function soilCol(id) { const s = SOILS.filter(function (q) { return q.id === id; })[0]; return MT.col(s ? s.cor : '#a07050'); }
 
-    const root3 = new T.Group();
-    scene.add(root3);
-    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['tat'], c: 860, front: 940 }) : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
-    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
-    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
-    const IT = {}, ST = {};
-    // poses na mão centralizadas em engine/poses.js
-    function item(id, kind, g, o) {
-      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-      const it = Object.assign({ id: id, kind: kind, g: g, slot: null, drag: true, lip: 6, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-      g.userData.it = id;
-      IT[id] = it;
-      return it;
-    }
-    function station(id, g, o) {
-      const s = Object.assign({ id: id, g: g, slots: [] }, o || {});
-      g.userData.st = id;
-      ST[id] = s;
-      return s;
-    }
-    function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-    function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
+    function station(id, g, x) { return L0.station(id, g, [], x); }
     function tag(p, x, y, z, txt, w) {
       const tex = MT.plateTex([txt], { w: 128, h: 96, bg: '#fffdf4', fg: '#14213d' });
       return label(p, x - (w || 4) / 2, y, z, w || 4, (w || 4) * 0.75, tex);
@@ -149,14 +120,15 @@
     item('punhado', 'punhado', punG, { name: 'Punhado de solo', drag: false, noDrop: true, mat: punM, home0: [0, 0, -400] });
 
     // ---- concha de inox curva compartilhada (models/recipientes.js)
-    const conchaG = grp(root3, 112, 80, Z);
+    const conchaG = grp(root3, 112, 78, Z);
+    conchaG.rotation.y = Math.PI / 2;
     const coM = soilM();
     const coSoil = root.EduSolosModels.recipientes.concha(
       { T: T, M: M, K: K, put: put }, conchaG, { scale: 0.78, soilMat: coM }
     ).soil;
     item('concha', 'concha', conchaG, {
-      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: null, home0: [112, 80, Z],
-      show: function (sid) { coSoil.visible = !!this.load; if (this.load && sid) { coM.map = soilTex[sid]; coM.needsUpdate = true; } }
+      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: null, home0: [112, 78, Z], restRot: [0, Math.PI / 2, 0],
+      show: function (sid) { root.EduSolosSystems.scoopLoad(coSoil, this.load ? 1 : 0); if (this.load && sid) { coM.map = soilTex[sid]; coM.needsUpdate = true; } }
     });
 
     // ================================================= posto 2: placa de cerâmica, pia e pano
@@ -164,25 +136,24 @@
     const placaG = grp(root3, 156, 50, Z);
     const _placa = root.EduSolosModels.recipientes.placaCeramica({ T: T, M: M, MT: MT, cyl: cyl, put: put }, placaG);
     const PZ = _placa.topZ;
-    const plDry = new T.Mesh(new T.CylinderGeometry(1, 1, 0.25, 30).translate(0, 0.125, 0), soilM()); plDry.position.y = PZ; plDry.visible = false; put(placaG, plDry);
-    const plHeapM = soilM();
-    const plHeap = lathe(placaG, [[0, 0], [4.6, 0], [3.4, 1.1], [1.6, 1.9], [0, 2.1]], plHeapM, 0, 0, PZ, 26); plHeap.visible = false;
-    const plWetM = new T.MeshPhongMaterial({ color: MT.col('#ffffff'), map: soilTex[SOILS[0].id], shininess: 10, specular: MT.col('#000000') });
-    const plWet = new T.Mesh(new T.CylinderGeometry(1, 1, 0.35, 30).translate(0, 0.175, 0), plWetM); plWet.position.y = PZ; plWet.visible = false; put(placaG, plWet);
-    const plWaterM = new T.MeshPhongMaterial({ color: MT.col('#d5ecf7'), transparent: true, opacity: 0.55, shininess: 120, specular: MT.col('#ffffff'), depthWrite: false });
-    const plWater = new T.Mesh(new T.CylinderGeometry(1, 1, 0.3, 32).translate(0, 0.15, 0), plWaterM); plWater.position.y = PZ + 0.02; plWater.visible = false; placaG.add(plWater);
-    const plTurbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), transparent: true, opacity: 0, depthWrite: false });
-    const plTurb = new T.Mesh(new T.RingGeometry(3.4, 7.5, 40), plTurbM); plTurb.rotation.x = -Math.PI / 2; plTurb.position.y = PZ + 0.34; plTurb.visible = false; placaG.add(plTurb);
+    // o solo e a água em cima dela são simulados numa malha (engine/soil-plate.js)
+    const prato = root.EduSolosSoilPlate.create({ T: T, MT: MT, R: 9.6 });
+    prato.g.position.y = PZ; placaG.add(prato.g);
     const plResM = new T.MeshLambertMaterial({ color: MT.col('#9c5b3f'), transparent: true, opacity: 0.5, depthWrite: false });
     const plRes = new T.Mesh(new T.CircleGeometry(8.5, 30), plResM); plRes.rotation.x = -Math.PI / 2; plRes.position.y = PZ + 0.03; plRes.visible = false; placaG.add(plRes);
     item('placa', 'placa', placaG, { name: 'Placa de cerâmica', lip: 3, hw: 0, tilt: 0.9, home0: [156, 50, Z] });
 
+    // espátula para amassar o solo na placa
+    const espG = grp(root3, 158, 80, Z);
+    root.EduSolosModels.recipientes.espatula({ T: T, M: M, put: put }, espG, { scale: 1 }).position.y = 0.14;
+    item('esp', 'esp', espG, { name: 'Espátula', lip: 0.5, hw: -6, home0: [158, 80, Z], snd: 'concha' });
+
     // pia de apoio em inox com a torneira (modelo canônico models/ensaios-prep.js)
-    const PX = 200, PY = 44;
+    const PX = 208, PY = 42;
     const pia = grp(root3, PX, PY, Z);
     const _pia = root.EduSolosModels.prep.piaTorneira({ T: T, M: M, MT: MT, K: K, bx: bx, cyl: cyl }, pia, { jetVisible: false });
     const jet = _pia.jet;
-    station('pia', pia, { name: 'Pia', anchor: [PX, PY - 5.5, Z + 16] });
+    station('pia', pia, { name: 'Pia', anchor: [PX, PY - 2.8, Z + 16] });
     // pano de microfibra dobrado em 3 camadas (modelo canônico REC.panoDobrado)
     const panoG = grp(root3, 178, 80, Z);
     root.EduSolosModels.recipientes.panoDobrado({ T: T, MT: MT, K: K, put: put }, panoG);
@@ -202,8 +173,8 @@
     const RS = [];
     L.forEach(function (k, i) {
       const x = 262 + i * 16, y = 34;
-      RS.push([x, y, Z + 1.6]);
-      const g = grp(root3, x, y, Z + 1.6);
+      RS.push([x, y, Z + 2.26]);
+      const g = grp(root3, x, y, Z + 2.26);   // em cima do apoio de borracha do suporte
       // base hexagonal chanfrada de vidro + colar de transição
       cyl(g, 0, 0, 0, 3.65, 0.65, M.glassEdge, 6);
       cyl(g, 0, 0, 0.65, 2.75, 0.45, M.glassEdge, 24, 3.25);
@@ -212,11 +183,18 @@
       const wMesh = cyl(g, 0, 0, 1.05, R * 0.91, wH, wM, 24); wMesh.castShadow = false; wMesh.renderOrder = 1;
       const menR = new T.Mesh(new T.TorusGeometry(R * 0.88, 0.08, 8, 24), new T.MeshPhongMaterial({ color: MT.col('#e2f5ff'), transparent: true, opacity: 0.7, shininess: 160, depthWrite: false }));
       menR.rotation.x = Math.PI / 2; menR.position.y = 1.05 + wH; menR.renderOrder = 2; g.add(menR);
-      const turbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), transparent: true, opacity: 0, depthWrite: false });
-      const tMesh = cyl(g, 0, 0, 1.1, R * 0.89, wH - 0.1, turbM, 24); tMesh.castShadow = false; tMesh.renderOrder = 2;
-      // faixa inferior mais densa de suspensão (mostra o clareamento gradual de cima para baixo)
-      const turbLowM = new T.MeshLambertMaterial({ color: MT.col('#8e6042'), transparent: true, opacity: 0, depthWrite: false });
-      const turbLow = cyl(g, 0, 0, 1.1, R * 0.885, wH * 0.48, turbLowM, 24); turbLow.castShadow = false; turbLow.renderOrder = 2;
+      // suspensão: um cilindro em faixas, cada anel com a sua opacidade (a água clareia de cima para baixo)
+      const FX = 26;
+      const turbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), vertexColors: true, transparent: true, depthWrite: false });
+      const tGeo = new T.CylinderGeometry(R * 0.89, R * 0.89, wH - 0.1, 24, FX, true);
+      tGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(tGeo.attributes.position.count * 4), 4));
+      const tMesh = new T.Mesh(tGeo, turbM); tMesh.position.y = 1.1 + (wH - 0.1) / 2; tMesh.renderOrder = 2; tMesh.castShadow = false; g.add(tMesh);
+      // conc(profundidade em cm) de 0 a 1
+      const setTurb = function (conc) {
+        const p = tGeo.attributes.position, c = tGeo.attributes.color, topo = (wH - 0.1) / 2;
+        for (let v = 0; v < p.count; v++) c.setXYZW(v, 1, 1, 1, 0.9 * conc(topo - p.getY(v)));
+        c.needsUpdate = true;
+      };
       const sedM = soilM();
       const sed = cyl(g, 0, 0, 1.05, R * 0.89, 1, sedM, 24);
       sed.visible = false;
@@ -254,8 +232,8 @@
       stop.visible = false;
       const lb = new T.MeshLambertMaterial({ map: MT.plateTex([k], { w: 96, h: 96, bg: '#fffdf4', fg: '#14213d' }) });
       const lab = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 2.6, 16, 1, true, Math.PI - 0.65, 1.3), lb); lab.position.y = H - 3.0; g.add(lab);
-      PROV.push({ k: k, g: g, turbM: turbM, turbLow: turbLow, turbLowM: turbLowM, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
-      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 1.6], holdOffset: [16, -25, -45] });
+      PROV.push({ k: k, g: g, turbM: turbM, setTurb: setTurb, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
+      item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 2.26], holdOffset: [16, -25, -45] });
     });
     station('suporte', rack, { name: 'Suporte das provetas', anchor: [276, 34, Z + 2] });
     const cad = grp(root3, 318, 74, Z);
@@ -263,16 +241,8 @@
     station('caderno', cad, { name: 'Caderno', anchor: [318, 74, Z + 2] });
 
     // ---- grãos caindo (concha para a placa ou a proveta)
-    const grains = [];
-    const grM = soilM();
-    for (let i = 0; i < 14; i++) { const gr = rock(root3, 0, 0, 0.45, grM); gr.visible = false; grains.push(gr); }
-    // ---- anel no alvo
-    const ringM = new T.MeshBasicMaterial({ color: '#3ecf6e', transparent: true, opacity: 0.9, depthTest: false });
-    const ring = new T.Mesh(new T.RingGeometry(0.84, 1, 48), ringM);
-    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
-
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 14, 0.45, grM);
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     // pinta cada peça com o solo sorteado para a letra (slots: { A: 'siltoso', ... })
     function applySlots(slots) {
@@ -294,30 +264,32 @@
       PROV.forEach(function (p) {
         const id = slots[p.k];
         p.sedM.map = soilTex[id]; p.sedM.needsUpdate = true; p.turbM.color.copy(soilCol(id));
-        if (p.turbLowM) { p.turbLowM.color.copy(soilCol(id)).multiplyScalar(0.82); p.turbLowM.opacity = 0; }
         if (p.sedTopM) { p.sedTopM.map = soilTex[id]; p.sedTopM.color.set('#ffffff').lerp(soilCol(id), 0.25); p.sedTopM.needsUpdate = true; p.sedTop.visible = false; }
-        p.sed.visible = false; p.turbM.opacity = 0; p.stop.visible = false; p.g.rotation.set(0, 0, 0);
+        p.sed.visible = false; p.ck = null; p.stop.visible = false; p.g.rotation.set(0, 0, 0);
       });
     }
 
     return {
-      Z: Z, BL: BL, ROOM: ROOM, L: L, RS: RS,
+      Z: Z, BL: BL, L: L, RS: RS,
       LR: LR,
-      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
-      BLOCKED: LR ? LR.walk.blocked : null,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
       SPOTS: [
         { n: 'Amostras e torrões', x: 56, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Placa e pia', x: 172, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Provetas', x: 280, y: 150, yaw: 0, pitch: -0.36 }
       ],
       // bancada completa (usa a largura real de LR.benches.frente — 450 cm); obstáculos (pia, suporte, estufa fixa) são bloqueados via collectObstacles
-      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }],
+      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }].concat(
+        (LR && LR.benches && LR.benches.esquerda)
+          ? [{ z: LR.benches.esquerda.z, x0: LR.benches.esquerda.x0 + 4, x1: LR.benches.esquerda.x1 - 4, y0: LR.benches.esquerda.y0 + 4, y1: LR.benches.esquerda.y1 - 4 }]
+          : []
+      ),
       FOC: {},
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,
       BAS: BAS, TORR: TORR, POTS: POTS, PROV: PROV, bits: bits,
-      placa: { g: placaG, dry: plDry, heap: plHeap, heapM: plHeapM, wet: plWet, wetM: plWetM, water: plWater, waterM: plWaterM, turb: plTurb, turbM: plTurbM, res: plRes, resM: plResM },
+      placa: { g: placaG, prato: prato, topZ: PZ, res: plRes, resM: plResM },
       jet: jet, drops: drops, soilTex: soilTex, wetTex: wetTex, soilCol: soilCol,
-      grains: grains, grM: grM, ring: ring, ringM: ringM,
+      grains: grains, grM: grM,
       paint: function (m, id) { if (id && soilTex[id]) { m.map = soilTex[id]; m.needsUpdate = true; } },
       posOf: posOf, setPos: setPos, applySlots: applySlots, mats: MT
     };

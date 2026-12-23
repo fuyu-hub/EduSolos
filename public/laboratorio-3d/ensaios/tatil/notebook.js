@@ -20,11 +20,11 @@
     sc.L.forEach(function (k) {
       h += '<div class="tat-row"><span>Amostra ' + k + ' <small>' + rules.nDone(k) + ' de ' + rules.TESTES.length + ' testes</small></span>';
       OP.forEach(function (o) {
-        h += '<button type="button" data-tat-cls="' + k + ':' + o[0] + '" aria-pressed="' + (S.cls[k] === o[0]) + '"' + (S.done ? ' disabled' : '') + '>' + o[1] + '</button>';
+        h += '<button type="button" data-cad="cls:' + k + ':' + o[0] + '" aria-pressed="' + (S.cls[k] === o[0]) + '"' + (S.done ? ' disabled' : '') + '>' + o[1] + '</button>';
       });
       h += '</div>';
     });
-    h += S.done ? '<p class="tat-ok">Classificação entregue.</p>' : '<button type="button" class="tat-fim" data-tat-fim="1">Concluir a identificação</button>';
+    h += S.done ? '<p class="tat-ok">Classificação entregue.</p>' : '<button type="button" class="tat-fim" data-cad="fim">Concluir a identificação</button>';
     h += '</div>';
     // sem a lista de anotações (pedido do Samuel, 20/12): a matriz já mostra o que foi observado
     return h;
