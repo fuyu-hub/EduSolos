@@ -11,10 +11,7 @@ function trabalha() {
   const barra = t.q('.ens-focus p').textContent; t.corre(1);
   if (/despejar/.test(barra)) { ate(t.noPonto, 40); return 'água: ' + t.S().porc.LL.mw.toFixed(1); }
   if (/Misturando/.test(barra)) { t.corre(5); return 'mistura'; }
-  if (/passe a espátula/.test(barra)) {
-    const id = ['casM', 'casE'].filter(function (k) { return ST[k].sol && !ST[k].sol.liso; })[0], C = ST[id].centro; let k = 0;
-    t.aperta(); for (; k < 25 && !t.noPonto(); k += 0.03) { const q = k * 4, m = 2.7 * Math.abs(Math.sin(k * 0.7)); aponta(C[0] + Math.cos(q) * m, C[1] + Math.sin(q) * m, C[2]); t.corre(0.03); } t.solta(); t.corre(2); return 'espalhou em ' + k.toFixed(0) + ' s';
-  }
+  if (/Espalhando/.test(barra)) { t.corre(6); return 'espalhou'; }
   if (/puxe o cinzel/.test(barra)) {
     const id = ['casM', 'casE'].filter(function (k) { return ST[k].sol && ST[k].sol.passo < 1; })[0], C = ST[id].centro;
     aponta(C[0], C[1] - 5, C[2]); t.corre(0.4); t.aperta(); for (let u = 0; u < 1.6 && r.session.active(); u += 0.03) { aponta(C[0], C[1] - 5 + 11 * Math.min(1, u), C[2]); t.corre(0.03); } t.solta(); t.corre(0.8); return 'ranhura';
@@ -74,8 +71,8 @@ if (parte === 'tudo') {
   ok(c.every(function (q) { return Math.abs(q.mw / q.ms * 100 - sc.SOIL.LP) < 1.2; }), 'as umidades ficam perto do LP da amostra');
   ok(!r.issues().length, 'nada a rever ' + r.issues().join(' | '));
 } else if (parte === 'erros') {
-  const p = S.porc.LL, cheia = new Float32Array(24).fill(1);
-  const pronta = function (id, w) { const st = ST[id]; st.sol = { w: w, excesso: 0, liso: true, corte: cheia.slice(), passo: 1, n: 0, p: 0, real: r.golpes(w), fim: false, colhido: false, vs: [] }; st.con.set({ t: 1, corte: st.sol.corte, p: 0 }); };
+  const p2 = function () { return S.porc.LL; }, p = S.porc.LL, cheia = new Float32Array(24).fill(1);
+  const pronta = function (id, w) { const st = ST[id]; st.sol = { w: w, corte: cheia.slice(), passo: 1, n: 0, p: 0, real: r.golpes(w), fim: false, colhido: false, vs: [] }; st.con.set({ t: 1, corte: st.sol.corte, p: 0 }); };
   // o que não tapa a vista: raio da câmera ao ponto olhado, com o aparelho e a placa em foco
   const livre = function (nome, pode) {
     const R = new T.Raycaster(), d = new T.Vector3(0, 0, -1).transformDirection(sc.cam.matrixWorld), donos = Object.assign({}, I, ST); sc.scene.updateMatrixWorld(true); R.set(sc.cam.position, d); R.camera = sc.cam;
@@ -101,10 +98,11 @@ if (parte === 'tudo') {
   // motor esquecido ligado
   pronta('casE', 0.32); t.mira('casE'); t.clica(1.2); livre('motor', ['casE']); t.aperta(); t.solta(); t.corre(17); t.direito(); t.corre(0.5);
   ok(ST.casE.sol.N >= 30 && r.issues().some(function (q) { return /depois de a ranhura fechar/.test(q); }), 'motor esquecido ligado: ' + ST.casE.sol.N + ' golpes, e o aviso');
-  // sair no meio de espalhar guarda o monte; voltar continua
-  ST.casM.sol = null; ST.casM.con.set({ t: 0, p: 0 }); t.usa('esp', 'porcL', 1.6); t.mira('casM'); t.clica(1.6); livre('espalhar', ['casM', 'esp']); t.direito(); t.corre(0.5);
-  ok(ST.casM.sol && !ST.casM.sol.liso && ST.casM.con.volume() > 18 && /espalhar/.test(r.next(I.esp, 0)[0]), 'sair no meio guarda o monte de pasta (' + ST.casM.con.volume().toFixed(1) + ' cm³)');
-  t.tecla('q', 1.2); t.usa('cinzel', 'casM', 1); ok(!r.session.active(), 'sem alisar, o cinzel não entra'); t.tecla('q', 1.2);
+  // a animação leva a pasta à concha; a sobra e, depois, o resto voltam à cápsula
+  ST.casM.sol = null; ST.casM.con.set({ t: 0, p: 0 }); const m0 = p2().ms; t.usa('esp', 'porcL', 1.6); t.mira('casM'); t.clica(1.8); livre('espalhar', ['casM', 'esp']); t.corre(7);
+  const con = ST.casM.con; ok(!r.session.active() && t.naMao() === 'esp' && !I.esp.carga && Math.abs(con.volume() - 16.7) < 1.2, 'a concha fica cheia e lisa: ' + con.volume().toFixed(1) + ' cm³');
+  const g = con.solo.geometry, pos = g.attributes.position; let fora = 0; for (let i = 0; i < g.drawRange.count; i++) fora = Math.max(fora, Math.hypot(pos.getX(g.index.getX(i)), pos.getZ(g.index.getX(i)))); ok(fora < 3.5, 'nenhum solo fora da pasta (raio ' + fora.toFixed(1) + ' cm)');
+  ST.casM.sol.n = 30; ST.casM.sol.fim = ST.casM.sol.colhido = true; ST.casM.sol.N = 30; t.mira('casM'); t.clica(3.5); ok(!ST.casM.sol && !I.esp.carga && p2().ms > m0 - 11 && p2().ms < m0, 'o resto volta à cápsula: faltam só ' + (m0 - p2().ms).toFixed(1) + ' g, os da umidade'); t.tecla('q', 1.2);
   // LP: pasta seca não vira bolinha; bolinha seca quebra antes e volta à cápsula
   const lp = S.porc.LP; Object.assign(lp, { mexido: true, primeira: false }); lp.mw = lp.ms * 0.27; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /gruda/.test(t.dica()), 'pasta mole gruda na mão');
   lp.mw = lp.ms * 0.15; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /desfaz/.test(t.dica()), 'pasta seca não vira bolinha');

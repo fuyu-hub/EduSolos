@@ -178,7 +178,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 **Etapas**
 1. Juntar água ao solo seco e misturar: 20 min na primeira vez e 3 min nas outras. A norma pede de 15 a 30 min e pelo menos 3 min.
 2. Levar uma porção na espátula, espalhar na concha até 10 mm no centro, puxar o cinzel uma vez e golpear a 2 voltas por segundo até fechar 13 mm.
-3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Limpar a concha com a espátula e descartar o resto na lixeira.
+3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Devolver o resto à cápsula e limpar a concha.
 4. Repetir até cinco pontos, de cerca de 35 a 15 golpes.
 5. Preparar a pasta do LP, fazer bolinhas de 10 g e rolar na placa até quebrar com 3 mm. São três valores a até 5 % da média.
 6. Levar a bandeja à estufa por 16 h, esfriar no dessecador e pesar tudo seco.
@@ -194,7 +194,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 - **Concha:** fica presa ao aparelho, pelo pino. Todo o trabalho é feito ali.
 - **Água:** acumula por cima do solo e entra aos poucos, e o solo escurece junto. O mostrador diz quantos mL já há. Passou do ponto: um clique na lixeira troca a pasta por solo seco.
 - **Mistura:** é uma animação; a pessoa manda e assiste.
-- **Espalhar:** a porção tem 30 % a mais. A espátula alisa o monte e, já liso, tira o que passa de 10 mm.
+- **Espalhar:** também é animação. A porção tem 30 % a mais; a espátula alisa, tira o que passa de 10 mm e devolve a sobra à cápsula.
 - **Ranhura:** o cinzel, curvo, entra junto do pino e é puxado para baixo, uma vez só.
 - **Rolinho:** mover o mouse para a frente e para trás afina e seca o solo. Com 3 mm e inteiro, soltar amassa; quebrou antes, volta à cápsula. O mostrador diz como está a pasta (mole e lisa, trincas finas, trincando), e as trincas aparecem no rolinho. Pasta seca ou mole demais nem vira bolinha.
 - **Bandeja:** dez cápsulas com massa já conhecida. Vai inteira à estufa e ao dessecador. Depois de duas pesagens secas, um clique na balança pesa as outras.
@@ -205,7 +205,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 **Inventado para o jogo:** a relação entre umidade e golpes vem do método de um ponto do DNER-ME 122/94 (expoente 0,156). A velocidade de secagem do rolinho, as massas de pasta e as taras são exemplos.
 
-**Diferenças da norma, a pedido:** o resto da pasta vai para a lixeira (a NBR 6459 manda devolver à cápsula, e o jogo também aceita); o cinzel é o curvo, e não o da figura 2; a ranhura sai numa passada em qualquer solo.
+**Diferenças da norma, a pedido:** o cinzel é o curvo, e não o da figura 2; a ranhura sai numa passada em qualquer solo.
 
 **Ficou de fora:** calibrar a queda de 10 mm com o cabo do cinzel; o solo que não dá LL ou LP (NL e NP); trocar o solo.
 

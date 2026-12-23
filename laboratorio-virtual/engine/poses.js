@@ -53,7 +53,7 @@
     bequer:     { offset: [13, -15, -36], rot: [0.08,  0.00,  0.00], label: 'Béquer 250 mL',            assay: 'pic',   catId: 'bequer_250' },
     papel:      { offset: [12, -12, -32], rot: [0.16,  0.18,  0.00], label: 'Papel absorvente',         assay: 'pic',   catId: 'papel_absorvente' },
     // ---- Ensaio 5: Limites (lim — NBR 6459 e NBR 7180:2025)
-    cinzel:     { offset: [11, -11, -30], rot: [0.12,  1.57,  0.00], label: 'Cinzel',                   assay: 'lim',   catId: 'cinzel_casagrande' },
+    cinzel:     { offset: [ 6,  -7, -42], rot: [1.27, -2.78, -1.57], label: 'Cinzel',                   assay: 'lim',   catId: 'cinzel_casagrande' },
     bola:       { offset: [ 7, -10, -30], rot: [0.15,  0.00,  0.00], label: 'Bolinha de solo (LP)',     assay: 'lim',   catId: 'bola_solo' },
     band_cap:   { offset: [ 6, -19, -50], rot: [0.10,  0.00,  0.00], label: 'Bandeja de cápsulas',      assay: 'lim',   catId: 'bandeja_capsulas' },
     termometro: { offset: [10, -14, -32], rot: [0.10,  0.00, -0.18], label: 'Termômetro (0,1 °C)',      assay: 'pic',   catId: 'termometro' }

@@ -14,7 +14,7 @@
     Object.assign(x, root.EduSolosLimLiquidez(x));
     Object.assign(x, root.EduSolosLimPlasticidade(x));
     Object.assign(x, root.EduSolosLimUmidade(x));
-    x.session = SYS.sessions([x.pourer, x.mexer, x.surf, x.ritmo, x.rola]);
+    x.session = SYS.sessions([x.pourer, x.mexer, x.mostra, x.surf, x.ritmo, x.rola]);
     Object.assign(x, root.EduSolosLimGuia(x));
 
     function reset() {
@@ -40,11 +40,10 @@
     function comEspatula(h, tg, porc, ap, naBand) {
       const c = h.carga, s = ap && ap.sol;
       if (c) {
-        if (tg === 'lixo') return c.de === 'LL' ? { label: 'Este solo vai para a cápsula', msg: 'É o solo da ranhura: ponha numa cápsula da bandeja.' } : x.jogar();
+        if (tg === 'lixo') return { label: 'Este solo ainda serve', msg: c.de === 'LL' ? 'É o solo da ranhura: ponha numa cápsula da bandeja.' : 'Devolva a pasta à cápsula do LL.' };
         if (c.de === 'LL') return naBand ? x.depositar(h, c) : { label: 'Ponha numa cápsula da bandeja' };
         if (porc) return porc === 'LL' ? x.devolver() : { label: 'Esta é a pasta do LP', msg: 'A pasta da espátula é do LL.' };
-        if (ap && c.de === 'pasta') return s ? { label: 'Esta concha já tem solo', msg: 'Limpe esta concha antes, ou use o outro aparelho.' } : x.espalhar(tg);
-        return ap ? { label: 'Este solo já foi golpeado', msg: 'Descarte na lixeira ou devolva à cápsula do LL.' } : null;
+        return !ap ? null : s ? { label: 'Esta concha já tem solo', msg: 'Limpe esta concha antes, ou use o outro aparelho.' } : x.espalhar(tg);
       }
       if (porc) {
         const p = S.porc[porc];
@@ -53,7 +52,6 @@
       }
       if (ap) {
         if (!s) return { label: 'A concha está vazia', msg: 'Pegue uma porção de pasta na cápsula do LL.' };
-        if (!s.liso) return x.espalhar(tg);
         return s.fim && !s.colhido ? x.colher(tg) : s.colhido || s.n > 0 ? x.limpar(tg) : { label: 'A pasta já está lisa', msg: x.aberta(s) ? 'Golpeie com a mão vazia, clicando no aparelho.' : 'Agora abra a ranhura com o cinzel.' };
       }
       return tg === 'lixo' || naBand ? { label: 'A espátula está limpa' } : null;
@@ -68,7 +66,6 @@
         case 'cinzel':
           if (!ap) return null;
           if (!ap.sol) return { label: 'A concha está vazia', msg: 'Ponha a pasta na concha com a espátula antes.' };
-          if (!ap.sol.liso) return { label: 'Espalhe a pasta antes', msg: 'Alise a pasta com a espátula, até 10 mm, antes da ranhura.' };
           return x.aberta(ap.sol) ? { label: 'A ranhura já está aberta' } : x.ranhura(tg);
         case 'capsula':
           if (tg === 'bal') return ST.bal.slots[0].it ? { label: 'Balança ocupada' } : x.pesar(h);
@@ -87,7 +84,7 @@
     function tap(tg) {
       if (tg === 'casM' || tg === 'casE') { x.golpear(tg); return true; }
       if (tg === 'porcL') { hud.toast('Pasta do LL: ' + x.estado('LL').t.toLowerCase() + '. Use a pisseta e a espátula.', 'info'); return true; }
-      if (tg === 'lixo') { const l = x.passada(); if (l) x.descartar(l); else hud.toast('Aqui vai a pasta já golpeada. Se uma pasta passar do ponto, clique aqui para trocá-la.', 'info'); return true; }
+      if (tg === 'lixo') { const l = x.passada(); if (l) x.descartar(l); else hud.toast('Se uma pasta passar do ponto, clique aqui para trocá-la por solo seco.', 'info'); return true; }
       if (tg === 'bal') { if (x.podeAuto()) x.proxima(); else hud.toast('Ponha na balança uma cápsula com solo.', 'info'); return true; }
       if (tg === 'vidro') { hud.toast('Clique na cápsula do LP para fazer uma bolinha e role aqui.', 'info'); return true; }
       if (tg === 'des') { hud.toast('A bandeja quente esfria aqui em cerca de 30 min.', 'info'); return true; }

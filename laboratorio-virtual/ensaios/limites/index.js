@@ -19,7 +19,7 @@
         return !held && it && it.kind === 'capsula' && it.com && !sh.rules.pesavel(it) ? 'band' : tg;
       },
       label: function (tg, it) {
-        const s = !it && sh.sc.ST[tg] && sh.sc.ST[tg].sol, pronto = s && s.liso && s.passo >= 1 && !s.fim;
+        const s = !it && sh.sc.ST[tg] && sh.sc.ST[tg].sol, pronto = s && s.passo >= 1 && !s.fim;
         if (tg === 'casM') return pronto ? 'Girar a manivela' : 'Aparelho de Casagrande manual';
         if (tg === 'casE') return pronto ? 'Ligar o aparelho' : 'Aparelho de Casagrande elétrico';
         if (tg === 'porcP') return sh.rules.semPasta() ? 'Cápsula de porcelana do LP' : 'Fazer uma bolinha com a pasta do LP';

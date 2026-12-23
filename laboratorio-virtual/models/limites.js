@@ -84,7 +84,7 @@
 
   // ---- concha. A origem é o ponto de contato com a base; a articulação fica para −z e a ranhura corre ao longo de z.
   // set({ t, corte, p }): t espessura no centro (cm), corte[i] de 0 a 1 ao longo da ranhura, p golpes dados ÷ golpes para fechar
-  // monte(v) larga uma porção v vezes a de 10 mm; espalha(x, z, dt) alisa sob a espátula e devolve o excesso que ela tirou
+  // monte(v) larga uma porção v vezes a de 10 mm; alisa(u) leva o monte (0) à pasta lisa, com 10 mm no centro (1)
   LIM.BINS = 24;
   LIM.conchaCasagrande = function (d, g, opt) {
     const T = d.T, M = d.M, o = opt || {}, w = new T.Group(); w.scale.setScalar(o.scale || ESC); g.add(w);
@@ -102,14 +102,15 @@
     const pos = geo.attributes.position, RM = L - PASSO, ix = [], g0 = geo.index.array, raios = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) raios[i] = Math.hypot(pos.getX(i), pos.getZ(i));
     for (let i = 0; i < g0.length; i += 3) if (raios[g0[i]] <= RM && raios[g0[i + 1]] <= RM && raios[g0[i + 2]] <= RM) ix.push(g0[i], g0[i + 1], g0[i + 2]);
-    geo.setIndex(ix);
+    geo.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1));
     const solo = new T.Mesh(geo, o.soilMat); solo.receiveShadow = true; solo.visible = false; solo.name = 'solo_concha'; w.add(solo);
     function fundo(r) { return R - Math.sqrt(Math.max(0, R * R - r * r)); }
     function piso(r) { return ESP + fundo(r); }
-    const est = { t: 0, corte: new Float32Array(LIM.BINS), p: 0 }, lev = new Float32Array(pos.count), tmp = new Float32Array(pos.count);
+    const est = { t: 0, corte: new Float32Array(LIM.BINS), p: 0 }, lev = new Float32Array(pos.count), lev0 = new Float32Array(pos.count), liga = new Uint32Array(ix.length);
     // quanto a ranhura fechou num ponto z: passa de 1 onde as bordas já se tocaram; em p = 1, em 13 mm
     function fecho(z, p) { return p <= 0 ? 0 : Math.pow(p, 1.2) * (1.25 - 0.25 * Math.pow(z / 0.65, 2)); }
     function comprimento(p) { const q = p <= 0 ? 0 : 1.25 - Math.pow(p, -1.2); return q <= 0 ? 0 : 1.3 * Math.sqrt(q / 0.25); }
+    function acima(i) { return pos.getY(i) > piso(Math.min(raios[i], BOCA)) || (raios[i] < 2.8 && est.corte[LIM.BINS >> 1] > 0); }   // o fundo da ranhura fica
     function redesenha() {
       solo.visible = est.t > 0.02;
       if (!solo.visible) return;
@@ -126,6 +127,10 @@
         }
         pos.setY(i, y);
       }
+      // só entram os triângulos que têm pasta: os escondidos sob o latão furavam a concha com pontinhos
+      let m = 0;
+      for (let i = 0; i < ix.length; i += 3) if (acima(ix[i]) || acima(ix[i + 1]) || acima(ix[i + 2])) { liga[m++] = ix[i]; liga[m++] = ix[i + 1]; liga[m++] = ix[i + 2]; }
+      geo.index.set(liga); geo.index.needsUpdate = true; geo.setDrawRange(0, m);
       pos.needsUpdate = true; geo.computeVertexNormals();
     }
     function plano(t) { for (let i = 0; i < lev.length; i++) lev[i] = t; }
@@ -134,33 +139,15 @@
     function monte(v) {
       const alvo = v * Math.PI * (R - 1 / 3), rm = 2.5; let a = 0.5, b = 6;
       for (let n = 0; n < 24; n++) { const h = (a + b) / 2; for (let i = 0; i < lev.length; i++) { const r = raios[i]; lev[i] = r < rm ? fundo(rm) * 0.9 + h * Math.pow(Math.cos(r / rm * Math.PI / 2), 1.3) : 0; } if (volume() < alvo) a = h; else b = h; }
-      est.t = 1; redesenha();
+      est.t = 1; lev0.set(lev); redesenha();
     }
-    // a espátula em (x, z), em cm: empurra o alto para o baixo à volta; onde já está liso e passa de 10 mm, raspa
-    function espalha(x, z, dt) {
-      const RA = 1.9; let s = 0, n = 0, hi = -9, lo = 9;
-      for (let i = 0; i < lev.length; i++) { const d2 = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z); tmp[i] = d2 < RA && raios[i] < 3.95 ? 1 - d2 / RA : 0; if (tmp[i] > 0) { const h = Math.max(lev[i], fundo(raios[i])); s += h * tmp[i]; n += tmp[i]; hi = Math.max(hi, lev[i]); lo = Math.min(lo, h); } }
-      if (!n) return 0;
-      const m = s / n, k = Math.min(1, dt * 9); let v0 = 0, v1 = 0, tirou = 0;
-      for (let i = 0; i < lev.length; i++) if (tmp[i] > 0) {
-        const f = fundo(raios[i]), a = Math.max(lev[i], f); v0 += a - f;
-        lev[i] = a + (Math.max(m, f) - a) * k * Math.min(1, tmp[i] * 2); tmp[i] = lev[i] - f; v1 += Math.max(0, tmp[i]);
-        if (hi - lo < 0.7 && lev[i] > 1.0) { const c = Math.min(lev[i] - 1.0, dt * 1.6); lev[i] -= c; if (lev[i] > f) tirou += c; }
-      }
-      // alisar não cria nem some com pasta: a diferença volta por igual em quem ainda tem solo
-      const falta = v0 - v1; let q = 0; for (let i = 0; i < lev.length; i++) if (raios[i] < 3.95 && lev[i] > fundo(raios[i]) + 0.02) q++;
-      if (q && Math.abs(falta) > 1e-6) for (let i = 0; i < lev.length; i++) if (raios[i] < 3.95 && lev[i] > fundo(raios[i]) + 0.02) lev[i] += falta / q;
-      redesenha();
-      return tirou * PASSO * PASSO;
-    }
-    // como está: espessura no centro (cm) e o quanto falta alisar (cm entre o ponto mais alto e o mais baixo)
-    function medida() { let c = 0, n = 0, hi = -9, lo = 9; for (let i = 0; i < lev.length; i++) { const r = raios[i], h = Math.max(lev[i], fundo(r)); if (r < 0.8) { c += h; n++; } if (r < 2.7) { hi = Math.max(hi, h); lo = Math.min(lo, h); } } return { t: c / n, desnivel: hi - lo }; }
+    function alisa(u) { const k = Math.max(0, Math.min(1, u)); for (let i = 0; i < lev.length; i++) lev[i] = Math.max(lev0[i], fundo(raios[i]) * 0.9) * (1 - k) + k; redesenha(); }
     return { g: g, solo: solo, estado: est, k: w.scale.x, R: R, ESP: ESP, BOCA: BOCA * w.scale.x, raioSolo: function () { return Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2))) * w.scale.x; },
       // altura do latão a r cm (já na escala da peça) do centro
       piso: function (r) { return piso(Math.min(BOCA, r / w.scale.x)) * w.scale.x; },
       // topo da pasta (ou o latão) em (x, z), na escala da peça
       topo: function (x, z) { const k = w.scale.x, i = Math.round((z / k + L) / PASSO) * N + Math.round((x / k + L) / PASSO), r = Math.hypot(x, z) / k; return Math.max(piso(Math.min(BOCA, r)), est.t > 0.02 && lev[i] != null && r < RM ? ESP + lev[i] : 0) * k; },
-      comprimento: comprimento, monte: monte, espalha: espalha, medida: medida, volume: volume,
+      comprimento: comprimento, monte: monte, alisa: alisa, volume: volume,
       set: function (q) { if (q.t != null) { est.t = q.t; plano(q.t); } if (q.p != null) est.p = q.p; if (q.corte) est.corte.set(q.corte); redesenha(); } };
   };
 

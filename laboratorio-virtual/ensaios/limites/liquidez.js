@@ -99,38 +99,36 @@
       } };
     }
     function devolver() { return { label: 'Devolver à cápsula do LL', go: function () { const a = ST.porcL.anchor; mergulha([a[0], a[1], sc.Z + 5], function () { volta(esp.carga); carrega(null); cb.sound('solo'); }, function () { regrab(esp); }); } }; }
-    function jogar() { return { label: 'Descartar o solo', go: function () { const b = ST.lixo.anchor; mergulha([b[0], b[1], 62], function () { carrega(null); cb.sound('solo'); }, function () { regrab(esp); }); } }; }
-
-    // ================================================= espalhar na concha e abrir a ranhura
+    // ================================================= pasta na concha e ranhura
+    const mostra = SYS.assistir({ onFocus: cb.onFocus, onGauge: cb.onGauge });
     const surf = SYS.surface({ T: sc.T, an: an, sc: sc, sound: cb.sound, toast: aviso, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: fimSurf });
     let obra = null;
     function pintaConcha(st) { if (st.sol) sc.pinta(st.mat, cor(st.sol.w)); }
     function vista(st, label) { const C = st.centro; return { label: label, eye: [C[0] + 2, C[1] + 23, C[2] + 30], at: [C[0], C[1], C[2] + 2] }; }
-    function lisa(m) { return m.desnivel < 0.16 && Math.abs(m.t - 1) <= 0.09; }
+    // a espátula larga a porção, alisa em idas e voltas e leva embora o que passou de 10 mm
     function espalhar(id) {
-      const st = ST[id], con = st.con, C = st.centro;
-      return { label: st.sol ? 'Continuar espalhando' : 'Pôr a pasta na concha', go: function () {
-        const abre = function () {
-          const y = -0.75, inc = 0.42, dir = [Math.cos(inc) * Math.cos(y), -Math.cos(inc) * Math.sin(y), Math.sin(inc)];   // o cabo sai para a direita da pessoa
-          let alto = 3; obra = { id: id, tipo: 'espalha', fecha: false };
-          surf.open({ tool: esp, center: C, R: 3.3 * con.k, focus: vista(st, 'Segure o clique e passe a espátula pela concha'), snd: 'rub', sndA: 'suave',
-            height: function (a, b) { return con.topo(a, b); },
-            pose: function (h, p, on, dt) { alto += ((on ? 0 : 2.6) - alto) * (dt ? Math.min(1, dt * 14) : 1); h.g.position.set(p[0] + 6.4 * dir[0], p[2] + alto + 6.4 * dir[2] - 0.2, p[1] + 6.4 * dir[1]); h.g.rotation.set(0, y, inc); },
-            onHold: function (on) { if (!on && lisa(con.medida())) obra.fecha = true; },
-            act: function (a, b, vx, vz, dt) { const t = con.espalha(a / con.k, b / con.k, dt); if (t > 0) { st.sol.excesso += t; naEsp(st.sol.excesso, st.sol.w); } },
-            gauge: function () {
-              const m = con.medida(), mm = num(m.t * 10, 0) + ' mm no centro';
-              if (lisa(m)) return { t: mm, label: 'Lisa e na altura', k: 1, z: 'ok', pronto: 'A pasta está lisa, com 10 mm.' };
-              return m.desnivel > 0.4 ? { t: mm, label: 'Espalhe o monte até as bordas', k: Math.max(0, 0.6 - m.desnivel * 0.25), z: '' } : { t: mm, label: m.t > 1.09 ? 'Passe de novo para tirar o excesso; o ponto é 10 mm' : 'Alise onde ainda está alto', k: 0.8, z: '' };
-            },
-            msg: { start: 'Segure o clique e passe a espátula para espalhar a pasta.' } });
-        };
-        if (st.sol) { abre(); return; }
-        const c = esp.carga;
+      const st = ST[id], con = st.con, C = st.centro, SOBRA = 0.3 * 16.7;
+      return { label: 'Pôr a pasta na concha', go: function () {
+        const c = esp.carga, y = -0.75, inc = 0.66, dir = [Math.cos(inc) * Math.cos(y), -Math.cos(inc) * Math.sin(y), Math.sin(inc)], de = new sc.T.Vector3(), q0 = new sc.T.Quaternion(), q1 = new sc.T.Quaternion().setFromEuler(new sc.T.Euler(0, y, inc));   // o cabo sai para a direita da pessoa
         mergulha([C[0], C[1], C[2] + 4], function () {
-          st.sol = { w: c.w, excesso: 0, liso: false, corte: new Float32Array(LIM.BINS), passo: 0, n: 0, p: 0, real: golpes(c.w) * (1 + (S.rnd() * 2 - 1) * 0.03), fim: false, colhido: false, vs: [] };
+          st.sol = { w: c.w, corte: new Float32Array(LIM.BINS), passo: 0, n: 0, p: 0, real: golpes(c.w) * (1 + (S.rnd() * 2 - 1) * 0.03), fim: false, colhido: false, vs: [] };
           con.set({ corte: st.sol.corte, p: 0 }); con.monte(c.vol / 16.7); pintaConcha(st); carrega(null); cb.sound('solo');
-        }, abre);
+        }, function () {
+          de.copy(esp.g.position); q0.copy(esp.g.quaternion); cb.sound('rub', 'suave');
+          mostra.open({ focus: vista(st, 'Espalhando a pasta'), dur: 3.4,
+            step: function (u) {
+              // chega (até 0,12), quatro passadas cada vez mais rentes, e sai levando a sobra (depois de 0,9)
+              const a = Math.max(0, Math.min(1, (u - 0.12) / 0.78)), e = an.sm(Math.min(1, u / 0.12)), s = u > 0.9 ? (u - 0.9) / 0.1 : 0, f = a * 4 * Math.PI, dx = -Math.cos(f) * 2.4, dz = Math.sin(f * 0.5) * 1.3;
+              con.alisa(an.sm(a)); if (a > 0.6) naEsp(SOBRA * (a - 0.6) / 0.4, st.sol.w);
+              const p = [C[0] + dx, C[2] + con.topo(dx, dz) + 5 * s, C[1] + dz];
+              esp.g.position.set(an.lerp(de.x, p[0] + 6.4 * dir[0], e), an.lerp(de.y, p[1] + 6.4 * dir[2], e), an.lerp(de.z, p[2] + 6.4 * dir[1], e)); esp.g.quaternion.copy(q0).slerp(q1, e);
+            },
+            gauge: function (u) { return { t: u < 0.6 ? 'Espalhando' : 'Tirando o excesso', label: '10 mm no centro', k: u, z: u > 0.97 ? 'ok' : '' }; },
+            fim: function () {
+              const a = ST.porcL.anchor; cb.sound('stop'); con.set({ t: 1 });
+              mergulha([a[0], a[1], sc.Z + 5], function () { volta({ vol: SOBRA, w: st.sol.w }); carrega(null); }, function () { regrab(esp); hud.toast('Concha pronta. Com o cinzel, clique no aparelho.', 'ok'); });   // a sobra volta à cápsula
+            } });
+        });
       } };
     }
     function cavar(st, z) { const s = st.sol, B = LIM.BINS, r = st.con.raioSolo(); for (let i = 0; i < B; i++) if ((i / (B - 1) * 2 - 1) * r <= z) s.corte[i] = 1; st.con.set({ corte: s.corte }); }
@@ -139,7 +137,7 @@
     function ranhura(id) {
       const st = ST[id], con = st.con, s = st.sol, C = st.centro;
       return { label: 'Abrir a ranhura', go: function () {
-        const r = con.raioSolo(); let z = -r + s.passo * 2 * r, alto = 2.6; obra = { id: id, tipo: 'ranhura', fecha: false };
+        const r = con.raioSolo(); let z = -r + s.passo * 2 * r, alto = 2.6; obra = { id: id, fecha: false };
         surf.open({ tool: IT.cinzel, center: C, R: r * 1.5, focus: vista(st, 'Segure o clique e puxe o cinzel para você'), snd: 'rub', sndA: 'suave', height: function () { return 0; },
           pose: function (h, p, on, dt) { alto += ((on ? 0 : s.passo > 0 ? 0.4 : 2.6) - alto) * (dt ? Math.min(1, dt * 12) : 1); h.em([C[0], C[1] + z, C[2] + con.piso(Math.abs(z)) + alto], 0.45); },
           act: function (a, b, vx, vz, dt) { if (b <= z || alto > 0.5) return; z = Math.min(r, z + Math.min(b - z, dt * 9)); s.passo = (z + r) / (2 * r); if (s.passo > 0.985) { s.passo = 1; obra.fecha = true; } cavar(st, s.passo === 1 ? 99 : z); },
@@ -148,14 +146,9 @@
       } };
     }
     function fimSurf(h) {
-      const o = obra; obra = null; const st = o && ST[o.id]; if (!st || !st.sol) { regrab(h); return; }
-      if (o.tipo === 'ranhura') { if (aberta(st.sol)) hud.toast('Ranhura aberta. Com a mão vazia, clique no aparelho para golpear.', 'ok'); regrab(h); return; }
-      if (!lisa(st.con.medida())) { regrab(h); return; }
-      st.sol.liso = true; st.con.set({ t: 1 });
-      const ex = { vol: st.sol.excesso, w: st.sol.w }, a = ST.porcL.anchor;
-      hud.toast('Concha pronta. Com o cinzel, clique no aparelho.', 'ok');
-      if (ex.vol < 0.3) { carrega(null); regrab(h); return; }
-      mergulha([a[0], a[1], sc.Z + 5], function () { volta(ex); carrega(null); }, function () { regrab(h); });   // o excesso volta à cápsula
+      const o = obra; obra = null;
+      if (o && ST[o.id].sol && aberta(ST[o.id].sol)) hud.toast('Ranhura aberta. Com a mão vazia, clique no aparelho para golpear.', 'ok');
+      regrab(h);
     }
 
     // ================================================= golpes: na mão, a pessoa cuida da cadência; no elétrico, o clique liga e desliga
@@ -163,7 +156,6 @@
     function golpear(id) {
       const st = ST[id], A = sc.APAR[id], s = st.sol, con = st.con;
       if (!s) { hud.toast('A concha está vazia. Traga a pasta com a espátula.'); return; }
-      if (!s.liso) { hud.toast('Espalhe a pasta com a espátula antes.'); return; }
       if (!aberta(s)) { hud.toast('Abra a ranhura com o cinzel antes de golpear.'); return; }
       if (s.fim) { hud.toast(s.colhido ? 'Limpe a concha com a espátula.' : 'A ranhura já fechou com ' + s.N + ' golpes. Tire solo de junto dela com a espátula.', 'info'); return; }
       const a = st.anchor; let ult = 0, ng = 0;
@@ -201,7 +193,12 @@
     }
     function limpar(id) {
       const st = ST[id], s = st.sol, C = st.centro;
-      return { label: 'Limpar a concha', go: function () { mergulha([C[0], C[1], C[2] + 4], function () { carrega({ de: 'resto', w: s.w, vol: s.colhido ? 10 : 16.7 }); st.sol = null; st.con.set({ t: 0, p: 0 }); sc.APAR[id].conta(0); cb.sound('pano'); }, function () { regrab(esp); }); } };
+      return { label: 'Devolver o resto e limpar', go: function () {
+        const a = ST.porcL.anchor, resto = { de: 'resto', w: s.w, vol: s.colhido ? 9.7 : 16.7 };
+        mergulha([C[0], C[1], C[2] + 4], function () { carrega(resto); st.sol = null; st.con.set({ t: 0, p: 0 }); sc.APAR[id].conta(0); cb.sound('pano'); }, function () {
+          mergulha([a[0], a[1], sc.Z + 5], function () { volta(resto); carrega(null); cb.sound('solo'); }, function () { regrab(esp); });
+        });
+      } };
     }
 
     function tick(dt) {
@@ -215,7 +212,7 @@
       ['LL', 'LP'].forEach(function (l) { const st = ST['porc' + l[1]]; st.g.rotation.z = 0; st.g.position.set(st.anchor[0], sc.Z, st.anchor[1]); mostraPorc(l); });
     }
 
-    return { APS: APS, golpes: golpes, wDe: wDe, w: w, nova: nova, alvo: alvo, pontos: pontos, estado: estado, mostrador: mostrador, mostraPorc: mostraPorc, passada: passada, descartar: descartar, pourer: pourer, mexer: mexer, surf: surf, ritmo: ritmo, esp: esp_, carrega: carrega,
-      molhar: molhar, misturar: misturar, pegar: pegar, devolver: devolver, jogar: jogar, espalhar: espalhar, ranhura: ranhura, aberta: aberta, golpear: golpear, colher: colher, limpar: limpar, tickLiq: tick, resetLiq: resetLiq };
+    return { APS: APS, golpes: golpes, wDe: wDe, w: w, nova: nova, alvo: alvo, pontos: pontos, estado: estado, mostrador: mostrador, mostraPorc: mostraPorc, passada: passada, descartar: descartar, pourer: pourer, mexer: mexer, mostra: mostra, surf: surf, ritmo: ritmo, esp: esp_, carrega: carrega,
+      molhar: molhar, misturar: misturar, pegar: pegar, devolver: devolver, espalhar: espalhar, ranhura: ranhura, aberta: aberta, golpear: golpear, colher: colher, limpar: limpar, tickLiq: tick, resetLiq: resetLiq };
   };
 })(this);

@@ -29,6 +29,12 @@ h = t.S().h; t.tecla('2', 0.3); ok(t.S().h - h < 0.05 && t.hud.isCovered(), 'o s
 t.tecla('c', 0.2); ok(t.hud.isCadOpen(), 'caderno abre'); t.tecla('Escape', 0.1); ok(!t.hud.isCadOpen(), 'Esc fecha o caderno');
 t.fps.state.x = 60; t.fps.state.y = 150; t.fps.state.pitch = -0.4; t.fps.state.yaw = Math.PI; t.corre(0.3);
 ok(t.q('.ens-edge').classList.contains('on') || !t.r.guideTarget(null, 0), 'de costas para o alvo, a borda acende');
+// o pátio aparece pela porta e some de quem olha para a parede sem abertura
+{
+  const L = t.sc.LR, lab = L.frame === 'lab', D = (L.DOOR[0] + L.DOOR[1]) / 2;
+  const ve = function (x, y, yaw) { Object.assign(t.fps.state, { x: x, y: y, yaw: yaw, pitch: 0 }); t.corre(2.5); t.sc.cam.updateMatrixWorld(true); t.sc.cam.matrixWorldInverse.copy(t.sc.cam.matrixWorld).invert(); t.corre(0.05); return L.patio.visible; };
+  ok(lab ? ve(150, D, Math.PI / 2) : ve(D, 150, 0), 'o pátio aparece pela porta'); ok(!(lab ? ve(700, 700, Math.PI) : ve(160, 700, Math.PI / 2)), 'e não é desenhado à toa');
+}
 sb.Math.random = function () { return 0; }; t.tecla('3', 3); ok(t.naMao() === 'xicara', 'às vezes a pessoa volta com um café'); sb.Math.random = function () { return 0.5; };
 
 // bagunça tudo e reinicia no meio de uma animação
