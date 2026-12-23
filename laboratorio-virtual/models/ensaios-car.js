@@ -840,8 +840,8 @@
     g.add(lip);
 
     // Traço de aferição (marca do menisco 500 mL a 20 °C) bem visível no gargalo
-    const markMat = new T.MeshBasicMaterial({ color: '#1d4ed8' });
-    const markRing = new T.Mesh(new T.TorusGeometry(0.97, 0.03, 8, 32), markMat);
+    const markMat = new T.MeshBasicMaterial({ color: '#2f7bff' });
+    const markRing = new T.Mesh(new T.TorusGeometry(0.97, 0.05, 8, 32), markMat);
     markRing.name = 'traco_menisco';
     markRing.rotation.x = Math.PI / 2;
     markRing.position.y = 20.2;
@@ -904,8 +904,9 @@
     liqNeck.visible = false;
     g.add(liqNeck);
 
+    const menMat = new T.MeshPhongMaterial({ color: MT ? MT.col('#e6c49a') : 0xe6c49a, transparent: true, opacity: 0.95, shininess: 180, side: T.DoubleSide });
     // menisco: a origem é a base da curva (o ponto que tangencia o traço); a água sobe rente à parede do vidro
-    const menisco = P.lathe(g, [[RN, 0], [RN, 0.34], [0.80, 0.22], [0.66, 0.11], [0.44, 0.035], [0.22, 0.005], [0.01, 0]], neckMat, 0, 0, 0, 24);
+    const menisco = P.lathe(g, [[RN, 0], [RN, 0.46], [0.80, 0.30], [0.66, 0.15], [0.44, 0.05], [0.22, 0.008], [0.01, 0]], menMat, 0, 0, 0, 24);
     menisco.name = 'menisco';
     menisco.castShadow = false;
     menisco.position.y = MARK;

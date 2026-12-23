@@ -440,11 +440,17 @@ Desempenho (6.1): sem mapa de ambiente nem luzes pontuais (só hemisférica, amb
    - **Gestos:** despejar, esguichar e pôr álcool saem da mão do jogador, como a concha (`an.yawTo`, `an.carry`). A espátula fica com o cabo virado para a pessoa e só a ponta gira.
    - **Ensaio 4:** etapas pela seção 5.2 da NBR 17212 (água até 1 cm abaixo do gargalo, depois até 1 cm abaixo do traço, repouso, menisco); conta-gotas manual (segurar e soltar no traço); o papel saiu e a secagem é automática; Ms corrigida pela umidade higroscópica (5.2.4); cada amostra usa as peças do mesmo número; a cápsula é a do ensaio 1 e as duas vão juntas na mão; dica e seta fazem cada etapa nas duas amostras. O repouso de 30 min é escolha do jogo: a norma não fixa o tempo.
    - **Modelos:** cápsula com o número para a frente, copo com duas chicanas longas e duas curtas (Fig. 3), dispersor com cabeçote e motor numa coluna (Fig. 1), hélice de três pás (Fig. 2), líquido que acompanha o vidro e menisco com a base no traço.
-   - **Mão:** a última cápsula pega é a que se usa; X troca.
+   - **Mão:** do balcão, a cápsula nova entra na frente; de volta da balança, da estufa ou do dessecador, vai para o fim, e a vez é da que falta. X troca.
    - **Ensaio 1:** a porção de massa específica passa na peneira de 2,0 mm. **Ensaio 2:** a proveta só conta depois de decantar. **Ensaio 3:** a frigideira pede ao menos 150 g.
    - **Interface:** menu numa tela só; caderno com rolagem; quadro branco com o roteiro dos quatro ensaios; setas entre bancadas na vista geral.
    - **Desempenho:** o pátio só é desenhado quando a porta ou uma janela está à vista; um ensaio por vez na memória; a sombra das luminárias só é refeita a cada três quadros quando nada se anima; o caderno só é refeito quando muda.
    - **Cor do aço:** o material guardado entre ensaios era convertido de novo a cada sala montada e escurecia até ficar preto.
+
+38. Versão 16.1 (23/12/2026), transições:
+   - **Tempo:** saltos de 10 min ou mais escurecem a tela, dizem quanto tempo passou e a hora nova (`hud.timeFade`). De mão vazia, em 8 % dos saltos de 30 min ou mais, a pessoa volta com um café (`coffee.gift`).
+   - **Reiniciar e Refazer:** acontecem com a tela coberta (`restart`). **Conclusão:** 2,4 s depois da última ação, com entrada suave.
+   - **Menisco:** vista mais afastada, mostrador ampliado ao lado (`hud.setGauge`) e traço que fica verde no ponto certo. **Termômetro:** desce pelo gargalo, a coluna sobe e a leitura acompanha.
+   - **Garrafa de café:** o bico faz parte da borda.
 
 ## 7.0.16 Observações dos testes (versão 14)
 

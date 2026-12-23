@@ -49,7 +49,7 @@
       guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
       onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); },
       onOrganize: function () { organizeBench(); },
-      onReset: function () { reset(); }
+      onReset: function () { restart(); }
     });
     hud.setGuide3d(guideArrow.isOn());
 
@@ -73,8 +73,8 @@
           if (!open) return;
           const nxt = o.openNext && root.EduSolosAssays && root.EduSolosAssays.nextOf ? root.EduSolosAssays.nextOf('tat') : null;
           const nextOpt = nxt ? { label: nxt.n, fn: function () { exit(function () { o.openNext(nxt.id); }); } } : null;
-          hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }, nextOpt);
-        }, reduce.matches ? 0 : 600);
+          hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { restart(); }, nextOpt);
+        }, reduce.matches ? 0 : 2400);
       }
     });
 
@@ -107,8 +107,18 @@
       onCursor: function (on, x, y) { hud.setCursor(on, x, y); if (on) { curX = x; curY = y; } }
     });
     const inspector = AR.createInspector(T, sc.cam, fps, hud);
-    const clock = AR.createClock({ hud: hud, rules: rules, onResume: resume });
+    const clock = AR.createClock({
+      hud: hud, rules: rules, onResume: resume,
+      // de vez em quando, de mão vazia, a pessoa volta da espera com um café
+      onSkipped: function (dh) {
+        if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
+        pickUp(coffee.xItem);
+        hud.toast('Deu tempo de passar um café.', 'info');
+      }
+    });
     function resume() { if (lc) lc.resume(); }
+    // a troca de estado acontece com a tela coberta
+    function restart() { hud.curtain('Reiniciando o ensaio…', function () { reset(); resume(); }); }
     // ao esfregar, o movimento horizontal do mouse move os dedos na vista ampliada sem mostrar cursor
     function rubbing() { return !!(hold && hold.hk && hold.hk.k === 'esfregar'); }
     function needCursor() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || hud.isCadOpen() || !!focusMode; }

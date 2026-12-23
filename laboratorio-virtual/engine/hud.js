@@ -36,6 +36,8 @@
       '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
+      '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
+      '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
       '<button type="button" class="ens-cadi" aria-label="Caderno, tecla C" aria-expanded="false"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="10" y="10" width="40" height="48" rx="4" fill="#fffdf6" stroke="#2b3a44" stroke-width="2.4"/><rect x="10" y="10" width="7" height="48" rx="2" fill="#1d4fc4"/><g stroke="#9fb3d9" stroke-width="2"><line x1="21" y1="24" x2="44" y2="24"/><line x1="21" y1="31" x2="44" y2="31"/><line x1="21" y1="38" x2="44" y2="38"/><line x1="21" y1="45" x2="38" y2="45"/></g><g fill="none" stroke="#5d666c" stroke-width="2.4" stroke-linecap="round"><path d="M19 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M27 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M35 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M43 14 v-7 a3 3 0 0 1 6 0 v4"/></g><g transform="rotate(38 46 40)"><rect x="42.5" y="20" width="7" height="30" rx="1.5" fill="#ffc83d" stroke="#8a6a12" stroke-width="1.4"/><polygon points="42.5,50 49.5,50 46,57" fill="#f1d6a8" stroke="#8a6a12" stroke-width="1.2"/><polygon points="45,54.2 47,54.2 46,57" fill="#2b3a44"/><rect x="42.5" y="17" width="7" height="4" rx="1.2" fill="#e88a8a"/></g></svg><kbd>C</kbd><i class="dot" hidden></i></button>' +
@@ -203,6 +205,7 @@
 
     let guideT = 0;
     function tick(dt, hintText) {
+      if (covered) return;   // os avisos esperam a cena voltar
       guideT -= dt; if (guideT <= 0) { guideT = 0.4; updateGuide(); }
       if (toastT > 0) {
         toastT -= dt;
@@ -427,15 +430,52 @@
         bn.addEventListener('click', function () { elRes.hidden = true; onNext.fn(); });
       }
       box.querySelector('[data-a=lab]').addEventListener('click', onExit);
-      box.querySelector('[data-a=re]').addEventListener('click', function () { elRes.hidden = true; onReset(); });
+      box.querySelector('[data-a=re]').addEventListener('click', function () { onReset(); });
       box.querySelector('[data-a=ver]').addEventListener('click', function () { elRes.hidden = true; if (opt.onResultClose) opt.onResultClose(); });
       elRes.hidden = false;
+    }
+
+    // mostrador ao lado da vista de perto: o menisco ampliado ({ dy: cm acima do traço }) ou a temperatura ({ t, label })
+    const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
+    function setGauge(g) {
+      elG.hidden = !g;
+      if (!g) return;
+      const men = g.dy != null;
+      gS.style.display = men ? '' : 'none';
+      elG.classList.toggle('ok', men && Math.abs(g.dy) <= g.tol);
+      elG.classList.toggle('alto', men && g.dy > g.tol);
+      if (!men) { gB.textContent = g.t; gT.textContent = g.label || ''; return; }
+      const y = 110 - Math.max(-1.1, Math.min(1.4, g.dy)) * 62;
+      const c = 'M40 ' + (y - 26) + 'C43 ' + (y - 6) + ' 60 ' + y + ' 80 ' + y + 'S117 ' + (y - 6) + ' 120 ' + (y - 26);
+      gC.setAttribute('d', c); gL.setAttribute('d', c + 'V184H40Z');
+      gB.textContent = Math.abs(g.dy) <= g.tol ? 'No traço: solte' : g.dy > 0 ? 'Passou do traço' : 'Abaixo do traço';
+      gT.textContent = '';
+    }
+
+    // passagem de tempo: escurece, mid() faz o tempo andar e devolve a hora nova, e a cena volta
+    const elFade = q('.ens-fade'), elFadeB = q('.ens-fade b'), elFadeS = q('.ens-fade span');
+    let covered = false, fadeTimers = [];
+    function clearFade() { fadeTimers.forEach(clearTimeout); fadeTimers = []; elFade.classList.remove('on'); elFade.hidden = true; }
+    function timeFade(txt, mid, end) {
+      clearFade();
+      const fast = reduce && reduce.matches, later = function (fn, ms) { fadeTimers.push(setTimeout(fn, ms)); };
+      covered = true;
+      elFadeB.textContent = txt; elFadeS.textContent = '';
+      elFade.hidden = false; void elFade.offsetWidth; elFade.classList.add('on');
+      later(function () {
+        elFadeS.textContent = mid() || '';
+        later(function () {
+          elFade.classList.remove('on');
+          later(function () { elFade.hidden = true; covered = false; if (end) end(); }, fast ? 0 : 500);
+        }, fast ? 900 : 1300);
+      }, fast ? 0 : 500);
     }
 
     let curtTimers = [];
     function clearCurtain() { curtTimers.forEach(clearTimeout); curtTimers = []; }
     function curtain(txt, mid, end) {
-      clearCurtain();
+      clearCurtain(); clearFade();
+      covered = true;
       load.lastChild.textContent = txt;
       load.hidden = false;
       const fast = reduce && reduce.matches;
@@ -445,7 +485,7 @@
         mid();
         curtTimers.push(setTimeout(function () {
           load.classList.remove('on');
-          curtTimers.push(setTimeout(function () { load.hidden = true; if (end) end(); }, fast ? 0 : 260));
+          curtTimers.push(setTimeout(function () { load.hidden = true; covered = false; if (end) end(); }, fast ? 0 : 260));
         }, fast ? 0 : 850));
       }, fast ? 0 : 220));
     }
@@ -455,7 +495,7 @@
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       if (elIntro) elIntro.hidden = true;
-      setCursor(false);
+      setCursor(false); setGauge(null);
       toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = ''; guideKey = '';
       setReticle('', '');
     }
@@ -493,6 +533,9 @@
       toggleCad: toggleCad,
       showResult: showResult,
       curtain: curtain,
+      timeFade: timeFade,
+      isCovered: function () { return covered; },
+      setGauge: setGauge,
       reset: reset,
       isResultOpen: function () { return !elRes.hidden; },
       isCadOpen: function () { return !elCad.hidden; },
@@ -502,7 +545,7 @@
       menu: menu,
       // tira da página a interface e a tela de carregamento do ensaio
       destroy: function () {
-        clearCurtain();
+        clearCurtain(); clearFade();
         root.removeEventListener('keydown', onShiftKey);
         root.removeEventListener('keyup', onShiftKey);
         root.removeEventListener('blur', onShiftBlur);
@@ -511,7 +554,7 @@
       },
       openIntro: openIntro,
       closeIntro: closeIntro,
-      isMenuOpen: function () { return !elMenu.hidden || (elIntro && !elIntro.hidden); }
+      isMenuOpen: function () { return covered || !elMenu.hidden || (elIntro && !elIntro.hidden); }
     };
   }
 

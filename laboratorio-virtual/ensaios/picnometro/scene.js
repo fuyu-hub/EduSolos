@@ -234,7 +234,7 @@
 
     // 13. Termômetro 0–50 °C / 0,1 °C deitado horizontalmente na bancada (X=334, Y=42)
     const termG = grp(root3, 334, 42, Z + 0.55);
-    if (K.termometro) K.termometro(termG, 0, 0, 0);
+    K.termometro(termG, 0, 0, 0).quaternion.identity();   // reto, para passar pelo gargalo
     termG.rotation.set(0, 0, Math.PI / 2);
     item('termometro', 'termometro', termG, {
       name: 'Termômetro', lip: 1.2, hw: 8, tilt: 0.5,
@@ -341,7 +341,7 @@
       meniscusFocusFor: function (pic) {
         const p = posOf(pic);
         return {
-          eye: [p[0], p[1] + 15, p[2] + 20.2],   // olho na altura do traço, sem paralaxe
+          eye: [p[0], p[1] + 25, p[2] + 20.2],   // olho na altura do traço, sem paralaxe
           at: [p[0], p[1], p[2] + 20.2]
         };
       }

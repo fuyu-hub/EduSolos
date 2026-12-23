@@ -23,7 +23,7 @@
     const guideArrow = AR.createGuideArrow(T, sc);
     const ghost = AR.createGhost(T, sc);
     let held = null, activeAction = null; // activeAction: 'grindWait' | 'grind' | 'handShakeWait' | 'handShake' | null
-    let stack = [];                       // cápsulas a mais na mão (até 3 no total); a última que se pega é a que se usa
+    let stack = [];                       // cápsulas a mais na mão (até 3 no total); a do índice 0 é a próxima
     let holdT = 0;                        // tempo segurando o clique sobre a peneira: curto pega, longo peneira
     let activeItem = null, gestureT = 0;
     let lastTarget = null;
@@ -75,7 +75,7 @@
       guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
       onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); },
       onOrganize: function () { organizeBench(); },
-      onReset: function () { reset(); }
+      onReset: function () { restart(); }
     });
     hud.setGuide3d(guideArrow.isOn());
 
@@ -98,8 +98,8 @@
           if (!open) return;
           const nxt = o.openNext && root.EduSolosAssays && root.EduSolosAssays.nextOf ? root.EduSolosAssays.nextOf('amo') : null;
           const nextOpt = nxt ? { label: nxt.n, fn: function () { exit(function () { o.openNext(nxt.id); }); } } : null;
-          hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { reset(); resume(); }, nextOpt);
-        }, reduce.matches ? 0 : 750);
+          hud.showResult(NB.result(rules.getState(), sc, rules), function () { exit(); }, function () { restart(); }, nextOpt);
+        }, reduce.matches ? 0 : 2400);
       }
     });
 
@@ -127,8 +127,18 @@
       }
     });
     const inspector = AR.createInspector(T, sc.cam, fps, hud);
-    const clock = AR.createClock({ hud: hud, rules: rules, onResume: resume });
+    const clock = AR.createClock({
+      hud: hud, rules: rules, onResume: resume,
+      // de vez em quando, de mão vazia, a pessoa volta da espera com um café
+      onSkipped: function (dh) {
+        if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
+        pickUp(coffee.xItem);
+        hud.toast('Deu tempo de passar um café.', 'info');
+      }
+    });
     function resume() { if (lc) lc.resume(); }
+    // a troca de estado acontece com a tela coberta
+    function restart() { hud.curtain('Reiniciando o ensaio…', function () { reset(); resume(); }); }
     // cursor: aparece no menu, no relógio, no resumo e nas vistas de perto
     function needCursor() { return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || !!focusMode; }
 
@@ -377,8 +387,9 @@
     function clearHand() { while (held) putBack(); }
     function pickUp(it) {
       const extra = canStack(it);
-      if (extra) stack.unshift(held);   // a que estava em uso passa para trás: vale a última que se pegou
-      held = it;
+      // do balcão, a nova vai para a frente; de volta de um equipamento, para o fim: a vez é da que falta
+      if (extra && it.slot) stack.push(it);
+      else { if (extra) stack.unshift(held); held = it; }
       it.origin = {
         p: sc.posOf(it),
         slot: it.slot,
@@ -434,13 +445,13 @@
       if (it.slot && it.slot[0] === 'des') {
         const room = 3 - handList().length;
         const list = [it].concat(sc.CAPS.filter(function (c) { return c !== it && c.slot && c.slot[0] === 'des'; })).slice(0, Math.max(1, room));
-        rules.takeManyFromDes(list, function () { list.reverse().forEach(pickUp); });
+        rules.takeManyFromDes(list, function () { list.forEach(pickUp); });
         return;
       }
       if (it.slot && it.slot[0] === 'est') {
         const room = 3 - handList().length;
         const list = [it].concat(sc.CAPS.filter(function (c) { return c !== it && c.slot && c.slot[0] === 'est'; })).slice(0, Math.max(1, room));
-        list.reverse().forEach(pickUp);
+        list.forEach(pickUp);
         return;
       }
       pickUp(it);

@@ -130,6 +130,32 @@
 /* Resultado final */
 .ens-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,22,38,.55);padding:16px;z-index:4}
 .ens-res>div{background:#f1f4fb;border-radius:16px;padding:20px 22px;max-width:620px;width:100%;max-height:100%;overflow:auto;box-shadow:0 6px 0 rgba(13,21,25,.35)}
+/* o resultado entra devagar: primeiro escurece, depois sobe o cartão */
+.ens-res{animation:ensIn .7s ease both}
+.ens-res>div{animation:ensUp .6s .25s cubic-bezier(.2,.7,.3,1) both}
+@keyframes ensIn{from{opacity:0}}
+@keyframes ensUp{from{opacity:0;transform:translateY(24px)}}
+/* passagem de tempo */
+.ens-fade{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:8px;background:#000000;color:#ffffff;opacity:0;transition:opacity .5s ease}
+.ens-fade.on{opacity:1}
+.ens-fade[hidden]{display:none}
+.ens-fade b{font-size:34px;font-weight:600}
+.ens-fade span{min-height:26px;font-size:18px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+/* mostrador da vista de perto: menisco ampliado e temperatura */
+.ens-gauge{position:absolute;left:calc(50% + 150px);top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:center;gap:4px;min-width:184px;padding:14px 16px;border-radius:16px;background:#101a22;color:#f1f4fb;pointer-events:none}
+.ens-gauge[hidden]{display:none}
+.ens-gauge b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.ens-gauge span{font-size:14px;color:rgba(241,244,251,.75)}
+.ens-gauge span:empty{display:none}
+.ens-gauge path{fill:none;stroke-linecap:round}
+.ens-gauge .g-liq{fill:#b98a5e}
+.ens-gauge .g-cur{stroke:#ffe2bd;stroke-width:4}
+.ens-gauge .g-vid{stroke:#a9c6d2;stroke-width:3}
+.ens-gauge .g-tr{stroke:#5b9dff;stroke-width:4}
+.ens-gauge.ok .g-tr{stroke:#3ecf6e}.ens-gauge.ok b{color:#5ef296}
+.ens-gauge.alto .g-tr{stroke:#ff8a5c}.ens-gauge.alto b{color:#ffa17c}
+@media (max-width:760px){.ens-gauge{left:auto;right:10px}}
+@media (prefers-reduced-motion:reduce){.ens-res,.ens-res>div{animation:none}.ens-fade{transition:none}}
 .ens-res h2{margin:0 0 6px;font-size:22px}
 .ens-res p{margin:0 0 10px}
 .ens-res table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}

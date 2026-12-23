@@ -24,7 +24,7 @@
     let resT = 0;
     let open = false;
     const REACH = 240;
-    let held = null, stack = [], dropping = false;   // stack: a outra cápsula na mão; a última que se pega é a que se usa
+    let held = null, stack = [], dropping = false;   // stack: a outra cápsula na mão; a do índice 0 é a próxima
     let focusMode = null, focusTarget = null, selfUnlock = false;
     let curX = 0, curY = 0, lastTarget = null;
     const retFilter = AR.createReticleFilter(0.3);
@@ -73,7 +73,7 @@
         hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
       },
       onOrganize: function () { organizeBench(); },
-      onReset: function () { reset(); }
+      onReset: function () { restart(); }
     });
     hud.setGuide3d(guideArrow.isOn());
 
@@ -82,6 +82,8 @@
       onReadouts: function (r) { if (hud.setReadouts) hud.setReadouts(r); },
       // a mão pode ter outra cápsula: a peça usada volta então ao lugar dela
       onRegrab: function (h) { if (held && held !== h) sendHome(h); else { held = h; heldCard(); } },
+      onFocus: function (pose) { if (pose) enterFocus(pose); else leaveFocus(); },
+      onGauge: function (g) { hud.setGauge(g); },
       onDrop: function (pose) { dropping = false; if (pose) enterFocus(pose); else leaveFocus(); },
       sound: function (k, a) {
         if (!SND) return;
@@ -107,10 +109,10 @@
           hud.showResult(
             NB.result(rules.getState(), sc, rules),
             function () { exit(); },
-            function () { reset(); resume(); },
+            function () { restart(); },
             nextOpt
           );
-        }, reduce.matches ? 0 : 700);
+        }, reduce.matches ? 0 : 2400);
       }
     });
 
@@ -135,8 +137,18 @@
       }
     });
     const inspector = AR.createInspector(T, sc.cam, fps, hud);
-    const clock = AR.createClock({ hud: hud, rules: rules, onResume: resume });
+    const clock = AR.createClock({
+      hud: hud, rules: rules, onResume: resume,
+      // de vez em quando, de mão vazia, a pessoa volta da espera com um café
+      onSkipped: function (dh) {
+        if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
+        pickUp(coffee.xItem);
+        hud.toast('Deu tempo de passar um café.', 'info');
+      }
+    });
     function resume() { if (lc) lc.resume(); }
+    // a troca de estado acontece com a tela coberta
+    function restart() { hud.curtain('Reiniciando o ensaio…', function () { reset(); resume(); }); }
     function needCursor() {
       return hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || hud.isCadOpen() || !!focusMode;
     }
@@ -250,10 +262,13 @@
         heldCard();
         return;
       }
+      const daBalanca = rules.getState().balItem === it.id;
       const no = rules.onPick(it);
       if (no) { hud.toast(no); if (SND) SND.no(); return; }
-      if (canStack(it)) stack.unshift(held);
-      held = it;
+      // do balcão, a nova vai para a frente; de volta da balança, para o fim: a vez é da que falta
+      const extra = canStack(it);
+      if (extra && daBalanca) stack.push(it);
+      else { if (extra) stack.unshift(held); held = it; }
       it.origin = { p: sc.posOf(it), rot: [it.g.rotation.x, it.g.rotation.y, it.g.rotation.z] };
       ghost.resetYaw();
       if (SND) SND.pick(it.snd || it.kind);
@@ -319,7 +334,7 @@
       focusTarget = isPose ? null : tg;
       fps.setFocus(isPose ? tg : (sc.FOC[tg] || lookPose(tg)));
       const st = !isPose ? (sc.ST[tg] || sc.IT[tg]) : null;
-      const label = isPose ? 'Segure o clique para pingar' : (st ? st.name : 'De perto');
+      const label = isPose ? tg.label : (st ? st.name : 'De perto');
       hud.setFocus(label + ' · Esc ou botão direito para sair');
     }
     function leaveFocus() {
