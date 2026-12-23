@@ -318,31 +318,13 @@
       return pos;
     }
 
-    // seleção por raio com prioridade opcional para itens alojados dentro de recipientes (ex.: espátula no pote/frigideira, mão de gral no almofariz)
-    function pickWithInner(sx, sy, objs, skip, innerResolver) {
-      const hits = cast(sx, sy, objs);
-      for (let i = 0; i < hits.length; i++) {
-        let p = hits[i].object;
-        while (p && !p.userData.pick) p = p.parent;
-        if (!p) continue;
-        const pk = p.userData.pick;
-        if (skip && skip(pk, hits[i])) continue;
-        if (innerResolver) {
-          const alt = innerResolver(pk, hits[i]);
-          if (alt) return alt;
-        }
-        return pk;
-      }
-      return null;
-    }
-
     // posição do cursor (pixels do palco) para o espaço da tela
     function ndc(x, y) { return [x / W * 2 - 1, -(y / H * 2 - 1)]; }
 
-    function destroy() { setRender(false); leaveFull(); offAll(); if (ro) { ro.disconnect(); ro = null; } }
+    function destroy() { setRender(false); if (!stage._keepFull) leaveFull(); offAll(); if (ro) { ro.disconnect(); ro = null; } }
 
     return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull,
-      resize: resize, size: size, observe: observe, setRender: setRender, cast: cast, pickWithInner: pickWithInner, dropAt: dropAt,
+      resize: resize, size: size, observe: observe, setRender: setRender, cast: cast, dropAt: dropAt,
       freeSpotNear: freeSpotNear, wasDropBlocked: wasDropBlocked, rawDropPos: rawDropPos, ndc: ndc, destroy: destroy };
   }
   root.EduSolosInteraction = createInteraction;

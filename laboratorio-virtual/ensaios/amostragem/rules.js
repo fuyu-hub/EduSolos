@@ -354,7 +354,6 @@
     function pour(h, tgt, mid) {
       const a = tgt.anchor ? tgt.anchor : (function () { const p = tgt.g ? posOf(tgt) : [0, 0, 0]; return [p[0], p[1], p[2] + (tgt.lip || 4)]; })();
       const back = h.origin;
-      if (an.camZoom) an.camZoom(1.15, 48);
       // Enchimento progressivo em qualquer recipiente enquanto os grãos caem
       const tgtSoil = (tgt && tgt.soilMesh) ? tgt.soilMesh : ((tgt && tgt.g) ? (function () {
         let found = null;
@@ -391,7 +390,6 @@
       const p = t.anchor || posOf(t);
       const top = [p[0] + 2, p[1] + 2, (t.anchor ? p[2] : p[2] + Math.min(t.lip, 8))];
       const back = h.origin;
-      if (an.camZoom) an.camZoom(0.75, 49);
       an.scoopFrom(h, top, {
         mid: function () {
           if (h.lot) return;
@@ -432,7 +430,6 @@
       if (!mo.lot || mo.lot.br >= 1) return;
       const b0 = mo.lot.br;
       mo.lot.br = Math.min(1, b0 + ds / 110);
-      if (b0 < 1 && mo.lot.br >= 1) hud.toast('Torrões desfeitos no almofariz.', 'ok');
       S.mao = h.rubber ? 'B' : 'P';
       if (!h.rubber) {
         mo.lot.cr = true; S.porc = true;
@@ -500,7 +497,7 @@
         if (c.coolH >= 0.49) { c.hot = false; c.show(); hud.toast('A cápsula ' + c.n + ' esfriou no dessecador.', 'ok'); }
       });
       readouts();
-      if (cb && cb.onCad) cb.onCad();
+      if (cb && cb.onCad && S.sacoH != null) cb.onCad();
     }
 
     // pôr e tirar do dessecador: a tampa abre, a cápsula passa e a tampa fecha
@@ -581,7 +578,7 @@
           const u = Math.min(1, balSettle.t / balSettle.dur);
           if (u >= 1) {
             balSettle = null;
-            if (root.EduSolosSound && root.EduSolosSound.balancaEstavel) root.EduSolosSound.balancaEstavel();
+            if (root.EduSolosSound) root.EduSolosSound.get().balancaEstavel();
             readouts();
             logCap();
           } else {
@@ -636,17 +633,6 @@
       return out;
     }
     function hm(h) { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min'; }
-    function toggleLid() {
-      const k0 = ST_DES.k, k1 = ST_DES.open ? 0 : 1;
-      ST_DES.open = !ST_DES.open;
-      anim(0.85, function (k) { ST_DES.k = lerp(k0, k1, k); sc.lidPose(ST_DES.k); });
-    }
-    function toggleDoor() {
-      const o0 = ST_EST.ang, o1 = ST_EST.open ? 0 : -1.45;
-      ST_EST.open = !ST_EST.open;
-      anim(0.5, function (k) { ST_EST.ang = lerp(o0, o1, sm(k)); sc.door.rotation.y = ST_EST.ang; });
-    }
-
     function hintText() {
       if (S.done) return 'A amostra está pronta para os ensaios.';
       const stage0 = function (c) {
@@ -811,7 +797,6 @@
       grind: grind,
       shake: shake,
       advance: advance,
-      toggleLid: toggleLid,
       putInDes: putInDes,
       putInDesMany: putInDesMany,
       takeManyFromDes: takeManyFromDes,
@@ -824,7 +809,6 @@
       clockInfo: clockInfo,
       timeSugs: timeSugs,
       hm: hm,
-      toggleDoor: toggleDoor,
       hintText: hintText,
       issues: issues,
       steps: steps,

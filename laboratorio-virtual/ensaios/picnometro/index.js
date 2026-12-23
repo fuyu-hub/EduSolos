@@ -24,8 +24,8 @@
     let resT = 0;
     let open = false;
     const REACH = 240;
-    let held = null;
-    let focusMode = null, focusTarget = null, selfUnlock = false, focusT = 0;
+    let held = null, stack = [], dropping = false;   // stack: a outra cápsula na mão; a última que se pega é a que se usa
+    let focusMode = null, focusTarget = null, selfUnlock = false;
     let curX = 0, curY = 0, lastTarget = null;
     const retFilter = AR.createReticleFilter(0.3);
     const ringCtrl = AR.createRing(T, sc);
@@ -34,8 +34,7 @@
 
     function renderCad() {
       const S = rules.getState();
-      const cnt = (S.reps[1].rhoS != null ? 1 : 0) + (S.reps[2].rhoS != null ? 1 : 0);
-      hud.setNotebook(NB.html(S, sc, rules), cnt);
+      hud.setNotebook(hud.isCadOpen() ? NB.html(S, sc, rules) : '', S.logs.length);
     }
 
     const hud = root.EduSolosHud({
@@ -43,7 +42,7 @@
       title: 'Ensaio 4 · Massa específica dos sólidos',
       controls: [
         ['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'],
-        ['Scroll', 'Girar ao pousar'], ['G', 'Guia 3D'], ['Botão direito', 'Aproximar'],
+        ['Segurar', 'Pingar com o conta-gotas'], ['Scroll', 'Girar ao pousar'], ['G', 'Seta-guia'], ['X', 'Trocar a cápsula da mão'], ['Botão direito', 'Aproximar'],
         ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']
       ],
       onExit: function () { exit(); },
@@ -71,7 +70,7 @@
       onGuide3d: function () {
         const on = guideArrow.toggle();
         hud.setGuide3d(on);
-        hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info');
+        hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
       },
       onOrganize: function () { organizeBench(); },
       onReset: function () { reset(); }
@@ -81,23 +80,20 @@
     const rules = root.EduSolosPicRules(sc, an, hud, {
       onCad: function () { renderCad(); },
       onReadouts: function (r) { if (hud.setReadouts) hud.setReadouts(r); },
-      onRegrab: function (h) { held = h; heldCard(); },
+      // a mão pode ter outra cápsula: a peça usada volta então ao lugar dela
+      onRegrab: function (h) { if (held && held !== h) sendHome(h); else { held = h; heldCard(); } },
+      onDrop: function (pose) { dropping = false; if (pose) enterFocus(pose); else leaveFocus(); },
       sound: function (k, a) {
         if (!SND) return;
         if (k === 'put') SND.put(a);
         else if (k === 'agua') SND.agua(0.85, a || 'jato');
         else if (k === 'balancaEstavel') { if (SND.balancaEstavel) SND.balancaEstavel(); else SND.beep(); }
-        else if (k === 'pano') SND.rub('suave');
+        else if (k === 'gota') SND.hit('vidro', 0.18);
         else if (k === 'rub') SND.rub(a || 'suave');
         else if (k === 'stopRub') SND.stopRub();
         else if (k === 'bombaVacuo') { if (SND.bombaVacuo) SND.bombaVacuo(a !== false); }
         else if (k === 'stopBombaVacuo') { if (SND.stopBombaVacuo) SND.stopBombaVacuo(); }
         else if (k === 'beep') SND.beep();
-        if (k === 'pano') setTimeout(function () { if (SND) { SND.stopRub(); if (SND.stopBombaVacuo) SND.stopBombaVacuo(); } }, 780);
-      },
-      onFocus: function (poseOrId, secs) {
-        enterFocus(poseOrId);
-        if (secs) focusT = secs;
       },
       onDone: function () {
         leaveFocus();
@@ -210,8 +206,8 @@
       Object.keys(sc.IT).forEach(function (k) {
         const it = sc.IT[k];
         if (!it || !it.drag || !it.home0 || !it.g || !it.g.visible) return;
-        if (it === held || (coffee && it === coffee.xItem)) return;
-        if (S.balItem === it.id || (it.kind === 'copo_disp' && S.reps[it.num].copoOnDisp) || (it.id === 'funil' && S.funilOn)) return;
+        if (it === held || stack.indexOf(it) >= 0 || (coffee && it === coffee.xItem)) return;
+        if (S.balItem === it.id || (it.kind === 'copo_disp' && S.reps[it.num].copoOnDisp) || (it.id === 'funil' && S.funilOn) || S.funilOn === it.id || rules.dropActive()) return;
         const cur = sc.posOf(it);
         const h = it.home0;
         if (Math.hypot(cur[0] - h[0], cur[1] - h[1], cur[2] - h[2]) < 2) return;
@@ -224,52 +220,6 @@
       hud.toast(moved ? 'Bancada organizada.' : 'Tudo já está no lugar.', 'info');
     }
 
-    function guideTarget() {
-      const S = rules.getState();
-      if (S.done) return 'caderno';
-      const r1 = S.reps[1], r2 = S.reps[2];
-      for (let n = 1; n <= 2; n++) {
-        const r = S.reps[n];
-        const capId = 'cap' + n, beqId = 'beq' + n;
-        if (r.Mc == null) return held === sc.IT[capId] ? 'bal' : capId;
-        if (r.Ms == null) {
-          if ((sc.IT[capId].massG || 0) < 0.5) return held === sc.IT.concha ? (held.load ? capId : 'solo') : 'concha';
-          return held === sc.IT[capId] ? 'bal' : capId;
-        }
-        if (!r.beqHasSoil && !r.copoHasSusp && !r.noPic) return held === sc.IT[capId] ? beqId : capId;
-        if (r.beqHasSoil && !r.beqHasWater) return held === sc.IT.pisseta ? beqId : 'pisseta';
-      }
-      if ((r1.beqHasSoil && r1.beqHasWater && r1.beqImmH < 12) || (r2.beqHasSoil && r2.beqHasWater && r2.beqImmH < 12)) {
-        return r1.beqImmH < 12 ? 'beq1' : 'beq2';
-      }
-      for (let n = 1; n <= 2; n++) {
-        const r = S.reps[n];
-        const beqId = 'beq' + n, copoId = 'copo' + n, dispId = 'disp' + n, picId = 'pic' + n;
-        if (r.beqHasSoil && r.beqHasWater) return held === sc.IT[beqId] ? copoId : beqId;
-        if (r.copoHasSusp && !r.copoDispersed) {
-          if (!r.copoOnDisp) return held === sc.IT[copoId] ? dispId : copoId;
-          return 'disp' + r.copoOnDisp;
-        }
-        if (r.copoHasSusp && r.copoDispersed) {
-          if (S.funilOn !== picId) return held === sc.IT.funil ? picId : 'funil';
-          return held === sc.IT[copoId] ? picId : copoId;
-        }
-      }
-      if (!r1.vac1 || !r2.vac1) return 'bomba';
-      if (!r1.agua2) return held === sc.IT.pisseta ? 'pic1' : 'pisseta';
-      if (!r2.agua2) return held === sc.IT.pisseta ? 'pic2' : 'pisseta';
-      if (!r1.vac2 || !r2.vac2) return 'bomba';
-      if (!r1.menisco) return held === sc.IT.contagotas ? 'pic1' : 'contagotas';
-      if (!r2.menisco) return held === sc.IT.contagotas ? 'pic2' : 'contagotas';
-      if (!r1.limpo) return held === sc.IT.papel ? 'pic1' : 'papel';
-      if (!r2.limpo) return held === sc.IT.papel ? 'pic2' : 'papel';
-      if (r1.M2 == null) return held === sc.IT.pic1 ? 'bal' : 'pic1';
-      if (r2.M2 == null) return held === sc.IT.pic2 ? 'bal' : 'pic2';
-      if (r1.T == null) return held === sc.IT.termometro ? 'pic1' : 'termometro';
-      if (r2.T == null) return held === sc.IT.termometro ? 'pic2' : 'termometro';
-      return 'caderno';
-    }
-
     function heldCard() {
       if (!held) { hud.setHeldCard(null); return; }
       if (coffee && held === coffee.xItem) {
@@ -279,7 +229,15 @@
         hud.setHeldCard(['Xícara de café', msg]);
         return;
       }
-      hud.setHeldCard(rules.infoText(held.id));
+      const inf = rules.infoText(held.id);
+      if (stack.length) { inf[0] += ' (2 na mão)'; inf[1] = 'Também na mão: C-' + stack[0].num + ' (X troca). ' + inf[1]; }
+      hud.setHeldCard(inf);
+    }
+    function canStack(it) { return !!(held && it && held.kind === 'capsula' && it.kind === 'capsula' && it !== held && stack.indexOf(it) < 0); }
+    function nextHeld() { held = stack.shift() || null; ghost.hide(); ghost.resetYaw(); heldCard(); }
+    function swapHeld() { if (!stack.length) return; stack.push(held); held = stack.shift(); ghost.resetYaw(); heldCard(); if (SND) SND.pick('capsula'); }
+    function sendHome(it) {
+      rules.returnHome(it, { freeSpotNear: function (h, q) { return io.freeSpotNear(h, q, sc, sc.DROPS); } }, function () { if (SND) SND.put(it.snd || it.kind); });
     }
 
     function pickUp(it) {
@@ -294,6 +252,7 @@
       }
       const no = rules.onPick(it);
       if (no) { hud.toast(no); if (SND) SND.no(); return; }
+      if (canStack(it)) stack.unshift(held);
       held = it;
       it.origin = { p: sc.posOf(it), rot: [it.g.rotation.x, it.g.rotation.y, it.g.rotation.z] };
       ghost.resetYaw();
@@ -305,19 +264,13 @@
       if (!held) return;
       if (coffee && held === coffee.xItem && coffee.isBusy()) return;
       const it = held;
-      held = null; heldCard(); ghost.hide(); ghost.resetYaw(); inspector.close();
+      nextHeld();
       if (coffee && it === coffee.xItem) {
         coffee.onReturn(it, true);
         an.glide(it, it.home0.slice(0, 3), [0, 0, 0], 0.3, function () { if (SND) SND.put('xicara'); });
         return;
       }
-      rules.returnHome(it, {
-        freeSpotNear: function (h, item) {
-          return io.freeSpotNear ? io.freeSpotNear(h, item, sc, sc.DROPS) : h;
-        }
-      }, function () {
-        if (SND) SND.put(it.snd || it.kind);
-      });
+      sendHome(it);
     }
 
     function useHeld(tg, sx, sy) {
@@ -326,9 +279,10 @@
         if (tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; }
         if (tg === 'pires') { putBack(); return; }
       }
+      if (canStack(sc.IT[tg])) { pickUp(sc.IT[tg]); return; }
       const r = rules.resolve(it, tg);
       if (r && r.go) {
-        held = null; heldCard(); ghost.hide(); ghost.resetYaw(); inspector.close();
+        nextHeld();
         if (SND && it.kind === 'concha') SND.use('concha', tg);
         r.go();
         return;
@@ -339,7 +293,7 @@
         item: it, sc: sc, rot: [0, dyaw, 0], maxDist: focusMode ? 260 : REACH
       });
       if (dp) {
-        held = null; heldCard(); ghost.hide(); ghost.resetYaw(); inspector.close();
+        nextHeld();
         if (coffee && it === coffee.xItem) coffee.onReturn(it, false);
         else rules.onDrop(it);
         const rr = it.restRot ? [it.restRot[0], dyaw, it.restRot[2]] : [0, dyaw, 0];
@@ -365,12 +319,13 @@
       focusTarget = isPose ? null : tg;
       fps.setFocus(isPose ? tg : (sc.FOC[tg] || lookPose(tg)));
       const st = !isPose ? (sc.ST[tg] || sc.IT[tg]) : null;
-      const label = isPose ? 'Menisco no traço (500 mL)' : (st ? st.name : 'De perto');
+      const label = isPose ? 'Segure o clique para pingar' : (st ? st.name : 'De perto');
       hud.setFocus(label + ' · Esc ou botão direito para sair');
     }
     function leaveFocus() {
       if (!focusMode) return;
-      focusMode = null; focusTarget = null; focusT = 0;
+      if (rules.dropActive()) { rules.closeDrop(); return; }   // volta aqui pelo onDrop
+      focusMode = null; focusTarget = null;
       fps.setFocus(null); hud.setFocus(null); hud.hideInfo(); showRing(null);
       cv.style.cursor = '';
     }
@@ -412,6 +367,7 @@
       }
       if (hud.isMenuOpen() || hud.isResultOpen() || hud.isTimeOpen()) return;
       if (inspector.isActive()) { inspector.onPointerDown(e); return; }
+      if (rules.dropActive()) { if (e.button === 0) { dropping = true; rules.dropHold(true); } else leaveFocus(); return; }
       const nd = io.ndc(px, py), sx = nd[0], sy = nd[1];
       if (focusMode || hud.isCadOpen()) {
         if (e.button === 2) { if (focusMode) leaveFocus(); return; }
@@ -432,7 +388,8 @@
       const r = cv.getBoundingClientRect();
       curX = e.clientX - r.left; curY = e.clientY - r.top;
     });
-    on(doc, 'pointerup', function () { inspector.onPointerUp(); if (coffee) coffee.pointerUp(); });
+    function dropEnd() { if (dropping) { dropping = false; rules.dropHold(false); } }
+    on(doc, 'pointerup', function () { dropEnd(); inspector.onPointerUp(); if (coffee) coffee.pointerUp(); });
     on(cv, 'wheel', function (e) {
       if (!open) return;
       e.preventDefault();
@@ -460,9 +417,10 @@
       if (k === 'g') {
         const onG = guideArrow.toggle();
         hud.setGuide3d(onG);
-        hud.toast(onG ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info');
+        hud.toast(onG ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
         return;
       }
+      if (k === 'x') { swapHeld(); return; }
       if (k === 'r') { timeWin(true); return; }
       if (k === 'q') {
         if (inspector.isActive()) inspector.close();
@@ -472,13 +430,13 @@
       }
       if (k === 'c') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
       if (k === '1' || k === '2' || k === '3' || k === '4') {
-        clock.queue([0, 0.25, 1, 6, 12][parseInt(k, 10)]);
+        clock.queue([0, 1 / 6, 1, 6, 24][parseInt(k, 10)]);
         return;
       }
       if (k === 't') { clock.setHold(true); e.preventDefault(); }
     });
     on(doc, 'keyup', function (e) { if (e.key.toLowerCase() === 't') clock.setHold(false); });
-    on(root, 'blur', function () { clock.setHold(false); if (coffee) coffee.pointerUp(); });
+    on(root, 'blur', function () { clock.setHold(false); dropEnd(); if (coffee) coffee.pointerUp(); });
     io.observe(function () { return open; });
 
     function labelFor(tg, sx, sy) {
@@ -486,6 +444,7 @@
         const clb = coffee.labelFor(tg, held);
         if (clb) return clb;
       }
+      if (held && canStack(sc.IT[tg])) return { kind: 'ok', text: 'Pegar também a ' + sc.IT[tg].name.toLowerCase(), ring: false };
       if (held) {
         const r = rules.resolve(held, tg);
         if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
@@ -501,11 +460,11 @@
       const art = {
         concha: 'a ', pisseta: 'a ', capsula: 'a ', bequer: 'o ',
         copo_disp: 'o ', funil: 'o ', picnometro: 'o ', contagotas: 'o ',
-        papel: 'o ', termometro: 'o '
+        termometro: 'o '
       };
       let text = it ? 'Pegar ' + (art[it.kind] || '') + it.name.toLowerCase() : (st ? st.name : '');
-      if (tg === 'disp1' || tg === 'disp2') text = 'Dispersor ' + (tg === 'disp1' ? '1' : '2') + ' · clique para ligar (15 min)';
-      else if (tg === 'bomba') text = 'Bomba de vácuo (88 kPa) · clique para acionar ciclo';
+      if (tg === 'disp1' || tg === 'disp2') text = st.name + ' · clique para ligar';
+      else if (tg === 'bomba') text = 'Bomba de vácuo · clique para ligar';
       else if (tg === 'caderno') text = 'Caderno (C)';
       return { kind: 'hit', text: text };
     }
@@ -544,12 +503,12 @@
         else inspector.close();
       } else if (held && !(coffee && held === coffee.xItem && (coffee.isPouring() || coffee.isDrinking()))) {
         an.updateHeldSlot(held, sc.cam, dt, fps.state.bobPhase, fps.state.bobAmt, 0);
+        if (stack[0]) an.updateHeldSlot(stack[0], sc.cam, dt, fps.state.bobPhase, fps.state.bobAmt, 1);
       }
       const clockPaused = fps.state.paused || hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen();
       const timeSpeed = clock.step(dt, clockPaused);
       fps.setCursor(needCursor() && fps.state.locked);
       if (!clockPaused) rules.tickReal(dt);
-      if (focusT > 0) { focusT -= dt; if (focusT <= 0 && focusMode) leaveFocus(); }
       updateReticle(dt);
       if (hud.updateLupa) hud.updateLupa(sc.ST, rules.lastReadouts(), fps.state.spotIndex, lastTarget);
       hud.tick(dt, rules.hintText(held));
@@ -557,11 +516,10 @@
       hud.updateClock(clkInfo, timeSpeed);
       if (sc.LR) {
         if (sc.LR.setTime) sc.LR.setTime(clkInfo.h);
-        if (sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       }
       guideArrow.update(
         dt,
-        (hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || inspector.isActive()) ? null : guideTarget()
+        (hud.isMenuOpen() || hud.isTimeOpen() || hud.isResultOpen() || inspector.isActive()) ? null : rules.guideTarget(held)
       );
     }
 
@@ -578,7 +536,7 @@
         it.g.scale.set(1, 1, 1);
       });
       if (coffee) coffee.reset();
-      held = null; clock.reset(); retFilter.reset(); inspector.close();
+      held = null; stack = []; dropping = false; clock.reset(); retFilter.reset(); inspector.close();
       ghost.hide(); ghost.resetYaw(); guideArrow.reset();
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(0);
       fps.state.paused = false; fps.teleport(0);
@@ -589,14 +547,13 @@
     const lc = AR.createLifecycle({
       stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND,
       enterText: 'Preparando a bancada de massa específica…',
-      enterToast: 'Determine a massa específica dos sólidos em duplicata (P-1 e P-2) pela NBR 17212:2025. O caderno (C) acompanha os cálculos e a curva M1(T).',
       onReset: function () { open = true; reset(); },
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
       onBeforeExit: function () { clearTimeout(resT); if (SND) { SND.stopRub(); if (SND.stopBombaVacuo) SND.stopBombaVacuo(); } inspector.close(); ghost.hide(); guideArrow.reset(); open = false; },
       onBeforeDestroy: function () { clearTimeout(resT); if (SND) { SND.stopRub(); if (SND.stopBombaVacuo) SND.stopBombaVacuo(); } inspector.close(); ghost.destroy(); guideArrow.reset(); open = false; },
-      onFrame: onFrame
+      steps: rules.steps, onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }
     function exit(after) { lc.exit(after); }
@@ -610,7 +567,7 @@
       held: function () { return held ? held.id : null; },
       aim: function (p) { AR.aimAt(fps, p); },
       grab: function (id) {
-        if (held) putBack();
+        while (held) putBack();
         for (let i = 0; i < 400 && an.isBusy(); i++) an.step(0.016);
         pickUp(sc.IT[id]);
         return held && held.id;

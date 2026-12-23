@@ -30,8 +30,8 @@ O EduSolos 3D é uma aplicação web **100% vanilla JavaScript (IIFEs) + Three.j
 | `engine/mats.js` | Texturas procedurais, paleta PBR/Lambert `MT.M`, `MT.labEnv()`/`MT.lastEnv()` (PMREM), `MT.draw()`, `MT.lcdTex()`, `MT.plateTex()`. |
 | `engine/models.js` | `EduSolosModels(T, kit, M)`: iluminação padrão (`lights()`: hemisférica, uma direcional com sombra e uma de preenchimento, e `scene.environment = MT.lastEnv()`), casca da sala (`room()`), bancada (`bench()`) e utilitários geométricos. Os arquivos de `models/` penduram seus construtores nessa mesma função (`EduSolosModels.estacoes`, `.mobiliario` etc.), por isso `engine/models.js` carrega antes deles. |
 | `engine/labroom.js` | Sala comum em primeira pessoa baseada no `world.js`: as demais bancadas mescladas (`mergeStatic`), balcão extra, porta que abre sozinha, janelas vazadas, móveis (`models/labroom/*`), pátio cercado, céu, névoa e as luzes (`env`). |
-| `engine/anim-engine.js` | Motor de animações (`anim`, `seq`, `glide`, `arcGlide`, `camZoom`, `pourTo`, `scoopFrom`, `squirt`, `pourStream`, `vaporPlume`). |
-| `engine/interaction.js` | Tela cheia, `setRender()` (ACES Filmic + sRGB), raycast (`cast`, `pickWithInner`) e colisão/afastamento na bancada (`dropAt`, `freeSpotNear`). |
+| `engine/anim-engine.js` | Motor de animações (`anim`, `seq`, `glide`, `arcGlide`, `pourTo`, `scoopFrom`, `squirt`, `pourStream`, `vaporPlume`). |
+| `engine/interaction.js` | Tela cheia, `setRender()` (ACES Filmic + sRGB), raycast (`cast`) e colisão/afastamento na bancada (`dropAt`, `freeSpotNear`). |
 | `engine/fps-controller.js` | Movimentação WASD, Shift ou espaço para correr (×1,9), Pointer Lock, postos (`spots`), colisão de caminhada pela função `blocked(x, y)` e modo foco (`setFocus`). |
 | `engine/hud.js` + `hud.css` | Toda a interface em primeira pessoa (mira, card do item segurado, etapas, toasts, relógio/passar tempo, caderno, resultado e menu Esc). |
 | `engine/poses.js` | Dicionário central de poses na mão (`offset` e `rot`) para todos os itens seguráveis do projeto. |
@@ -54,7 +54,7 @@ Um requisito central do EduSolos 3D é que **cada ensaio jogável aconteça no m
 | `amo` | Amostragem e preparação | `prep` (Preparação da amostra) | Implementado |
 | `tat` | Identificação tátil-visual | `prep` (Preparação da amostra) | Implementado |
 | `umi` | Umidade por métodos rápidos | `prep` (Preparação da amostra) | Implementado |
-| `pic` | Massa específica dos grãos | `car` (Caracterização) | Planejado |
+| `pic` | Massa específica dos sólidos | `car` (Caracterização); jogável na bancada da frente | Implementado |
 | `lim` | Limites de liquidez e plasticidade | `car` (Caracterização) | Planejado |
 | `pen` | Peneiramento | `car` (Caracterização) | Planejado |
 | `sed` | Sedimentação | `car` (Caracterização) | Planejado |
@@ -351,9 +351,9 @@ cinzel: {
 
 ---
 
-## 7. Animações, Cutscenes (`camZoom`) e Efeitos (`engine/anim-engine.js`)
+## 7. Animações, Cutscenes e Efeitos (`engine/anim-engine.js`)
 
-Inicialize `EduSolosAnim` passando **`cam: sc.cam`** e **`scene: sc.root3`** para habilitar zoom cinematográfico e filetes contínuos:
+Inicialize `EduSolosAnim` passando **`cam: sc.cam`** e **`scene: sc.root3`** para habilitar filetes contínuos:
 
 ```js
 const an = root.EduSolosAnim({
@@ -371,10 +371,10 @@ const an = root.EduSolosAnim({
 | `an.seq` | `seq([[dur1, fn1], [dur2, fn2]], done)` | Sequência encadeada de etapas (ex.: aproximar → inclinar → despejar → recuar). |
 | `an.glide` | `glide(item, toPos, toRot, dur, done)` | Translação linear suave até uma posição na bancada ou estação. |
 | `an.arcGlide` | `arcGlide(item, toPos, toRot, dur, done, arcH)` | Deslocamento em arco (sobe `arcH` cm no meio) para encaixar peças em balanças, suportes ou recipientes. |
-| `an.camZoom` | `camZoom(dur, targetFov)` | Aproximação cinematográfica temporária: sem `targetFov`, fecha 10° a partir do FOV atual (no mínimo 36°; o FPS usa 58°) e volta suave no fim; não faz nada com `prefers-reduced-motion`. |
+| `an.yawTo` / `an.carry` | `yawTo(p0, alvo)`, `carry(item, p0, q0, p1, giro, inclinação, e, arco)` | Levar uma peça da mão até o alvo com o bico (+x) virado para ele, sem salto de giro. `pourTo`, `scoopFrom` e `squirt` já usam os dois. |
 | `an.pourTo` | `pourTo(item, anchor, { lot, mid, done, dur })` | Inclina recipiente sobre alvo, dispara `grainsFlow` e executa `mid()` no pico do despejo. |
 | `an.scoopFrom` | `scoopFrom(concha, topPos, { mid, done })` | Movimento de mergulhar e levantar a concha colhendo solo. |
-| `an.squirt` | `squirt(pisseta, anchor, { dur, side, color, mid, done, zoom, zoomFov })` | Aproxima pisseta, aperta o frasco e desenha filete contínuo (`pourStream`) com `camZoom`. |
+| `an.squirt` | `squirt(pisseta, anchor, { dur, color, onProgress, mid, done })` | Aproxima pisseta, aperta o frasco e desenha filete contínuo (`pourStream`). |
 | `an.pourStream` / `hideStream` | `pourStream(from, to, k, { color, radius, opacity, arc })` | Filete parabólico 3D contínuo para água, álcool ou líquidos em geral. |
 | `an.vaporPlume` | `vaporPlume(group, timeSec, { speed, height, radius, maxOp })` | Anima esferas translúcidas de vapor/fumaça subindo em espiral suave com fade-out orgânico. |
 | `an.step` / `an.isBusy` / `an.reset` | `step(dt)` a cada quadro | O laço do ensaio chama `an.step(dt)`; `isBusy()` diz se há animação correndo; `reset()` limpa tudo no Refazer. |
@@ -383,7 +383,7 @@ const an = root.EduSolosAnim({
 ### Boas Práticas de Coreografia (Padrão dos Ensaios 1–3)
 
 - **Retorno automático à bancada:** ferramentas de uso pontual (pisseta, frasco de álcool, pano, fósforos) devem retornar sozinhas para `home0` (via `io.freeSpotNear` + `an.glide`) ao concluir a ação, em vez de ficarem presas na mão do usuário sem necessidade.
-- **Quando NÃO usar `camZoom`:** ações que acontecem **na frente da câmera** (como riscar um fósforo próximo à visão ou sacudir uma proveta na mão) não devem usar `camZoom`, pois aproximar o FOV pode cortar o próprio item segurado.
+- **Todo gesto parte da mão do jogador:** a concha é a referência. Nada de posição fixa ao lado do alvo.
 - **Deslocamentos sem teleporte:** ao encerrar uma animação, interpole suavemente a descida até a posição final da bancada para evitar "pulo duplo" entre o fim da animação e o `regrab`/pouso.
 
 ---
@@ -401,8 +401,6 @@ const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, ca
    - Sempre passe `opt = { item: held, sc: sc, ignore: [held], rot: [...] }` para `io.dropAt(sx, sy, lift, sc.DROPS, opt)`.
    - O motor mede a pegada 2D real (`Box3` em cache) do item e, se houver colisão com outro objeto na bancada, faz busca espiral automática pelo espaço livre mais próximo (`nudged = true`).
    - Use `io.freeSpotNear(item.home0, item, sc, sc.DROPS)` ao devolver um item com `Q` ou no retorno automático após uso, garantindo que dois objetos nunca fiquem sobrepostos.
-3. **Itens dentro de recipientes (`io.pickWithInner`):**
-   - Sempre que uma ferramenta puder ficar **dentro** de um recipiente (como espátula dentro do pote/frigideira ou mão de gral dentro do almofariz), `io.pickWithInner(sx, sy, pickables, skipFn, innerResolver)` prioriza a ferramenta quando a mira estiver próxima dela ou quando o recipiente não puder ser pego. Hoje nenhum dos três ensaios chama essa função: o `umi` resolve a espátula com a própria regra (`contOf` e `holdKind`) e o `tat` prioriza o torrão atrás da borda do pote no próprio `pickCenter`.
 
 ---
 
@@ -437,8 +435,10 @@ Mantenha `rules.js` **100% desacoplado de DOM/eventos de mouse**, comunicando-se
 - **Rótulos da mira (`label`):** verbos curtos no infinitivo, até 4–5 palavras (*"Pesar na balança"*, *"Pôr água com a pisseta"*, *"Golpear no Casagrande"*).
 - **Card do item na mão (`infoText`):** 2 linhas: `[Nome do objeto, Estado atual + dica curta do próximo uso]`.
 - **Toasts (`hud.toast(msg, tipo)`):** uma frase direta, sem jargão desnecessário. Tipos: `'info'` (neutro/orientação, fica 6 s), `'ok'` (etapa concluída, 2,6 s) e **sem tipo** para alerta técnico ou de segurança (fica 4,2 s, em amarelo). Passar `'warn'` não dá o amarelo: qualquer tipo preenchido tira o alerta.
-- **Painel de etapas (`steps`):** 4 a 7 passos objetivos no canto superior direito, marcando automaticamente cada etapa concluída à medida que o estado `S` avança.
+- **Painel de etapas (`steps`):** até 9 passos curtos, no infinitivo, no canto superior direito, marcando automaticamente cada etapa concluída à medida que o estado `S` avança.
 - **Dica contextual (`hint()`):** uma única frase no topo dizendo qual é o próximo passo natural baseado no que está na mão e no que falta fazer.
+- **Mesmas palavras em todos os ensaios:** Pôr, Encher, Despejar, Passar ao (outro recipiente), Encaixar, Pesar; "Passe o tempo (R)"; Concha, Pisseta, Balança de precisão, Cápsula C-1.
+- **Dica e seta-guia saem da mesma conta** (`next` em `ensaios/picnometro/rules.js`), e cada etapa é feita em todas as réplicas antes da seguinte.
 - **Referência normativa real:** cite a norma ABNT NBR ou DNIT correspondente no cabeçalho do caderno e nas observações finais (ex.: ABNT NBR 6457, NBR 6459, NBR 7180, NBR 7181, NBR 7182, DNIT 456/2025-ME).
 
 ### Estrutura do `notebook.js`

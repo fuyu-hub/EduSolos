@@ -15,6 +15,7 @@
   const KSP = 0.38;          // kgf/cm² por grama de água na garrafa (curva de calibração de exemplo)
   const PORCAO = { rec: [6, 0.25], pote: [25, 1], frig: [50, 2] };
   const BURN_S = 9;          // segundos de chama de cada dose de álcool
+  const FRIG_MIN = 150;      // menos que isto na frigideira ainda não conta como amostra (o método pede uns 200 g)
   function fmt(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
 
   function createUmiRules(sc, an, hud, cb) {
@@ -25,10 +26,10 @@
 
     function reset() {
       Object.assign(S, {
-        h: 0, logs: [], done: false, issues: [],
+        h: 0, logs: [], done: false, issues: [], warnCte: false,
         spd: { st: 'fechado', tare: null, m: null, mw: 0, md: 0, p: 0, reads: [] },
         alc: { P1: null, P1esp: false, P2: null, P3: null, burns: 0, burning: false, burnT: 0, stirT: 0, alcIn: false, w: null },
-        frig: { mt: null, mtEsp: false, mta: null, dry: [], heatT: 0, idleStir: 0, queima: 0, glassOk: false, warnDry: false, w: null },
+        frig: { mt: null, mtEsp: false, mta: null, dry: [], heatT: 0, idleStir: 0, queima: 0, glassOk: false, warnDry: false, dryT: 0, vt: 0, cte: false, w: null },
         fog: { lit: false },
         stir: null
       });
@@ -97,7 +98,7 @@
           const it = bs.item;
           balSettle[k] = null;
           paintBal();
-          if (root.EduSolosSound && root.EduSolosSound.balancaEstavel) root.EduSolosSound.balancaEstavel();
+          if (root.EduSolosSound) root.EduSolosSound.get().balancaEstavel();
           weigh(it);
         } else {
           const osc = 1 - Math.exp(-u * 5.2) * Math.cos(u * 13) * 0.14;
@@ -156,6 +157,7 @@
         if (S.frig.heatT <= 0) { S.frig.mta = g; cb.onCad(); return; }
         const last = S.frig.dry.length ? S.frig.dry[S.frig.dry.length - 1] : null;
         if (last != null && Math.abs(last - g) < 1e-6) return;
+        if (S.frig.mta != null && S.frig.mta - S.frig.mt < FRIG_MIN) issue('A frigideira secou menos de 150 g de solo; o método pede uns 200 g.');
         if (S.frig.mta == null) {
           // foi ao fogo sem pesar o solo úmido: sem a massa úmida não há umidade a calcular
           issue('A frigideira foi ao fogo sem pesar o solo úmido antes.');
@@ -202,28 +204,39 @@
     // ================================================= espátula, usada como a mão de gral: vai para dentro do
     // recipiente e fica lá; segurar o clique nela (ou no recipiente) mexe em círculos
     const ESP = { pote: { t: 0.68, y: 1.6, r0: 1.4, r1: 2.7 }, frig: { t: 0.50, y: 1.4, r0: 2.4, r1: 5.4 } };
+    // o cabo fica virado para a pessoa (com um leve balanço) e só a ponta anda em círculos no solo
+    function handleAng(c) {
+      const w = c.g.getWorldPosition(new T3.Vector3()), q = c.g.getWorldQuaternion(new T3.Quaternion()).invert();
+      const d = new T3.Vector3(sc.cam.position.x - w.x, 0, sc.cam.position.z - w.z);
+      if (d.length() < 12) d.set(0, 0, 1);
+      d.normalize().applyQuaternion(q);
+      return Math.atan2(-d.z, d.x);
+    }
+    let espAng = -Math.PI / 2;
     function espPose(cont, phi, rr) {
       const e = IT.esp, c = ESP[cont], L = 6.3;
-      // Movimento realista em oito/elipse revolvendo o solo com giro de lâmina e leve mergulho vertical
-      const rDyn = rr * (0.68 + 0.32 * Math.cos(phi * 1.5));
-      const tipX = rDyn * Math.cos(phi);
-      const tipZ = rDyn * Math.sin(phi * 1.0) + Math.sin(phi * 2.0) * (rr * 0.22);
-      const tipY = c.y + Math.sin(phi * 2.0) * 0.45;
-      const tilt = c.t + Math.sin(phi * 2.0) * 0.16;
-      const twist = Math.cos(phi * 2.0) * 0.36;
-      const ang = -phi + Math.sin(phi) * 0.25;
+      const tipX = rr * Math.cos(phi), tipZ = rr * Math.sin(phi), tipY = c.y + Math.sin(phi * 2) * 0.35;
+      const tilt = c.t + Math.sin(phi * 2) * 0.1, ang = espAng + Math.sin(phi) * 0.22, twist = Math.cos(phi) * 0.3;
       const ct = Math.cos(tilt), st = Math.sin(tilt);
       e.g.position.set(tipX + L * ct * Math.cos(ang), tipY + L * st - 0.4 * ct, tipZ - L * ct * Math.sin(ang));
-      e.g.rotation.set(twist, ang, tilt);
+      e.g.rotation.set(0, ang, tilt); e.g.rotateX(twist);
     }
     function putEsp(e, cont, done) {
-      const c = IT[cont], p = sc.posOf(c);
-      an.glide(e, [p[0] + 4, p[1], p[2] + c.lip + 3], [0, 0, 0.6], 0.3, function () {
-        c.g.attach(e.g); e.inC = cont; espPose(cont, 0.6, ESP[cont].r0);
-        paintBal();
-        if (c.on === 'bal' || c.on === 'balG') startBalSettle(c.on, c);
-        if (cb.sound) cb.sound('put', 'concha');
-        if (done) done();
+      const c = IT[cont], p = sc.posOf(c), p0 = sc.posOf(e), q0 = e.g.quaternion.clone();
+      const y0 = an.yawTo(p0, p) + Math.PI;   // o cabo (+x da peça) aponta para a mão
+      an.seq([[0.3, function (u) { an.carry(e, p0, q0, [p[0] + 5 * Math.cos(y0), p[1] - 5 * Math.sin(y0), p[2] + c.lip + 5], y0, 0.6, an.sm(u), 4); }]], function () {
+        c.g.attach(e.g); e.inC = cont; espAng = handleAng(c);
+        // desce até o solo sem salto
+        const a0 = e.g.position.clone(), b0 = e.g.quaternion.clone();
+        espPose(cont, 0.6, ESP[cont].r0);
+        const a1 = e.g.position.clone(), b1 = e.g.quaternion.clone();
+        e.g.position.copy(a0); e.g.quaternion.copy(b0);
+        an.anim(0.22, function (u) { const k = an.sm(u); e.g.position.lerpVectors(a0, a1, k); e.g.quaternion.copy(b0).slerp(b1, k); }, function () {
+          paintBal();
+          if (c.on === 'bal' || c.on === 'balG') startBalSettle(c.on, c);
+          if (cb.sound) cb.sound('put', 'concha');
+          if (done) done();
+        });
       });
     }
 
@@ -384,8 +397,8 @@
       const heating = S.fog.lit && it.on === 'fog' && hasSoil(it);
       it.vapor.visible = heating && it.c.mw / Math.max(1e-6, it.c.mw0) > 0.02;
       if (it.vapor.visible) {
-        if (an.vaporPlume) an.vaporPlume(it.vapor, S.h * 3600, { speed: 0.52, height: 10.5, radius: 3.6, maxOp: 0.28 });
-        else it.vapor.children.forEach(function (v) { const ph = (S.h * 3600 * 0.6 + v.userData.i / 6) % 1; v.position.y = 2 + ph * 9; v.scale.setScalar(0.6 + ph); v.material.opacity = 0.25 * (1 - ph); });
+        f.vt += dt;   // relógio próprio: o do ensaio corre acelerado
+        an.vaporPlume(it.vapor, f.vt, { speed: 0.52, height: 10.5, radius: 3.6, maxOp: 0.28 });
       }
       if (!heating) return;
       f.heatT += dt;
@@ -408,7 +421,6 @@
     function glassCheck(it, done) {
       const fr = IT.frig, c = sc.posOf(fr), p0 = sc.posOf(it);
       const moist = fr.c.mw / Math.max(1e-6, fr.c.mw0) > 0.015 && S.fog.lit && fr.on === 'fog';
-      if (an.camZoom) an.camZoom(1.45, 46);
       an.seq([
         [0.32, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], c[0], e), an.lerp(p0[1], c[1], e), an.lerp(p0[2], c[2] + 8.5, e)); it.g.rotation.set(0.08 * e, 0, 0); }],
         [1.05, function (u) { it.embM.opacity = moist ? 0.88 * Math.min(1, u * 1.8) : 0; }]
@@ -523,21 +535,21 @@
     }
     // frasco de álcool: vai para o lado do pote, desenrosca a tampa, inclina e despeja um filete contínuo com zoom suave; volta, tampa e retorna à bancada
     function pourAlc(it, at, mid, done) {
-      const p0 = sc.posOf(it), cg = it.capG, drops = sc.drops;
-      const base = [at[0] - 13, at[1] + 4, at[2] + 17.5];
-      // a tampa desenroscada fica na bancada, ao lado do pote, enquanto se despeja
-      const capBench = new T3.Vector3(at[0] - 6, sc.Z + 0.05, at[1] + 13);
+      const p0 = sc.posOf(it), q0 = it.g.quaternion.clone(), cg = it.capG, drops = sc.drops;
+      const yaw = an.yawTo(p0, at), cy = Math.cos(yaw), sy = Math.sin(yaw), TILT = 1.95, reach = 13.4;
+      const base = [at[0] - reach * cy, at[1] + reach * sy, at[2] + 12];
+      // a tampa desenroscada fica na bancada, ao lado do pote e do lado da pessoa, enquanto se despeja
+      const capBench = new T3.Vector3(at[0] - 9 * cy + 11 * sy, sc.Z + 0.05, at[1] + 9 * sy + 11 * cy);
       let c0 = null;
-      if (an.camZoom) an.camZoom(3.5, 43);
       an.seq([
-        [0.34, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], base[0], e), an.lerp(p0[1], base[1], e), an.lerp(p0[2], base[2], e)); it.g.rotation.set(0, 0, 0); }],
+        [0.34, function (u) { an.carry(it, p0, q0, base, yaw, 0, an.sm(u), 3); }],
         [0.48, function (u) { cg.rotation.y = 5 * Math.PI * an.sm(u); cg.position.set(0, 14.2 + 1.2 * u, 0); }],
         [0.34, function (u) {
           if (!c0) { sc.root3.attach(cg); c0 = cg.position.clone(); }
           cg.position.lerpVectors(c0, capBench, an.sm(u)); cg.position.y += Math.sin(Math.PI * u) * 5;
           cg.rotation.set(0, 0, 0);
         }],
-        [0.38, function (u) { it.g.rotation.z = -1.95 * an.sm(u); }],
+        [0.38, function (u) { it.g.rotation.set(0, yaw, -TILT * an.sm(u)); }],
         [1.05, function (u) {
           if (u > 0.5 && mid) { mid(); mid = null; if (cb.sound) cb.sound('agua', 'jato'); }
           const from = an.lipW(it);
@@ -548,7 +560,7 @@
             d.position.set(an.lerp(from[0], at[0], k), an.lerp(from[2], at[2], k * k), an.lerp(from[1], at[1], k));
           });
         }],
-        [0.34, function (u) { it.g.rotation.z = -1.95 * (1 - an.sm(u)); if (an.hideStream) an.hideStream(); drops.forEach(function (d) { d.visible = false; }); }],
+        [0.34, function (u) { it.g.rotation.set(0, yaw, -TILT * (1 - an.sm(u))); an.hideStream(); drops.forEach(function (d) { d.visible = false; }); }],
         [0.34, function (u) {
           if (cg.parent !== it.g) { it.g.attach(cg); c0 = cg.position.clone(); }
           cg.position.set(an.lerp(c0.x, 0, an.sm(u)), an.lerp(c0.y, 15.4, an.sm(u)) + Math.sin(Math.PI * u) * 4, an.lerp(c0.z, 0, an.sm(u)));
@@ -556,9 +568,9 @@
         }],
         [0.42, function (u) { cg.rotation.y = 5 * Math.PI * (1 - an.sm(u)); cg.position.set(0, 15.4 - 1.2 * u, 0); }],
         // desce suavemente antes de retornar à bancada para não dar salto no ar
-        [0.32, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(base[0], it.home0[0], e), an.lerp(base[1], it.home0[1], e), an.lerp(base[2], it.home0[2], e)); it.g.rotation.set(0, 0, 0); }]
+        [0.32, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(base[0], it.home0[0], e), an.lerp(base[1], it.home0[1], e), an.lerp(base[2], it.home0[2], e)); it.g.rotation.set(0, yaw * (1 - e), 0); }]
       ], function () {
-        if (an.hideStream) an.hideStream();
+        an.hideStream();
         if (cg.parent !== it.g) it.g.attach(cg);
         cg.position.set(0, 14.2, 0); cg.rotation.set(0, 0, 0);
         if (cb.sound) cb.sound('put', it.snd || it.kind);
@@ -698,6 +710,7 @@
     }
     function holdStep(tg, hk, dt, t) {
       if (hk.k !== 'mexer') return;
+      if (S.stir !== hk.c) espAng = handleAng(IT[hk.c]);
       stir(hk.c, true);
       const C = ESP[hk.c], ramp = Math.min(1, t * 2);
       espPose(hk.c, 0.6 + t * 5, C.r0 + (C.r1 - C.r0) * ramp);
@@ -727,10 +740,10 @@
     function timeSugs() { return []; }
 
     // ================================================= passo a passo, dica e problemas
-    const STEPS = ['Speedy: abrir, pesar a amostra (6 a 20 g) e pôr na garrafa', 'Speedy: esferas, cápsula, fechar e sacudir',
-      'Álcool: pesar o pote vazio e com uns 50 g de solo', 'Álcool: queimar 2 a 3 vezes, mexendo, e pesar seco',
-      'Frigideira: pesar com a espátula e com uns 200 g de solo', 'Frigideira: secar no fogo mexendo e pesar até a massa ficar constante',
-      'Comparar os métodos no caderno (C)'];
+    const STEPS = ['Speedy: pesar a amostra (6 a 20 g) e pôr na garrafa', 'Speedy: pôr esferas e cápsula, fechar e sacudir',
+      'Álcool: pesar o pote vazio e com uns 50 g de solo', 'Álcool: queimar de 2 a 3 vezes, mexendo, e pesar seco',
+      'Frigideira: pesar com a espátula e com uns 200 g de solo', 'Frigideira: secar no fogo, mexendo, até a massa constante',
+      'Comparar os três métodos no caderno'];
     function steps() {
       const sp = S.spd, a = S.alc, f = S.frig;
       const d = [
@@ -738,7 +751,7 @@
         !!speedyResult(),
         a.P1 != null && a.P2 != null,
         a.P3 != null && a.burns >= 1,
-        f.mt != null && f.mta != null,
+        f.mt != null && f.mta != null && f.mta - f.mt >= FRIG_MIN,
         !!f.cte,
         S.done
       ];
@@ -772,7 +785,7 @@
     function hintFrig() {
       const f = S.frig;
       if (f.mt == null) return 'Frigideira: ponha a espátula na frigideira e pese as duas na balança de 1,5 kg (tara).';
-      if (f.mta == null) return 'Com a frigideira na balança, ponha uns 200 g de solo com a concha.';
+      if (f.mta == null || (f.heatT <= 0 && f.mta - f.mt < FRIG_MIN)) return 'Com a frigideira na balança, ponha uns 200 g de solo com a concha (quatro porções).';
       if (IT.frig.on !== 'fog' && f.dry.length === 0) return 'Leve a frigideira ao fogareiro e acenda com o fósforo.';
       if (!S.fog.lit && f.dry.length === 0) return 'Acenda o fogareiro com o fósforo.';
       return 'Aqueça mais um pouco, mexendo, e pese de novo até a massa ficar constante.';
@@ -835,7 +848,7 @@
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, holdStep: holdStep, holdEnd: holdEnd,
       onPick: onPick, onDrop: onDrop, reading: reading, advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
       steps: steps, issues: issues, hintText: hintText, infoText: infoText, conclude: conclude, results: results, speedyResult: speedyResult,
-      fmt: fmt, W0: W0, KSP: KSP, setRandom: function (f) { rnd = f; }
+      fmt: fmt, FRIG_MIN: FRIG_MIN, W0: W0, KSP: KSP, setRandom: function (f) { rnd = f; }
     };
   }
   root.EduSolosUmiRules = createUmiRules;

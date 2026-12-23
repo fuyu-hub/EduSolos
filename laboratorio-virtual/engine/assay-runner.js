@@ -322,65 +322,6 @@
       onPointerMove: function () {},
       onPointerUp: function () {}
     };
-    let active = false, dragging = false, yaw = 0, pitch = 0, lastX = 0, lastY = 0;
-    const _fwd = new T.Vector3(), _pos = new T.Vector3();
-    const _qCam = new T.Quaternion(), _qRot = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ');
-
-    function open(item) {
-      if (!item || !item.g) return false;
-      active = true;
-      dragging = false;
-      yaw = 0; pitch = 0.18;
-      if (fps && fps.state) fps.state.inspecting = true;
-      if (hud && hud.setInspecting) hud.setInspecting(true);
-      return true;
-    }
-    function close() {
-      if (!active) return false;
-      active = false;
-      dragging = false;
-      if (fps && fps.state) fps.state.inspecting = false;
-      if (hud && hud.setInspecting) hud.setInspecting(false);
-      return true;
-    }
-    function onPointerDown(e) {
-      if (!active) return false;
-      if (e.button === 0) { dragging = true; lastX = e.clientX || 0; lastY = e.clientY || 0; return true; }
-      return false;
-    }
-    function onPointerMove(e) {
-      if (!active) return false;
-      const locked = fps && fps.state && fps.state.locked;
-      if (!dragging && !locked) return false;
-      const dx = locked ? (e.movementX || 0) : ((e.clientX || 0) - lastX);
-      const dy = locked ? (e.movementY || 0) : ((e.clientY || 0) - lastY);
-      lastX = e.clientX || 0; lastY = e.clientY || 0;
-      yaw += dx * 0.008;
-      pitch = Math.max(-1.35, Math.min(1.35, pitch + dy * 0.008));
-      return true;
-    }
-    function onPointerUp() { dragging = false; }
-    function update(item) {
-      if (!active || !item || !item.g || !cam) return false;
-      cam.getWorldDirection(_fwd);
-      _pos.copy(cam.position).addScaledVector(_fwd, 32);
-      item.g.position.copy(_pos);
-      _qCam.copy(cam.quaternion);
-      _qRot.setFromEuler(_e.set(pitch, yaw, 0, 'YXZ'));
-      item.g.quaternion.copy(_qCam).multiply(_qRot);
-      return true;
-    }
-
-    return {
-      isActive: function () { return active; },
-      open: open,
-      close: close,
-      toggle: function (item) { return active ? !close() : open(item); },
-      onPointerDown: onPointerDown,
-      onPointerMove: onPointerMove,
-      onPointerUp: onPointerUp,
-      update: update
-    };
   }
 
   // Cria filtro anti-pisca da mira (rótulo só aparece após `delay` s parado no mesmo alvo)
@@ -404,7 +345,7 @@
     const reqFrame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return typeof setTimeout === 'function' ? setTimeout(function () { cb(Date.now()); }, 16) : 0; };
     const clrFrame = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : (typeof clearTimeout === 'function' ? clearTimeout : function () {});
 
-    let open = false, gone = false, raf = 0, lastT = 0, back = null, stepN = 0;
+    let open = false, gone = false, raf = 0, lastT = 0, back = null, stepN = 0, boardT = 0;
 
     function frame(now) {
       raf = 0;
@@ -418,6 +359,18 @@
         if (sn !== stepN) { stepN = sn; SND.passo(); }
       }
       if (cfg.onFrame) cfg.onFrame(dt);
+      // quadro branco: risca as etapas já feitas, na ordem (o ensaio 1 cuida do dele)
+      if (cfg.steps && sc.LR && sc.LR.setBoardDone) {
+        boardT -= dt;
+        if (boardT <= 0) {
+          boardT = 0.4;
+          const st = cfg.steps(); let n = 0;
+          while (n < st.length && st[n].done) n++;
+          sc.LR.setBoardDone(n);
+        }
+      }
+      // sombra das luminárias: a cada quadro só com animação; parado, uma vez a cada três
+      if (sc.LR && sc.LR.tickShadow) sc.LR.tickShadow(an && an.isBusy());
       if (cfg.renderer) cfg.renderer.render(sc.scene, sc.cam);
       raf = reqFrame(frame);
     }

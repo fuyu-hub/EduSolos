@@ -32,12 +32,12 @@
     const ghost = AR.createGhost(T, sc);
     const HOLD_MIN = 0.22;
 
-    function renderCad() { const S = rules.getState(); hud.setNotebook(NB.html(S, sc, rules), S.logs.length); }
+    function renderCad() { const S = rules.getState(); hud.setNotebook(hud.isCadOpen() ? NB.html(S, sc, rules) : '', S.logs.length); }
 
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: 'Ensaio 3', wideCad: true,
       title: 'Ensaio 3 · Umidade por métodos rápidos',
-      controls: [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Mexer com a espátula'], ['Scroll', 'Girar ao pousar'], ['G', 'Guia 3D'], ['Botão direito', 'Aproximar'],
+      controls: [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Mexer com a espátula'], ['Scroll', 'Girar ao pousar'], ['G', 'Seta-guia'], ['Botão direito', 'Aproximar'],
         ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']],
       onExit: function () { exit(); },
       onCad: function () { hud.toggleCad(renderCad); },
@@ -49,7 +49,7 @@
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!lc.isOpen()) return; if (on && inspector.isActive()) inspector.close(); fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
       guide: function () { return { now: rules.hintText(held, fps ? fps.state.spotIndex : 0), steps: rules.steps(), issues: rules.issues() }; },
-      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info'); },
+      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); },
       onOrganize: function () { organizeBench(); },
       onReset: function () { reset(); }
     });
@@ -158,7 +158,7 @@
       const dyaw = (fps && fps.state ? fps.state.yaw : 0) + (held && held.holdRot ? held.holdRot[1] : 0) + ghost.getYaw();
       if (tg) {
         const canSnap = (tg === 'pires' && coffee && held === coffee.xItem)
-          || tg === 'bal' || tg === 'balG' || tg === 'fog' || tg === 'sup'
+          || tg === 'bal' || tg === 'balG' || tg === 'fog' || tg === 'supA'
           || (held.id === 'esp' && (tg === 'pote' || tg === 'frig'));
         if (lb && lb.ring && lb.kind === 'ok' && canSnap) ghost.showSnapped(held, tg, true);
         else ghost.hide();
@@ -224,7 +224,7 @@
       }
       if (!f.cte) {
         if (f.mt == null) return sc.IT.esp.inC !== 'frig' ? (held === sc.IT.esp ? 'frig' : 'esp') : (held === sc.IT.frig ? 'balG' : 'frig');
-        if (f.mta == null) return held === sc.IT.concha ? (held.load ? 'frig' : 'bacia') : 'concha';
+        if (f.mta == null || (f.heatT <= 0 && f.mta - f.mt < rules.FRIG_MIN)) return held === sc.IT.concha ? (held.load ? 'frig' : 'bacia') : 'concha';
         if (sc.IT.frig.on !== 'fog' && f.dry.length === 0) return held === sc.IT.frig ? 'fog' : 'frig';
         if (!S.fog.lit && f.dry.length === 0) return held === sc.IT.fosforo ? 'fog' : 'fosforo';
         return sc.IT.frig.on === 'fog' ? 'frig' : (held === sc.IT.frig ? 'balG' : 'frig');
@@ -318,7 +318,6 @@
     }
 
     function timeWin(on) { clock.win(on); }
-    function stepTime(dt) { return clock.step(dt); }
 
     // ---- ponteiro
     const on = io.on;
@@ -359,9 +358,8 @@
       if (hold.t < HOLD_MIN) return;
       const first = hold.t - dt < HOLD_MIN;
       hold.u = Math.min(1, (hold.t - HOLD_MIN) / hold.hk.dur);
-      if (first && SND) { if (hold.hk.k === 'agitarSpeedy') SND.rub('forte'); else if (hold.tg === 'frig' && SND.frigideira) { SND.frigideira(1.3); SND.rub('suave'); } else SND.rub('suave'); }
+      if (first && SND) { if (hold.tg === 'frig' && SND.frigideira) { SND.frigideira(1.3); SND.rub('suave'); } else SND.rub('suave'); }
       rules.holdStep(hold.tg, hold.hk, dt, hold.t);
-      if (hold.u >= 1 && hold.hk.k === 'agitarSpeedy') { const h = hold; hold = null; rules.holdEnd(h.tg, h.hk); if (SND) SND.stopRub(); }
     }
     function touchPosts() { if (!hud.postsShown()) hud.setPosts(fps.spots, fps.state.spotIndex); }
     on(cv, 'pointerdown', function (e) {
@@ -426,7 +424,7 @@
       if (k === 'g') {
         const on = guideArrow.toggle();
         hud.setGuide3d(on);
-        hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info');
+        hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
         return;
       }
       if (k === 'r') { timeWin(true); return; }
@@ -533,14 +531,13 @@
     const lc = AR.createLifecycle({
       stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND,
       enterText: 'Preparando a bancada de umidade…',
-      enterToast: 'A mesma amostra úmida por três métodos rápidos: speedy, álcool e frigideira. O caderno (C) compara com a estufa.',
       onReset: function () { open = true; reset(); },
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
       onBeforeExit: function () { clearTimeout(rubT); clearTimeout(resT); if (SND) SND.stopRub(); inspector.close(); ghost.hide(); guideArrow.reset(); open = false; },
       onBeforeDestroy: function () { clearTimeout(rubT); clearTimeout(resT); if (SND) SND.stopRub(); inspector.close(); ghost.destroy(); guideArrow.reset(); open = false; },
-      onFrame: onFrame
+      steps: rules.steps, onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }
     function exit(after) { lc.exit(after); }

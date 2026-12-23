@@ -69,9 +69,7 @@
 .ens-info{position:absolute;left:50%;top:max(134px,calc(136px*var(--s)));transform:translateX(-50%);width:min(360px,calc(100% - 24px));padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.96);color:#14213d;font-size:14px;line-height:1.4;box-shadow:0 4px 0 rgba(13,21,25,.35);pointer-events:none}
 .ens-info b{display:block;font-size:15px;margin-bottom:2px}
 .ens-info p{margin:0}
-.ens-info[hidden],.ens-res[hidden],.ens-focus[hidden],.ens-insp[hidden]{display:none}
-.ens-insp{position:absolute;left:50%;bottom:calc(22px*var(--s));transform:translateX(-50%);padding:8px 16px;border-radius:18px;background:rgba(13,21,25,.88);border:1px solid rgba(52,211,153,.45);color:#f1f4fb;font-size:14px;font-weight:500;line-height:1.3;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);z-index:4}
-.ens-insp kbd{display:inline-block;padding:1px 5px;margin:0 1px;border-radius:4px;background:rgba(255,255,255,.16);color:#ffc83d;font:600 12px 'Outfit',sans-serif}
+.ens-info[hidden],.ens-res[hidden],.ens-focus[hidden]{display:none}
 
 /* Caderno: miniatura no canto inferior esquerdo; C abre o painel por cima, sem soltar a câmera */
 .ens-cadi{position:absolute;left:calc(20px*var(--s));bottom:calc(16px*var(--s));width:84px;height:84px;display:grid;place-items:center;padding:0;border:0;border-radius:16px;background:rgba(255,253,246,.92);box-shadow:0 4px 0 rgba(13,21,25,.28),0 6px 18px rgba(13,21,25,.18);cursor:pointer;transition:transform .15s}
@@ -222,34 +220,27 @@
 .ens-menu-b.on kbd{background:#14213d;color:#ffc83d}
 .ens-menu{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:82px 16px 16px;background:rgba(10,16,24,.58);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .ens-menu[hidden]{display:none}
-.ens-mn-b{width:min(440px,100%);max-height:100%;overflow:auto;padding:18px 20px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,30,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f1f4fb;box-shadow:0 16px 40px rgba(0,0,0,.45);display:grid;gap:14px}
-.ens-mn-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ens-mn-hd h2{margin:0;font-size:22px;font-weight:700;line-height:1.1;color:#ffffff}
-.ens-mn-hd p{margin:3px 0 0;font-size:13px;color:rgba(241,244,251,.68)}
-.ens-m-go{min-height:42px;padding:6px 20px;border:0;border-radius:11px;background:#ffc83d;color:#14213d;font:700 15px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.ens-m-go:hover{background:#ffd25c}
-.ens-mn-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.07)}
-.ens-mn-tabs button{min-height:34px;border:0;border-radius:9px;background:transparent;color:rgba(241,244,251,.72);font:600 13.5px 'Outfit',sans-serif;cursor:pointer;transition:background .15s,color .15s}
-.ens-mn-tabs button[aria-selected="true"]{background:rgba(255,255,255,.14);color:#ffffff}
-.ens-mn-pane{display:grid;gap:12px}
-.ens-mn-pane[hidden]{display:none}
-.ens-mn-b h3{margin:0 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:rgba(241,244,251,.55)}
-.ens-m-list{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
-.ens-m-list .keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13.5px;color:rgba(241,244,251,.92)}
-.ens-m-list .keys li{display:flex;align-items:center;gap:7px;line-height:1.25}
-.ens-m-list kbd{flex:none;min-width:24px;text-align:center;background:rgba(255,255,255,.12);color:#ffc83d;border:1px solid rgba(255,255,255,.12)}
-.ens-m-opts,.ens-m-som{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.ens-m-opts h3,.ens-m-som h3{flex-basis:100%}
-.ens-m-opts button,.ens-m-som button,.ens-m-acts button{min-height:38px;padding:6px 13px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.07);color:#f1f4fb;font:600 13.5px 'Outfit',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
-.ens-m-opts button[aria-pressed],.ens-m-som button[aria-pressed]{padding-left:30px;position:relative}
-.ens-m-opts button[aria-pressed]::before,.ens-m-som button[aria-pressed]::before{content:'';position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .15s,box-shadow .15s}
-.ens-m-opts button[aria-pressed="true"],.ens-m-som button[aria-pressed="true"]{background:rgba(62,207,110,.14);border-color:rgba(62,207,110,.42);color:#ffffff}
-.ens-m-opts button[aria-pressed="true"]::before,.ens-m-som button[aria-pressed="true"]::before{background:#3ecf6e;box-shadow:0 0 8px rgba(62,207,110,.6)}
-.ens-m-opts button:hover,.ens-m-som button:hover,.ens-m-acts button:hover{background:rgba(255,255,255,.14)}
-.ens-m-acts{display:flex;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
-.ens-m-acts .ens-m-reset.arm{background:#ffc83d;border-color:#ffc83d;color:#14213d}
-.ens-m-acts .ens-exit{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#ffffff}
-.ens-m-acts .ens-exit:hover{background:rgba(226,85,44,.85);border-color:#e2552c}
+.ens-mn-b{width:min(600px,100%);max-height:100%;overflow:auto;padding:22px 24px;border-radius:18px;background:#101a22;color:#f1f4fb;box-shadow:0 18px 48px rgba(0,0,0,.5);display:grid;gap:18px}
+.ens-mn-hd h2{margin:0;font-size:20px;font-weight:700;line-height:1.2;color:#ffffff}
+.ens-mn-b h3{margin:0 0 6px;font-size:13px;font-weight:600;color:rgba(241,244,251,.66)}
+.ens-mn-g{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ens-m-acts{display:grid;gap:8px;align-content:start}
+.ens-m-acts button{min-height:44px;padding:8px 16px;border:0;border-radius:11px;background:rgba(255,255,255,.09);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;text-align:left;cursor:pointer;transition:background .15s}
+.ens-m-acts button:hover{background:rgba(255,255,255,.17)}
+.ens-m-acts .ens-m-go{background:#ffc83d;color:#14213d;font-weight:700}
+.ens-m-acts .ens-m-go:hover{background:#ffd970}
+.ens-m-acts .ens-m-reset.arm{background:#e2552c;color:#ffffff}
+.ens-mn-op{display:grid;gap:14px;align-content:start}
+.ens-m-opts button,.ens-m-som button{position:relative;display:block;width:100%;min-height:36px;padding:6px 56px 6px 0;border:0;background:transparent;color:#f1f4fb;font:500 15px 'Outfit',sans-serif;text-align:left;cursor:pointer}
+.ens-m-opts button::before,.ens-m-som button::before{content:'';position:absolute;right:0;top:50%;width:42px;height:24px;margin-top:-12px;border-radius:12px;background:rgba(255,255,255,.2);transition:background .15s}
+.ens-m-opts button::after,.ens-m-som button::after{content:'';position:absolute;right:21px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#ffffff;transition:right .15s}
+.ens-m-opts button[aria-pressed="true"]::before,.ens-m-som button[aria-pressed="true"]::before{background:#2fae5b}
+.ens-m-opts button[aria-pressed="true"]::after,.ens-m-som button[aria-pressed="true"]::after{right:3px}
+.ens-m-list .keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;font-size:14px;color:rgba(241,244,251,.92)}
+.ens-m-list .keys li{display:flex;align-items:center;gap:8px;line-height:1.25}
+.ens-m-list kbd{flex:none;min-width:24px;text-align:center;background:rgba(255,255,255,.12);color:#ffc83d;border:0}
+@media (max-width:560px){.ens-mn-g{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ens-mn-b button,.ens-mn-b button::before,.ens-mn-b button::after{transition:none}}
 .ens-clk-r .est-warn{flex-direction:column;align-items:flex-start;gap:1px;margin-top:4px;padding:4px 7px;border-radius:7px;background:rgba(255,200,61,.18);border:1px solid rgba(255,200,61,.55);color:#ffd56b}
 .ens-clk-r .est-warn b{color:#ffc83d}
 .ens-clk-r .est-ok b{color:#5ef296}
@@ -324,6 +315,13 @@
 .umi-h{margin:10px 0 2px;font-size:13.5px;color:#14213d}
 .umi-t tbody th{width:58%}
 .umi-t td{width:42%}
+/* caderno: rola por dentro quando não cabe; tabelas com mais de duas colunas dividem a largura */
+.ens-cad{max-height:calc(100% - 90px);overflow:hidden}
+.ens-cad-b{overflow:auto;min-height:0}
+.umi-t.cols{table-layout:fixed}
+.umi-t.cols thead th{text-align:left}
+.umi-t.cols th,.umi-t.cols td,.umi-t.cols tbody th{width:auto}
+.umi-t.cols th:first-child{width:40%}
 /* ensaio 2: vista ampliada do punhado esfregado (ensaios/tatil/lupa.js) */
 .tat-lupa{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;z-index:6}
 /* a regra .stage.lab3d canvas (lab3d.css) estica todo canvas do palco; esta volta a vista ampliada ao tamanho dela */

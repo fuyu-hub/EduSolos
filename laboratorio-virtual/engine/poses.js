@@ -21,7 +21,7 @@
     almofariz: { offset: [20, -23, -52], rot: [0.06,  0.10,  0.00], label: 'Almofariz de porcelana',   assay: 'amo',   catId: 'almofariz' },
     sieve:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Peneira de latão',         assay: 'amo',   catId: 'peneira_latao' },
     fundo:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Fundo de peneira',         assay: 'amo',   catId: 'fundo_peneira' },
-    tampa:     { offset: [15, -14, -40], rot: [0.10,  0.00,  0.00], label: 'Tampa de peneira',         assay: 'amo',   catId: 'fundo_peneira' },
+    tampa:     { offset: [15, -14, -40], rot: [0.10,  0.00,  0.00], label: 'Tampa de peneira',         assay: 'amo',   catId: 'tampa_peneira' },
     pan:       { offset: [16, -17, -46], rot: [0.08,  0.00,  0.00], label: 'Caçamba do repartidor',    assay: 'amo',   catId: 'cacamba_jones' },
     mao:       { offset: [12, -12, -30], rot: [0.22,  0.00, -0.32], label: 'Mão de gral',              assay: 'amo',   catId: 'mao_gral' },
     capsula:   { offset: [15, -15, -39], rot: [0.10, -0.18,  0.00], label: 'Cápsula de alumínio',      assay: 'amo',   catId: 'capsula_aluminio' },
@@ -36,7 +36,7 @@
 
     // ---- Ensaio 3: Umidade por Métodos Rápidos (umi)
     rec:       { offset: [11, -11, -34], rot: [0.10,  0.00,  0.00], label: 'Recipiente do Speedy',      assay: 'umi',   catId: 'recipiente_speedy' },
-    esp:       { offset: [12, -11, -30], rot: [0.08, -1.25, -0.08], label: 'Espátula (cabo madeira)',   assay: 'umi',   catId: 'espatula' },
+    esp:       { offset: [13, -14, -36], rot: [0.05, -1.35,  0.42], label: 'Espátula (cabo madeira)',   assay: 'umi',   catId: 'espatula' },
     pote:      { offset: [12, -13, -38], rot: [0.10,  0.00,  0.00], label: 'Pote do álcool',            assay: 'umi',   catId: 'pote_queima' },
     frig:      { offset: [10, -16, -48], rot: [0.08,  0.28,  0.00], label: 'Frigideira',                assay: 'umi',   catId: 'frigideira' },
     alcool:    { offset: [14, -16, -38], rot: [-0.02, -2.08, -0.04], label: 'Frasco de álcool etílico',  assay: 'umi',   catId: 'frasco_alcool' },

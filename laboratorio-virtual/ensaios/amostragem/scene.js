@@ -150,7 +150,7 @@
     const DEST = [
       { k: 'com', n: 'Compactação', s: '4,8 mm', need: 3.0, use: 'Compactação Proctor com reúso do material, cilindro pequeno: 3 kg que passem na peneira de 4,8 mm.' },
       { k: 'gra', n: 'Granulometria', s: null, need: 1.0, use: 'Granulometria de solo com grãos menores que 5 mm: 1 kg da amostra inteira, sem peneirar.' },
-      { k: 'mes', n: 'Massa específica', s: '4,8 mm', need: 0.5, use: 'Massa específica dos grãos: cerca de 500 g que passem na peneira de 4,8 mm.' },
+      { k: 'mes', n: 'Massa específica', s: '2,0 mm', need: 0.5, use: 'Massa específica dos sólidos (NBR 17212): cerca de 500 g que passem na peneira de 2,0 mm.' },
       { k: 'lim', n: 'Limites', s: '0,42 mm', need: 0.2, use: 'Limites de liquidez e de plasticidade: cerca de 200 g que passem na peneira de 0,42 mm.' }
     ];
     DEST.forEach(function (d, i) {
@@ -220,28 +220,10 @@
 
     // ---- cápsulas de alumínio escovado com fundo estampado, borda virolada e número gravado
     const CAPS = [];
-    const capAluM = M.aluD;
     [[56, 80, 14.32], [65, 80, 15.08], [74, 80, 13.71]].forEach(function (c, i) {
       const g = grp(root3, c[0], c[1], Z);
-      lathe(g, [
-        [0.01, 0.08], [2.1, 0.08], [2.35, 0], [2.78, 0], [3.02, 0.18], [3.1, 0.55],
-        [3.1, 3.42], [3.28, 3.62], [3.26, 3.86], [3.04, 3.92], [2.92, 3.72], [2.88, 3.4],
-        [2.88, 0.42], [2.6, 0.36], [0.01, 0.36]
-      ], capAluM, 0, 0, 0, 44);
-      const numTex = MT.draw(512, 96, function (q, W, H) {
-        q.fillStyle = '#eef2f6'; q.fillRect(0, 0, W, H);
-        q.fillStyle = '#24303c'; q.fillRect(0, 0, W, 6); q.fillRect(0, H - 6, W, 6);
-        q.fillStyle = '#111827'; q.font = '800 58px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
-        q.fillText('C-' + (i + 1), W * 0.25, H / 2 + 2);
-        q.fillText('C-' + (i + 1), W * 0.75, H / 2 + 2);
-      });
-      numTex.anisotropy = 4;
-      const band = new T.Mesh(new T.CylinderGeometry(3.14, 3.14, 2.0, 44, 1, true, Math.PI, Math.PI * 2),
-        new T.MeshPhongMaterial({ map: numTex, shininess: 48, specular: MT.col('#c4cacf') }));
-      band.position.set(0, 1.95, 0); g.add(band);
       const m = soilM();
-      const s = new T.Mesh(new T.CylinderGeometry(2.8, 2.6, 1, 24).translate(0, 0.5, 0), m);
-      s.position.set(0, 0.4, 0); g.add(s);
+      const s = root.EduSolosModels.recipientes.capsulaNumerada({ T: T, M: M, MT: MT, lathe: lathe }, g, { label: 'C-' + (i + 1), soilMat: m }).soil;
       const it = item('cap' + (i + 1), 'capsula', g, {
         name: 'Cápsula C-' + (i + 1), n: i + 1, tare: c[2], lip: 3.85,
         show: function () { lvl(s, Math.min(3.0, mass(this.lot) / 0.045 * 2.5)); paint(m, this.lot); }

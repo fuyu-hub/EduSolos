@@ -5,51 +5,73 @@
   root.EduSolosModels = root.EduSolosModels || {};
   const _mobTexCache = {};
 
-  // ---- Conteúdo dinâmico do quadro branco conforme o ensaio ativo ('amo' | 'tat' | 'umi' | 'geral')
+  // ---- Conteúdo dinâmico do quadro branco conforme o ensaio ativo ('amo' | 'tat' | 'umi' | 'pic' | 'geral')
+  // As linhas acompanham as etapas de cada ensaio, para o quadro ir riscando o que já foi feito.
   const BOARD_CONTENT = {
     amo: {
-      title: 'ENSAIO 1 — AMOSTRAGEM E UMIDADE',
-      sub: 'ABNT NBR 6457 • Umidade em estufa e preparação da amostra',
+      title: 'ENSAIO 1: AMOSTRAGEM E PREPARAÇÃO',
+      sub: 'ABNT NBR 6457',
       lines: [
-        '1. Pesar 3 cápsulas vazias (M0) e com solo úmido (M1)',
-        '2. Ajustar estufa (105–110 °C) e secar por 16 h a 24 h',
-        '3. Esfriar no dessecador e pesar cápsulas secas (M2)',
+        '1. Pesar 3 cápsulas vazias (M3) e com solo úmido (M1)',
+        '2. Ajustar a estufa (105 a 110 °C) e secar de 16 h a 24 h',
+        '3. Esfriar no dessecador e pesar as cápsulas secas (M2)',
         '4. Despejar a bacia na bandeja grande e secar ao ar',
         '5. Destorroar no almofariz com mão de gral de borracha',
         '6. Repartir no repartidor e peneirar nas 4 bandejas'
       ],
-      formula: 'w = (M1 − M2) / (M2 − M0) × 100   |   Estufa: 105–110 °C'
+      formula: 'w = (M1 − M2) / (M2 − M3) × 100'
     },
     tat: {
-      title: 'ENSAIO 2 — IDENTIFICAÇÃO TÁTIL-VISUAL',
-      sub: 'ABNT NBR 6502 • Classificação preliminar de solos',
+      title: 'ENSAIO 2: IDENTIFICAÇÃO TÁTIL-VISUAL',
+      sub: 'Três amostras cegas: A, B e C',
       lines: [
-        '1. Observação da cor, odor e textura (fração grossa/fina)',
-        '2. Teste de dilatância (agitação na palma da mão)',
-        '3. Teste de tenacidade (rolinho de 3 mm na placa)',
-        '4. Resistência seca do torrão entre os dedos'
+        '1. Observar cor e aspecto de cada amostra',
+        '2. Esfregar o punhado entre os dedos',
+        '3. Misturar solo e água na placa e lavar na pia',
+        '4. Apertar um torrão seco de cada amostra',
+        '5. Agitar as provetas e esperar decantar',
+        '6. Classificar as amostras no caderno'
       ],
-      formula: 'Areia (granular)  •  Silte (dilatante)  •  Argila (plástica)'
+      formula: 'Areia (áspera)  •  Silte (sedoso)  •  Argila (plástica)'
     },
     umi: {
-      title: 'ENSAIO 3 — UMIDADE (MÉTODOS RÁPIDOS)',
-      sub: 'DNER-ME 052 (Speedy) • Queima com álcool • Frigideira',
+      title: 'ENSAIO 3: UMIDADE POR MÉTODOS RÁPIDOS',
+      sub: 'DNIT 456/2025-ME • DNER-ME 088/94 (álcool)',
       lines: [
-        '1. Speedy: solo + ampola CaC₂ + esferas → ler manômetro',
-        '2. Álcool etílico: 3 queimas sucessivas até massa constante',
-        '3. Frigideira: aquecimento com teste de vapor na placa de vidro',
-        '4. Comparar teor de umidade entre os métodos'
+        '1. Speedy: pesar a amostra e pôr na garrafa',
+        '2. Speedy: pôr esferas e cápsula, fechar e sacudir',
+        '3. Álcool: pesar o pote vazio e com o solo',
+        '4. Álcool: queimar de 2 a 3 vezes e pesar seco',
+        '5. Frigideira: pesar com a espátula e com o solo',
+        '6. Frigideira: secar no fogo até a massa constante',
+        '7. Comparar os três métodos no caderno'
       ],
-      formula: 'w = Mw / Ms × 100  (%)'
+      formula: 'w = Mw / Ms × 100'
+    },
+    pic: {
+      title: 'ENSAIO 4: MASSA ESPECÍFICA DOS SÓLIDOS',
+      sub: 'ABNT NBR 17212:2025 • em duplicata',
+      lines: [
+        '1. Pesar as duas cápsulas vazias',
+        '2. Pesar cada cápsula com o solo',
+        '3. Deixar 12 h em água nos béqueres',
+        '4. Dispersar por 15 min',
+        '5. Passar aos picnômetros e aplicar o 1º vácuo',
+        '6. Pôr água até abaixo do gargalo e aplicar o 2º vácuo',
+        '7. Pôr água até perto do traço e deixar em repouso',
+        '8. Acertar o menisco no traço',
+        '9. Pesar os picnômetros e medir a temperatura'
+      ],
+      formula: 'ρs = Ms / (M1 − M2 + Ms) × ρw'
     },
     geral: {
-      title: 'ENSAIOS DA SEMANA — GEOTECNIA',
+      title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',
       lines: [
-        '1. Amostragem e preparação de amostras (NBR 6457)',
-        '2. Identificação tátil-visual de solos (NBR 6502)',
-        '3. Teor de umidade — métodos rápidos (Speedy / Álcool / Frigideira)',
-        '• Uso obrigatório de jaleco e calçado fechado'
+        '1. Amostragem e preparação (NBR 6457)',
+        '2. Identificação tátil-visual',
+        '3. Umidade por métodos rápidos (DNIT 456)',
+        '4. Massa específica dos sólidos (NBR 17212)'
       ],
       formula: 'w = Mw / Ms × 100   |   e = Vv / Vs   |   S = Vw / Vv'
     }
@@ -86,8 +108,8 @@
       gc.fillText(info.sub, 62, 116);
       // itens do roteiro (espaçamento adaptável para 4 ou 6 linhas)
       const many = info.lines.length > 4;
-      const fontSize = many ? 28 : 32;
-      const stepY = many ? 56 : 74;
+      const fontSize = info.lines.length > 7 ? 24 : (many ? 28 : 32);
+      const stepY = many ? Math.min(56, 312 / (info.lines.length - 1)) : 74;
       const startY = many ? 196 : 226;
       gc.font = fontSize + 'px sans-serif';
       info.lines.forEach(function (t, i) {
