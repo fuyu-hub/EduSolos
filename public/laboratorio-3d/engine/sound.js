@@ -347,14 +347,25 @@
       try { r.s.stop(t + 1.2); r.lfo.stop(t + 1.2); } catch (e) { /* ignore */ }
     }
 
+    let outdoor = false;
+
     function applyMode() {
       if (!ok()) return;
       const t = ctx.currentTime;
       if (musScale) musScale.gain.setTargetAtTime(mode === 'home' ? 1.0 : 0.78, t, 0.8);
       if (room) {
-        room.f.frequency.setTargetAtTime(mode === 'home' ? 420 : 300, t, 0.9);
-        room.g.gain.setTargetAtTime(mode === 'home' ? 0.18 : 0.11, t, 0.9);
+        const freq = mode === 'home' ? 420 : (outdoor ? 560 : 280);
+        const gain = mode === 'home' ? 0.18 : (outdoor ? 0.21 : 0.095);
+        room.f.frequency.setTargetAtTime(freq, t, 0.75);
+        room.g.gain.setTargetAtTime(gain, t, 0.75);
       }
+    }
+
+    function setOutdoor(on) {
+      const next = !!on;
+      if (next === outdoor) return;
+      outdoor = next;
+      applyMode();
     }
 
     // =========================================================
@@ -733,6 +744,66 @@
       o.start(t); o.stop(t + 0.032);
     }
 
+    let vacNodes = null;
+    function stopBombaVacuo() {
+      if (!vacNodes) return;
+      const vn = vacNodes; vacNodes = null;
+      try {
+        const t = ctx ? ctx.currentTime : 0;
+        if (vn.gain && ctx) vn.gain.gain.setTargetAtTime(0.0001, t, 0.08);
+        setTimeout(function () {
+          vn.stops.forEach(function (n) { try { n.stop(); } catch (e) {} });
+        }, 260);
+      } catch (e) {}
+    }
+    function bombaVacuo(on) {
+      if (on === false) { stopBombaVacuo(); return; }
+      if (!ok() || !pref.sons) return;
+      if (vacNodes) return;
+      const t = ctx.currentTime;
+      const masterG = ctx.createGain();
+      masterG.gain.setValueAtTime(0.0001, t);
+      masterG.gain.linearRampToValueAtTime(0.16, t + 0.35);
+      masterG.connect(bus.sons);
+
+      // Motor de pistão/palheta da bomba de vácuo (58 Hz + 116 Hz filtrados + pulsação 8 Hz)
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth'; osc1.frequency.setValueAtTime(58, t);
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'triangle'; osc2.frequency.setValueAtTime(116, t);
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass'; lpf.frequency.setValueAtTime(235, t); lpf.Q.value = 1.6;
+
+      // LFO sutil (8 Hz) acompanhando o pulsar rítmico da bomba
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine'; lfo.frequency.setValueAtTime(8.0, t);
+      const lfoG = ctx.createGain();
+      lfoG.gain.setValueAtTime(42, t);
+      lfo.connect(lfoG); lfoG.connect(lpf.frequency);
+
+      const humG = ctx.createGain();
+      humG.gain.setValueAtTime(0.42, t);
+      osc1.connect(lpf); osc2.connect(lpf);
+      lpf.connect(humG); humG.connect(masterG);
+
+      // Sucção de ar contínua (ruído rosa filtrado)
+      const stops = [osc1, osc2, lfo];
+      if (pinkBuf) {
+        const hiss = ctx.createBufferSource();
+        hiss.buffer = pinkBuf; hiss.loop = true;
+        const bpf = ctx.createBiquadFilter();
+        bpf.type = 'bandpass'; bpf.frequency.setValueAtTime(860, t); bpf.Q.value = 1.2;
+        const hG = ctx.createGain();
+        hG.gain.setValueAtTime(0.18, t);
+        hiss.connect(bpf); bpf.connect(hG); hG.connect(masterG);
+        hiss.start(t);
+        stops.push(hiss);
+      }
+
+      osc1.start(t); osc2.start(t); lfo.start(t);
+      vacNodes = { gain: masterG, stops: stops };
+    }
+
     let tapT = 0;
 
     return {
@@ -744,13 +815,15 @@
       },
       leaveHome: function () {
         homeOn = false;
-        if (mode === 'home') { mode = 'off'; stopRub(); stopRoom(); stopMusic(); }
+        if (mode === 'home') { mode = 'off'; stopRub(); stopBombaVacuo(); stopRoom(); stopMusic(); }
       },
 
-      enter: function () { mode = 'lab'; wake(); },
+      enter: function () { outdoor = false; mode = 'lab'; wake(); },
       leave: function () {
+        outdoor = false;
         clearTimeout(tapT);
         stopRub();
+        stopBombaVacuo();
         if (homeOn) { mode = 'home'; applyMode(); }
         else { mode = 'off'; stopRoom(); stopMusic(); }
       },
@@ -766,7 +839,7 @@
 
       use: function (kind, tg) {
         if (kind === 'pisseta') { MAT.plast(1.0); agua(0.75, 'jato'); return; }
-        if (kind === 'concha') { solo(0.55); return; }
+        if (kind === 'concha') { MAT.metal(0.38); solo(0.62); return; }
         if (kind === 'pano') { MAT.pano(); return; }
         matOf(kind)(0.95);
       },
@@ -798,6 +871,8 @@
       nav: function (up) { labChime(up === false ? [587.33, 440.00] : [523.25, 659.25]); },
       page: function () { noise(pinkBuf, 'bandpass', 2200, 0.8, 0.10, 0.055, 0.015); },
       beep: function () { labChime([523.25, 659.25]); },
+      balancaEstavel: function () { labChime([880, 1174.66]); },
+      setOutdoor: setOutdoor,
       porta: function () { thud(1.0); noise(pinkBuf, 'lowpass', 600, 0.7, 0.14, 0.06, 0.01); },
       passo: passo,
       tampaPop: tampaPop,
@@ -809,7 +884,9 @@
       frigideira: frigideira,
       esferas: esferas,
       tara: tara,
-      tempo: tempo
+      tempo: tempo,
+      bombaVacuo: bombaVacuo,
+      stopBombaVacuo: stopBombaVacuo
     };
   }
 

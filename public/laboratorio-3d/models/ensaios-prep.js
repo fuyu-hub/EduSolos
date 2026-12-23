@@ -166,22 +166,34 @@
     bx(g, qx - RWd / 2 + 1.0, qy - DQ / 2 + 1.0, RZ + 16, 1.8, DQ - 2, 1.8, M.steelDark);
     bx(g, qx + RWd / 2 - 2.8, qy - DQ / 2 + 1.0, RZ + 16, 1.8, DQ - 2, 1.8, M.steelDark);
 
-    // caixa superior das calhas + tremonha superior com aba virada
-    bx(g, qx - RWd / 2, qy - DQ / 2, RZ + Hl, RWd, DQ, Hh - Hl + 5.5, bodyM);
+    // M30: caixa aberta de aço galvanizado com interior escuro e 12 calhas reais alternadas
+    const innerM = new T.MeshStandardMaterial({ color: 0x2c333b, metalness: 0.72, roughness: 0.46 });
+    const boxH = Hh - Hl + 5.5;
+    // 4 paredes externas da tremonha (aberta no topo para expor as calhas internas)
+    bx(g, qx - RWd / 2, qy - DQ / 2, RZ + Hl, RWd, 1.1, boxH, bodyM);
+    bx(g, qx - RWd / 2, qy + DQ / 2 - 1.1, RZ + Hl, RWd, 1.1, boxH, bodyM);
+    bx(g, qx - RWd / 2, qy - DQ / 2 + 1.1, RZ + Hl, 1.1, DQ - 2.2, boxH, bodyM);
+    bx(g, qx + RWd / 2 - 1.1, qy - DQ / 2 + 1.1, RZ + Hl, 1.1, DQ - 2.2, boxH, bodyM);
+    // fundo escuro rebaixado para dar profundidade real entre as calhas
+    bx(g, qx - RWd / 2 + 1.1, qy - DQ / 2 + 1.1, RZ + Hl + 0.4, RWd - 2.2, DQ - 2.2, 0.6, innerM, false);
+    // aba superior virada
     bx(g, qx - RWd / 2 - 1.0, qy - DQ / 2 - 1.0, RZ + Hh + 5.5, RWd + 2.0, 1.2, 0.9, M.steelDark);
     bx(g, qx - RWd / 2 - 1.0, qy + DQ / 2 - 0.2, RZ + Hh + 5.5, RWd + 2.0, 1.2, 0.9, M.steelDark);
     bx(g, qx - RWd / 2 - 1.0, qy - DQ / 2 + 0.2, RZ + Hh + 5.5, 1.2, DQ - 0.4, 0.9, M.steelDark);
     bx(g, qx + RWd / 2 - 0.2, qy - DQ / 2 + 0.2, RZ + Hh + 5.5, 1.2, DQ - 0.4, 0.9, M.steelDark);
 
-    // 12 divisórias superiores + 12 bicas alternadas de saída (frente e trás)
-    const N = 12, cw = (RWd - 2.4) / N;
+    // 12 septos verticais de aço + 12 calhas inclinadas alternadas (frente e trás)
+    const N = 12, cw = (RWd - 2.2) / N;
+    for (let i = 0; i <= N; i++) {
+      const sx = qx - RWd / 2 + 1.1 + i * cw - 0.12;
+      bx(g, sx, qy - DQ / 2 + 1.1, RZ + Hl + 0.8, 0.24, DQ - 2.2, boxH - 1.1, bodyM, false);
+    }
     for (let i = 0; i < N; i++) {
-      const cx0 = qx - RWd / 2 + 1.2 + i * cw;
-      bx(g, cx0 + 0.15, qy - DQ / 2 + 1.0, RZ + Hh + 5.55, cw - 0.35, DQ - 2.0, 0.24, i % 2 ? M.steel : M.steelDark, false);
-      const chute = new T.Mesh(new T.BoxGeometry(cw - 0.38, 0.36, 15.5), i % 2 ? bodyM : M.steelDark);
-      chute.position.set(cx0 + cw / 2, RZ + Hl - 2.6, qy + (i % 2 ? 7.2 : -7.2));
-      chute.rotation.x = i % 2 ? 0.64 : -0.64;
-      put(g, chute);
+      const cx0 = qx - RWd / 2 + 1.1 + i * cw;
+      const ramp = new T.Mesh(new T.BoxGeometry(cw - 0.30, 0.34, 17.5), i % 2 ? bodyM : innerM);
+      ramp.position.set(cx0 + cw / 2, RZ + Hl + 1.8, qy + (i % 2 ? 5.2 : -5.2));
+      ramp.rotation.x = i % 2 ? 0.66 : -0.66;
+      put(g, ramp);
     }
 
     // chapas coletoras laterais de saída (frente e trás) + proteções laterais
@@ -238,8 +250,8 @@
     } else {
       const kBrass = 'sieveBrassMat';
       if (!_prepTexCache[kBrass]) {
-        const bm = new T.MeshPhongMaterial({
-          color: MT ? MT.col('#d4a644') : 0xd4a644, shininess: 95, specular: MT ? MT.col('#fff0c0') : 0xfff0c0, side: T.DoubleSide
+        const bm = new T.MeshStandardMaterial({
+          color: MT ? MT.col('#cfa244') : 0xcfa244, metalness: 0.82, roughness: 0.28, side: T.DoubleSide
         });
         bm.userData = { shared: true };
         _prepTexCache[kBrass] = bm;
@@ -455,7 +467,7 @@
     return createSuporteProvetas(d, { target: rack, ox: 278, oy: 33, oz: (cfg && cfg.Z) || 0 });
   }
 
-  // ---- 5b. Pia de apoio em inox com torneira cromada e jato de água nomeado ('jato_agua')
+  // ---- 5b. Pia de laboratório embutida em aço inox (48×36 cm) com cuba escurecida, ralo e torneira pescoço de ganso
   function buildPiaTorneira(ctx, g, opt) {
     const o = opt || {};
     const T = ctx.T, M = ctx.M, MT = ctx.MT, K = ctx.K;
@@ -463,17 +475,41 @@
     const bx = ctx.bx || P.bx, cyl = ctx.cyl || P.cyl;
     const pia = g || new T.Group();
 
-    K.tray(pia, -16, -13, 0, 32, 26, 11, M.steel);
-    // mesa traseira em inox conectada à cuba onde a torneira se apoia
-    bx(pia, -16, -18.5, 0, 32, 5.5, 11, M.steel);
-    cyl(pia, 0, -15.5, 11, 2.6, 0.6, M.steelDark, 20);
-    cyl(pia, 0, 0, 0.85, 1.4, 0.15, M.steelDark, 18);
-    cyl(pia, 0, -15.5, 11.4, 1.3, 10.8, M.chrome, 18);
-    K.rod(pia, [0, -15.5, 22], [0, -7.5, 24.5], 1.0, M.chrome, 14);
-    K.rod(pia, [0, -7.5, 24.5], [0, -5.5, 21.5], 0.9, M.chrome, 14);
-    K.rod(pia, [0.9, -15.5, 18], [4.8, -15.5, 18], 0.6, M.chrome, 10);
-    const jetM = new T.MeshLambertMaterial({ color: MT ? MT.col('#d5ecf7') : 0xd5ecf7, transparent: true, opacity: 0.55, depthWrite: false });
-    const jet = cyl(pia, 0, -5.5, 2, 0.55, 19.4, jetM, 12);
+    const rimM = M.aluD || M.steel;
+    const basinM = new T.MeshStandardMaterial({ color: MT ? MT.col('#68727a') : 0x68727a, metalness: 0.78, roughness: 0.44 });
+    const drainM = M.steelDark || basinM;
+    // moldura embutida de perfil baixo rente ao granito (48 x 36 cm)
+    const W = 48, D = 36, H = 2.6, B = 3.6, BACK = 7.5;
+    // fundo rebaixado da cuba (efeito visual de profundidade embutida sem cruzar z < 0)
+    bx(pia, -W / 2 + B, -D / 2 + BACK, 0.08, W - B * 2, D - BACK - B, 0.35, basinM, false);
+    // paredes internas inclinadas/escurecidas + borda superior escovada
+    bx(pia, -W / 2, -D / 2, 0, W, BACK, H, rimM);
+    bx(pia, -W / 2, D / 2 - B, 0, W, B, H, rimM);
+    bx(pia, -W / 2, -D / 2 + BACK, 0, B, D - BACK - B, H, rimM);
+    bx(pia, W / 2 - B, -D / 2 + BACK, 0, B, D - BACK - B, H, rimM);
+    // friso chanfrado interno ao redor da cuba
+    bx(pia, -W / 2 + B, -D / 2 + BACK, 0.4, W - B * 2, 0.55, H - 0.5, basinM, false);
+    bx(pia, -W / 2 + B, D / 2 - B - 0.55, 0.4, W - B * 2, 0.55, H - 0.5, basinM, false);
+    bx(pia, -W / 2 + B, -D / 2 + BACK, 0.4, 0.55, D - BACK - B, H - 0.5, basinM, false);
+    bx(pia, W / 2 - B - 0.55, -D / 2 + BACK, 0.4, 0.55, D - BACK - B, H - 0.5, basinM, false);
+    // ralo central perfurado em inox escuro
+    cyl(pia, 0, 1.5, 0.44, 2.6, 0.14, M.chrome, 24);
+    cyl(pia, 0, 1.5, 0.52, 1.85, 0.12, drainM, 20);
+    // torneira de bancada pescoço de ganso cromada com dois registros
+    const fy = -D / 2 + BACK * 0.52;
+    cyl(pia, 0, fy, H, 2.5, 0.85, M.chrome, 22);
+    cyl(pia, 0, fy, H + 0.85, 1.25, 16.5, M.chrome, 20);
+    K.rod(pia, [0, fy, H + 17.2], [0, fy + 4.8, H + 21.8], 1.05, M.chrome, 16);
+    K.rod(pia, [0, fy + 4.8, H + 21.8], [0, fy + 10.6, H + 20.6], 0.98, M.chrome, 16);
+    K.rod(pia, [0, fy + 10.6, H + 20.6], [0, fy + 11.4, H + 16.6], 0.92, M.chrome, 16);
+    cyl(pia, 0, fy + 11.4, H + 15.8, 1.15, 1.0, M.steelDark, 16);
+    // registros laterais (volantes de laboratório)
+    [-6.2, 6.2].forEach(function (rx) {
+      cyl(pia, rx, fy, H, 1.6, 1.6, M.chrome, 16);
+      K.rod(pia, [rx - 2.1, fy, H + 1.5], [rx + 2.1, fy, H + 1.5], 0.45, M.chrome, 10);
+    });
+    const jetM = new T.MeshLambertMaterial({ color: MT ? MT.col('#d5ecf7') : 0xd5ecf7, transparent: true, opacity: 0.58, depthWrite: false });
+    const jet = cyl(pia, 0, fy + 11.4, 0.6, 0.62, H + 15.2, jetM, 12);
     jet.name = 'jato_agua';
     jet.userData = { part: 'jato_agua' };
     jet.visible = !!o.jetVisible;

@@ -8,61 +8,56 @@
 // Three.js usa (x, z, y).
 (function (root) {
   function buildUmiScene(opt) {
-    const T = opt.T, K = opt.kit;
-    const MT = root.EduSolosMats(T), M = MT.M;
-    const P = root.EduSolosModels(T, K, M);
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['umi'], BL: 330, shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 }, pillars: [0, 160, 320] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, item = L0.item, posOf = L0.posOf, setPos = L0.setPos;
     const SOIL = opt.soils[0];
-    const Z = 90, BL = 330;
-    const ROOM = { x0: -70, x1: BL + 80, y0: -16, y1: 260, h: 290 };
 
-    const scene = new T.Scene();
-    scene.background = MT.col('#cfc5b3');
-    P.lights(scene, MT, { target: [170, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 } });
-    const cam = new T.PerspectiveCamera(58, 1.6, 2, 3000);
-    const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label, rock = P.rock;
+    const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label;
     function grp(p, x, y, z) { return K.pivot(p, x, y, z); }
 
     // ---- textura do solo, úmido (escuro) e seco (claro); a cor do solo no recipiente vai de um ao outro
     let seed = 41;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    // Textura granular realista multi-tom (alinhada ao Ensaio 1)
     const soilTex = P.canvasTex(256, 256, function (g, w, h) {
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 900; i++) {
-        const r = 0.8 + rnd() * 2.2;
-        g.fillStyle = rnd() < 0.5 ? 'rgba(255,245,225,.45)' : 'rgba(60,35,20,.35)';
-        g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r, r * 0.7, rnd() * 3, 0, 6.2832); g.fill();
+      g.fillStyle = '#e8dfd4'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2200; i++) {
+        const r = 0.5 + rnd() * 2.4;
+        const p = rnd();
+        g.fillStyle = p < 0.36 ? 'rgba(54,32,18,.42)' : (p < 0.72 ? 'rgba(128,86,54,.36)' : 'rgba(246,232,208,.48)');
+        g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r, r * (0.55 + rnd() * 0.45), rnd() * 3.14, 0, 6.2832); g.fill();
+      }
+      for (let i = 0; i < 220; i++) {
+        const r = 1.4 + rnd() * 3.2;
+        g.fillStyle = rnd() < 0.5 ? 'rgba(42,24,12,.30)' : 'rgba(218,192,158,.26)';
+        g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, 6.2832); g.fill();
       }
     });
-    soilTex.wrapS = soilTex.wrapT = T.RepeatWrapping;
+    soilTex.wrapS = soilTex.wrapT = T.RepeatWrapping; soilTex.repeat.set(2, 2);
     const COR_SECO = MT.col(SOIL.cor);
-    const COR_UMIDO = MT.col(SOIL.cor).multiplyScalar(0.55);
-    function soilM() { return new T.MeshLambertMaterial({ color: COR_UMIDO.clone(), map: soilTex }); }
-
-    const root3 = new T.Group();
-    scene.add(root3);
-    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['umi'], c: 860, front: 940 }) : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
-    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
-    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
-
-    const IT = {}, ST = {};
-    // poses na mão centralizadas em engine/poses.js
-    function item(id, kind, g, o) {
-      const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-      const it = Object.assign({ id: id, kind: kind, g: g, slot: null, drag: true, lip: 4, on: null, show: function () {}, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-      g.userData.it = id;
-      IT[id] = it;
-      return it;
+    const COR_UMIDO = MT.col(SOIL.cor).multiplyScalar(0.58);
+    function soilM() { return new T.MeshStandardMaterial({ color: COR_UMIDO.clone(), map: soilTex, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 }); }
+    function makeOrganicMoundGeo(segs, amp) {
+      const geo = new T.CylinderGeometry(0.92, 1.0, 1, segs || 28, 3);
+      geo.translate(0, 0.5, 0);
+      const pos = geo.attributes.position;
+      const a = amp || 0.24;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (y > 0.12) {
+          const r = Math.hypot(x, z);
+          const dome = Math.max(0, 1 - r * r);
+          const n = Math.sin(x * 6.5 + z * 4.3) * Math.cos(x * 3.7 - z * 7.1);
+          pos.setY(i, Math.max(0.08, y * (0.62 + 0.55 * dome) + a * n * y));
+        }
+      }
+      geo.computeVertexNormals();
+      return geo;
     }
-    function station(id, g, o) {
-      const s = Object.assign({ id: id, g: g, slots: [] }, o || {});
-      g.userData.st = id;
-      ST[id] = s;
-      return s;
-    }
-    function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-    function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
+
+
+    function station(id, g, x) { return L0.station(id, g, x.pan ? [x.pan] : [], x); }
     const FLAME = new T.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.82, depthWrite: false });
     const FLAME_A = new T.MeshBasicMaterial({ color: '#ff6a14', transparent: true, opacity: 0.72, depthWrite: false });
     const FLAME_Y = new T.MeshBasicMaterial({ color: '#ffbd38', transparent: true, opacity: 0.68, depthWrite: false, blending: T.AdditiveBlending });
@@ -79,10 +74,10 @@
     function espatulaG(p) {
       return root.EduSolosModels.recipientes.espatula({ T: T, M: M, put: put }, p, { scale: 1 });
     }
-    // camada de solo dentro de um recipiente: um disco que sobe com a massa e muda de cor ao secar
+    // camada de solo orgânica dentro de um recipiente (montinho irregular granular, sem disco plano)
     function soilLayer(p, r, z0) {
       const m = soilM();
-      const o = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 30).translate(0, 0.5, 0), m);
+      const o = new T.Mesh(makeOrganicMoundGeo(28, 0.26), m);
       o.position.y = z0; o.scale.set(r, 0.01, r); o.visible = false; p.add(o);
       return { o: o, m: m, r: r, z0: z0 };
     }
@@ -96,23 +91,25 @@
     }
 
     // ================================================= posto 1: amostra e balança de precisão
-    const bacia = grp(root3, 28, 50, Z);
-    const baciaM = new T.MeshLambertMaterial({ color: COR_UMIDO.clone(), map: soilTex });
-    root.EduSolosModels.recipientes.baciaComSolo({ M: M, lathe: lathe }, bacia, { scale: 0.72, segs: 52, soilMat: baciaM });
-    station('bacia', bacia, { name: 'Amostra úmida (' + SOIL.n.toLowerCase() + ')', anchor: [28, 50, Z + 7] });
+    // a mesma bacia do ensaio 1: uma peça, que se pega e se leva
+    const bacia = grp(root3, 24, 46, Z);
+    const baciaM = soilM();
+    root.EduSolosModels.recipientes.baciaComSolo({ M: M, lathe: lathe }, bacia, { scale: 1, segs: 56, soilMat: baciaM });
+    item('bacia', 'saco', bacia, { name: 'Bacia com a amostra úmida', lip: 8.5, hw: 17, tilt: 0.85, home0: [24, 46, Z], holdOffset: [18, -18, -45] });
     const balP = new T.Group(); root3.add(balP);
     const BALP = balancaBancada(balP, 52, 24, 24, 30, Z + 6.8, 0, { digits: 6, unit: 'g' });
-    station('bal', balP, { name: 'Balança de precisão (200 g, 0,01 g)', anchor: [BALP.pan[0], BALP.pan[1], BALP.pan[2]], pan: BALP.pan, cap: 200, d: 0.01, tex: BALP.tex });
+    station('bal', balP, { name: 'Balança de precisão', readout: { key: 'bal', post: 0 }, anchor: [BALP.pan[0], BALP.pan[1], BALP.pan[2]], pan: BALP.pan, cap: 200, d: 0.01, tex: BALP.tex });
 
     // concha de inox curva compartilhada (models/recipientes.js)
     const conchaG = grp(root3, 40, 78, Z);
-    const coM = new T.MeshLambertMaterial({ color: COR_UMIDO.clone(), map: soilTex });
+    conchaG.rotation.y = Math.PI / 2;
+    const coM = soilM();
     const coSoil = root.EduSolosModels.recipientes.concha(
       { T: T, M: M, K: K, put: put }, conchaG, { scale: 0.78, soilMat: coM }
     ).soil;
     item('concha', 'concha', conchaG, {
-      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: false, home0: [40, 78, Z], snd: 'concha',
-      show: function () { coSoil.visible = !!this.load; }
+      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: 0, home0: [40, 78, Z], restRot: [0, Math.PI / 2, 0], snd: 'concha',
+      show: function () { root.EduSolosSystems.scoopLoad(coSoil, this.load / root.EduSolosSystems.CONCHA); }
     });
     const cad = grp(root3, 90, 76, Z);
     K.caderno(cad, 0, 0, 0);
@@ -123,8 +120,9 @@
     const spG = new T.Group(); root3.add(spG);
     const SK = K.speedy(spG, SPX, SPY, Z);
     // amostra que aparece dentro da garrafa (visível com a tampa aberta) e as esferas de aço
-    const spSoil = new T.Mesh(new T.CylinderGeometry(3.1, 3.1, 0.3, 20), soilM());
-    spSoil.position.set(-SK.dx, SK.H + 0.2, 0); spSoil.visible = false; SK.sp.add(spSoil);
+    const spSoil = new T.Mesh(makeOrganicMoundGeo(24, 0.30), soilM());
+    spSoil.scale.set(2.9, 0.85, 2.9);
+    spSoil.position.set(-SK.dx, SK.H - 0.15, 0); spSoil.visible = false; SK.sp.add(spSoil);
     // a tampa (SK.cap) desenrosca e vai para a bancada, à esquerda do speedy; CAP0 é o lugar dela no aparelho
     const CAP0 = SK.cap.position.clone(), CAPOFF = [SPX - 22, SPY + 14, Z];
     station('speedy', spG, { name: 'Speedy', anchor: [SPX, SPY, Z + 24] });
@@ -135,7 +133,24 @@
     const spheresFly = [];
     for (let i = 0; i < 3; i++) { const b = K.sphere(scene, 0, 0, 0, 0.7, M.chrome); b.visible = false; spheresFly.push(b); }
     // a cápsula de carbureto que vai do estojo para a garrafa
-    const capFly = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 2.6, 10), MT.lam('#8a6a52')); capFly.visible = false; scene.add(capFly);
+    // Ampola animada idêntica à ampola de vidro borossilicato modelada no estojo de CaC2
+    const capFly = new T.Group();
+    const _ampGlass = MT.phoShared ? MT.phoShared('#dff3f8', 165, '#ffffff', { transparent: true, opacity: 0.44, depthWrite: false }) : new T.MeshPhongMaterial({ color: MT.col('#dff3f8'), transparent: true, opacity: 0.44, shininess: 165, depthWrite: false });
+    const _ampPow = MT.lamShared ? MT.lamShared('#8b8072') : MT.lam('#8b8072');
+    const _ampBand = MT.lamShared ? MT.lamShared('#e8edf2') : MT.lam('#e8edf2');
+    const _aPow = new T.Mesh(new T.CylinderGeometry(0.37, 0.37, 2.25, 12), _ampPow);
+    _aPow.position.y = -0.35; capFly.add(_aPow);
+    const _aBase = new T.Mesh(new T.SphereGeometry(0.47, 12, 8), _ampGlass);
+    _aBase.scale.set(1, 0.45, 1); _aBase.position.y = -1.48; _aBase.renderOrder = 2; capFly.add(_aBase);
+    const _aTube = new T.Mesh(new T.CylinderGeometry(0.48, 0.48, 2.85, 16), _ampGlass);
+    _aTube.position.y = -0.05; _aTube.renderOrder = 2; capFly.add(_aTube);
+    const _aBand = new T.Mesh(new T.CylinderGeometry(0.495, 0.495, 0.42, 16), _ampBand);
+    _aBand.position.y = -0.68; _aBand.renderOrder = 3; capFly.add(_aBand);
+    const _aTip = new T.Mesh(new T.ConeGeometry(0.47, 1.02, 14), _ampGlass);
+    _aTip.position.y = 1.88; _aTip.renderOrder = 2; capFly.add(_aTip);
+    const _aBead = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), _ampGlass);
+    _aBead.position.y = 2.40; _aBead.renderOrder = 2; capFly.add(_aBead);
+    capFly.visible = false; scene.add(capFly);
     // recipiente metálico de alumínio escovado para pesar a amostra do speedy (modelo canônico REC.recipienteSpeedy)
     const recG = grp(root3, 108, 76, Z);
     root.EduSolosModels.recipientes.recipienteSpeedy({ M: M, lathe: lathe }, recG);
@@ -185,10 +200,10 @@
       frG
     );
     const frS = _frig.frS, vapor = _frig.vapor;
-    item('frig', 'frig', frG, { name: 'Frigideira com a espátula', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig', holdOffset: [18, -16, -42] });
+    item('frig', 'frig', frG, { name: 'Frigideira', lip: 3.3, hw: 10, tilt: 1.3, tare: 374.2, home0: [262, 74, Z], snd: 'bandeja', sl: frS, vapor: vapor, cap: 'frig', holdOffset: [18, -16, -42] });
     const balG = new T.Group(); root3.add(balG);
     const BALG = balancaBancada(balG, 286, 20, 28, 34, Z + 7.9, 11, { digits: 6, unit: 'g' });
-    station('balG', balG, { name: 'Balança de 1,5 kg (0,1 g)', anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
+    station('balG', balG, { name: 'Balança de 1,5 kg', readout: { key: 'balG', post: 3 }, anchor: [BALG.pan[0], BALG.pan[1], BALG.pan[2]], pan: BALG.pan, cap: 1500, d: 0.1, tex: BALG.tex });
     // placa de vidro borossilicato lapidada (modelo canônico REC.vidroVapor)
     const viG = grp(root3, 300, 76, Z);
     const _vi = root.EduSolosModels.recipientes.vidroVapor({ T: T, MT: MT }, viG);
@@ -196,18 +211,10 @@
     item('vidro', 'vidro', viG, { name: 'Placa de vidro', lip: 1, hw: 0, tilt: 0.3, home0: [300, 76, Z], snd: 'placa', embM: embM });
 
     // ---- grãos caindo (concha)
-    const grains = [];
-    const grM = new T.MeshLambertMaterial({ color: COR_UMIDO.clone(), map: soilTex });
-    for (let i = 0; i < 14; i++) { const gr = rock(root3, 0, 0, 0.45, grM); gr.visible = false; grains.push(gr); }
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 14, 0.45, grM);
     const drops = [], dropG = new T.SphereGeometry(0.45, 8, 6), dropM = MT.lam('#dff0ff');
     for (let i = 0; i < 8; i++) { const d = new T.Mesh(dropG, dropM); d.visible = false; scene.add(d); drops.push(d); }
-    // ---- anel no alvo
-    const ringM = new T.MeshBasicMaterial({ color: '#3ecf6e', transparent: true, opacity: 0.9, depthTest: false });
-    const ring = new T.Mesh(new T.RingGeometry(0.84, 1, 48), ringM);
-    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
-
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     // camada de solo de um recipiente: g = massa total úmida (g), dry = 0 (úmido) a 1 (seco)
     function showSoil(it, g, dry, wet) {
@@ -221,10 +228,9 @@
     }
 
     return {
-      T: T, Z: Z, BL: BL, ROOM: ROOM, SOIL: SOIL,
+      T: T, Z: Z, BL: BL, SOIL: SOIL,
       LR: LR,
-      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
-      BLOCKED: LR ? LR.walk.blocked : null,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
       SPOTS: [
         { n: 'Amostra e balança', x: 60, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Speedy', x: 132, y: 146, yaw: 0, pitch: -0.56 },
@@ -232,12 +238,18 @@
         { n: 'Frigideira', x: 280, y: 146, yaw: 0, pitch: -0.56 }
       ],
       // bancada completa (usa a largura real de LR.benches.frente — 450 cm); speedy, fogareiro e estufa fixa são bloqueados via collectObstacles
-      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }],
+      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }].concat(
+        (LR && LR.benches && LR.benches.esquerda)
+          ? [{ z: LR.benches.esquerda.z, x0: LR.benches.esquerda.x0 + 4, x1: LR.benches.esquerda.x1 - 4, y0: LR.benches.esquerda.y0 + 4, y1: LR.benches.esquerda.y1 - 4 }]
+          : []
+      ),
+      // reserva a área de pouso da tampa desenroscada do Speedy (CAPOFF) para evitar sobreposição/softlock
+      extraObstacles: [{ x0: CAPOFF[0] - 8.5, x1: CAPOFF[0] + 8.5, y0: CAPOFF[1] - 8.5, y1: CAPOFF[1] + 8.5, z: Z }],
       // vista de perto do speedy: de cima do manômetro
       FOC: { speedy: { eye: [SPX + 6, SPY + 26, Z + 50], at: [SPX + 4, SPY, Z + 20] } },
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,
       SK: SK, spSoil: spSoil, CAP0: CAP0, CAPOFF: CAPOFF, SP0: SK.sp.position.clone(), capFly: capFly, spheresFly: spheresFly, cabeca: cabeca, palito: palito,
-      grains: grains, grM: grM, drops: drops, ring: ring, ringM: ringM, soilTex: soilTex,
+      grains: grains, grM: grM, drops: drops, soilTex: soilTex,
       COR_SECO: COR_SECO, COR_UMIDO: COR_UMIDO, baciaM: baciaM, emb: emb,
       showSoil: showSoil, paint: function () {},
       posOf: posOf, setPos: setPos, mats: MT

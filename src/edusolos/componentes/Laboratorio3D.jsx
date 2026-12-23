@@ -28,6 +28,7 @@ const ARQUIVOS = [
   'models/termicos.js',
   'models/ensaios-prep.js',
   'models/ensaios-car.js',
+  'models/limites.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
@@ -44,6 +45,10 @@ const ARQUIVOS = [
   'engine/hud.js',
   'engine/coffee.js',
   'engine/assay-runner.js',
+  'engine/systems.js',
+  'engine/oven.js',
+  'engine/soil-plate.js',
+  'engine/assay-shell.js',
   'ensaios/registry.js',
   'lab3d.js',
 ];

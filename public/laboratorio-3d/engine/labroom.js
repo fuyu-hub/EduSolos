@@ -16,25 +16,83 @@
 // laboratório e y do ensaio = x do laboratório. Com C = 860, o balcão de 450 cm do ensaio 1 termina antes da
 // porta (y 150 a 290 do laboratório), e a sala ganha uma parede da frente em y = 940 do laboratório.
 (function (root) {
-  // Acumulador de malhas estáticas em passada única (evita duplo mergeStatic e cópia duplicada de vértices)
+  // Acumulador de malhas estáticas em passada única com deduplicação de materiais e
+  // mesclagem por vertex colors para materiais Lambert/Basic opacos sem textura (reduz ~410 draw calls para ~60).
   function createMerger(T) {
     const buckets = new Map();
     const tmp = new T.Matrix4();
+    const specialMats = new Set();
+
+    function keepSeparate(m) { if (m) specialMats.add(m); }
+
+    function canVertexColor(m) {
+      if (!m || specialMats.has(m)) return false;
+      if (!(m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return false;
+      if (m.map || m.alphaMap || m.emissiveMap || m.envMap || m.aoMap || m.lightMap) return false;
+      if (m.transparent || m.alphaTest || m.vertexColors || m.wireframe || m.fog === false || m.toneMapped === false) return false;
+      if (m.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0)) return false;
+      if (m.opacity != null && m.opacity < 0.999) return false;
+      return true;
+    }
+
+    function visualKey(m, ns) {
+      if (specialMats.has(m)) return 'sp:' + m.uuid + (ns ? '|ns' : '');
+      // Não funde materiais com mapas únicos não-compartilhados (ex.: placas/visores distintos)
+      if (m.map && !(m.map.userData && m.map.userData.shared)) return 'u:' + m.uuid + (ns ? '|ns' : '');
+      if (m.roughnessMap || m.metalnessMap || m.normalMap || m.bumpMap || m.emissiveMap || m.alphaMap) return 'u:' + m.uuid + (ns ? '|ns' : '');
+      return [
+        m.type,
+        m.color ? m.color.getHexString() : '',
+        m.map ? m.map.uuid + ':' + m.map.repeat.x.toFixed(3) + 'x' + m.map.repeat.y.toFixed(3) : '',
+        m.transparent ? 1 : 0,
+        m.opacity != null ? m.opacity.toFixed(3) : '1',
+        m.side != null ? m.side : 0,
+        m.depthWrite === false ? 0 : 1,
+        m.alphaTest || 0,
+        m.emissive ? m.emissive.getHexString() : '',
+        m.shininess != null ? m.shininess : '',
+        m.specular ? m.specular.getHexString() : '',
+        m.roughness != null ? m.roughness.toFixed(3) : '',
+        m.metalness != null ? m.metalness.toFixed(3) : '',
+        m.envMapIntensity != null ? m.envMapIntensity.toFixed(3) : '',
+        m.toneMapped === false ? 0 : 1,
+        m.fog === false ? 0 : 1,
+        ns ? 'ns' : 's'
+      ].join('|');
+    }
+
     function addGeo(mat, geo, start, count, ns) {
-      const key = mat.uuid + (ns ? '|ns' : '');
+      const useVC = canVertexColor(mat);
+      const key = useVC
+        ? ('vc:' + mat.type + '|' + (mat.side || 0) + (ns ? '|ns' : ''))
+        : visualKey(mat, ns);
       let b = buckets.get(key);
-      if (!b) { b = { m: mat, p: [], n: [], u: [], ns: !!ns }; buckets.set(key, b); }
+      if (!b) {
+        let bucketMat = mat;
+        if (useVC) {
+          bucketMat = mat.isMeshBasicMaterial
+            ? new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: mat.side })
+            : new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: mat.side });
+        }
+        b = { m: bucketMat, p: [], n: [], u: [], c: useVC ? [] : null, ns: !!ns };
+        buckets.set(key, b);
+      }
       const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+      const cr = useVC && mat.color ? mat.color.r : 1;
+      const cg = useVC && mat.color ? mat.color.g : 1;
+      const cb = useVC && mat.color ? mat.color.b : 1;
       for (let i = start; i < start + count; i++) {
         b.p.push(P.getX(i), P.getY(i), P.getZ(i));
         if (N) b.n.push(N.getX(i), N.getY(i), N.getZ(i)); else b.n.push(0, 1, 0);
         if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
+        if (b.c) b.c.push(cr, cg, cb);
       }
     }
     function append(src, rel, skip, onGeo) {
       function walk(o, nsUp) {
         if (!o.visible || (skip && skip(o))) return;
         const ns = nsUp || !!(o.userData && o.userData.ns);
+        if (o.isInstancedMesh) return;
         if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -57,6 +115,7 @@
         g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
         g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3));
         g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2));
+        if (b.c) g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
         g.computeBoundingSphere();
         const m = new T.Mesh(g, b.m);
         m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false;
@@ -65,7 +124,7 @@
       });
       return out;
     }
-    return { append: append, finish: finish };
+    return { append: append, finish: finish, keepSeparate: keepSeparate };
   }
 
   function buildLabRoom(o) {
@@ -73,11 +132,16 @@
     const C = o.c || 860, FRONT = o.front || 940, LX = 960;
     const g = new T.Group();
     // ---- casca: piso, forro, paredes, rodapé e luminárias (as mesmas da sala dos ensaios)
-    const R = { x0: C - FRONT, x1: C, y0: -16, y1: LX + 16, h: 250 };
+    const R = { x0: C - FRONT, x1: C, y0: -16, y1: LX + 16, h: 300 };
     const xs = [], ys = [];
     for (let x = R.x0 + 90; x < R.x1 - 40; x += 170) xs.push(x);
     for (let y = 60; y < R.y1 - 40; y += 210) ys.push(y);
-    const room = P.room(g, R, { lamps: { xs: xs, ys: ys }, noWalls: true, MT: MT });
+    const ledDiffMat = new T.MeshBasicMaterial({
+      color: MT.col('#eef3f7'),
+      map: MT.tex && MT.tex.ledDiffuser ? MT.tex.ledDiffuser : null,
+      toneMapped: false
+    });
+    const room = P.room(g, R, { lamps: { xs: xs, ys: ys }, noWalls: true, MT: MT, ledMat: ledDiffMat });
     // ---- casca arquitetônica delegada a models/labroom/casca.js
     const d0 = C - 290, d1 = C - 150, DH = 215;
     const WIN = [20, 440, 640, 800], WZ0 = 140, WZ1 = 220, WW = 120;
@@ -99,7 +163,7 @@
       const j0 = Math.max(0, Math.floor((Math.min(y0, y1) - GY0) / CELL)), j1 = Math.min(NY - 1, Math.floor((Math.max(y0, y1) - GY0) / CELL));
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) occ[j * NX + i] = 1;
     }
-    const RAD = 18;
+    const RAD = 28;
     const door = { open: 0, want: 0 };
     function blocked(x, y) {
       if (door.open < 0.8 && x + RAD > d0 && x - RAD < d1 && y + RAD > -18 && y - RAD < 1) return true;
@@ -142,6 +206,8 @@
 
     // ---- o laboratório: uma cópia nova, as outras bancadas paradas acumuladas em passada única
     const merger = createMerger(T);
+    const extMerger = createMerger(T);   // o lado de fora fica à parte: só é desenhado quando dá para vê-lo
+    merger.keepSeparate(ledDiffMat);
     const lab = o.B(T, Object.assign({}, o.labOpt || {}, { mats: MT }));
     lab.scene.updateMatrixWorld(true);
     const labG = new T.Group();
@@ -150,6 +216,16 @@
     labG.updateMatrixWorld(true);
     const labMat = labG.matrixWorld.clone();
     const keep = (o.zones || ['car', 'com', 'agu']).map(function (k) { return lab.zones[k]; }).filter(Boolean);
+    const zoneAO = [];
+    ['com', 'agu'].forEach(function (zk) {
+      const zObj = lab.zones && lab.zones[zk];
+      if (!zObj || keep.indexOf(zObj) < 0) return;
+      const zb = new T.Box3().setFromObject(zObj);
+      if (!zb.isEmpty()) {
+        zb.applyMatrix4(labMat);
+        zoneAO.push({ x0: zb.min.x, x1: zb.max.x, y0: zb.min.z, y1: zb.max.z });
+      }
+    });
     const inv = new T.Matrix4();
     const relLabMat = new T.Matrix4();
     function relLab(m) { return relLabMat.multiplyMatrices(labMat, m.matrixWorld); }
@@ -157,14 +233,22 @@
     // das bancadas paradas: assim um ensaio pode ficar na bancada de verdade (o peneiramento, na de caracterização)
     const active = (o.active || []).map(function (k) { return lab.eq[k]; }).filter(Boolean)
       .concat(typeof o.hide === 'function' ? (o.hide(lab) || []) : []);
+    // leva: { equipamento: dx } — estações que passam para a bancada da frente, vazia quando o ensaio fica na de
+    // caracterização. As duas têm a parede em y = 0; só muda a posição ao longo do balcão
+    const leva = o.leva || {}, levados = Object.keys(leva).filter(function (k) { return lab.eq[k]; });
+    levados.forEach(function (k) { if (active.indexOf(lab.eq[k]) < 0) active.push(lab.eq[k]); });
     function isActive(q) { return active.indexOf(q) >= 0; }
     merger.append(keep, relLab, isActive, footEnsGeo);
+    levados.forEach(function (k) {
+      const para = new T.Matrix4().makeTranslation(leva[k], 0, 0), rel = new T.Matrix4();
+      merger.append([lab.eq[k]], function (m) { return rel.multiplyMatrices(para, m.matrixWorld); }, function () { return false; }, footEnsGeo);
+    });
 
     // ---- bancada da esquerda (300 × 90 cm na parede da frente): composta declarativamente
     // via EduSolosSceneComposer + scenes/labroom.layout.js usando modelos canônicos refinados
     // do EduSolosCatalog (sem copiar lab.zones.prep do world.js).
     const useExtra = o.extraBench !== undefined ? !!o.extraBench : (o.zone !== false);
-    const _validEnsaio = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const _validEnsaio = { amo: 1, tat: 1, umi: 1, pic: 1, geral: 1 };
     const activeAssayKey = (o.ensaio && _validEnsaio[o.ensaio]) ? o.ensaio : ((o.active && _validEnsaio[o.active[0]]) ? o.active[0] : 'geral');
     let leftBenchComposed = null;
     if (useExtra) {
@@ -301,7 +385,6 @@
     const mob = new T.Group(); g.add(mob);
     const LCm = {};
     function cor(c) { return MT.lamShared ? MT.lamShared(c) : (LCm[c] || (LCm[c] = MT.lam(c))); }
-    const ACO = M.steel || cor('#b9c0c4'), VID = M.glass || VIDRO;
     // ar-condicionado split na parede da direita, entre as janelas (as condensadoras ficam lá fora, na mesma altura)
     [[250, 92], [563, 74]].forEach(function (a) {
       const LM = root.EduSolosModels && root.EduSolosModels.labroom;
@@ -320,8 +403,9 @@
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const _validBoard = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, geral: 1 };
     const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
+    let boardCtrl = null, clockCtrl = null;
     // quadro branco dinâmico por ensaio na parede da esquerda
     if (MB && MB.quadroBranco) {
       const qb = new T.Group();
@@ -329,6 +413,7 @@
       qb.rotation.y = Math.PI / 2;
       qb.position.set(R.x0 + 0.2, 96, 115);
       mob.add(qb);
+      if (qb.userData && qb.userData.boardCtrl) boardCtrl = qb.userData.boardCtrl;
     }
     // mural de cortiça + relógio na parede da frente
     if (MB && MB.muralRelogio) {
@@ -337,6 +422,7 @@
       mr.rotation.y = Math.PI;
       mr.position.set(695, 116, R.y1 - 16.2);
       mob.add(mr);
+      if (mr.userData && mr.userData.clockCtrl) clockCtrl = mr.userData.clockCtrl;
     }
     // estante de aço azul encostada na parede da frente
     if (MB && MB.estanteAco) {
@@ -423,18 +509,21 @@
     // Um pátio cercado por uma grade, com a calçada em volta do prédio, o SPT montado num terreno de terra,
     // árvores e, para lá da grade, gramado, uma fileira de árvores e a névoa que fecha a vista.
     const ext = new T.Group(); g.add(ext);
-    let spT = null;
     const far = new T.Group(); far.userData.ns = true; g.add(far);     // sem pegada no chão (céu, gramado, árvores distantes)
-    const LC = {};
-    function lamC(c) { return LC[c] || (LC[c] = MT.lam(c)); }
-    let sd2 = 4242;
-    function rnd() { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; }
     // ---- pátio externo, gradil, céu e entorno delegados a models/labroom/patio.js
     const SPX = 300, SPY = -390;
     const patioRes = (LM0 && LM0.patio)
       ? LM0.patio({ T: T, P: P, M: M, MT: MT, K: K }, ext, far, { R: R, YD: YD, BX0: BX0, BX1: BX1, BY0: BY0, BY1: BY1, SPX: SPX, SPY: SPY, mark: mark, footEns: footEns })
       : { GRAMA: null, ceu: { material: null } };
     const GRAMA = patioRes.GRAMA, ceu = patioRes.ceu;
+    const nightMats = patioRes.nightMats || null;
+    if (ceu && ceu.material) extMerger.keepSeparate(ceu.material);
+    if (GRAMA) extMerger.keepSeparate(GRAMA);
+    if (nightMats) {
+      ['lampBulbMat', 'lampGlowMat', 'blockWinMat', 'pondWaterMat'].forEach(function (k) {
+        if (nightMats[k]) extMerger.keepSeparate(nightMats[k]);
+      });
+    }
     // sondagem SPT montada: o tripé do laboratório, sem o corte do terreno (só o que fica acima do chão)
     if (lab.eq.spt) {
       const sp = lab.eq.spt, bb = new T.Box3();
@@ -444,7 +533,7 @@
       const shift = new T.Matrix4().makeTranslation(SPY - (sb.min.x + sb.max.x) / 2, 0, (C - SPX) - (sb.min.z + sb.max.z) / 2);
       const spBase = new T.Matrix4().multiplyMatrices(labMat, shift);
       const relS = new T.Matrix4();
-      merger.append([sp], function (m) { return relS.multiplyMatrices(spBase, m.matrixWorld); }, keepM, footEnsGeo);
+      extMerger.append([sp], function (m) { return relS.multiplyMatrices(spBase, m.matrixWorld); }, keepM, footEnsGeo);
     }
     ext.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
 
@@ -461,20 +550,44 @@
     const keptDynamic = [];
     const dynGeos = new Set();
     g.traverse(function (q) {
-      if (q.isMesh && dynSkip(q)) {
-        keptDynamic.push({ mesh: q, mw: q.matrixWorld.clone() });
+      if ((q.isMesh && dynSkip(q)) || q.isInstancedMesh) {
+        let fora = false;
+        for (let p = q; p; p = p.parent) if (p === obra || p === ext || p === far) fora = true;
+        keptDynamic.push({ mesh: q, mw: q.matrixWorld.clone(), fora: fora });
         if (q.geometry) dynGeos.add(q.geometry);
       }
     });
-    merger.append(g.children.slice(), function (m) { return m.matrixWorld; }, dynSkip);
-    const all = merger.finish();
-    // libera apenas as geometrias originais já mescladas (preserva geometrias dos nós dinâmicos vivos)
+    const OUTSIDE = [obra, ext, far];
+    merger.append(g.children.filter(function (q) { return OUTSIDE.indexOf(q) < 0; }), function (m) { return m.matrixWorld; }, dynSkip);
+    extMerger.append(OUTSIDE, function (m) { return m.matrixWorld; }, dynSkip);
+    const extAll = extMerger.finish();
+    const all = merger.finish().concat(extAll);
+    // libera geometrias já mescladas e materiais/texturas não usados do lab temporário (evita vazamento de GPU)
+    const usedMats = new Set();
+    all.forEach(function (m) { if (m.material) usedMats.add(m.material); });
+    keptDynamic.forEach(function (rec) {
+      if (rec.mesh.material) [].concat(rec.mesh.material).forEach(function (m) { if (m) usedMats.add(m); });
+    });
+    const TEX_SLOTS = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'];
+    function disposeUnusedMat(m) {
+      if (!m || usedMats.has(m) || (m.userData && m.userData.shared)) return;
+      for (let i = 0; i < TEX_SLOTS.length; i++) {
+        const tx = m[TEX_SLOTS[i]];
+        if (tx && !(tx.userData && tx.userData.shared) && tx.dispose) tx.dispose();
+      }
+      if (m.dispose) m.dispose();
+    }
     g.traverse(function (q) { if (q.geometry && !dynGeos.has(q.geometry)) q.geometry.dispose(); });
     g.children.slice().forEach(function (c) { g.remove(c); });
-    lab.scene.traverse(function (q) { if (q.geometry) q.geometry.dispose(); });
-    const out = new T.Group();
+    lab.scene.traverse(function (q) {
+      if (q.geometry && !(q.geometry.userData && q.geometry.userData.shared)) q.geometry.dispose();
+      if (q.material) [].concat(q.material).forEach(disposeUnusedMat);
+    });
+    const out = new T.Group(), outExt = new T.Group();
+    outExt.name = 'patio';
+    out.add(outExt);
     all.forEach(function (m) {
-      out.add(m);
+      (extAll.indexOf(m) >= 0 ? outExt : out).add(m);
       if (m.material === ceu.material) { m.renderOrder = -1; m.frustumCulled = false; return; }
       // faz sombra tudo o que é opaco (o vidro deixa a luz passar; o chão e a grama só recebem)
       const mt = m.material;
@@ -487,7 +600,7 @@
     keptDynamic.forEach(function (rec) {
       relDyn.multiplyMatrices(gInv, rec.mw);
       relDyn.decompose(rec.mesh.position, rec.mesh.quaternion, rec.mesh.scale);
-      g.add(rec.mesh);
+      (rec.fora ? outExt : g).add(rec.mesh);
     });
     // ---- porta de duas folhas delegada a models/labroom/sala.js (portaDupla sem marco duplicado)
     const LW = (d1 - d0 - 3.6) / 2;
@@ -501,7 +614,106 @@
       g.add(doorG);
       leaves = [pr.pL, pr.pR];
     }
-    let sunLight = null;
+    // ---- camadas atmosféricas pós-merge: AO de contato, AO de cantos, halos de LED e manchas de sol
+    const aoLayer = new T.Group();
+    aoLayer.userData.ns = true;
+    g.add(aoLayer);
+
+    function addContactShadows(parent) {
+      if (!MT.tex || !MT.tex.aoContact) return;
+      const aoMat = MT.basicShared('#ffffff', { map: MT.tex.aoContact, transparent: true, opacity: 0.64, depthWrite: false });
+      const aoSoft = MT.basicShared('#ffffff', { map: MT.tex.aoContact, transparent: true, opacity: 0.50, depthWrite: false });
+      function putAO(cx, cy, w, d, y, mat) {
+        const m = new T.Mesh(new T.PlaneGeometry(w, d), mat || aoMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(cx, y || 0.24, cy);
+        m.castShadow = false; m.receiveShadow = false;
+        m.userData.ns = true; m.raycast = function () {};
+        parent.add(m);
+      }
+      // bancada frontal, esquerda e direita (car)
+      if (frontBench) putAO(FRONT_BL / 2, 46, FRONT_BL + 22, 112, 0.24, aoMat);
+      if (useExtra) putAO(C - FRONT + 46, 390, 114, 326, 0.24, aoMat);
+      putAO(C - 46, 270, 112, 444, 0.24, aoMat);
+      // zonas com e agu (ilhas/bancadas do laboratório)
+      zoneAO.forEach(function (z) {
+        putAO((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, (z.x1 - z.x0) + 22, (z.y1 - z.y0) + 22, 0.24, aoSoft);
+      });
+      // estante de aço, lixeiras, tanque de lavagem, balcão de indeformadas e banquetas
+      putAO(620, R.y1 - 38, 142, 62, 0.25, aoMat);
+      putAO(693, R.y1 - 40, 86, 48, 0.25, aoSoft);
+      putAO(C - FRONT + 48, 618, 116, 116, 0.25, aoSoft);
+      [610, 700, 790].forEach(function (yy) { putAO(372, yy, 54, 54, 0.26, aoSoft); });
+      // sombras de contato extras nas caixas e equipamentos de piso
+      putAO(C - FRONT + 46, 210, 62, 62, 0.25, aoSoft);
+      putAO(C - FRONT + 46, 558, 66, 66, 0.25, aoSoft);
+    }
+
+    addContactShadows(aoLayer);
+
+    // ---- cúpula de céu (gradiente vertical modulável no ciclo dia/noite)
+    let skyDome = null, skyMat = null;
+    function makeSkyDome(scene, cx, cz) {
+      let sTex = null;
+      if (typeof document !== 'undefined' && document.createElement) {
+        const cv = document.createElement('canvas'); cv.width = 16; cv.height = 128;
+        const gc = cv.getContext('2d');
+        if (gc) {
+          const gr = gc.createLinearGradient(0, 0, 0, 128);
+          gr.addColorStop(0.0, '#6ba4d9');
+          gr.addColorStop(0.45, '#a8cce8');
+          gr.addColorStop(0.62, '#dce6ec');
+          gr.addColorStop(1.0, '#dce6ec');
+          gc.fillStyle = gr; gc.fillRect(0, 0, 16, 128);
+          sTex = new T.CanvasTexture(cv);
+          sTex.encoding = T.sRGBEncoding;
+        }
+      }
+      skyMat = new T.MeshBasicMaterial({ color: 0xffffff, map: sTex, side: T.BackSide, fog: false, depthWrite: false });
+      skyDome = new T.Mesh(new T.SphereGeometry(5200, 24, 16), skyMat);
+      skyDome.position.set(cx, 0, cz);
+      skyDome.renderOrder = -2;
+      skyDome.frustumCulled = false;
+      skyDome.userData.ns = true;
+      skyDome.raycast = function () {};
+      scene.add(skyDome);
+    }
+
+    let sunLight = null, keyLight = null, hemiLight = null;
+    let isLabFrame = (o.frame === 'lab');
+    function setBoardDone(doneCount) {
+      if (boardCtrl && boardCtrl.paintBoard) boardCtrl.paintBoard(doneCount);
+    }
+    function setTime(elapsedHours) {
+      // Relógio acompanha o tempo decorrido do ensaio, mantendo iluminação diurna fixa (sem ciclo dia/noite)
+      const realH = (((8 + (elapsedHours || 0)) % 24) + 24) % 24;
+      if (clockCtrl && clockCtrl.paintClock) clockCtrl.paintClock(realH);
+    }
+
+    // o pátio só é desenhado se a pessoa está fora, ou se uma janela ou a porta está no campo de visão
+    let viewCam = null, openings = null, shN = 0;
+    const _fr = new T.Frustum(), _pm = new T.Matrix4();
+    function tickOutside(x, y) {
+      if (!viewCam) return;
+      if (!openings) {
+        g.updateWorldMatrix(true, false);   // com os pais: na bancada de caracterização a sala inteira está girada
+        openings = WIN.map(function (wy) { return new T.Box3(new T.Vector3(R.x1 - 20, 130, wy - 5), new T.Vector3(R.x1 + 20, 230, wy + WW + 5)); });
+        openings.push(new T.Box3(new T.Vector3(d0 - 5, 0, R.y0 - 20), new T.Vector3(d1 + 5, DH + 5, R.y0 + 20)));
+        openings.forEach(function (b) { b.applyMatrix4(g.matrixWorld); });
+      }
+      const inside = x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1;
+      let see = !inside || !!(sunLight && sunLight.shadow.needsUpdate);
+      if (!see) {
+        _fr.setFromProjectionMatrix(_pm.multiplyMatrices(viewCam.projectionMatrix, viewCam.matrixWorldInverse));
+        see = openings.some(function (b) { return _fr.intersectsBox(b); });
+      }
+      outExt.visible = see;
+      if (skyDome) skyDome.visible = see;
+    }
+    function tickShadow(busy) {
+      if (keyLight && (busy || ++shN % 3 === 0)) keyLight.shadow.needsUpdate = true;
+    }
+
     let doorInit = false;
     function update(dt, x, y) {
       const prevOpen = door.open;
@@ -517,14 +729,20 @@
       const a = (1 - Math.cos(Math.PI * door.open)) / 2 * 1.62;
       leaves.forEach(function (pv) { pv.rotation.y = a * pv.userData.dir; });
       if (sunLight && Math.abs(door.open - prevOpen) > 1e-4) sunLight.shadow.needsUpdate = true;
+      tickOutside(x, y);
+      if (nightMats && nightMats.waterTex && dt) {
+        nightMats.waterTex.offset.x = (nightMats.waterTex.offset.x + dt * 0.018) % 1;
+        nightMats.waterTex.offset.y = (nightMats.waterTex.offset.y + dt * 0.011) % 1;
+      }
     }
     // céu, névoa e o alcance da câmera para a vista de fora (a sala chama isto uma vez)
     // luzes: a luz de cima da cena (a dos ensaios) vira a das luminárias: quase a prumo, com a sombra cobrindo a
     // sala toda e cortada abaixo do forro (o forro e as luminárias não fazem sombra nela). O sol é uma segunda luz,
-    // da tarde, vindo da direita: a laje faz sombra nele, então dentro da sala ele só entra pelas janelas e pela porta.
+    // que percorre o céu ao longo do dia: a laje faz sombra nele, então dentro da sala ele entra pelas janelas e pela porta.
     function env(scene, cam) {
+      viewCam = cam || null;
       scene.background = MT.col('#d6e5ee');
-      scene.fog = new T.Fog(MT.col('#d6e5ee'), 1600, 4300);
+      scene.fog = new T.Fog(MT.col('#d6e5ee'), 1200, 3900);
       if (cam) { cam.far = 7000; cam.updateProjectionMatrix(); }
       let key = null, hemi = null;
       scene.traverse(function (q) { if (q.isDirectionalLight && !q.userData.isSun && (!key || q.userData.isKey)) key = q; if (q.isHemisphereLight && !hemi) hemi = q; });
@@ -533,11 +751,12 @@
         const dir = new T.Vector3(0.06, 1, 0.1).normalize(), D = 1400;
         key.target.position.set(RC[0], 0, RC[1]);
         key.position.copy(key.target.position).addScaledVector(dir, D);
-        Object.assign(key.shadow.camera, { left: -560, right: 560, top: 560, bottom: -560, near: (D * dir.y - (R.h - 8)) / dir.y, far: D + 200 });
+        Object.assign(key.shadow.camera, { left: -900, right: 900, top: 900, bottom: -900, near: (D * dir.y - (R.h - 8)) / dir.y, far: D + 200 });
         key.shadow.mapSize.set(1024, 1024);
         if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
         key.shadow.camera.updateProjectionMatrix();
         key.intensity = 0.46;
+        key.shadow.autoUpdate = false; key.shadow.needsUpdate = true;
       }
       if (hemi) { hemi.intensity = 0.5; hemi.color = MT.col('#fdf8ef'); hemi.groundColor = MT.col('#7c7466'); }
       const sun = new T.DirectionalLight(MT.col('#ffeccc'), 0.62);
@@ -546,19 +765,22 @@
       sun.target.position.set((YD.x0 + YD.x1) / 2, 0, (YD.y0 + YD.y1) / 2);
       sun.position.copy(sun.target.position).addScaledVector(sd, 2600);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.4; sun.shadow.radius = 2;
-      Object.assign(sun.shadow.camera, { left: -1250, right: 1250, top: 1250, bottom: -1250, near: 800, far: 4600 });
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.bias = -0.00035; sun.shadow.normalBias = 1.6; sun.shadow.radius = 2.5;
+      Object.assign(sun.shadow.camera, { left: -1300, right: 1300, top: 1300, bottom: -1300, near: 800, far: 4600 });
       sun.shadow.camera.updateProjectionMatrix();
       sun.shadow.autoUpdate = false;
       sun.shadow.needsUpdate = true;
       sun.userData.sol = true;
-      sunLight = sun;
+      sunLight = sun; keyLight = key; hemiLight = hemi;
       scene.add(sun); scene.add(sun.target);
+      makeSkyDome(scene, isLabFrame ? RC[1] : RC[0], isLabFrame ? C - RC[0] : RC[1]);
+      setTime(0);
       return { key: key, sun: sun, hemi: hemi };
     }
     const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, update: update, env: env,
-      DOOR: [d0, d1], YARD: YD,
+      setTime: setTime, setBoardDone: setBoardDone, tickShadow: tickShadow, patio: outExt,
+      DOOR: [d0, d1], YARD: YD, roomRect: { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y1 },
       // andar: a sala e o pátio até a grade (a grade e as paredes estão marcadas na grade de ocupação)
       bounds: { x0: YD.x0 + RAD + 12, x1: YD.x1 - RAD - 12, y0: YD.y0 + RAD + 12, y1: YD.y1 - RAD - 12 },
       walk: { mark: mark, blocked: blocked, occ: occ, NX: NX, NY: NY, CELL: CELL, x0: GX0, y0: GY0 },
@@ -574,7 +796,7 @@
       sockets: composedSockets,
       surfaces: composedSurfaces,
       toEnsaio: function (X, Y) { return [C - Y, X]; },
-      invalidateShadow: function () { if (sunLight) sunLight.shadow.needsUpdate = true; } };
+      invalidateShadow: function () { if (sunLight) sunLight.shadow.needsUpdate = true; if (keyLight) keyLight.shadow.needsUpdate = true; } };
     if (o.frame !== 'lab') return R0;
     // ---- frame: 'lab' (futuros ensaios em car/com/agu): coordenadas do próprio world.js
     const W = new T.Group(); W.rotation.y = Math.PI / 2; W.position.z = C; W.add(g);
@@ -586,6 +808,7 @@
       env: function (scene, cam) {
         const L = env(scene, cam);
         [L.key, L.sun].forEach(function (li) { if (!li) return; toF(li.position); toF(li.target.position); li.target.updateMatrixWorld(); });
+          setTime(0);
         return L;
       },
       DOOR: [C - d1, C - d0], DOORX: 0,

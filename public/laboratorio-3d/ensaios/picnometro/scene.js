@@ -1,0 +1,329 @@
+// Cena 3D do Ensaio 4 — Massa específica dos sólidos < 2,0 mm (ABNT NBR 17212:2025).
+// Montada na bancada principal de 450 cm do laboratório real (frame: 'bench', active: ['pic']),
+// com 2 cápsulas, 2 béqueres, 2 dispersores com 2 copos, bomba de vácuo, 2 picnômetros de 500 cm³,
+// funil, conta-gotas e termômetro.
+(function (root) {
+  'use strict';
+
+  function buildPicScene(opt) {
+    const SOIL = Array.isArray(opt.soils) ? opt.soils[0] : opt.soils;
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['pic'], BL: 450, target: [210, 60, 60], shadow: { left: -280, right: 280, top: 220, bottom: -220, near: 100, far: 2600 }, pillars: [0, 150, 300, 440] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, item = L0.item, station = L0.station, grp = L0.grp, posOf = L0.posOf, setPos = L0.setPos;
+    const bx = P.bx, cyl = P.cyl, put = P.put, lathe = P.lathe;
+
+    const MODELS = root.EduSolosModels || {};
+    const CAR = MODELS.car || MODELS.ensaiosCar;
+    const REC = MODELS.recipientes;
+    const BAL = MODELS.balancas;
+    if (!CAR) throw new Error('EduSolosModels.ensaiosCar ausente. Carregue models/ensaios-car.js.');
+
+    function soilM() { return L0.soilMat(MT.col(SOIL.cor)); }
+
+    const dCar = { T: T, M: M, MT: MT, P: P };
+
+    // =========================================================================
+    // POSTO 1 (X = 16..114): Caderno, Bacia de Solo, Concha, 2 Cápsulas e Balança (0,01 g)
+    // =========================================================================
+
+    // 1. Caderno de ensaio (X=22, Y=72)
+    const cadG = grp(root3, 22, 72, Z);
+    K.caderno(cadG, 0, 0, 0);
+    station('caderno', cadG, [], { name: 'Caderno', anchor: [22, 72, Z + 2] });
+
+    // 2. Bacia com amostra de solo seco ao ar (< 2,0 mm) (X=46, Y=36)
+    const soloG = grp(root3, 46, 36, Z);
+    // a mesma bacia do ensaio 1: uma peça, que se pega e se leva
+    REC.baciaComSolo({ M: M, lathe: lathe }, soloG, { scale: 1, segs: 56, soilMat: soilM() });
+    item('solo', 'saco', soloG, { name: 'Bacia com a amostra', lip: 8.5, hw: 17, tilt: 0.85, home0: [46, 36, Z], holdOffset: [18, -18, -45] });
+
+    // 3. Concha metálica com cabo virado para o jogador (X=48, Y=70)
+    const conchaG = grp(root3, 48, 70, Z);
+    conchaG.rotation.y = Math.PI / 2;
+    const coM = soilM();
+    const coSoil = REC && REC.concha
+      ? REC.concha({ T: T, M: M, K: K, put: put }, conchaG, { scale: 0.74, soilMat: coM }).soil
+      : new T.Group();
+    if (coSoil) coSoil.visible = false;
+    item('concha', 'concha', conchaG, {
+      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05,
+      home0: [48, 70, Z], restRot: [0, Math.PI / 2, 0],
+      load: 0,
+      show: function () { root.EduSolosSystems.scoopLoad(coSoil, this.load / root.EduSolosSystems.CONCHA); }
+    });
+
+    // 4. Duas cápsulas metálicas numeradas (Cápsula 1 para P-1, Cápsula 2 para P-2)
+    function buildCap(id, num, x, y, tare) {
+      const capG = grp(root3, x, y, Z);
+      const capSoil = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: lathe }, capG, { label: 'C-' + num, soilMat: soilM() }).soil;
+      return item(id, 'capsula', capG, {
+        name: 'Cápsula C-' + num, num: num, lip: 3.85, hw: 3.4, tilt: 1.2,
+        tare: tare, home0: [x, y, Z], soilMesh: capSoil, massG: 0,
+        show: function () {
+          const m = this.massG || 0;
+          capSoil.visible = m > 0.5;
+          capSoil.scale.y = Math.max(0.15, Math.min(2.9, m / 62 * 2.7));
+        }
+      });
+    }
+    buildCap('cap1', 1, 65, 66, 18.42);
+    buildCap('cap2', 2, 76, 66, 18.76);
+
+    // 5. Balança de precisão 1,5 kg / 0,01 g (X=86..112, Y=22..54)
+    const balG = new T.Group(); root3.add(balG);
+    const BAL_OBJ = BAL && BAL.bancada
+      ? BAL.bancada(
+          { T: T, M: M, MT: MT, Z: Z, bx: bx, cyl: cyl, put: put },
+          balG, 86, 22, 26, 32, Z + 7.4, 9.2, { digits: 7, unit: 'g', initialText: '0,00 g' }
+        )
+      : { pan: [99, 36, Z + 7.4], tex: null };
+    const balPan = BAL_OBJ.pan;
+    const balTex = BAL_OBJ.tex;
+    station('bal', balG, [balPan], {
+      name: 'Balança de precisão',
+      accepts: ['capsula', 'picnometro'],
+      readout: { key: 'bal', post: 0 },
+      anchor: [balPan[0], balPan[1], balPan[2] + 4],
+      pan: balPan, tex: balTex
+    });
+
+    // =========================================================================
+    // POSTO 2 (X = 122..224): 2 Béqueres, Pisseta, 2 Dispersores e 2 Copos
+    // =========================================================================
+
+    // 6. Dois béqueres graduados 250 mL para imersão de 12 h (B-1 e B-2)
+    function buildBeq(id, num, x, y) {
+      const g = grp(root3, x, y, Z);
+      const ref = CAR.buildBequerVidro(dCar, g, { demoSoil: false, demoWater: false });
+      return item(id, 'bequer', g, {
+        name: 'Béquer ' + num, num: num, lip: 9.6, hw: 3.5, tilt: 1.0,
+        home0: [x, y, Z], ref: ref
+      });
+    }
+    buildBeq('beq1', 1, 128, 58);
+    buildBeq('beq2', 2, 141, 58);
+
+    // 7. Pisseta de água destilada (X=135, Y=30)
+    const pisG = grp(root3, 135, 30, Z);
+    if (REC && REC.pisseta) REC.pisseta({ T: T, M: M, MT: MT, put: put, lathe: lathe }, pisG, { label: 'Água destilada' });
+    else K.pisseta(pisG, 0, 0, 0);
+    item('pisseta', 'pisseta', pisG, {
+      name: 'Pisseta', lip: 18, hw: 4.5, tilt: 0.72,
+      home0: [135, 30, Z]
+    });
+
+    // 8. Dois dispersores mecânicos (>= 9 000 r/min, sem copo fixo) + dois copos de dispersão
+    function buildDispAndCopo(num, x) {
+      const dispY = 28, copoY = 66;
+      const dG = grp(root3, x, dispY, Z);
+      const dRef = CAR.buildDispersor(dCar, dG, { withCup: false });
+      const slotPos = [x, dispY + 2.6, Z + 4.0];
+      station('disp' + num, dG, [slotPos], {
+        name: 'Dispersor ' + num, num: num,
+        accepts: ['copo_disp'],
+        anchor: [x, dispY + 3, Z + 16],
+        ref: dRef
+      });
+
+      const cG = grp(root3, x, copoY, Z);
+      const cRef = CAR.buildCopoDispersor(dCar, cG, { demoLevel: 0 });
+      item('copo' + num, 'copo_disp', cG, {
+        name: 'Copo ' + num, num: num, lip: 18.2, hw: 4.8, tilt: 0.85,
+        home0: [x, copoY, Z], ref: cRef
+      });
+      return dRef;
+    }
+    const disp1Ref = buildDispAndCopo(1, 172);
+    const disp2Ref = buildDispAndCopo(2, 204);
+
+    // =========================================================================
+    // POSTO 3 (X = 232..314): Funil, Bomba de Vácuo (88 kPa) e Picnômetros P-1 / P-2
+    // =========================================================================
+
+    // 9. Funil de vidro haste longa (X=234, Y=72)
+    const funG = grp(root3, 234, 72, Z);
+    CAR.buildFunilVidro(dCar, funG);
+    item('funil', 'funil', funG, {
+      name: 'Funil', lip: 13.5, hw: 4.3, tilt: 0.4,
+      home0: [234, 72, Z]
+    });
+
+    // 10. Bomba de vácuo (88 kPa) atrás dos dois picnômetros (X=270, Y=24)
+    const BMB_X = 270, BMB_Y = 24;
+    const bmbG = grp(root3, BMB_X, BMB_Y, Z);
+    const bmbRef = CAR.buildBombaVacuo(dCar, bmbG);
+    station('bomba', bmbG, [], {
+      name: 'Bomba de vácuo',
+      anchor: [BMB_X + 3, BMB_Y, Z + 16],
+      ref: bmbRef
+    });
+
+    // 11. Pano marrom de bancada + Picnômetros P-1 e P-2 (500 cm³ a 20 °C)
+    bx(root3, 248, 42, Z, 44, 24, 0.35, MT.lamShared ? MT.lamShared('#8c6139') : MT.lam('#8c6139'), false);
+    const PIC1_POS = [259, 54, Z + 0.42];
+    const PIC2_POS = [281, 54, Z + 0.42];
+
+    const pic1G = grp(root3, PIC1_POS[0], PIC1_POS[1], PIC1_POS[2]);
+    const pic1Ref = CAR.buildPicnometro(dCar, pic1G, { label: '20 °C · P-1' });
+    const pic1 = item('pic1', 'picnometro', pic1G, {
+      name: 'Picnômetro P-1', num: 1, lip: 26.5, hw: 5.2, tilt: 0.65,
+      home0: PIC1_POS.slice(), ref: pic1Ref
+    });
+
+    const pic2G = grp(root3, PIC2_POS[0], PIC2_POS[1], PIC2_POS[2]);
+    const pic2Ref = CAR.buildPicnometro(dCar, pic2G, { label: '20 °C · P-2' });
+    const pic2 = item('pic2', 'picnometro', pic2G, {
+      name: 'Picnômetro P-2', num: 2, lip: 26.5, hw: 5.2, tilt: 0.65,
+      home0: PIC2_POS.slice(), ref: pic2Ref
+    });
+
+    // =========================================================================
+    // POSTO 4 (X = 314..368): Conta-gotas e Termômetro (deitado)
+    // =========================================================================
+
+    // 12. Conta-gotas para ajuste fino do menisco (X=322, Y=70)
+    const cgG = grp(root3, 322, 70, Z);
+    const cgRef = CAR.buildContaGotas(dCar, cgG);
+    item('contagotas', 'contagotas', cgG, {
+      name: 'Conta-gotas', lip: 1.9, hw: 7.5, tilt: 0.8,
+      home0: [322, 70, Z], ref: cgRef
+    });
+
+    // 13. Termômetro 0–50 °C / 0,1 °C deitado horizontalmente na bancada (X=334, Y=42)
+    const termG = grp(root3, 334, 42, Z + 0.55);
+    K.termometro(termG, 0, 0, 0).quaternion.identity();   // reto, para passar pelo gargalo
+    termG.rotation.set(0, 0, Math.PI / 2);
+    item('termometro', 'termometro', termG, {
+      name: 'Termômetro', lip: 1.2, hw: 8, tilt: 0.5,
+      home0: [334, 42, Z + 0.55], restRot: [0, 0, Math.PI / 2]
+    });
+
+    // =========================================================================
+    // MANGUEIRAS DE VÁCUO EM Y + PARTÍCULAS (GRÃOS / GOTAS) + ANEL
+    // =========================================================================
+    const vacHoseGroup = new T.Group();
+    vacHoseGroup.visible = false;
+    root3.add(vacHoseGroup);
+    const hoseMat = MT.lamShared ? MT.lamShared('#d99e46') : MT.lam('#d99e46');
+
+    function rebuildVacuumHoses(p1, p2, use1, use2) {
+      while (vacHoseGroup.children.length) {
+        const ch = vacHoseGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        vacHoseGroup.remove(ch);
+      }
+      const src = new T.Vector3(BMB_X + 18.0, Z + 11.2, BMB_Y + 2.0);
+      const mid = new T.Vector3((p1[0] + p2[0]) * 0.5, Z + 35.0, (BMB_Y + p1[1]) * 0.5);
+      const curves = [
+        new T.CatmullRomCurve3([src, new T.Vector3(BMB_X + 12, Z + 26, BMB_Y + 12), mid])
+      ];
+      if (use1) {
+        const dst1 = new T.Vector3(p1[0], p1[2] + 28.4, p1[1]);
+        curves.push(new T.CatmullRomCurve3([mid, new T.Vector3(p1[0], Z + 34, p1[1] - 4), dst1]));
+      }
+      if (use2) {
+        const dst2 = new T.Vector3(p2[0], p2[2] + 28.4, p2[1]);
+        curves.push(new T.CatmullRomCurve3([mid, new T.Vector3(p2[0], Z + 34, p2[1] - 4), dst2]));
+      }
+      curves.forEach(function (cv) {
+        vacHoseGroup.add(new T.Mesh(new T.TubeGeometry(cv, 18, 0.38, 8, false), hoseMat));
+      });
+    }
+
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 14, 0.42, grM);
+    const drops = [];
+    const dropGeo = new T.SphereGeometry(0.32, 8, 6);
+    const dropMat = MT.lamShared ? MT.lamShared('#cfefff') : MT.lam('#cfefff');
+    for (let i = 0; i < 8; i++) {
+      const dr = new T.Mesh(dropGeo, dropMat);
+      dr.visible = false; root3.add(dr); drops.push(dr);
+    }
+
+    root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
+
+    // =========================================================================
+    // HELPERS DE ANIMAÇÃO (2 DISPERSORES, VÁCUO 88 kPa COM PULSO NA BOMBA + BOLHAS)
+    // =========================================================================
+    let curKpa = 0, vacClock = 0;
+    const dispRefs = { 1: disp1Ref, 2: disp2Ref };
+
+    const animHelpers = {
+      setVacuumHoses: function (on, use1, use2) {
+        const u1 = on && (use1 !== false);
+        const u2 = on && (use2 !== false);
+        vacHoseGroup.visible = !!(u1 || u2);
+        pic1Ref.parts.rolha.visible = !!u1;
+        pic2Ref.parts.rolha.visible = !!u2;
+        if (u1 || u2) rebuildVacuumHoses(posOf(pic1), posOf(pic2), u1, u2);
+      },
+      tickDispersor: function (num, dt, running) {
+        if (typeof running === 'undefined') { running = !!dt; dt = num; num = 1; }
+        const dr = dispRefs[num];
+        if (!dr) return;
+        dr.setRunning(!!running, running ? '10000' : '0 RPM');
+        if (running) dr.parts.helice.rotation.y += dt * 52;
+      },
+      tickVacuum: function (dt, active, targetKpa, i1, i2, h1, h2) {
+        const goal = active ? (targetKpa != null ? targetKpa : 88) : 0;
+        curKpa += (goal - curKpa) * Math.min(1, dt * (active ? 2.4 : 4.2));
+        bmbRef.setRunning(!!active);
+        const kpaWobble = active ? Math.sin(vacClock * 18) * 0.75 * (curKpa / 88) : 0;
+        bmbRef.setKpa(Math.max(0, curKpa + kpaWobble));
+        vacClock += dt;
+        const f = curKpa / 88;
+        // Picnômetros ficam parados: apenas pequenas bolhas sobem dentro do líquido!
+        pic1G.rotation.z = 0;
+        pic2G.rotation.z = 0;
+        pic1Ref.setBubbles(vacClock, active && (i1 || 0) > 0 ? Math.max(0.15, i1 * f) : 0, h1 || 12.6);
+        pic2Ref.setBubbles(vacClock + 0.43, active && (i2 || 0) > 0 ? Math.max(0.15, i2 * f) : 0, h2 || 12.6);
+        // Bomba de vácuo pulsa suavemente (aumenta e reduz como um balão/pistão)
+        if (active && f > 0.05) {
+          const pulse = Math.sin(vacClock * 14.5) * 0.032 * f;
+          bmbG.scale.set(1 + pulse, 1 - pulse * 0.55, 1 + pulse);
+        } else {
+          bmbG.scale.set(1, 1, 1);
+        }
+        return curKpa;
+      },
+      meniscusFocusFor: function (pic) {
+        const p = posOf(pic);
+        return {
+          eye: [p[0], p[1] + 25, p[2] + 20.2],   // olho na altura do traço, sem paralaxe
+          at: [p[0], p[1], p[2] + 20.2]
+        };
+      }
+    };
+
+    return {
+      T: T, Z: Z, BL: BL, SOIL: SOIL, LR: LR,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
+      SPOTS: [
+        { n: 'Amostra e balança', x: 66, y: 148, yaw: 0, pitch: -0.52 },
+        { n: 'Imersão e dispersores', x: 172, y: 148, yaw: 0, pitch: -0.48 },
+        { n: 'Picnômetros e vácuo', x: 268, y: 148, yaw: 0, pitch: -0.48 },
+        { n: 'Menisco e termômetro', x: 334, y: 148, yaw: 0, pitch: -0.52 }
+      ],
+      DROPS: [{ z: Z, x0: 4, x1: (LR && LR.benches && LR.benches.frente ? LR.benches.frente.x1 - 4 : BL - 4), y0: 6, y1: 86 }].concat(
+        (LR && LR.benches && LR.benches.esquerda)
+          ? [{ z: LR.benches.esquerda.z, x0: LR.benches.esquerda.x0 + 4, x1: LR.benches.esquerda.x1 - 4, y0: LR.benches.esquerda.y0 + 4, y1: LR.benches.esquerda.y1 - 4 }]
+          : []
+      ),
+      FOC: {
+        bal: { eye: [balPan[0], balPan[1] + 34, Z + 26], at: [balPan[0], balPan[1], Z + 8] },
+        bomba: { eye: [BMB_X + 4, BMB_Y + 34, Z + 26], at: [BMB_X + 4, BMB_Y, Z + 19] },
+        disp1: { eye: [172, 70, Z + 28], at: [172, 30, Z + 18] },
+        disp2: { eye: [204, 70, Z + 28], at: [204, 30, Z + 18] },
+        menisco1: animHelpers.meniscusFocusFor(pic1),
+        menisco2: animHelpers.meniscusFocusFor(pic2)
+      },
+      scene: scene, cam: cam, root3: root3,
+      IT: IT, ST: ST,
+      pic1: pic1, pic2: pic2, balTex: balTex,
+      grains: grains, drops: drops,
+      animHelpers: animHelpers,
+      redraw: P.redraw, paint: function () {}, posOf: posOf, setPos: setPos, mats: MT
+    };
+  }
+
+  root.EduSolosPicScene = buildPicScene;
+})(this);
