@@ -27,7 +27,7 @@
       lines: [
         '1. Observar cor e aspecto de cada amostra',
         '2. Esfregar o punhado entre os dedos',
-        '3. Misturar solo e água na placa e lavar na pia',
+        '3. Molhar, amassar e sacudir o solo na placa',
         '4. Apertar um torrão seco de cada amostra',
         '5. Agitar as provetas e esperar decantar',
         '6. Classificar as amostras no caderno'

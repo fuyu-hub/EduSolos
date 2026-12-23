@@ -459,6 +459,12 @@ Desempenho (6.1): sem mapa de ambiente nem luzes pontuais (só hemisférica, amb
    - **Mostrador:** manômetro do speedy com valor e faixa, porcentagem ao destorroar e ao peneirar, força dos dedos no torrão. **Visor:** o ensaio 3 ganhou a leitura das duas balanças na tela.
    - A peça devolvida volta ao lugar exato dela; só desvia se outra estiver em cima.
 
+40. Versão 18 (23/12/2026), solo simulado e gestos de quantidade:
+   - **Placa do ensaio 2 (`engine/soil-plate.js`):** solo e água numa grade de 39 × 39. Cada ponto guarda altura de solo, água nos poros, água livre, turbidez e quanto foi amassado. A água escorre, infiltra na velocidade de cada solo e se conserva. Areia drena e a água limpa sai em volta; silte vira pasta e a água aflora ao sacudir; na argila a água fica por cima, turva, até ser amassada. Fluxo: solo, água com a pisseta, espátula, sacudir a placa, pia. Os parâmetros são de exemplo, para o comportamento, e pedem conferência.
+   - **Provetas:** cada tamanho de grão cai com a sua velocidade, então a água clareia de cima para baixo. Olhar a proveta mostra a coluna ampliada.
+   - **Ensaio 3:** álcool aos poucos (12 mL cobrem a amostra; acima de 26 mL é demais, e a chama dura conforme o volume). O manômetro é lido pela pessoa, e a umidade sai da leitura dela.
+   - **Ensaios 1, 3 e 4:** o solo entra aos poucos na cápsula, no recipiente do speedy e no pote, com a massa na tela.
+
 ## 7.0.16 Observações dos testes (versão 14)
 
 - `pen_test.js`, `fps_test.js`, `tat_test.js` e `umi_test.js` ok. A cena do ensaio 6 tem 881 malhas e 212 mil triângulos, perto do ensaio 1. No caminho certo a curva sai a menos de 0,2 ponto da referência; sem desmanchar e sem lavar, o Mg sobe de 155 g para 250 g e os dois problemas aparecem no resumo.

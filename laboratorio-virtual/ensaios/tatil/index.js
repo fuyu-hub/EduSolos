@@ -30,7 +30,7 @@
     return root.EduSolosShell.create(o, {
       id: 'tat', short: 'Ensaio 2', title: 'Ensaio 2 · Identificação tátil-visual',
       enterText: 'Preparando a bancada da identificação tátil-visual…',
-      keys: [['Segurar', 'Esfregar / apertar / agitar']],
+      keys: [['Segurar', 'Esfregar / apertar / molhar / sacudir']],
       coffee: { gx: 354, gy: 58, px: 372, py: 68 },
       scene: root.EduSolosTatScene, notebook: root.EduSolosTatNotebook,
       rules: function (s, cb) {
@@ -47,6 +47,18 @@
         return tg.indexOf('tor:') === 0 ? 'Torrão seco da amostra ' + st.letter + ' · clique para pegar' : null;
       },
       gestures: {
+        sacudir: {
+          pose: true,
+          start: function () { if (sh.SND) sh.SND.rub('suave'); },
+          step: function (dt, h) {
+            const it = sh.held();
+            _e.setFromQuaternion(sh.sc.cam.quaternion, 'YXZ');
+            it.g.quaternion.slerp(_q.setFromEuler(_e.set(0, _e.y, Math.sin(h.t * 26) * 0.03, 'YXZ')), 0.4);
+            it.g.position.lerp(_o.set(Math.sin(h.t * 26) * 1.3, -15, -34).applyMatrix4(sh.sc.cam.matrixWorld), 0.5);
+            sh.hud.setGauge(sh.rules.sacudir(dt));
+          },
+          end: function () { sh.hud.setGauge(null); }
+        },
         agitar: {
           pose: true,
           start: function () { sh.rules.shakeStart(sh.held()); if (sh.SND) sh.SND.agua(1.2, 'agitar'); },

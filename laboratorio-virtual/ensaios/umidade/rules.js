@@ -13,8 +13,11 @@
 // A referência é a umidade em estufa do ensaio 1 (o mesmo solo). Valores de exemplo, para conferir.
 (function (root) {
   const KSP = 0.38;          // kgf/cm² por grama de água na garrafa (curva de calibração de exemplo)
-  const PORCAO = { rec: [6, 0.25], pote: [25, 1], frig: [50, 2] };
-  const BURN_S = 9;          // segundos de chama de cada dose de álcool
+  const PORCAO = { frig: [50, 2] };
+  // solo posto aos poucos com a concha: g por segundo, mínimo para valer e o que cabe
+  const DOSE = { rec: { rate: 5, min: 4, max: 20, alvo: 'O método pede de 6 a 20 g' }, pote: { rate: 20, min: 35, max: 70, alvo: 'O método pede uns 50 g' } };
+  const ALC = { min: 12, bom: 26, max: 40, rate: 9 };   // mL: o que cobre a amostra, o que já é demais e o que cabe
+  const BURN_ML = 0.5;       // segundos de chama por mL de álcool
   const FRIG_MIN = 150;      // menos que isto na frigideira ainda não conta como amostra (o método pede uns 200 g)
   function fmt(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
 
@@ -28,7 +31,7 @@
       Object.assign(S, {
         h: 0, logs: [], done: false, issues: [], warnCte: false,
         spd: { st: 'fechado', tare: null, m: null, mw: 0, md: 0, p: 0, reads: [] },
-        alc: { P1: null, P1esp: false, P2: null, P3: null, burns: 0, burning: false, burnT: 0, stirT: 0, alcIn: false, w: null },
+        alc: { P1: null, P1esp: false, P2: null, P3: null, burns: 0, burning: false, burnT: 0, stirT: 0, alcIn: false, vol: 0, w: null },
         frig: { mt: null, mtEsp: false, mta: null, dry: [], heatT: 0, idleStir: 0, queima: 0, glassOk: false, warnDry: false, dryT: 0, vt: 0, hw: 0, cte: false, w: null },
         fog: { lit: false },
         stir: null
@@ -69,7 +72,7 @@
 
     // ================================================= recipientes e balanças
     function espIn(it) { return IT.esp.inC === it.id; }
-    function gross(it) { return it.tare + it.c.md + it.c.mw - it.c.ex + (it.id === 'pote' && S.alc.alcIn ? 7.9 : 0) + (espIn(it) ? IT.esp.mass : 0); }
+    function gross(it) { return it.tare + it.c.md + it.c.mw - it.c.ex + (it.id === 'pote' ? S.alc.vol * 0.789 : 0) + (espIn(it) ? IT.esp.mass : 0); }
     function hasSoil(it) { return it.c.md > 0.05; }
     function dryFrac(it) { return it.c.mw0 > 0 ? 1 - it.c.mw / it.c.mw0 : 0; }
     function showC(it) { sc.showSoil(it, it.c.md + it.c.mw, dryFrac(it), it.id === 'pote' && S.alc && S.alc.alcIn); }
@@ -215,7 +218,23 @@
     }
 
     // ================================================= concha
+    const SYS = root.EduSolosSystems;
+    const pourer = SYS.pourer({ an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
+      onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: function (h) { if (h.kind === 'concha') regrab(h); else cb.onReturn(h); } });
+    const session = SYS.sessions([pourer]);
+    function massa(t) { return t.c.md + t.c.mw; }
     function pourSoil(it, target, done) {
+      const D = DOSE[target.id];
+      if (D) {
+        pourer.open(SYS.scoopPour(an, it, top(target.id, 1), SOIL.id, {
+          rate: D.rate, min: D.min, max: D.max, level: function () { return massa(target); },
+          add: function (dv) { const md = dv / (1 + W0), c = target.c; c.md += md; c.mw += dv - md; c.mw0 += dv - md; showC(target); paintBal(); },
+          gauge: function (v) { return { t: fmt(v, 1) + ' g', label: D.alvo }; },
+          ok: function () { it.load = false; it.show(); if (onBal(target)) bal.start(target.on, target); },
+          msg: { start: 'Segure o clique para pôr o solo e solte no ponto certo.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'Não cabe mais solo.' }
+        }));
+        return;
+      }
       const m = jit(PORCAO[target.id]);
       an.pourTo(it, top(target.id, 1), { lot: SOIL.id, dur: 0.5, mid: function () {
         const md = m / (1 + W0);
@@ -291,7 +310,6 @@
           sp.position.copy(h.v);
           sp.rotation.set(w * 0.22, h.yaw, Math.sin(t * 9) * 0.08);
           P.p = pf * (1 - Math.exp(-t / 0.72));
-          cb.onGauge({ t: fmt(P.p, 2) + ' kgf/cm²', label: 'Manômetro do speedy' });
           sc.SK.needle.rotation.y = needleFor(P.p) - w * 0.045 * (1 - 0.5 * u);
         }],
         [0.45, function (u) {
@@ -303,19 +321,25 @@
         }]
       ], function () { sp.position.copy(p0); sp.rotation.set(0, 0, 0); P.p = pf; sc.SK.needle.rotation.y = needleFor(P.p); if (done) done(); });
     }
+    // a pessoa lê o ponteiro; a umidade sai da leitura dela, certa ou errada
     function readSpeedy() {
-      const sp = S.spd;
+      cb.onFocus('speedy');
+      cb.onRead({ title: 'Quanto marca o manômetro?', unit: 'kgf/cm²', max: 2.2, step: 0.1, value: S.spd.p, ok: function (v) { cb.onFocus(null); anotaSpeedy(v); } });
+    }
+    function anotaSpeedy(lido) {
+      const sp = S.spd, erro = lido - sp.p;
       sp.st = 'lido';
-      const h = sp.p / (KSP * sp.m) * 100, w = h / (100 - h);
-      const kpa = sp.p * 98.07;
-      const r = { m: sp.m, p: sp.p, h: h, w: w, ok: sp.p >= 0.2 && sp.p <= 1.5 };
+      const h = lido / (KSP * sp.m) * 100, w = h / (100 - h);
+      const r = { m: sp.m, p: lido, real: sp.p, h: h, w: w, ok: lido >= 0.2 && lido <= 1.5 };
       sp.reads.push(r);
-      log('Speedy: ' + fmt(sp.m, 2) + ' g de amostra, manômetro em ' + fmt(sp.p, 2) + ' kgf/cm² (' + Math.round(kpa) + ' kPa); pela curva do aparelho, h = ' + fmt(h, 1) + ' % e w = ' + fmt(w * 100, 1) + ' %.');
-      cb.onGauge({ t: fmt(sp.p, 2) + ' kgf/cm²', label: r.ok ? 'Leitura na faixa (0,2 a 1,5)' : 'Fora da faixa (0,2 a 1,5)' });
-      cb.onFocus('speedy', 3.4);
-      if (sp.p < 0.2) hud.showInfo(['Speedy: leitura baixa', 'Abaixo de 0,2 kgf/cm² (20 kPa). A norma manda repetir com uma massa maior.'], 7);
-      else if (sp.p > 1.5) hud.showInfo(['Speedy: leitura alta', 'Acima de 1,5 kgf/cm² (150 kPa). A norma manda repetir com uma massa menor.'], 7);
-      else hud.showInfo(['Speedy: ' + fmt(sp.p, 2) + ' kgf/cm²', 'Pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %. Clique no speedy para abrir e limpar.'], 7);
+      log('Speedy: ' + fmt(sp.m, 2) + ' g de amostra, leitura de ' + fmt(lido, 2) + ' kgf/cm² (' + Math.round(lido * 98.07) + ' kPa); pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %.');
+      if (Math.abs(erro) > 0.05) {
+        issue('O manômetro do speedy marcava ' + fmt(sp.p, 2) + ' e foi lido ' + fmt(lido, 2) + ' kgf/cm²; a umidade saiu ' + (erro > 0 ? 'maior' : 'menor') + ' por isso.');
+        hud.toast('O ponteiro estava em ' + fmt(sp.p, 2) + ' kgf/cm². A leitura de ' + fmt(lido, 2) + ' ficou anotada.');
+      }
+      if (lido < 0.2) hud.showInfo(['Speedy: leitura baixa', 'Abaixo de 0,2 kgf/cm² (20 kPa). A norma manda repetir com uma massa maior.'], 7);
+      else if (lido > 1.5) hud.showInfo(['Speedy: leitura alta', 'Acima de 1,5 kgf/cm² (150 kPa). A norma manda repetir com uma massa menor.'], 7);
+      else hud.showInfo(['Speedy: ' + fmt(lido, 2) + ' kgf/cm²', 'Pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %. Clique no speedy para abrir e limpar.'], 7);
     }
     function speedyResult() {
       const ok = S.spd.reads.filter(function (r) { return r.ok; });
@@ -333,7 +357,8 @@
       const k = stirring ? 0.32 : 0.14;
       it.c.mw *= Math.exp(-k * dt);
       showC(it);
-      const u = a.burnT / BURN_S, fl = it.fl;
+      const u = a.burnT / a.dur, fl = it.fl;
+      a.vol = a.vol0 * Math.max(0, 1 - u); it.alc.visible = u < 0.85;
       fl.visible = true;
       const env = Math.max(0.05, u < 0.8 ? 1 : (1 - u) / 0.2);
       const s = env * (0.92 + 0.08 * Math.sin(a.burnT * 19));
@@ -348,11 +373,11 @@
           ch.scale.set(br * (0.92 + 0.1 * Math.cos(ph)), bh * (0.86 + 0.18 * Math.sin(ph * 1.3)), br * (0.92 + 0.1 * Math.sin(ph)));
         }
       }
-      if (a.burnT >= BURN_S) {
+      if (a.burnT >= a.dur) {
         a.burning = false; fl.visible = false; a.burns++;
-        it.alc.visible = false; a.alcIn = false;
+        it.alc.visible = false; a.alcIn = false; a.vol = 0;
         const left = it.c.mw / it.c.mw0;
-        log('Álcool: queima ' + a.burns + (a.stirT > BURN_S * 0.5 ? ', mexendo' : ', mexendo pouco') + '.');
+        log('Álcool: queima ' + a.burns + (a.stirT > a.dur * 0.5 ? ', mexendo' : ', mexendo pouco') + '.');
         a.stirT = 0;
         if (left > 0.04) hud.toast('A chama apagou e a amostra ainda parece úmida. Ponha mais álcool e queime de novo, mexendo.', 'info');
         else hud.toast('A chama apagou e a amostra parece seca. Pese o pote.', 'ok');
@@ -361,7 +386,7 @@
     }
     function lightAlc() {
       const a = S.alc;
-      a.burning = true; a.burnT = 0; a.stirT = 0;
+      a.burning = true; a.burnT = 0; a.stirT = 0; a.vol0 = a.vol; a.dur = a.vol * BURN_ML;
       IT.pote.fl.visible = true;
       if (cb.sound) cb.sound('fogo');
       hud.toast(IT.esp.inC === 'pote' ? 'O álcool pegou fogo. Segure o clique na espátula para mexer enquanto queima.' : 'O álcool pegou fogo. Ponha a espátula no pote e segure o clique nela para mexer enquanto queima.', 'info');
@@ -459,6 +484,7 @@
           if (ti.id === 'pote' && (S.alc.burns > 0 || S.alc.alcIn)) return { label: 'O pote já foi queimado', msg: 'Não ponha solo úmido no pote depois do álcool.' };
           if (ti.id === 'frig' && S.frig.heatT > 0) return { label: 'A frigideira já foi ao fogo', msg: 'Não ponha solo úmido na frigideira depois de aquecer.' };
           if (ti.id === 'rec' && ['fechado', 'aberto', 'lido'].indexOf(S.spd.st) < 0) return { label: 'Termine o speedy antes', msg: 'O speedy ainda está com a amostra anterior.' };
+          if (DOSE[ti.id] && massa(ti) >= DOSE[ti.id].min) return { label: 'Já tem solo', msg: 'Já há solo bastante. Pese o que está aí.' };
           const nm = { rec: 'no recipiente do speedy', pote: 'no pote', frig: 'na frigideira' }[ti.id];
           return { label: 'Pôr solo ' + nm, go: function () { pourSoil(it, ti); } };
         }
@@ -471,11 +497,9 @@
           if (!hasSoil(po)) return { label: 'O pote está vazio', msg: 'Ponha e pese a amostra no pote antes do álcool.' };
           if (a.P2 == null) return { label: 'Pese o pote com o solo', msg: 'Pese o pote com a amostra úmida (P2) antes de pôr o álcool.' };
           if (a.burning) return { label: 'Espere a chama apagar', msg: 'Não ponha álcool com o pote em chamas.' };
-          if (a.alcIn) return { label: 'Já tem álcool no pote', msg: 'Acenda com o fósforo.' };
+          if (a.vol >= ALC.min) return { label: 'Já tem álcool no pote', msg: 'Acenda com o fósforo.' };
           if (po.on === 'bal') return { label: 'Tire o pote da balança', msg: 'Queime o álcool fora da balança: ponha o pote no suporte.' };
-          return { label: 'Pôr álcool no pote', go: function () {
-            pourAlc(it, top('pote', 0), function () { a.alcIn = true; po.alc.visible = true; po.alc.position.y = 0.4 + Math.min(1.6, (po.c.md + po.c.mw) / 60 * 1.6) + 0.15; showC(po); }, function () { hud.toast('Álcool no pote, cobrindo a amostra. Acenda com o fósforo.', 'info'); });
-          } };
+          return { label: 'Pôr álcool aos poucos', go: function () { pourAlc(it, po); } };
         }
         return null;
       }
@@ -483,7 +507,7 @@
         if (tg === 'pote') {
           const a = S.alc;
           if (a.burning) return { label: 'Já está queimando', msg: 'O álcool já está queimando.' };
-          if (!a.alcIn) return { label: 'Ponha álcool antes', msg: 'Ponha álcool no pote antes de acender.' };
+          if (a.vol < ALC.min) return { label: 'Ponha álcool antes', msg: 'O álcool precisa cobrir a amostra antes de acender.' };
           return { label: 'Acender o álcool', go: function () { strike(it, top('pote', 1), lightAlc); } };
         }
         if (tg === 'fog') {
@@ -510,47 +534,42 @@
       return null;
     }
     // frasco de álcool: vai para o lado do pote, desenrosca a tampa, inclina e despeja um filete contínuo com zoom suave; volta, tampa e retorna à bancada
-    function pourAlc(it, at, mid, done) {
-      const p0 = sc.posOf(it), q0 = it.g.quaternion.clone(), cg = it.capG, drops = sc.drops;
-      const yaw = an.yawTo(p0, at), cy = Math.cos(yaw), sy = Math.sin(yaw), TILT = 1.95, reach = 13.4;
-      const base = [at[0] - reach * cy, at[1] + reach * sy, at[2] + 12];
-      // a tampa desenroscada fica na bancada, ao lado do pote e do lado da pessoa, enquanto se despeja
-      const capBench = new T3.Vector3(at[0] - 9 * cy + 11 * sy, sc.Z + 0.05, at[1] + 9 * sy + 11 * cy);
-      let c0 = null;
-      an.seq([
-        [0.34, function (u) { an.carry(it, p0, q0, base, yaw, 0, an.sm(u), 3); }],
-        [0.48, function (u) { cg.rotation.y = 5 * Math.PI * an.sm(u); cg.position.set(0, 14.2 + 1.2 * u, 0); }],
-        [0.34, function (u) {
-          if (!c0) { sc.root3.attach(cg); c0 = cg.position.clone(); }
-          cg.position.lerpVectors(c0, capBench, an.sm(u)); cg.position.y += Math.sin(Math.PI * u) * 5;
-          cg.rotation.set(0, 0, 0);
-        }],
-        [0.38, function (u) { it.g.rotation.set(0, yaw, -TILT * an.sm(u)); }],
-        [1.05, function (u) {
-          if (u > 0.5 && mid) { mid(); mid = null; if (cb.sound) cb.sound('agua', 'jato'); }
-          const from = an.lipW(it);
-          if (an.pourStream) an.pourStream(from, at, u, { color: '#d8eeff', radius: 0.24, opacity: 0.54 });
-          drops.forEach(function (d, i) {
-            const k = (u * 3 + i / drops.length) % 1;
-            d.visible = u > 0.06 && u < 0.92 && (i % 2 === 0);
-            d.position.set(an.lerp(from[0], at[0], k), an.lerp(from[2], at[2], k * k), an.lerp(from[1], at[1], k));
-          });
-        }],
-        [0.34, function (u) { it.g.rotation.set(0, yaw, -TILT * (1 - an.sm(u))); an.hideStream(); drops.forEach(function (d) { d.visible = false; }); }],
-        [0.34, function (u) {
-          if (cg.parent !== it.g) { it.g.attach(cg); c0 = cg.position.clone(); }
-          cg.position.set(an.lerp(c0.x, 0, an.sm(u)), an.lerp(c0.y, 15.4, an.sm(u)) + Math.sin(Math.PI * u) * 4, an.lerp(c0.z, 0, an.sm(u)));
-          cg.rotation.set(0, 0, 0);
-        }],
-        [0.42, function (u) { cg.rotation.y = 5 * Math.PI * (1 - an.sm(u)); cg.position.set(0, 15.4 - 1.2 * u, 0); }],
-        // desce suavemente antes de retornar à bancada para não dar salto no ar
-        [0.32, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(base[0], it.home0[0], e), an.lerp(base[1], it.home0[1], e), an.lerp(base[2], it.home0[2], e)); it.g.rotation.set(0, yaw * (1 - e), 0); }]
-      ], function () {
-        an.hideStream();
-        if (cg.parent !== it.g) it.g.attach(cg);
-        cg.position.set(0, 14.2, 0); cg.rotation.set(0, 0, 0);
-        if (cb.sound) cb.sound('put', it.snd || it.kind);
-        if (done) done();
+    function showAlc() {
+      const a = S.alc, po = IT.pote;
+      a.alcIn = a.vol > 0.5; po.alc.visible = a.alcIn;
+      po.alc.position.y = 0.45 + Math.min(1.6, massa(po) / 60 * 1.6) * 0.75 + a.vol / ALC.bom * 1.0;
+      showC(po);
+    }
+    function pourAlc(it, po) {
+      const a = S.alc, at = top('pote', 0), cg = it.capG;
+      let c0 = null, bench = null;
+      pourer.open({
+        tool: it, at: at, tilt: 1.95, reach: 13.4, lift: 12, rate: ALC.rate, min: ALC.min, max: ALC.max, snd: 'agua',
+        level: function () { return a.vol; }, add: function (dv) { a.vol += dv; showAlc(); },
+        gauge: function (v) { return { t: fmt(v, 0) + ' mL', label: v < ALC.min ? 'Ainda aparece solo seco' : v <= ALC.bom ? 'Cobre a amostra' : 'Álcool demais' }; },
+        flow: function (from, to) { an.pourStream(from, to, 0.5, { color: '#d8eeff', radius: 0.24, opacity: 0.54 }); },
+        // a tampa é desenroscada e fica na bancada, do lado da pessoa; no fim, volta
+        before: function (fim) {
+          an.seq([
+            [0.4, function (u) { cg.rotation.y = 5 * Math.PI * an.sm(u); cg.position.set(0, 14.2 + 1.2 * u, 0); }],
+            [0.34, function (u) {
+              if (!c0) { sc.root3.attach(cg); c0 = cg.position.clone(); const p = sc.posOf(it); bench = new T3.Vector3(p[0] + 9, sc.Z + 0.05, p[1] + 4); }
+              cg.position.lerpVectors(c0, bench, an.sm(u)); cg.position.y += Math.sin(Math.PI * u) * 5; cg.rotation.set(0, 0, 0);
+            }]
+          ], fim);
+        },
+        after: function (fim) {
+          let c1 = null;
+          an.seq([
+            [0.34, function (u) { if (!c1) { it.g.attach(cg); c1 = cg.position.clone(); } cg.position.set(an.lerp(c1.x, 0, an.sm(u)), an.lerp(c1.y, 15.4, an.sm(u)) + Math.sin(Math.PI * u) * 4, an.lerp(c1.z, 0, an.sm(u))); cg.rotation.set(0, 0, 0); }],
+            [0.36, function (u) { cg.rotation.y = 5 * Math.PI * (1 - an.sm(u)); cg.position.set(0, 15.4 - 1.2 * u, 0); }]
+          ], fim);
+        },
+        ok: function (v) {
+          if (v > ALC.bom) { issue('Foi álcool demais numa das queimas: a chama demora e aquece mais a amostra.'); hud.toast('Foi álcool demais. A chama vai demorar. Acenda com o fósforo.'); }
+          else hud.toast('O álcool cobre a amostra. Acenda com o fósforo.', 'ok');
+        },
+        msg: { start: 'Segure o clique para pôr álcool e solte quando ele cobrir a amostra.', below: 'O álcool ainda não cobre a amostra. Segure o clique para pôr mais.', over: 'O pote encheu.' }
       });
     }
     // fósforo: abre a caixa e risca o palito perto da visão da câmera; só o palito aceso vai até o alvo
@@ -699,7 +718,7 @@
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; }
-    function tickReal(dt) { S.h += dt / 3600; tickAlc(dt); tickFrig(dt); bal.tick(dt); }
+    function tickReal(dt) { S.h += dt / 3600; tickAlc(dt); tickFrig(dt); bal.tick(dt); session.tick(dt); }
     function hm(h) {
       const s = Math.round(h * 3600);
       if (s < 90) return s + ' s';
@@ -744,7 +763,7 @@
       if (sp.st === 'amostra') return ['Clique no estojo para pôr as esferas e a cápsula de carbureto.', null, 'amp'];
       if (sp.st === 'lido') return ['Leitura fora da faixa. Clique no speedy para abrir e limpar, e repita com outra massa.', null, 'speedy'];
       if (sp.tare == null) return ['Speedy: leve o recipiente pequeno vazio à balança de precisão.', 'rec', 'bal'];
-      if (sp.m == null || sp.m < 0.5) return IT.rec.on === 'bal' ? ['Com a concha, ponha solo no recipiente (cada porção tem uns 6 g).', 'concha', solo('rec')] : ['Ponha o recipiente na balança de precisão.', 'rec', 'bal'];
+      if (sp.m == null || sp.m < 0.5) return IT.rec.on === 'bal' ? ['Com a concha, ponha de 6 a 20 g de solo no recipiente.', 'concha', solo('rec')] : ['Ponha o recipiente na balança de precisão.', 'rec', 'bal'];
       if (sp.st === 'fechado') return ['Clique no speedy para desenroscar a tampa.', null, 'speedy'];
       return ['Leve o recipiente com a amostra até a boca do speedy.', 'rec', 'speedy'];
     }
@@ -752,10 +771,10 @@
       const a = S.alc, p = IT.pote;
       if (a.P1 == null) return ['Álcool: leve o pote vazio à balança de precisão (P1).', 'pote', 'bal'];
       if (a.P2 == null) return p.on === 'bal' ? ['Com a concha, ponha uns 50 g de solo no pote (P2).', 'concha', solo('pote')] : ['Ponha o pote na balança de precisão.', 'pote', 'bal'];
-      if (a.alcIn) return ['Acenda o álcool com o fósforo.', 'fosforo', 'pote'];
+      if (a.vol >= ALC.min) return ['Acenda o álcool com o fósforo.', 'fosforo', 'pote'];
       const umido = p.c.mw / (p.c.mw0 || 1) > 0.04;
       if ((a.burns === 0 || umido) && p.on !== 'supA') return ['Leve o pote ao suporte.', 'pote', 'supA'];
-      if (a.burns === 0) return ['Ponha álcool no pote com o frasco.', 'alcool', 'pote'];
+      if (a.burns === 0) return ['Ponha álcool no pote até cobrir a amostra.', 'alcool', 'pote'];
       if (umido) return ['Ainda úmido: ponha álcool e queime de novo (2 a 3 vezes ao todo).', 'alcool', 'pote'];
       if (a.P1esp !== espIn(p)) return a.P1esp ? ['Ponha a espátula no pote: ele foi pesado com ela.', 'esp', 'pote'] : ['Tire a espátula do pote antes de pesar.', 'esp', null];
       return ['Pese o pote com o solo seco (P3).', 'pote', 'bal'];
@@ -778,6 +797,7 @@
     }
     // a dica acompanha o método em que a pessoa está mexendo (peça na mão, o que está no fogo ou o posto)
     function next(held, spot) {
+      if (session.active()) return ['Segure o clique para despejar e solte no ponto certo.', null, null];
       if (S.done) return ['Comparação concluída. Esc abre o menu para sair ou refazer.', null, null];
       const a = S.alc, f = S.frig, id = held ? held.id : null, okS = !!speedyResult(), okA = a.P3 != null;
       if (a.burning) return IT.esp.inC === 'pote' ? ['Segure o clique na espátula para mexer enquanto o álcool queima.', null, 'esp'] : ['Ponha a espátula no pote para mexer enquanto queima.', 'esp', 'pote'];
@@ -834,7 +854,7 @@
       cadAction: cadAction,
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, holdStep: holdStep, holdEnd: holdEnd,
       onPick: onPick, onDrop: onDrop, reading: reading, advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
-      steps: steps, issues: issues, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, readings: function () { return lastR; }, infoText: infoText, conclude: conclude, results: results, speedyResult: speedyResult,
+      steps: steps, issues: issues, session: session, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, readings: function () { return lastR; }, infoText: infoText, conclude: conclude, results: results, speedyResult: speedyResult,
       fmt: fmt, FRIG_MIN: FRIG_MIN, W0: W0, KSP: KSP, setRandom: function (f) { rnd = f; }
     };
   }

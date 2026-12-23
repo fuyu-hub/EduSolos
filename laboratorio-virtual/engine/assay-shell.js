@@ -18,7 +18,7 @@
 //
 // Contrato das regras: reset, getState, resolve(h, tg), next(h, posto), steps, issues, infoText(id), clockInfo, timeSugs,
 // advance(h), tickReal(dt) e, se houver: tap(tg), holdKind(tg), heldHoldKind(h), onPick(it) (devolve a recusa),
-// onDrop(it, aoLugar), readings(), dropper.
+// onDrop(it, aoLugar), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
@@ -37,7 +37,7 @@
 
     let open = false, held = null, stack = [], hold = null, capturing = false;
     let focusOn = false, focusT = 0, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
-    let timers = [], rubT = 0;
+    let timers = [], rubT = 0, peeking = false;
     const retFilter = AR.createReticleFilter(0.3), arrow = AR.createGuideArrow(T, sc), ghost = AR.createGhost(T, sc);
     const hands = Object.assign({ kind: null, max: 1 }, cfg.hand);
 
@@ -81,6 +81,8 @@
     const cb = {
       onCad: renderCad, sound: sound,
       onGauge: function (g) { hud.setGauge(g); },
+      // leitura feita pela pessoa: { title, max, value, step, ok(valor lido) }
+      onRead: function (q) { hud.askReading(q); },
       // a peça volta à mão; se outra já ocupa a mão, vai para o lugar dela
       onRegrab: function (h) { if (held && held !== h) sendHome(h); else { held = h; heldCard(); } },
       onReturn: function (it, done) { sendHome(it, done); },
@@ -93,7 +95,7 @@
       }
     };
     const rules = sh.rules = cfg.rules(sh, cb);
-    const drop = rules.dropper || null;
+    const drop = rules.session || null;
     function showResult() {
       const nxt = o.openNext ? root.EduSolosAssays.nextOf(cfg.id) : null;
       hud.showResult(cfg.notebook.result(rules.getState(), sc, rules), function () { exit(); }, restart,
@@ -282,7 +284,7 @@
     function press(tg, sx, sy) {
       if (held) {
         if (coffee && coffee.pointerDown(tg, sx, sy, held, useHeld, hud, SND)) return;
-        const hk = !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held) : null;
+        const hk = !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held, tg) : null;
         if (hk) hold = { tg: tg, hk: hk, t: 0, u: 0, inHand: true, sx: sx, sy: sy }; else useHeld(tg, sx, sy);
         return;
       }
@@ -454,7 +456,10 @@
       fps.setCursor(needCursor() && fps.state.locked);
       if (!paused) rules.tickReal(dt);
       if (focusT > 0) { focusT -= dt; if (focusT <= 0) leaveFocus(); }
+      if (drop && drop.active()) drop.aim(fps.state.cursor || !fps.state.locked ? io.ndc(curX, curY) : [0, 0]);
       if (H.frame) H.frame(dt);
+      const pk = rules.peek && !blocked() && !focusOn && !(hold && hold.t >= HOLD_MIN) ? rules.peek(lastTarget, held) : null;
+      if (pk || peeking) hud.setGauge(pk); peeking = !!pk;
       updateReticle(dt);
       if (rules.readings) hud.updateLupa(sc.ST, rules.readings(), fps.state.spotIndex, lastTarget);
       const spot = fps.state.spotIndex, tg = blocked() ? null : rules.guideTarget(held, spot);

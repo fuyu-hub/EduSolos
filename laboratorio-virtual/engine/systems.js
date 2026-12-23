@@ -2,6 +2,10 @@
 //   sceneKit   itens (IT), estações (ST), posições, material e monte de solo
 //   balance    balança que oscila 0,85 s, estabiliza e só então anota
 //   dropper    pingar segurando o clique e soltar no ponto certo (menisco, umedecer aos poucos etc.)
+//   pourer     despejar segurando o clique (líquido ou solo), vendo o quanto já foi
+//   surface    trabalhar sobre uma superfície com uma ferramenta: o cursor diz onde, segurar faz
+//   sessions   junta os três acima: a casca só conversa com o que estiver aberto
+//   column     decantação numa coluna de água, por faixas de tamanho de grão
 //   guide      dica e seta-guia tiradas da mesma função next(na mão) -> [texto, peça a pegar, onde usar]
 //   steps      etapas no formato do painel, com a atual marcada
 //   num        número com vírgula
@@ -120,6 +124,131 @@
     return { open: open, close: close, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) { bulb(0); paintMark(COR_TRACO); } d = null; } };
   }
 
+  // ---- despejar aos poucos. o = { an, sc, onFocus, onGauge, onEnd(peça), toast, sound }
+  // open({ tool, at: [x, y, z], tilt, reach, lift, rate, min, max, level(), add(dv), gauge(v) -> { t, label },
+  //        flow(from, at, fase), before(fim), after(fim), ok(v), msg: { start, below, over } })
+  // Segurar inclina e despeja; soltar endireita. Com pelo menos min, soltar conclui; em max, para sozinho.
+  function pourer(o) {
+    const an = o.an, sc = o.sc;
+    let d = null;
+    function pose() { d.tool.g.rotation.set(0, d.yaw, -d.a); }
+    function stopFlow() { an.hideStream(); sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
+    function open(c) {
+      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), yaw = an.yawTo(p0, c.at);
+      const base = [c.at[0] - c.reach * Math.cos(yaw), c.at[1] + c.reach * Math.sin(yaw), c.at[2] + c.lift];
+      const vx = -Math.cos(yaw), vy = Math.sin(yaw);   // do alvo para a pessoa
+      o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + vx * 30 - vy * 12, c.at[1] + vy * 30 + vx * 12, c.at[2] + 26], at: [c.at[0], c.at[1], c.at[2] + 3] });
+      d = Object.assign({ yaw: yaw, base: base, a: 0, on: false, ready: false, t: 0, closing: false }, c);
+      const me = d;
+      an.anim(0.4, function (u) { an.carry(h, p0, q0, base, yaw, 0, an.sm(u), 3); }, function () {
+        const go = function () { if (d === me) { me.ready = true; o.toast(me.msg.start, 'info'); } };
+        if (me.before) me.before(go); else go();
+      });
+    }
+    function finish(done) {
+      if (!d || d.closing) return;
+      const me = d, a0 = d.a;
+      d.closing = true; d.on = false; stopFlow();
+      o.onGauge(null);
+      an.anim(0.3, function (u) { me.a = a0 * (1 - an.sm(u)); me.tool.g.rotation.set(0, me.yaw, -me.a); }, function () {
+        const end = function () { d = null; o.onFocus(null); if (done) me.ok(me.level()); o.onEnd(me.tool, me); };
+        if (me.after) me.after(end); else end();
+      });
+    }
+    function hold(on) {
+      if (!d || !d.ready || d.closing) return;
+      if (on) { d.on = true; return; }
+      if (!d.on) return;
+      d.on = false; stopFlow();
+      if (d.level() >= d.min) finish(true); else o.toast(d.msg.below, 'info');
+    }
+    function tick(dt) {
+      if (!d || !d.ready || d.closing) return;
+      const alvo = d.on ? d.tilt : d.tilt * 0.45;
+      d.a += (alvo - d.a) * Math.min(1, dt * 7); pose();
+      if (d.on && d.a > d.tilt * 0.85) {
+        if (!d.t && o.sound) o.sound(d.snd || 'agua', 'jato');
+        d.t += dt;
+        d.add(Math.min(d.rate * dt, d.max - d.level()));
+        d.flow(an.lipW(d.tool), d.at, d.t);
+        if (d.level() >= d.max - 1e-6) { o.toast(d.msg.over); finish(true); return; }
+      } else d.t = 0;
+      o.onGauge(d.gauge(d.level()));
+    }
+    return { open: open, close: function () { finish(d && d.level() >= d.min); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
+  }
+
+  // o que muda pouco ao despejar com a concha; x completa (rate, min, max, level, add, gauge, ok, msg)
+  function scoopPour(an, h, at, lot, x) {
+    return Object.assign({ tool: h, at: at, tilt: 0.88, reach: (h.hw || 0) + 2.5, lift: 7.5, snd: 'rub', flow: function (from, to, t) { an.grainsFlow(from, to, lot, 0.05 + (t * 0.9) % 0.9); } }, x);
+  }
+
+  // ---- ferramenta sobre uma superfície. o = { T, an, sc, onFocus, onGauge, onEnd, toast, sound }
+  // open({ tool, center: [x, y, z], R, focus, height(x, z), pose(ferramenta, ponto, apertando, dt), act(x, z, vx, vz, dt),
+  //        gauge(), snd, msg: { start }, onHold(liga) })
+  function surface(o) {
+    const T = o.T, an = o.an, sc = o.sc;
+    const ray = new T.Raycaster(), pl = new T.Plane(new T.Vector3(0, 1, 0), 0), hp = new T.Vector3(), v2 = new T.Vector2();
+    let d = null;
+    function open(c) {
+      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone();
+      o.onFocus(c.focus);
+      d = Object.assign({ x: 0, z: 0, tx: 0, tz: 0, on: false, ready: false }, c);
+      const me = d, pos = new T.Vector3(), q1 = new T.Quaternion();
+      c.pose(h, c.center, false, 0); pos.copy(h.g.position); q1.copy(h.g.quaternion);
+      an.anim(0.45, function (u) { const e = an.sm(u); h.g.position.set(an.lerp(p0[0], pos.x, e), an.lerp(p0[2], pos.y, e) + 3 * Math.sin(Math.PI * e), an.lerp(p0[1], pos.z, e)); h.g.quaternion.copy(q0).slerp(q1, e); },
+        function () { if (d === me) { me.ready = true; o.toast(me.msg.start, 'info'); } });
+    }
+    function close() {
+      if (!d) return;
+      const h = d.tool; hold(false); d = null;
+      o.onGauge(null); o.onFocus(null); o.onEnd(h);
+    }
+    function hold(on) {
+      if (!d || !d.ready || d.on === on) return;
+      d.on = on;
+      if (o.sound && d.snd) o.sound(on ? d.snd : 'stop', d.sndA);
+      if (d.onHold) d.onHold(on);
+      if (!on) an.hideStream();
+    }
+    // nd: cursor na tela; vira um ponto da superfície
+    function aim(nd) {
+      if (!d) return;
+      pl.constant = -d.center[2];
+      ray.setFromCamera(v2.set(nd[0], nd[1]), sc.cam);
+      if (!ray.ray.intersectPlane(pl, hp)) return;
+      const x = hp.x - d.center[0], z = hp.z - d.center[1], r = Math.hypot(x, z), k = r > d.R ? d.R / r : 1;
+      d.tx = x * k; d.tz = z * k;
+    }
+    function tick(dt) {
+      if (!d || !d.ready || !(dt > 0)) return;
+      const e = Math.min(1, dt * 12), x0 = d.x, z0 = d.z;
+      d.x += (d.tx - d.x) * e; d.z += (d.tz - d.z) * e;
+      d.pose(d.tool, [d.center[0] + d.x, d.center[1] + d.z, d.center[2] + d.height(d.x, d.z)], d.on, dt);
+      if (d.on) d.act(d.x, d.z, (d.x - x0) / dt, (d.z - z0) / dt, dt);
+      o.onGauge(d.gauge());
+    }
+    return { open: open, close: close, hold: hold, aim: aim, tick: tick, active: function () { return !!d; }, reset: function () { d = null; an.hideStream(); } };
+  }
+
+  function sessions(list) {
+    function cur() { return list.filter(function (s) { return s.active(); })[0]; }
+    function call(fn) { return function (a) { const s = cur(); if (s && s[fn]) s[fn](a); }; }
+    return { active: function () { return !!cur(); }, hold: call('hold'), close: call('close'), aim: call('aim'),
+      tick: function (dt) { list.forEach(function (s) { s.tick(dt); }); }, reset: function () { list.forEach(function (s) { s.reset(); }); } };
+  }
+
+  // ---- decantação: classes [[fração, velocidade em cm/h], ...] numa coluna de H cm, agitada em t = 0 (Stokes: cada
+  // tamanho cai com a sua velocidade, então a água clareia de cima para baixo, em faixas)
+  function column(classes, H) {
+    return {
+      at: function (depth, t) { return classes.reduce(function (a, c) { return a + (c[1] * t < depth ? c[0] : 0); }, 0); },
+      mean: function (t) { return classes.reduce(function (a, c) { return a + c[0] * Math.max(0, 1 - c[1] * t / H); }, 0); },
+      settled: function (t) { return classes.map(function (c) { return c[0] * Math.min(1, c[1] * t / H); }); },
+      clearTime: function (lim) { let a = 0, b = 1e4; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (this.mean(m) > lim) a = m; else b = m; } return b; }
+    };
+  }
+
   function guide(IT, next) {
     return {
       next: next,
@@ -141,5 +270,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, balance: balance, dropper: dropper, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);
