@@ -1,5 +1,6 @@
 // Motor dos ensaios do EduSolos: a estufa de secagem, igual em todo ensaio que seca solo.
-//   scene(L, { x, vagas, accepts })   monta a estufa na bancada (canto esquerdo em x) com a porta e os botões
+//   scene(L, { x, vagas, accepts, em })   monta a estufa na bancada (canto esquerdo em x) com a porta e os botões;
+//                                     em = SYS.lugar(...) põe tudo em outra bancada, virada para onde for
 //   rules({ an, sc, S, toast })       porta, temperatura, visor e o que a estufa faz com o que está dentro
 //   hooks(sh)                         clique na porta e nos botões, para a casca
 // S guarda estSP (temperatura marcada) e estT; a estufa só seca com a porta fechada.
@@ -8,16 +9,18 @@
   const LABEL = { mais: 'Aumentar a temperatura', menos: 'Diminuir a temperatura' }, ABERTA = -1.45;
 
   function scene(L, o) {
-    const T = L.T, MT = L.MT, P = L.P, Z = L.Z, g = new T.Group(), BTN = []; L.root3.add(g);
+    const T = L.T, MT = L.MT, P = L.P, Z = L.Z, g = new T.Group(), BTN = [], em = o.em; L.root3.add(g);
     const EX = o.x, EW = 46, ED = 40, EH = 46, EY = 2;
     function button(mesh, st, k, pick) { const b = { m: mesh, st: st, k: k, mat: mesh.material, pick: pick || mesh }; b.pick.userData.btn = b; BTN.push(b); return b; }
     const e = root.EduSolosModels.termicos.estufa({ T: T, M: L.M, MT: MT, Z: Z, K: L.K, bx: P.bx, cyl: P.cyl, plane: P.plane, label: P.label, button: button }, g, { EX: EX, EW: EW, ED: ED, EH: EH, EY: EY });
-    const est = L.station('est', g, o.vagas || e.ESL, { name: 'Estufa', accepts: o.accepts, open: false, ang: 0,
+    if (em) em.poe(g);
+    function pt(p) { return em ? em.ponto(p) : p; }
+    const est = L.station('est', g, (o.vagas || e.ESL).map(pt), { name: 'Estufa', accepts: o.accepts, open: false, ang: 0,
       info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C, de 16 h a 24 h. Clique nela para abrir; os botões − e + do painel mudam a temperatura.' });
     L.station('porta', e.door, [], { name: 'Porta da estufa', info: 'A estufa só seca com a porta fechada.' });
     return { est: est, door: e.door, estTex: e.estTex, BTN: BTN, topo: Z + EH + 6.2, prateleiras: e.SHELVES,
       btnHi: new T.MeshLambertMaterial({ color: MT.col('#ffc83d'), emissive: MT.col('#5a4300') }),
-      foco: { eye: [EX + EW / 2, 108, Z + 30], at: [EX + EW / 2, 18, Z + 26] } };
+      foco: { eye: pt([EX + EW / 2, 108, Z + 30]), at: pt([EX + EW / 2, 18, Z + 26]) } };
   }
 
   function rules(o) {

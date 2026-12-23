@@ -399,9 +399,8 @@
     // os dois aparelhos (models/limites.js), cada um com a sua concha, solo e ranhura
     const cheia = new Float32Array(LIM.BINS).fill(1);
     const apar = [[238, false], [270, true]].map(function (q) {
-      const a = LIM.casagrande(d, em(q[0], 40), { motor: q[1], scale: 1.45 }), cg = new T.Group(); a.g.add(cg);
-      const c = LIM.conchaCasagrande(d, cg, { soilMat: ctx.soilMat, scale: 1.45 }); c.set({ t: 1, corte: cheia, p: 0 });
-      return { a: a, cg: cg };
+      const a = LIM.casagrande(d, em(q[0], 40), { motor: q[1], scale: 1.45, soilMat: ctx.soilMat }); a.con.set({ t: 1, corte: cheia, p: 0 });
+      return a;
     });
     LIM.cinzel(d, em(248, 66)); ctx.espatula(g, 222, 62, z, 1.2);
     LIM.capsulaPorcelana(d, em(274, 68), { soilMat: ctx.soilMat }).nivel(0.7);
@@ -411,7 +410,7 @@
     ctx.capsula(g, 334, 40, z, 1.6);
     const y0 = rg.position.z;
     return function (t, k) {
-      apar.forEach(function (q, i) { const f = (t * 1.2 + i * 0.5) % 1, p = q.a.concha((f < 0.85 ? f / 0.85 : 0) * k); q.a.manivela(-t * 1.2 * 2 * Math.PI); q.cg.position.set(p.pos[0], p.pos[2], p.pos[1]); q.cg.rotation.set(p.rot[0], 0, 0); });
+      apar.forEach(function (a, i) { a.golpe(t * 1.2 + i * 0.5, k); });
       rg.position.z = y0 + Math.sin(t * 3) * 5 * k; rg.rotation.x = 0;
     };
   };

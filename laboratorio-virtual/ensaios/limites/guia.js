@@ -7,43 +7,44 @@
     function n(f) { return CAPS.filter(f).length; }
     function nLP() { const r = x.resultados(); return r.lp.length >= NLP && r.LP == null ? NLP + r.lp.length - 2 : NLP; }   // valores longe da média pedem mais um
 
-    // preparar a pasta de uma cápsula de porcelana: água, depois espátula. null quando está pronta
+    // preparar uma das porções: água, depois mistura. null quando está pronta
     function preparo(l) {
-      const id = 'porc' + l[1], e = x.estado(l);
-      if (e.z === 'alto') return ['A pasta do ' + l + ' passou do ponto. Passe o tempo (R) para ela perder água, ou espatule mais.', null, null];
-      if (!e.serve) return [S.porc[l].primeira ? 'Com a pisseta, junte água à cápsula do ' + l + ' até a borda ficar verde.' : 'Junte mais um pouco de água à cápsula do ' + l + '.', 'pisseta', id];
-      if (!x.misturada(l)) return ['Espatule a pasta do ' + l + ' por ' + (S.porc[l].primeira ? '15 min a 30 min.' : 'pelo menos 3 min.'), esp.inC === id ? null : 'esp', id];
-      return null;
+      const id = 'porc' + l[1], e = x.estado(l), p = S.porc[l];
+      if (e.z === 'alto') return ['A pasta do ' + l + ' passou do ponto. Clique na lixeira para trocá-la por solo seco.', null, 'lixo'];
+      if (!e.serve) return [p.primeira ? 'Com a pisseta, junte água ao solo seco do ' + l + ' até a borda ficar verde.' : 'Junte mais um pouco de água à pasta do ' + l + '.', 'pisseta', id];
+      return p.mexido ? null : ['Com a espátula, misture a pasta do ' + l + '.', 'esp', id];
     }
     function passoLL(held) {
-      const c = held && held.kind === 'concha_lim' ? held : [IT.conM, IT.conE].filter(function (q) { return q.sol; })[0] || IT.conM, s = c.sol;
-      if (!s) return preparo('LL') || ['Pegue a concha do aparelho e encha com a pasta do LL.', c.id, 'porcL'];
-      const cas = c.slot ? c.slot[0] : c.casa;
-      if (x.aberta(s) < 0.99) return ['Com a concha na mão, clique no cinzel para abrir a ranhura.', c.id, 'cinzel'];
-      if (!s.fim) return c.slot ? [ST[cas].motor ? 'Clique no aparelho elétrico para golpear até a ranhura fechar em 13 mm.' : 'Clique no aparelho para girar a manivela até a ranhura fechar em 13 mm.', null, cas] : ['Encaixe a concha num dos aparelhos de Casagrande.', c.id, cas];
-      if (!s.colhido) return ['Com a espátula, tire solo de junto da ranhura que fechou.', 'esp', c.id];
-      return ['Devolva o resto da pasta à cápsula do LL e limpe a concha.', c.id, 'porcL'];
+      const c = esp.carga, id = x.APS.filter(function (k) { return ST[k].sol; })[0], s = id && ST[id].sol;
+      if (c && c.de === 'resto') return ['Descarte na lixeira o solo já golpeado.', 'esp', 'lixo'];
+      if (c && c.de === 'pasta') { const v = x.APS.filter(function (k) { return !ST[k].sol; })[0]; return v ? ['Leve a pasta à concha de um dos aparelhos.', 'esp', v] : ['Devolva a pasta à cápsula do LL.', 'esp', 'porcL']; }
+      if (!s) return preparo('LL') || ['Com a espátula, pegue uma porção da pasta do LL.', 'esp', 'porcL'];
+      if (!s.liso) return ['Termine de espalhar a pasta na concha, até 10 mm no centro.', 'esp', id];
+      if (!x.aberta(s)) return ['Com o cinzel, clique no aparelho e puxe para baixo, uma vez.', 'cinzel', id];
+      if (!s.fim && s.n > 60) return ['A pasta está seca demais. Limpe a concha com a espátula.', 'esp', id];
+      if (!s.fim) return [ST[id].motor ? 'Com a mão vazia, clique no aparelho elétrico e desligue quando fechar 13 mm.' : 'Com a mão vazia, clique no aparelho e golpeie até fechar 13 mm.', null, id];
+      return s.colhido ? ['Limpe a concha com a espátula.', 'esp', id] : ['Com a espátula, tire solo de junto da ranhura que fechou.', 'esp', id];
     }
     function passoLP(held) {
       if (held && held.kind === 'bola') return held.st.quebrou && held.st.cedo ? ['Devolva os pedaços à cápsula do LP e junte água.', 'bola', 'porcP'] : ['Role a bolinha na placa de vidro até quebrar com 3 mm.', 'bola', 'vidro'];
-      return preparo('LP') || ['Clique na cápsula do LP para fazer uma bolinha de uns 10 g.', null, 'porcP'];
+      return preparo('LP') || (x.semPasta() ? ['Junte um pouco de água à pasta do LP.', 'pisseta', 'porcP'] : ['Com a mão vazia, clique na cápsula do LP para fazer uma bolinha de uns 10 g.', null, 'porcP']);
     }
     // o próximo passo: [dica, peça a pegar, onde usar]
     function next(held, spot) {
       if (S.done) return ['Ensaio concluído. Esc abre o menu para sair ou refazer.', null, null];
       if (x.session.active()) return ['Esc ou botão direito volta.', null, null];
       if (x.pesandoTodas()) return ['A balança está pesando as outras cápsulas secas.', null, null];
-      if (esp.carga) return ['Ponha o solo numa cápsula da bandeja.', 'esp', 'band'];
+      if (esp.carga && esp.carga.de === 'LL') return ['Ponha o solo numa cápsula da bandeja.', 'esp', 'band'];
       if (held && held.kind === 'bola' && held.st && held.st.quebrou && !held.st.cedo) return ['Ponha os pedaços numa cápsula da bandeja.', 'bola', 'band'];
       const est = band.slot && band.slot[0], us = x.usadas(), um = held && held.kind === 'capsula' ? held : us.filter(function (c) { return c.Mu == null; })[0];
       if (um && um.Mu == null) return ['Pese a cápsula C-' + um.n + ' com o solo úmido.', um.id, 'bal'];
-      const suja = [IT.conM, IT.conE].some(function (c) { return c.sol && c.sol.colhido; });
+      const suja = !!esp.carga || x.APS.some(function (k) { return ST[k].sol && ST[k].sol.colhido; });
       const ll = n(function (c) { return c.de === 'LL'; }), lp = n(function (c) { return c.de === 'LP'; }), faltaLP = lp < nLP();
       if (!est && !band.hot && !x.faltaSeca().length) {
         // no trecho da placa, a dica é do LP; no resto, o LL vem primeiro
         if (held && held.kind === 'bola') return passoLP(held);
         if (suja && spot !== 2) return passoLL(held);
-        if (faltaLP && (ll >= NLL || (spot === 2 && !(held && held.kind === 'concha_lim')))) return passoLP(held);
+        if (faltaLP && (ll >= NLL || spot === 2)) return passoLP(held);
         if (ll < NLL || suja) return passoLL(held);
       }
       // estufa, dessecador e pesagem seca
@@ -63,9 +64,9 @@
     function steps() {
       const r = x.resultados();
       return SYS.steps([
-        ['Juntar água e espatular a pasta do LL (15 min a 30 min)', !S.porc.LL.primeira || x.misturada('LL') ? 1 : 0, 1],
+        ['Juntar água e misturar a pasta do LL (15 min a 30 min)', S.porc.LL.primeira && !x.pontos() ? 0 : 1, 1],
         ['Fechar a ranhura em cinco umidades, de 35 a 15 golpes', Math.min(NLL, n(function (c) { return c.de === 'LL'; })), NLL],
-        ['Juntar água e espatular a pasta do LP', !S.porc.LP.primeira || x.misturada('LP') ? 1 : 0, 1],
+        ['Juntar água e misturar a pasta do LP', S.porc.LP.primeira && !n(function (c) { return c.de === 'LP'; }) ? 0 : 1, 1],
         ['Quebrar o cilindro de solo com 3 mm', Math.min(NLP, n(function (c) { return c.de === 'LP'; })), NLP],
         ['Deixar as cápsulas de 16 h a 24 h na estufa', x.usadas().length >= 8 && x.usadas().every(function (c) { return c.estOk >= 16; }) ? 1 : 0, 1],
         ['Esfriar e pesar as cápsulas secas', Math.min(8, n(function (c) { return c.Md != null; })), 8],
@@ -73,14 +74,14 @@
       ]);
     }
     function boardSteps() { const s = steps(), d = function (a, b) { return { done: s[a].done && s[b == null ? a : b].done }; }; return [d(0), d(1), d(1), d(3), d(4, 5), d(6)]; }
+    function conchaTxt(st) { const s = st.sol; return !s ? 'Concha vazia. Leve a pasta com a espátula.' : !s.liso ? 'Falta espalhar a pasta.' : s.fim ? 'A ranhura fechou com ' + s.N + ' golpes.' : x.aberta(s) ? 'Ranhura aberta. Golpeie com a mão vazia.' : 'Pasta lisa. Abra a ranhura com o cinzel.'; }
     function infoText(id) {
       const it = IT[id], st = ST[id];
-      if (st) return [st.name, id === 'porcL' || id === 'porcP' ? x.estado(st.lim).t + '.' : st.info || ''];
+      if (st) return [st.name, id === 'porcL' || id === 'porcP' ? x.estado(st.lim).t + '.' : x.APS.indexOf(id) >= 0 ? conchaTxt(st) : st.info || ''];
       switch (it.kind) {
         case 'pisseta': return ['Pisseta', 'Água destilada para as duas cápsulas de porcelana.'];
-        case 'esp': return ['Espátula', it.carga ? 'Com solo do ponto de ' + it.carga.N + ' golpes. Ponha numa cápsula.' : 'Amassa a pasta e tira solo de junto da ranhura.'];
-        case 'cinzel': return ['Cinzel', 'Abre a ranhura. Use com a concha cheia na mão.'];
-        case 'concha_lim': return [it.name, !it.sol ? 'Limpa. Encha com a pasta do LL.' : it.sol.fim ? 'Fechou com ' + it.sol.N + ' golpes.' : x.aberta(it.sol) >= 0.99 ? 'Com a ranhura aberta. Encaixe no aparelho.' : 'Com a pasta. Clique no cinzel para abrir a ranhura.'];
+        case 'esp': return ['Espátula', !it.carga ? 'Mistura a pasta, leva à concha e espalha.' : it.carga.de === 'LL' ? 'Com solo do ponto de ' + it.carga.N + ' golpes. Ponha numa cápsula.' : it.carga.de === 'resto' ? 'Com solo já golpeado. Descarte na lixeira.' : 'Com uma porção de pasta. Leve à concha.'];
+        case 'cinzel': return ['Cinzel', 'Abre a ranhura. Clique no aparelho com a pasta já lisa.'];
         case 'bola': return [it.name, it.st && it.st.quebrou ? (it.st.cedo ? 'Quebrou antes da hora. Devolva à cápsula do LP.' : 'Ponha numa cápsula da bandeja.') : 'Uns 10 g. Role na placa de vidro.'];
         case 'band_cap': return [it.name, (it.hot ? 'Quente; as alças são isoladas. ' : '') + x.usadas().length + ' de 10 cápsulas com solo.'];
         case 'capsula': return [it.name, 'Vazia: ' + num(it.tare, 2) + ' g.' + (it.de ? (it.de === 'LL' ? ' Ponto de ' + it.N + ' golpes.' : ' Limite de plasticidade.') : '') + (it.Mu != null ? ' Úmida: ' + num(it.Mu, 2) + ' g.' : '')];
@@ -98,7 +99,6 @@
       const out = [];
       if (band.slot && band.slot[0] === 'est' && !ST.est.open && S.estOk < 16) out.push(['Até 16 h na estufa', 16.05 - S.estOk]);
       if (band.slot && band.slot[0] === 'des' && band.hot) out.push(['Até as cápsulas esfriarem', 0.5]);
-      ['LL', 'LP'].forEach(function (l) { if (x.estado(l).z === 'alto') out.push(['Deixar a pasta do ' + l + ' perder água', 2]); });
       return out;
     }
     return { next: next, steps: steps, boardSteps: boardSteps, infoText: infoText, clockInfo: clockInfo, timeSugs: timeSugs };

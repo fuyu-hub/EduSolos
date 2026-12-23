@@ -233,8 +233,16 @@
     // das bancadas paradas: assim um ensaio pode ficar na bancada de verdade (o peneiramento, na de caracterização)
     const active = (o.active || []).map(function (k) { return lab.eq[k]; }).filter(Boolean)
       .concat(typeof o.hide === 'function' ? (o.hide(lab) || []) : []);
+    // leva: { equipamento: dx } — estações que passam para a bancada da frente, vazia quando o ensaio fica na de
+    // caracterização. As duas têm a parede em y = 0; só muda a posição ao longo do balcão
+    const leva = o.leva || {}, levados = Object.keys(leva).filter(function (k) { return lab.eq[k]; });
+    levados.forEach(function (k) { if (active.indexOf(lab.eq[k]) < 0) active.push(lab.eq[k]); });
     function isActive(q) { return active.indexOf(q) >= 0; }
     merger.append(keep, relLab, isActive, footEnsGeo);
+    levados.forEach(function (k) {
+      const para = new T.Matrix4().makeTranslation(leva[k], 0, 0), rel = new T.Matrix4();
+      merger.append([lab.eq[k]], function (m) { return rel.multiplyMatrices(para, m.matrixWorld); }, function () { return false; }, footEnsGeo);
+    });
 
     // ---- bancada da esquerda (300 × 90 cm na parede da frente): composta declarativamente
     // via EduSolosSceneComposer + scenes/labroom.layout.js usando modelos canônicos refinados

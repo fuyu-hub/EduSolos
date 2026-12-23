@@ -11,7 +11,7 @@
 //   sessions   junta os quatro acima: a casca só conversa com o que estiver aberto
 //   spatula    espátula dentro de um recipiente, mexendo em círculos sem salto
 //   ritmo      gesto que gira numa cadência: segurar acelera, soltar freia (ou motor ligado no clique)
-//   ajuste     levar uma quantidade ao ponto: abaixo, segurar põe; acima, tira
+//   assistir   um trabalho demorado que se vê acontecer, sem gesto (a mistura da pasta)
 //   grafico    gráfico em SVG para o caderno, com eixo comum ou logarítmico
 //   dose       mostrador comum: valor, rótulo e o quanto falta (borda verde da tela)
 //   scoopLoad  quanto solo aparece na concha
@@ -73,7 +73,7 @@
     scene.background = MT.col(o.fundo || '#cfc5b3'); scene.add(root3);
     P.lights(scene, MT, { target: o.target || [170, 60, 60], shadow: o.shadow });
     // o laboratório inteiro em volta do balcão; sem ele (testes de cena, estúdio), uma sala simples
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.hide, frame: o.bench ? 'lab' : undefined, staticOven: o.staticOven, c: 860, front: 940 }) : null;
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.hide, leva: o.leva, frame: o.bench ? 'lab' : undefined, staticOven: o.staticOven, c: 860, front: 940 }) : null;
     if (LR) {
       root3.add(LR.g); LR.env(scene, cam);
       [o.bench ? [58, 0, 482, 94] : [-2, 0, BL + 2, 94]].concat(o.mark || []).forEach(function (q) { LR.walk.mark(q[0], q[1], q[2], q[3]); });
@@ -87,6 +87,15 @@
     return Object.assign({ T: T, K: K, MT: MT, M: M, P: P, Z: Z, BL: BL, scene: scene, root3: root3, cam: cam, LR: LR,
       BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 }, BLOCKED: LR ? LR.walk.blocked : null }, kit);
   }
+  // ---- outra bancada: lugar({ x, y, giro }) leva da coordenada local (x ao longo, y a partir da parede) à da cena
+  function lugar(o) {
+    const c = Math.cos(o.giro), s = Math.sin(o.giro);
+    return { giro: o.giro, poe: function (g) { g.rotation.y = o.giro; g.position.x = o.x; g.position.z = o.y; },
+      ponto: function (p) { return [o.x + p[0] * c + p[1] * s, o.y - p[0] * s + p[1] * c, p[2]]; } };
+  }
+  // a bancada da frente (450 cm) vista por um ensaio que fica na de caracterização
+  const FRENTE = lugar({ x: 0, y: 860, giro: Math.PI / 2 });
+
   function soilGrains(L, n, r, mat) {
     const l = [];
     for (let i = 0; i < n; i++) { const g = L.P.rock(L.root3, 0, 0, r, mat); g.visible = false; l.push(g); }
@@ -223,12 +232,14 @@
         if (me.after) me.after(end); else end();
       });
     }
+    // min: a quantidade que já serve, ou uma função que diz se já serve
+    function basta() { return typeof d.min === 'function' ? d.min() : d.level() >= d.min; }
     function hold(on) {
       if (!d || !d.ready || d.closing) return;
       if (on) { d.on = true; return; }
       if (!d.on) return;
       d.on = false; stopFlow();
-      if (d.level() >= d.min) finish(true); else o.toast(d.msg.below, 'info');
+      if (basta()) finish(true); else o.toast(d.msg.below, 'info');
     }
     function tick(dt) {
       if (!d || !d.ready || d.closing) return;
@@ -238,7 +249,7 @@
         if (!d.t && o.sound) o.sound(d.snd || 'agua', 'jato');
         d.t += dt;
         const resta = d.left ? d.left() : Infinity;
-        if (resta <= 1e-6) { const ok = d.level() >= d.min; if (!ok) o.toast(d.msg.empty); finish(ok); return; }
+        if (resta <= 1e-6) { const ok = basta(); if (!ok) o.toast(d.msg.empty); finish(ok); return; }
         d.add(Math.min((typeof d.rate === 'function' ? d.rate() : d.rate) * dt, d.max - d.level(), resta));
         d.flow(an.lipW(d.tool), d.at, d.t);
         if (d.level() >= d.max - 1e-6) { o.toast(d.msg.over); finish(true); return; }
@@ -483,23 +494,14 @@
     };
   }
 
-  // ---- ajustar ao ponto. o = { onFocus, onGauge, toast }
-  // open({ focus, level(), set(v), alvo, tol, min, max, rate, gauge(v), liga(on), ok(), onClose(feito), msg: { start, below, above } })
-  function ajuste(o) {
+  // ---- assistir: um trabalho demorado que se vê acontecer, sem gesto. o = { onFocus, onGauge }
+  // open({ focus, dur (s), step(u de 0 a 1, dt), gauge(u), fim() }); fechar antes leva direto ao fim
+  function assistir(o) {
     let d = null;
-    function close(feito) { if (!d) return; const c = d; d = null; if (c.liga) c.liga(false); o.onGauge(null); o.onFocus(null); if (feito === true) c.ok(); if (c.onClose) c.onClose(feito === true); }
+    function close() { if (!d) return; const c = d; d = null; if (c.u < 1) c.step(1, 0); o.onGauge(null); o.onFocus(null); c.fim(); }
     return {
-      open: function (c) { o.onFocus(c.focus); d = Object.assign({ on: false, dir: 1 }, c); o.toast(c.msg.start, 'info'); },
-      close: function () { close(d && Math.abs(d.level() - d.alvo) <= d.tol); }, active: function () { return !!d; }, reset: function () { d = null; },
-      hold: function (on) {
-        if (!d) return;
-        const dv = d.level() - d.alvo;
-        if (on) { d.on = true; d.dir = dv > d.tol ? -1 : 1; if (d.liga) d.liga(true); return; }
-        if (!d.on) return;
-        d.on = false; if (d.liga) d.liga(false);
-        if (Math.abs(dv) <= d.tol) close(true); else o.toast(dv > 0 ? d.msg.above : d.msg.below, dv > 0 ? undefined : 'info');
-      },
-      tick: function (dt) { if (!d) return; if (d.on) d.set(Math.max(d.min, Math.min(d.max, d.level() + d.dir * d.rate * dt))); o.onGauge(d.gauge(d.level())); }
+      open: function (c) { o.onFocus(c.focus); d = Object.assign({ u: 0 }, c); }, close: close, active: function () { return !!d; }, reset: function () { d = null; },
+      tick: function (dt) { if (!d || !(dt > 0)) return; d.u = Math.min(1, d.u + dt / d.dur); d.step(d.u, dt); o.onGauge(d.gauge(d.u)); if (d.u >= 1) close(); }
     };
   }
 
@@ -557,5 +559,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, ajuste: ajuste, grafico: grafico, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);
