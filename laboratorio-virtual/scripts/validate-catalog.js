@@ -461,7 +461,7 @@ async function main() {
   assert(tatScFull.LR.hasStaticOven && umiScFull.LR.hasStaticOven, 'staticOven deveria estar ativo em tatil e umidade');
   // Ensaio 4 (pic): monta na bancada real de Caracterização (frame: 'lab') e testa helpers de animação
   const picScFull = sb.EduSolosPicScene({ T, kit: ctx.K, soils: ctx.soils, B: sb.buildLab, labOpt: {} });
-  assert(!!(picScFull.LR && picScFull.DROPS.length === 2 && picScFull.DROPS[0].x1 === 446 && picScFull.LR.hasStaticOven && picScFull.ST.disp1 && picScFull.ST.disp2 && picScFull.ST.bomba && picScFull.ST.bal && picScFull.IT.cap1 && picScFull.IT.cap2 && picScFull.IT.beq1 && picScFull.IT.beq2 && picScFull.IT.copo1 && picScFull.IT.copo2 && picScFull.IT.pic1 && picScFull.IT.pic2 && picScFull.IT.funil && picScFull.IT.contagotas && picScFull.IT.papel && picScFull.IT.termometro), 'picnometro/scene.js refs ou frame lab quebrados');
+  assert(!!(picScFull.LR && picScFull.DROPS.length === 2 && picScFull.DROPS[0].x1 === 446 && picScFull.LR.hasStaticOven && picScFull.ST.disp1 && picScFull.ST.disp2 && picScFull.ST.bomba && picScFull.ST.bal && picScFull.IT.cap1 && picScFull.IT.cap2 && picScFull.IT.beq1 && picScFull.IT.beq2 && picScFull.IT.copo1 && picScFull.IT.copo2 && picScFull.IT.pic1 && picScFull.IT.pic2 && picScFull.IT.funil && picScFull.IT.contagotas && picScFull.IT.termometro), 'picnometro/scene.js refs ou frame lab quebrados');
   picScFull.animHelpers.setVacuumHoses(true);
   picScFull.animHelpers.tickDispersor(0.05, true);
   let kpa = 0;
@@ -469,7 +469,6 @@ async function main() {
   assert(kpa > 86, 'picnometro/scene.js vacuômetro não atingiu 88 kPa: ' + kpa.toFixed(1));
   const mf = picScFull.animHelpers.meniscusFocusFor(picScFull.IT.pic1);
   assert(mf && mf.eye && mf.at && Math.abs(mf.at[2] - (picScFull.Z + 20.55)) < 1.0, 'picnometro/scene.js meniscusFocusFor fora do traço');
-  picScFull.animHelpers.wipeDrops(picScFull.IT.pic1);
 
   // Testa engine/assay-runner.js (relógio, anti-pisca da mira, lifecycle destroy chamando an.destroy e dispose seguro)
   const AR = sb.EduSolosAssayRunner;

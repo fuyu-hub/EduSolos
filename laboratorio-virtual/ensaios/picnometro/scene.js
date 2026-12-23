@@ -1,13 +1,13 @@
 // Cena 3D do Ensaio 4 — Massa específica dos sólidos < 2,0 mm (ABNT NBR 17212:2025).
 // Montada na bancada principal de 450 cm do laboratório real (frame: 'bench', active: ['pic']),
-// com 2 cápsulas (tara + Ms), 2 béqueres, 2 dispersores + 2 copos, bomba de vácuo 88 kPa,
-// 2 picnômetros de 500 cm³, funil, conta-gotas, papel absorvente e termômetro deitado.
+// com 2 cápsulas, 2 béqueres, 2 dispersores com 2 copos, bomba de vácuo, 2 picnômetros de 500 cm³,
+// funil, conta-gotas e termômetro.
 (function (root) {
   'use strict';
 
   function buildPicScene(opt) {
     const T = opt.T, K = opt.kit;
-    const SOIL = Array.isArray(opt.soils) ? opt.soils[0] : (opt.soils || { id: 'solo', n: 'Areia siltosa', c: '#8c5e3a', gs: 2.66 });
+    const SOIL = Array.isArray(opt.soils) ? opt.soils[0] : opt.soils;
     const BL = 450, Z = 90;
     const ROOM = { x0: -250, x1: 690, y0: -50, y1: 650, H: 310 };
     const scene = new T.Scene();
@@ -25,7 +25,6 @@
     const CAR = MODELS.car || MODELS.ensaiosCar;
     const REC = MODELS.recipientes;
     const BAL = MODELS.balancas;
-    const ESC = MODELS.escritorio;
     if (!CAR) throw new Error('EduSolosModels.ensaiosCar ausente. Carregue models/ensaios-car.js.');
 
     P.lights(scene, MT, { target: [210, 60, 60], shadow: { left: -280, right: 280, top: 220, bottom: -220, near: 100, far: 2600 } });
@@ -46,7 +45,8 @@
     function setPos(o, x, y, z) { o.g.position.set(x, z, y); }
     function item(id, kind, g, extra) {
       g.userData.it = id;
-      const o = Object.assign({ id: id, kind: kind, g: g, drag: true, lip: 3, hw: 4, tilt: 0.9 }, extra);
+      const hd = root.EduSolosPoses.get(kind);
+      const o = Object.assign({ id: id, kind: kind, g: g, drag: true, lip: 3, hw: 4, tilt: 0.9, holdOffset: hd[0], holdRot: hd[1] }, extra);
       IT[id] = o;
       return o;
     }
@@ -59,23 +59,8 @@
 
     // Material e geometria orgânica realista de solo arenoso/siltoso granulado (< 2,0 mm)
     function soilM() {
-      const c = new T.Color(SOIL && SOIL.c ? SOIL.c : '#8c5e3a');
-      return new T.MeshLambertMaterial({ color: c, map: (MT.tex && MT.tex.soil) || null });
+      return new T.MeshStandardMaterial({ color: MT.col(SOIL.cor), map: MT.tex.soil || null, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 });
     }
-    function makeOrganicMoundGeo(segs, amp) {
-      const geo = new T.SphereGeometry(1, segs || 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
-      const pos = geo.attributes.position;
-      const a = amp || 0.22;
-      for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
-        const r = Math.hypot(vx, vz);
-        const h = vy * (1 + a * Math.sin(vx * 7.3 + vz * 5.9) * Math.cos(vz * 8.1 - vx * 4.7) * Math.min(1, r * 1.4));
-        pos.setY(i, Math.max(0.02, h));
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
-
     const dCar = { T: T, M: M, MT: MT, P: P };
 
     // =========================================================================
@@ -84,21 +69,15 @@
 
     // 1. Caderno de ensaio (X=22, Y=72)
     const cadG = grp(root3, 22, 72, Z);
-    if (ESC && ESC.caderno) ESC.caderno({ T: T, M: M, MT: MT, bx: bx, cyl: cyl, put: put }, cadG, { angle: 0.20, scale: 1.0 });
-    else bx(cadG, -7, -9, 0, 14, 18, 0.9, M.pap || M.wall);
-    station('caderno', cadG, [], { name: 'Caderno (C)', anchor: [22, 72, Z + 2] });
+    K.caderno(cadG, 0, 0, 0);
+    station('caderno', cadG, [], { name: 'Caderno', anchor: [22, 72, Z + 2] });
 
     // 2. Bacia com amostra de solo seco ao ar (< 2,0 mm) (X=46, Y=36)
     const soloG = grp(root3, 46, 36, Z);
-    lathe(soloG, [
-      [0.01, 0.25], [7.8, 0.25], [10.4, 2.2], [11.6, 5.2], [12.0, 5.4],
-      [11.3, 5.5], [10.8, 4.9], [9.6, 2.2], [7.4, 0.65], [0.01, 0.65]
-    ], M.aluD || M.steel, 0, 0, 0, 32);
-    const soloMesh = new T.Mesh(makeOrganicMoundGeo(28, 0.24), soilM());
-    soloMesh.position.y = 0.7; soloMesh.scale.set(9.6, 3.6, 9.6); soloG.add(soloMesh);
+    REC.baciaComSolo({ M: M, lathe: lathe }, soloG, { scale: 0.72, segs: 52, soilMat: soilM() });
     station('solo', soloG, [], {
-      name: 'Amostra de solo (< 2,0 mm)',
-      anchor: [46, 36, Z + 5]
+      name: 'Bacia com a amostra',
+      anchor: [46, 36, Z + 7]
     });
 
     // 3. Concha metálica com cabo virado para o jogador (X=48, Y=70)
@@ -110,7 +89,7 @@
       : new T.Group();
     if (coSoil) coSoil.visible = false;
     item('concha', 'concha', conchaG, {
-      name: 'Concha metálica', lip: 1.6, hw: 6, tilt: 1.05,
+      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05,
       home0: [48, 70, Z], restRot: [0, Math.PI / 2, 0],
       load: false,
       show: function () { if (coSoil) coSoil.visible = !!this.load; }
@@ -119,24 +98,14 @@
     // 4. Duas cápsulas metálicas numeradas (Cápsula 1 para P-1, Cápsula 2 para P-2)
     function buildCap(id, num, x, y, tare) {
       const capG = grp(root3, x, y, Z);
-      lathe(capG, [
-        [0.01, 0.08], [2.4, 0.08], [2.9, 0], [3.2, 0.25], [3.2, 3.5], [3.35, 3.75],
-        [3.05, 3.85], [2.95, 3.5], [2.95, 0.38], [0.01, 0.38]
-      ], M.aluD || M.steel, 0, 0, 0, 32);
-      // Faixa colorida sutil para distinguir Cápsula 1 (azul) e Cápsula 2 (âmbar)
-      const bandM = MT.lamShared ? MT.lamShared(num === 1 ? '#2563eb' : '#d97706') : MT.lam(num === 1 ? '#2563eb' : '#d97706');
-      const band = new T.Mesh(new T.CylinderGeometry(3.24, 3.24, 0.55, 28, 1, true), bandM);
-      band.position.y = 2.4; capG.add(band);
-
-      const capSoil = new T.Mesh(makeOrganicMoundGeo(24, 0.20), soilM());
-      capSoil.position.y = 0.4; capSoil.scale.set(2.8, 0.01, 2.8); capSoil.visible = false; capG.add(capSoil);
+      const capSoil = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: lathe }, capG, { label: 'C-' + num, soilMat: soilM() }).soil;
       return item(id, 'capsula', capG, {
-        name: 'Cápsula ' + num + ' (P-' + num + ')', num: num, lip: 3.85, hw: 3.4, tilt: 1.2,
+        name: 'Cápsula C-' + num, num: num, lip: 3.85, hw: 3.4, tilt: 1.2,
         tare: tare, home0: [x, y, Z], soilMesh: capSoil, massG: 0,
         show: function () {
           const m = this.massG || 0;
           capSoil.visible = m > 0.5;
-          capSoil.scale.set(2.8, Math.max(0.15, Math.min(2.6, (m / 65) * 2.4)), 2.8);
+          capSoil.scale.y = Math.max(0.15, Math.min(2.9, m / 62 * 2.7));
         }
       });
     }
@@ -154,7 +123,7 @@
     const balPan = BAL_OBJ.pan;
     const balTex = BAL_OBJ.tex;
     station('bal', balG, [balPan], {
-      name: 'Balança de precisão (0,01 g)',
+      name: 'Balança de precisão',
       accepts: ['capsula', 'picnometro'],
       readout: { key: 'bal', post: 0 },
       anchor: [balPan[0], balPan[1], balPan[2] + 4],
@@ -170,7 +139,7 @@
       const g = grp(root3, x, y, Z);
       const ref = CAR.buildBequerVidro(dCar, g, { demoSoil: false, demoWater: false });
       return item(id, 'bequer', g, {
-        name: 'Béquer ' + num + ' (250 mL · P-' + num + ')', num: num, lip: 9.6, hw: 3.5, tilt: 1.0,
+        name: 'Béquer ' + num, num: num, lip: 9.6, hw: 3.5, tilt: 1.0,
         home0: [x, y, Z], ref: ref
       });
     }
@@ -182,7 +151,7 @@
     if (REC && REC.pisseta) REC.pisseta({ T: T, M: M, MT: MT, put: put, lathe: lathe }, pisG, { label: 'Água destilada' });
     else K.pisseta(pisG, 0, 0, 0);
     item('pisseta', 'pisseta', pisG, {
-      name: 'Pisseta (água destilada)', lip: 18, hw: 4.5, tilt: 0.72,
+      name: 'Pisseta', lip: 18, hw: 4.5, tilt: 0.72,
       home0: [135, 30, Z]
     });
 
@@ -191,9 +160,9 @@
       const dispY = 28, copoY = 66;
       const dG = grp(root3, x, dispY, Z);
       const dRef = CAR.buildDispersor(dCar, dG, { withCup: false });
-      const slotPos = [x, dispY + 2.5, Z + 1.9];
+      const slotPos = [x, dispY + 2.6, Z + 4.0];
       station('disp' + num, dG, [slotPos], {
-        name: 'Dispersor ' + num + ' (≥ 9 000 r/min)', num: num,
+        name: 'Dispersor ' + num, num: num,
         accepts: ['copo_disp'],
         anchor: [x, dispY + 3, Z + 16],
         ref: dRef
@@ -202,7 +171,7 @@
       const cG = grp(root3, x, copoY, Z);
       const cRef = CAR.buildCopoDispersor(dCar, cG, { demoLevel: 0 });
       item('copo' + num, 'copo_disp', cG, {
-        name: 'Copo de dispersão ' + num + ' (P-' + num + ')', num: num, lip: 18.2, hw: 4.8, tilt: 0.85,
+        name: 'Copo ' + num, num: num, lip: 18.2, hw: 4.8, tilt: 0.85,
         home0: [x, copoY, Z], ref: cRef
       });
       return dRef;
@@ -218,7 +187,7 @@
     const funG = grp(root3, 234, 72, Z);
     CAR.buildFunilVidro(dCar, funG);
     item('funil', 'funil', funG, {
-      name: 'Funil de vidro', lip: 13.5, hw: 4.3, tilt: 0.4,
+      name: 'Funil', lip: 13.5, hw: 4.3, tilt: 0.4,
       home0: [234, 72, Z]
     });
 
@@ -227,7 +196,7 @@
     const bmbG = grp(root3, BMB_X, BMB_Y, Z);
     const bmbRef = CAR.buildBombaVacuo(dCar, bmbG);
     station('bomba', bmbG, [], {
-      name: 'Bomba de vácuo (88 kPa)',
+      name: 'Bomba de vácuo',
       anchor: [BMB_X + 3, BMB_Y, Z + 16],
       ref: bmbRef
     });
@@ -240,43 +209,35 @@
     const pic1G = grp(root3, PIC1_POS[0], PIC1_POS[1], PIC1_POS[2]);
     const pic1Ref = CAR.buildPicnometro(dCar, pic1G, { label: '20 °C · P-1' });
     const pic1 = item('pic1', 'picnometro', pic1G, {
-      name: 'Picnômetro P-1 (500 cm³)', num: 1, lip: 26.5, hw: 5.2, tilt: 0.65,
+      name: 'Picnômetro P-1', num: 1, lip: 26.5, hw: 5.2, tilt: 0.65,
       home0: PIC1_POS.slice(), ref: pic1Ref
     });
 
     const pic2G = grp(root3, PIC2_POS[0], PIC2_POS[1], PIC2_POS[2]);
     const pic2Ref = CAR.buildPicnometro(dCar, pic2G, { label: '20 °C · P-2' });
     const pic2 = item('pic2', 'picnometro', pic2G, {
-      name: 'Picnômetro P-2 (500 cm³)', num: 2, lip: 26.5, hw: 5.2, tilt: 0.65,
+      name: 'Picnômetro P-2', num: 2, lip: 26.5, hw: 5.2, tilt: 0.65,
       home0: PIC2_POS.slice(), ref: pic2Ref
     });
 
     // =========================================================================
-    // POSTO 4 (X = 314..368): Conta-gotas, Papel Absorvente e Termômetro (deitado)
+    // POSTO 4 (X = 314..368): Conta-gotas e Termômetro (deitado)
     // =========================================================================
 
     // 12. Conta-gotas para ajuste fino do menisco (X=322, Y=70)
     const cgG = grp(root3, 322, 70, Z);
     const cgRef = CAR.buildContaGotas(dCar, cgG);
     item('contagotas', 'contagotas', cgG, {
-      name: 'Conta-gotas (menisco)', lip: 1.9, hw: 7.5, tilt: 0.8,
+      name: 'Conta-gotas', lip: 1.9, hw: 7.5, tilt: 0.8,
       home0: [322, 70, Z], ref: cgRef
     });
 
-    // 13. Papel absorvente dobrado (X=348, Y=68)
-    const papG = grp(root3, 348, 68, Z);
-    CAR.buildPapelAbsorvente(dCar, papG);
-    item('papel', 'papel', papG, {
-      name: 'Papel absorvente', lip: 1.6, hw: 5.5, tilt: 0.4,
-      home0: [348, 68, Z]
-    });
-
-    // 14. Termômetro 0–50 °C / 0,1 °C deitado horizontalmente na bancada (X=334, Y=42)
+    // 13. Termômetro 0–50 °C / 0,1 °C deitado horizontalmente na bancada (X=334, Y=42)
     const termG = grp(root3, 334, 42, Z + 0.55);
     if (K.termometro) K.termometro(termG, 0, 0, 0);
     termG.rotation.set(0, 0, Math.PI / 2);
     item('termometro', 'termometro', termG, {
-      name: 'Termômetro (0,1 °C)', lip: 1.2, hw: 8, tilt: 0.5,
+      name: 'Termômetro', lip: 1.2, hw: 8, tilt: 0.5,
       home0: [334, 42, Z + 0.55], restRot: [0, 0, Math.PI / 2]
     });
 
@@ -380,14 +341,9 @@
       meniscusFocusFor: function (pic) {
         const p = posOf(pic);
         return {
-          eye: [p[0], p[1] + 17, p[2] + 20.8],
+          eye: [p[0], p[1] + 15, p[2] + 20.2],   // olho na altura do traço, sem paralaxe
           at: [p[0], p[1], p[2] + 20.2]
         };
-      },
-      wipeDrops: function (pic) {
-        if (pic && pic.ref && pic.ref.parts && pic.ref.parts.gotasExt) {
-          pic.ref.parts.gotasExt.visible = false;
-        }
       }
     };
 

@@ -38,8 +38,20 @@
       })();
     }
 
-    // zoom automático em animações desativado para manter o campo de visão estável
-    function camZoom() {}
+    // Todo gesto parte da mão do jogador: o giro que aponta o bico (+x da peça) da mão para o alvo.
+    // Com a mão em cima do alvo, vale a direção da câmera.
+    function yawTo(p0, a) {
+      let dx = a[0] - p0[0], dy = a[1] - p0[1];
+      if (Math.hypot(dx, dy) < 3 && cam) { dx = a[0] - cam.position.x; dy = a[1] - cam.position.z; }
+      if (Math.hypot(dx, dy) < 3) { dx = 0; dy = -1; }
+      return Math.atan2(-dy, dx);
+    }
+    const _qa = new T.Quaternion(), _ea = new T.Euler();
+    // leva a peça da posição p0 e giro q0 até p1 com o giro (yaw, tilt), sem salto de orientação
+    function carry(h, p0, q0, p1, yaw, tilt, e, lift) {
+      setPos(h, lerp(p0[0], p1[0], e), lerp(p0[1], p1[1], e), lerp(p0[2], p1[2], e) + (lift || 0) * Math.sin(Math.PI * e));
+      h.g.quaternion.copy(q0).slerp(_qa.setFromEuler(_ea.set(0, yaw, tilt || 0)), e);
+    }
 
     // deslocamento em arco suave (sobe arcH no meio do trajeto e pousa macio no alvo com slerp de quaternion)
     function arcGlide(h, to, rot, d, done, arcH) {
@@ -181,13 +193,12 @@
       const isBowl = h && h.kind === 'saco';
       const A = isScoop ? 0.88 : (isBowl ? 1.95 : (h.tilt || 1.75));
       const lip = h.lip || 4, hw = h.hw || 0;
-      const p0 = posOf(h);
-      // Ficha 2: concha alinha longitudinalmente (bico para o alvo, cabo para a mão)
-      const yaw = isScoop ? Math.atan2(-(a[1] - p0[1]), a[0] - p0[0]) : 0;
+      const p0 = posOf(h), q0 = h.g.quaternion.clone();
+      const yaw = yawTo(p0, a);
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const reach = isScoop ? (hw + 2.5) : (hw * Math.cos(A) + lip * Math.sin(A));
-      const bx = isScoop ? (a[0] - reach * cosY) : (a[0] - reach);
-      const by = isScoop ? (a[1] + reach * sinY) : a[1];
+      const bx = a[0] - reach * cosY;
+      const by = a[1] + reach * sinY;
       const bz = isScoop ? (a[2] + 7.5) : (a[2] + (isBowl ? 12.0 : 5.5) - (-hw * Math.sin(A) + lip * Math.cos(A)));
       let mid = o.mid;
       let soilMesh = null, soilY0 = 1;
@@ -202,10 +213,7 @@
       const startTilt = isScoop ? 0.09 : (isBowl ? -0.26 : 0);
       const steps = [
         [0.26, function (k) {
-          const e = sm(k);
-          const lift = (isBowl ? 8 : 6) * Math.sin(Math.PI * e);
-          setPos(h, lerp(p0[0], bx, e), lerp(p0[1], by, e), lerp(p0[2], bz, e) + lift);
-          h.g.rotation.set(0, yaw * e, startTilt * e);
+          carry(h, p0, q0, [bx, by, bz], yaw, startTilt, sm(k), isBowl ? 8 : 6);
         }],
         [0.28, function (k) {
           const e = sm(k);
@@ -235,7 +243,7 @@
       }
       steps.push([0.28, function (k) {
         const e = sm(k);
-        h.g.rotation.set(0, yaw * (1 - e), lerp(-A, 0, e));
+        h.g.rotation.set(0, yaw, lerp(-A, 0, e));
         grains.forEach(function (g) { g.visible = false; });
         hideStream();
       }]);
@@ -248,8 +256,8 @@
     // Ficha 1: encher a concha alinhada pelo eixo longitudinal, mergulho em arco e preenchimento sincronizado
     function scoopFrom(h, top, o) {
       o = o || {};
-      const p0 = posOf(h);
-      const yaw = Math.atan2(-(top[1] - p0[1]), top[0] - p0[0]);
+      const p0 = posOf(h), q0 = h.g.quaternion.clone();
+      const yaw = yawTo(p0, top);
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const startX = top[0] - 8 * cosY, startY = top[1] + 8 * sinY, startZ = top[2] + 10;
       let mid = o.mid;
@@ -259,10 +267,7 @@
       }
       seq([
         [0.25, function (k) {
-          const e = sm(k);
-          const lift = 6 * Math.sin(Math.PI * e);
-          setPos(h, lerp(p0[0], startX, e), lerp(p0[1], startY, e), lerp(p0[2], startZ, e) + lift);
-          h.g.rotation.set(0, yaw * e, -0.44 * e); // -25° ponta para baixo
+          carry(h, p0, q0, [startX, startY, startZ], yaw, -0.44, sm(k), 6); // -25° ponta para baixo
         }],
         [0.40, function (k) {
           const e = sm(k);
@@ -287,22 +292,25 @@
         }]
       ], function () {
         grains.forEach(function (g) { g.visible = false; });
-        h.g.rotation.set(0, 0, 0);
+        h.g.rotation.set(0, yaw, 0);
         if (o.done) o.done();
       });
     }
-    // esguichar com a pisseta: ela vai para o lado do alvo, aperta (encolhe um pouco) e sai um filete contínuo do bico
-    // h.lip e h.hw marcam o bico; o = { mid, done, dur, side, zoom }
+    // esguichar com a pisseta: sai da mão, o bico fica logo antes do alvo e o corpo do lado do jogador
+    // o = { mid, done, dur, onProgress, color }
     const drops = opt.drops || [];
+    const FLOOR = opt.floorZ != null ? opt.floorZ : 90;   // tampo da bancada: o frasco não entra nele
     function squirt(h, a, o) {
       o = o || {};
-      const p0 = posOf(h), dur = o.dur || 0.9;
-      const side = o.side || [-9, 4, 14];
-      const base = [a[0] + side[0], a[1] + side[1], a[2] + side[2]];
+      const p0 = posOf(h), q0 = h.g.quaternion.clone(), dur = o.dur || 0.9, TILT = 0.5;
+      const sock = h.g.getObjectByName && h.g.getObjectByName('socket_bico');
+      const sx = sock ? sock.position.x : (h.hw || 0), sy = sock ? sock.position.y : (h.lip || 0);
+      const tx = sx * Math.cos(TILT) + sy * Math.sin(TILT), tz = sy * Math.cos(TILT) - sx * Math.sin(TILT);
+      const yaw = yawTo(p0, a), reach = tx + 2.5;
+      const base = [a[0] - reach * Math.cos(yaw), a[1] + reach * Math.sin(yaw), Math.max(FLOOR + 2.4, a[2] + 5 - tz)];
       let mid = o.mid;
-      if (o.zoom !== false) camZoom(dur + 0.65, o.zoomFov);
       seq([
-        [0.32, function (k) { const e = sm(k); setPos(h, lerp(p0[0], base[0], e), lerp(p0[1], base[1], e), lerp(p0[2], base[2], e)); h.g.rotation.set(0, 0, -0.5 * e); }],
+        [0.32, function (k) { carry(h, p0, q0, base, yaw, -TILT, sm(k), 3); }],
         [dur, function (k) {
           h.g.scale.set(1 - 0.08 * Math.sin(Math.PI * Math.min(1, k * 1.4)), 1, 1 - 0.08 * Math.sin(Math.PI * Math.min(1, k * 1.4)));
           if (o.onProgress) o.onProgress(k);
@@ -319,7 +327,7 @@
             });
           }
         }],
-        [0.24, function (k) { h.g.scale.set(1, 1, 1); h.g.rotation.z = -0.5 * (1 - sm(k)); hideStream(); drops.forEach(function (d) { d.visible = false; }); }]
+        [0.24, function (k) { h.g.scale.set(1, 1, 1); h.g.rotation.set(0, yaw, -TILT * (1 - sm(k))); hideStream(); drops.forEach(function (d) { d.visible = false; }); }]
       ], o.done);
     }
 
@@ -400,7 +408,8 @@
       lerp: lerp,
       anim: anim,
       seq: seq,
-      camZoom: camZoom,
+      yawTo: yawTo,
+      carry: carry,
       glide: glide,
       arcGlide: arcGlide,
       vaporPlume: vaporPlume,

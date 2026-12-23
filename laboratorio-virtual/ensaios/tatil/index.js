@@ -2,7 +2,6 @@
 // Usa o motor (engine/) e os arquivos deste ensaio (scene.js, rules.js, notebook.js), como o ensaio 1.
 // Clique curto: pega, usa ou observa (na bacia, pega um punhado; no torrão, leva o torrão à mão). Segurar o
 // clique com algo na mão: esfrega o punhado (vista ampliada, lupa.js), aperta o torrão ou agita a proveta.
-// Segurar o clique na bacia de areia procura torrão.
 // O caderno (C) abre com o cursor para marcar a classificação.
 (function (root) {
   function make(o) {
@@ -31,12 +30,12 @@
     const ghost = AR.createGhost(T, sc);
     const HOLD_MIN = 0.22;
 
-    function renderCad() { const S = rules.getState(); hud.setNotebook(NB.html(S, sc, rules), S.logs.length); }
+    function renderCad() { const S = rules.getState(); hud.setNotebook(hud.isCadOpen() ? NB.html(S, sc, rules) : '', S.logs.length); }
 
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: 'Ensaio 2', wideCad: true,
       title: 'Ensaio 2 · Identificação tátil-visual',
-      controls: [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Esfregar / apertar / agitar'], ['Scroll', 'Girar ao pousar'], ['G', 'Guia 3D'], ['Botão direito', 'Aproximar'],
+      controls: [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Segurar', 'Esfregar / apertar / agitar'], ['Scroll', 'Girar ao pousar'], ['G', 'Seta-guia'], ['Botão direito', 'Aproximar'],
         ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']],
       onExit: function () { exit(); },
       onCad: function () { hud.toggleCad(renderCad); },
@@ -48,7 +47,7 @@
       onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!lc.isOpen()) return; if (on && inspector.isActive()) inspector.close(); fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
       guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
-      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info'); },
+      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); },
       onOrganize: function () { organizeBench(); },
       onReset: function () { reset(); }
     });
@@ -298,7 +297,6 @@
     }
 
     function timeWin(on) { clock.win(on); }
-    function stepTime(dt) { return clock.step(dt); }
 
     // ---- ponteiro
     const on = io.on;
@@ -393,7 +391,6 @@
         if (hold.u >= 1 && !hold.done) { hold.done = true; rules.rubDone(held); }
         return;
       }
-      if (first && SND) { const rk = rules.rubKind(hold.tg, hold.hk); if (rk) SND.rub(rk); }
       if (hold.u >= 1) { const h = hold; hold = null; rules.holdEnd(h.tg, h.hk, 1); if (SND) SND.stopRub(); }
     }
     // a proveta tampada na frente da câmera: gira para a esquerda até ficar de ponta-cabeça e volta, subindo e descendo
@@ -477,7 +474,7 @@
       if (k === 'g') {
         const on = guideArrow.toggle();
         hud.setGuide3d(on);
-        hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info');
+        hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
         return;
       }
       if (k === 'r') { timeWin(true); return; }
@@ -593,14 +590,13 @@
     const lc = AR.createLifecycle({
       stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND,
       enterText: 'Preparando a bancada da identificação tátil-visual…',
-      enterToast: 'Três amostras cegas: A, B e C. Faça os testes e diga no caderno (C) qual é cada solo.',
       onReset: function () { open = true; reset(); },
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; },
       onBeforeExit: function () { clearTimeout(resT); clearTimeout(rubSndT); if (SND) SND.stopRub(); LUPA.close(); inspector.close(); ghost.hide(); guideArrow.reset(); open = false; },
       onBeforeDestroy: function () { clearTimeout(resT); clearTimeout(rubSndT); if (SND) SND.stopRub(); LUPA.close(); inspector.close(); ghost.destroy(); guideArrow.reset(); open = false; },
-      onFrame: onFrame
+      steps: rules.steps, onFrame: onFrame
     });
     function enter(onBack) { lc.enter(onBack); }
     function exit(after) { lc.exit(after); }

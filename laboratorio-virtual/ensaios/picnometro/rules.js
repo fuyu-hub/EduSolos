@@ -1,7 +1,5 @@
 // Regras físicas e normativas do Ensaio 4 — Massa específica dos sólidos < 2,0 mm (ABNT NBR 17212:2025).
-// Paridade completa com os Ensaios 1–3: tara das 2 cápsulas vazias (Mc), 2 béqueres (12 h),
-// 2 dispersores + 2 copos (15 min), ciclos de vácuo 88 kPa com som e bolhas, nível de água gradual,
-// card de estabilidade da balança (· … / · ESTÁVEL) e repetibilidade <= 0,02 g/cm³.
+// Duas determinações (P-1 e P-2), cada uma com as peças do mesmo número. Vale a seção 5.2 da norma.
 (function (root) {
   'use strict';
 
@@ -83,11 +81,16 @@
   }
 
   function createPicRules(sc, an, hud, cb) {
-    const IT = sc.IT, ST = sc.ST;
-    const SOIL = sc.SOIL || { id: 'solo', n: 'Areia siltosa', c: '#8c5e3a', gs: 2.66 };
-    const RHO_ALVO = SOIL.gs || 2.66;
-    const TIPO_SOLO = /argil|silte|fino/i.test(SOIL.n || '') && !/areia/i.test(SOIL.n || '') ? 'argiloso' : 'arenoso';
-    const TEMP_AMB = 22.0;
+    const IT = sc.IT, ST = sc.ST, SOIL = sc.SOIL;
+    const RHO_ALVO = SOIL.Gs || 2.66, WH = SOIL.WH || 0;
+    const ARENOSO = SOIL.id === 'arenoso' || SOIL.id === 'areia_argilosa' || SOIL.id === 'pedregulho';
+    const MS_ALVO = ARENOSO ? 60 : 50;      // massa seca pedida em 5.2.1
+    const TEMP_AMB = 22.0, REPOUSO = 0.5;   // h até a temperatura igualar (a norma não fixa o tempo)
+
+    // níveis no picnômetro, em cm a partir do fundo: metade do volume, 1 cm abaixo da base do gargalo (14 cm),
+    // 1 cm abaixo do traço e a base do menisco no traço (5.2.8, 5.2.9, 5.2.10 e 5.2.12)
+    const Y = { meio: 4.6, gargalo: 13.0, perto: 19.2, traco: 20.2 };
+    const TOL = 0.05, GOTA = 0.03, T_GOTA = 0.15;
 
     const PIC_CALIB = {
       1: { num: 1, nome: 'P-1', massaVazio: 172.45, vol20: 500.04 },
@@ -95,945 +98,567 @@
     };
 
     let rnd = Math.random;
-    let balSettle = null;
+    let balSettle = null, vacAnim = null, drop = null;
     const dispAnims = { 1: null, 2: null };
-    let vacAnim = null;
     const lastR = { bal: '0,00 g' };
 
     function mkRep(num) {
       return {
-        num: num,
-        Mc: null, Mcs: null, Ms: null,
+        num: num, Mc: null, Mcs: null, Mu: null, Ms: null,
         beqHasSoil: false, beqHasWater: false, beqImmH: 0,
         copoHasSusp: false, copoDispersed: false, copoOnDisp: null,
-        noPic: false, vac1: false, agua2: false, vac2: false,
-        menisco: false, limpo: false,
-        M2: null, T: null, M1: null, rhoW: null, rhoS: null,
-        _sim: null
+        noPic: false, vac1: false, agua2: false, vac2: false, agua3: false, rep: 0,
+        nivel: 0, menisco: false,
+        M2: null, T: null, M1: null, rhoW: null, rhoS: null, _sim: null
       };
     }
-
-    const S = {
-      h: 0,
-      balItem: null,
-      funilOn: null,
-      reps: { 1: mkRep(1), 2: mkRep(2) },
-      issues: [],
-      logs: [],
-      done: false
-    };
-
-    const posOf = sc.posOf, setPos = sc.setPos;
-    const glide = an.glide, arcGlide = an.arcGlide;
+    const S = {};
+    const REPS = [1, 2];
+    const posOf = sc.posOf, setPos = sc.setPos, glide = an.glide, arcGlide = an.arcGlide;
 
     function snd(k, a) { if (cb && cb.sound) cb.sound(k, a); }
     function addIssue(msg) { if (S.issues.indexOf(msg) < 0) S.issues.push(msg); }
-    function note(msg) {
-      S.logs.push(msg);
-      hud.toast('Anotado no caderno: ' + msg, 'ok');
-      if (cb && cb.onCad) cb.onCad();
-    }
-
+    function cad() { if (cb && cb.onCad) cb.onCad(); }
+    function regrab(it) { if (cb && cb.onRegrab) cb.onRegrab(it); cad(); }
+    function note(msg) { S.logs.push(msg); hud.toast('Anotado no caderno: ' + msg, 'ok'); cad(); }
+    // o solo desta determinação já saiu da cápsula
+    function moved(r) { return r.beqHasSoil || r.copoHasSusp || r.noPic; }
     function topOf(id, dz) {
       const it = IT[id];
       if (it) { const p = posOf(it); return [p[0], p[1], p[2] + (it.lip || 4) + (dz || 0)]; }
-      const s = ST[id];
-      if (s && s.anchor) return [s.anchor[0], s.anchor[1], s.anchor[2] + (dz || 0)];
-      return [0, 0, sc.Z + 10];
+      const a = ST[id].anchor; return [a[0], a[1], a[2] + (dz || 0)];
     }
 
-    function computePicMass(pic) {
-      const r = S.reps[pic.num];
-      const cal = PIC_CALIB[pic.num];
-      if (!r.noPic) return cal.massaVazio;
-      if (!r.menisco) return Number((cal.massaVazio + (r.agua2 ? 430 : 255) + (r.Ms || 55)).toFixed(2));
+    // ================================================= massas e balança
+    function simular(r) {
       if (!r._sim) {
-        const vacFactor = (r.vac1 ? 0.5 : 0) + (r.vac2 ? 0.5 : 0);
-        r._sim = gerarRepeticao(RHO_ALVO, TIPO_SOLO, TEMP_AMB, vacFactor >= 1, {
-          Ms: r.Ms || (TIPO_SOLO === 'arenoso' ? 60 : 50),
-          massaVazio: cal.massaVazio,
-          vol20: cal.vol20,
-          vacFactor: vacFactor,
-          rnd: rnd
+        const cal = PIC_CALIB[r.num];
+        r._sim = gerarRepeticao(RHO_ALVO, ARENOSO ? 'arenoso' : 'argiloso', TEMP_AMB, true, {
+          Ms: r.Ms, massaVazio: cal.massaVazio, vol20: cal.vol20, vacFactor: (r.vac1 ? 0.5 : 0) + (r.vac2 ? 0.5 : 0), rnd: rnd
         });
       }
-      return r._sim.M2;
+      return r._sim;
     }
-
+    function picMass(it) {
+      const r = S.reps[it.num], cal = PIC_CALIB[it.num];
+      if (!r.noPic) return cal.massaVazio;
+      if (r.menisco) return simular(r).M2;
+      return Number((cal.massaVazio + (r.agua3 ? 497 : r.agua2 ? 470 : 230) + r.Ms * 0.62).toFixed(2));
+    }
     function itemMass(it) {
       if (!it) return 0;
-      if (it.kind === 'capsula') return Number(((it.tare || 0) + (it.massG || 0)).toFixed(2));
-      if (it.kind === 'picnometro') return computePicMass(it);
-      return 0;
+      if (it.kind === 'capsula') return Number((it.tare + (it.massG || 0)).toFixed(2));
+      return it.kind === 'picnometro' ? picMass(it) : 0;
     }
-
-    function paintBalDisplay(g, settling, hasItem) {
-      const lcdTxt = fmtNum(g, 2) + ' g';
-      lastR.bal = settling
-        ? (lcdTxt + ' · …')
-        : (lcdTxt + (hasItem ? ' · ESTÁVEL' : ''));
-      if (sc.balTex) {
-        if (sc.balTex.userData && sc.balTex.userData.paint) {
-          sc.balTex.userData.paint(lcdTxt, !settling);
-        } else if (sc.redraw) {
-          sc.redraw(sc.balTex, lcdTxt);
-        }
-      }
-      if (cb && cb.onReadouts) cb.onReadouts(lastR);
-    }
-
     function readouts() {
-      const it = S.balItem ? IT[S.balItem] : null;
-      if (balSettle && balSettle.item === it) {
-        paintBalDisplay(balSettle.disp, true, true);
-        return lastR;
-      }
-      paintBalDisplay(it ? itemMass(it) : 0, false, !!it);
+      const it = S.balItem ? IT[S.balItem] : null, moving = !!(balSettle && balSettle.item === it);
+      const txt = fmtNum(moving ? balSettle.disp : itemMass(it), 2) + ' g';
+      lastR.bal = txt + (moving ? ' · …' : it ? ' · ESTÁVEL' : '');
+      if (sc.balTex) sc.redraw(sc.balTex, txt);
+      if (cb && cb.onReadouts) cb.onReadouts(lastR);
       return lastR;
     }
-
-    function syncVisuals() {
-      ['cap1', 'cap2', 'concha'].forEach(function (id) {
-        if (IT[id] && IT[id].show) IT[id].show();
-      });
-      [1, 2].forEach(function (n) {
-        const r = S.reps[n];
-        const beq = IT['beq' + n];
-        if (beq && beq.ref && beq.ref.setState) {
-          beq.ref.setState(!!r.beqHasSoil, r.beqHasWater ? 0.68 : 0, !!(r.beqHasSoil && r.beqHasWater));
-        }
-        const copo = IT['copo' + n];
-        if (copo && copo.ref && copo.ref.setLevel) {
-          copo.ref.setLevel(r.copoHasSusp ? 0.72 : 0, r.copoDispersed ? 'dispersed' : true);
-        }
-        const pic = IT['pic' + n];
-        if (pic && pic.ref) {
-          const lv = r.menisco ? 1.0 : (r.agua2 ? 0.82 : (r.noPic ? 0.48 : 0));
-          const hasDrops = r.menisco && !r.limpo;
-          if (pic.ref.setLevel) pic.ref.setLevel(lv, !!r.noPic);
-          if (pic.ref.parts) {
-            if (pic.ref.parts.solo) pic.ref.parts.solo.visible = !!r.noPic;
-            if (pic.ref.parts.gotasExt) pic.ref.parts.gotasExt.visible = !!hasDrops;
-          }
-        }
-      });
-    }
-
-    function reset() {
-      S.h = 0; S.balItem = null; S.funilOn = null;
-      S.reps = { 1: mkRep(1), 2: mkRep(2) };
-      S.issues = []; S.logs = []; S.done = false;
-      balSettle = null; dispAnims[1] = null; dispAnims[2] = null; vacAnim = null;
-      if (ST.bal && ST.bal.slots[0]) ST.bal.slots[0].it = null;
-      if (ST.disp1 && ST.disp1.slots[0]) ST.disp1.slots[0].it = null;
-      if (ST.disp2 && ST.disp2.slots[0]) ST.disp2.slots[0].it = null;
-      if (IT.cap1) IT.cap1.massG = 0;
-      if (IT.cap2) IT.cap2.massG = 0;
-      if (IT.concha) IT.concha.load = false;
-      snd('stopBombaVacuo');
-      snd('stopRub');
-      sc.animHelpers.setVacuumHoses(false, false, false);
-      sc.animHelpers.tickDispersor(1, 0.016, false);
-      sc.animHelpers.tickDispersor(2, 0.016, false);
-      sc.animHelpers.tickVacuum(0.5, false, 0, 0, 0);
-      syncVisuals();
-      readouts();
-    }
-
-    function onPick(it) {
-      if (!it) return null;
-      if (it.kind === 'copo_disp') {
-        const dNum = S.reps[it.num].copoOnDisp;
-        if (dNum && dispAnims[dNum]) return 'Aguarde o dispersor ' + dNum + ' terminar o ciclo de 15 min.';
-      }
-      if (it.kind === 'picnometro' && vacAnim) return 'Aguarde o ciclo de vácuo (88 kPa) terminar.';
-      unseat(it);
-      return null;
-    }
-
-    function onDrop(it) { unseat(it); }
-
-    function unseat(it) {
-      if (!it) return;
-      if (S.balItem === it.id) {
-        S.balItem = null;
-        if (ST.bal && ST.bal.slots[0]) ST.bal.slots[0].it = null;
-        balSettle = null;
-        readouts();
-      }
-      if (it.kind === 'copo_disp') {
-        const r = S.reps[it.num];
-        if (r && r.copoOnDisp) {
-          const stD = ST['disp' + r.copoOnDisp];
-          if (stD && stD.slots[0] && stD.slots[0].it === it) stD.slots[0].it = null;
-          r.copoOnDisp = null;
-        }
-      }
-      if (it.id === 'funil' && S.funilOn) S.funilOn = null;
-    }
-
-    function returnHome(it, o, onDone) {
-      unseat(it);
-      const hp = (o && o.freeSpotNear) ? o.freeSpotNear(it.home0, it) : it.home0;
-      const rr = it.restRot || [0, 0, 0];
-      glide(it, [hp[0], hp[1], hp[2]], rr, 0.30, onDone);
-    }
-
     function startBalSettle(it) {
       const target = itemMass(it);
       balSettle = { item: it, t: 0, dur: 0.85, target: target, disp: target * 0.90 };
       readouts();
     }
-
     function onBalSettled(it) {
-      if (!it) return;
-      snd('balancaEstavel');
-      readouts();
+      snd('balancaEstavel'); readouts();
+      const g = itemMass(it), r = S.reps[it.num];
       if (it.kind === 'capsula') {
-        const r = S.reps[it.num];
-        const gross = itemMass(it);
-        const mSolo = Number((it.massG || 0).toFixed(2));
-        if (mSolo < 0.5) {
-          if (r.Mc == null) {
-            r.Mc = gross;
-            note('cápsula ' + it.num + ' vazia (tara), ' + fmtNum(gross, 2) + ' g.');
-          } else {
-            hud.toast('Cápsula ' + it.num + ' vazia: ' + fmtNum(gross, 2) + ' g. Encha com solo (< 2,0 mm) usando a concha.', 'info');
-          }
+        if (moved(r)) return;                       // cápsula já usada: a pesagem não muda a determinação
+        if ((it.massG || 0) < 0.5) {
+          if (r.Mc == null) { r.Mc = g; note('cápsula C-' + it.num + ' vazia, ' + fmtNum(g, 2) + ' g.'); }
           return;
         }
-        if (r.Mc == null) {
-          addIssue('A cápsula ' + it.num + ' foi pesada com solo sem a tara da cápsula vazia antes.');
-          r.Mc = it.tare;
-        }
-        r.Mcs = gross;
-        r.Ms = Number((gross - r.Mc).toFixed(2));
-        note('cápsula ' + it.num + ' com solo seco, ' + fmtNum(gross, 2) + ' g (Ms = ' + fmtNum(r.Ms, 2) + ' g).');
+        if (r.Mc == null) { addIssue('A cápsula C-' + it.num + ' foi pesada com solo sem ter sido pesada vazia antes.'); r.Mc = it.tare; }
+        if (r.Mcs === g) return;
+        r.Mcs = g; setSolo(r, g - r.Mc);
+        note('cápsula C-' + it.num + ' com solo, ' + fmtNum(g, 2) + ' g.');
         return;
       }
-      if (it.kind === 'picnometro') {
+      if (!r.menisco) { hud.toast('Acerte o menisco do P-' + it.num + ' no traço antes de pesar.'); return; }
+      if (r.M2 != null) return;
+      r.M2 = g;
+      note('picnômetro P-' + it.num + ' com solo e água (M2), ' + fmtNum(g, 2) + ' g.');
+      tryFinish(r);
+    }
+    // 5.2.4: a amostra vem seca ao ar; a umidade do restante (NBR 6457) leva a massa pesada à massa seca
+    function setSolo(r, m) { r.Mu = Number(m.toFixed(2)); r.Ms = Number((r.Mu / (1 + WH)).toFixed(2)); }
+    function tryFinish(r) {
+      if (r.Ms == null || r.M2 == null || r.T == null || r.rhoS != null) return;
+      const denom = r.M1 - r.M2 + r.Ms;
+      r.rhoS = denom > 0.01 ? Number(((r.Ms / denom) * r.rhoW).toFixed(3)) : 0;
+      note('P-' + r.num + ', ρs = ' + fmtNum(r.rhoS, 3) + ' g/cm³.');
+      if (S.reps[1].rhoS == null || S.reps[2].rhoS == null || S.done) return;
+      S.done = true;
+      const v = validarEnsaio(S.reps[1], S.reps[2]);
+      if (!v.satisfatorio) addIssue('As duas determinações diferem em ' + fmtNum(v.diferenca, 3) + ' g/cm³; a norma aceita até 0,02 g/cm³. Repita o ensaio.');
+      cad();
+      if (cb && cb.onDone) cb.onDone();
+    }
+
+    // ================================================= aparência e estado
+    function syncVisuals() {
+      ['cap1', 'cap2', 'concha'].forEach(function (id) { IT[id].show(); });
+      REPS.forEach(function (n) {
+        const r = S.reps[n], pic = IT['pic' + n];
+        IT['beq' + n].ref.setState(r.beqHasSoil, r.beqHasWater ? 0.68 : 0, r.beqHasSoil && r.beqHasWater);
+        IT['copo' + n].ref.setLevel(r.copoHasSusp ? 0.72 : 0, r.copoDispersed ? 'dispersed' : true);
+        pic.ref.setY(r.nivel, true);
+        pic.ref.parts.solo.visible = r.noPic;
+      });
+    }
+    function reset() {
+      Object.assign(S, { h: 0, balItem: null, funilOn: null, reps: { 1: mkRep(1), 2: mkRep(2) }, issues: [], logs: [], done: false });
+      balSettle = null; vacAnim = null; drop = null; dispAnims[1] = dispAnims[2] = null;
+      ['bal', 'disp1', 'disp2'].forEach(function (k) { ST[k].slots[0].it = null; });
+      IT.cap1.massG = 0; IT.cap2.massG = 0; IT.concha.load = false;
+      IT.contagotas.ref.parts.bulbo.scale.set(1, 1, 1);
+      snd('stopBombaVacuo'); snd('stopRub');
+      const H = sc.animHelpers;
+      H.setVacuumHoses(false); H.tickDispersor(1, 0.016, false); H.tickDispersor(2, 0.016, false); H.tickVacuum(0.5, false);
+      syncVisuals(); readouts();
+    }
+    // devolve a recusa, ou null se dá para pegar
+    function onPick(it) {
+      if (it.kind === 'copo_disp' && dispAnims[S.reps[it.num].copoOnDisp]) return 'Espere o dispersor terminar os 15 min.';
+      if (it.kind === 'picnometro' && vacAnim) return 'Espere o vácuo terminar.';
+      if (it.kind === 'picnometro' && S.funilOn === it.id) return 'Tire o funil do P-' + it.num + ' antes.';
+      unseat(it);
+      return null;
+    }
+    function unseat(it) {
+      if (S.balItem === it.id) { S.balItem = null; ST.bal.slots[0].it = null; balSettle = null; readouts(); }
+      if (it.kind === 'copo_disp') {
         const r = S.reps[it.num];
-        if (!r.menisco) {
-          hud.toast('Picnômetro P-' + it.num + ': ' + fmtNum(itemMass(it), 2) + ' g (ajuste o menisco antes de registrar M2).', 'info');
-          return;
-        }
-        if (!r.limpo) addIssue('Picnômetro P-' + it.num + ' pesado sem secar as gotas externas com papel absorvente.');
-        r.M2 = computePicMass(it);
-        note('picnômetro P-' + it.num + ' (M2), ' + fmtNum(r.M2, 2) + ' g.');
-        tryFinishRep(r);
+        if (r.copoOnDisp) { ST['disp' + r.copoOnDisp].slots[0].it = null; r.copoOnDisp = null; }
       }
+      if (it.id === 'funil') S.funilOn = null;
+    }
+    function returnHome(it, o, done) {
+      unseat(it);
+      const hp = o && o.freeSpotNear ? o.freeSpotNear(it.home0, it) : it.home0;
+      glide(it, [hp[0], hp[1], hp[2]], it.restRot || [0, 0, 0], 0.30, done);
     }
 
-    function tryFinishRep(r) {
-      if (r.Ms != null && r.M2 != null && r.T != null && r.rhoS == null) {
-        const cal = PIC_CALIB[r.num];
-        r.rhoW = getRhoAgua(r.T);
-        r.M1 = getM1Calibrado(r.T, cal.massaVazio, cal.vol20);
-        const denom = r.M1 - r.M2 + r.Ms;
-        r.rhoS = denom > 0.01 ? Number(((r.Ms / denom) * r.rhoW).toFixed(3)) : 0;
-        snd('beep');
-        note('P-' + r.num + ' concluído: ρs = ' + fmtNum(r.rhoS, 3) + ' g/cm³ (T = ' + fmtNum(r.T, 1) + ' °C).');
-        if (S.reps[1].rhoS != null && S.reps[2].rhoS != null && !S.done) {
-          S.done = true;
-          const val = validarEnsaio(S.reps[1], S.reps[2]);
-          if (!val.satisfatorio) {
-            addIssue('Diferença entre determinações |ρs1 − ρs2| = ' + fmtNum(val.diferenca, 3) + ' g/cm³ (> 0,02 g/cm³ — repetir ensaio conforme NBR 17212:2025).');
-          }
-          if (cb && cb.onCad) cb.onCad();
-          if (cb && cb.onDone) cb.onDone();
-        }
-      }
-    }
-
-    // ---- Interações de clique direto (mão vazia)
+    // ================================================= clique de mão vazia nos equipamentos
     function tap(tg) {
       if (tg === 'disp1' || tg === 'disp2') {
-        const dNum = tg === 'disp1' ? 1 : 2;
-        if (dispAnims[dNum]) { hud.toast('Dispersor ' + dNum + ' em operação (≥ 9 000 r/min)…', 'info'); return true; }
-        const stD = ST[tg];
-        const cup = stD && stD.slots[0] ? stD.slots[0].it : null;
-        if (!cup) { hud.toast('Encaixe um copo de dispersão com suspensão na base do dispersor ' + dNum + ' primeiro.', 'info'); return true; }
+        const d = tg === 'disp1' ? 1 : 2, cup = ST[tg].slots[0].it;
+        if (dispAnims[d]) { hud.toast('Dispersor ligado. Espere os 15 min.', 'info'); return true; }
+        if (!cup) { hud.toast('Encaixe um copo com a amostra no dispersor.'); return true; }
         const r = S.reps[cup.num];
-        if (!r.copoHasSusp) { hud.toast('O copo ' + cup.num + ' está vazio. Despeje o béquer imerso primeiro.', 'info'); return true; }
-        if (r.copoDispersed) { hud.toast('A suspensão do copo ' + cup.num + ' já está dispersa. Transfira com o funil para o picnômetro.', 'info'); return true; }
-        dispAnims[dNum] = { t: 0, dur: 2.6, repNum: cup.num };
+        if (!r.copoHasSusp) { hud.toast('O copo está vazio. Despeje o béquer nele antes.'); return true; }
+        if (r.copoDispersed) { hud.toast('Esta amostra já foi dispersa. Passe ao picnômetro com o funil.', 'info'); return true; }
+        dispAnims[d] = { t: 0, dur: 2.6, rep: cup.num };
         snd('rub', 'forte');
-        hud.toast('Dispersor ' + dNum + ' ligado a 10 000 r/min (ciclo de 15 min)…', 'ok');
+        hud.toast('Dispersando por 15 min.', 'info');
         return true;
       }
-
       if (tg === 'bomba') {
-        if (vacAnim) { hud.toast('Bomba de vácuo operando em 88 kPa (66 cm Hg)…', 'info'); return true; }
-        const r1 = S.reps[1], r2 = S.reps[2];
-        const anyIn = r1.noPic || r2.noPic;
-        if (!anyIn) { hud.toast('Transfira a suspensão dispersa para os picnômetros antes de aplicar vácuo.', 'info'); return true; }
-        const need1 = (r1.noPic && !r1.vac1) || (r2.noPic && !r2.vac1);
-        const need2 = (r1.agua2 && !r1.vac2) || (r2.agua2 && !r2.vac2);
-        if (!need1 && !need2) {
-          if ((r1.vac1 && !r1.agua2) || (r2.vac1 && !r2.agua2)) {
-            hud.toast('Complete água com a pisseta até 1 cm abaixo da base do gargalo antes do 2º ciclo de vácuo.', 'info');
-          } else {
-            hud.toast('Os dois ciclos de vácuo (88 kPa · 15 min) já foram concluídos. Ajuste o menisco com o conta-gotas.', 'info');
-          }
+        if (vacAnim) { hud.toast('Bomba ligada. Espere os 15 min.', 'info'); return true; }
+        const c1 = REPS.filter(function (n) { const r = S.reps[n]; return r.noPic && !r.vac1; });
+        const c2 = REPS.filter(function (n) { const r = S.reps[n]; return r.agua2 && r.vac1 && !r.vac2 && !r.menisco; });
+        const use = c1.length ? c1 : c2;
+        if (!use.length) {
+          hud.toast(!REPS.some(function (n) { return S.reps[n].noPic; }) ? 'Passe a amostra dispersa aos picnômetros antes do vácuo.'
+            : REPS.some(function (n) { return S.reps[n].noPic && !S.reps[n].agua2; }) ? 'Ponha água até abaixo do gargalo antes do 2º vácuo.'
+              : 'Os dois vácuos já foram feitos.', 'info');
           return true;
         }
-        const cycle = need1 ? 1 : 2;
-        const use1 = cycle === 1 ? (r1.noPic && !r1.vac1) : (r1.agua2 && !r1.vac2);
-        const use2 = cycle === 1 ? (r2.noPic && !r2.vac1) : (r2.agua2 && !r2.vac2);
-        vacAnim = { t: 0, dur: 4.2, cycle: cycle, use1: use1, use2: use2 };
-        sc.animHelpers.setVacuumHoses(true, use1, use2);
+        if (use.some(function (n) { return S.funilOn === 'pic' + n || S.balItem === 'pic' + n; })) { hud.toast('Deixe os picnômetros na bancada, sem o funil, antes do vácuo.'); return true; }
+        vacAnim = { t: 0, dur: 4.2, cycle: c1.length ? 1 : 2, use: use };
+        sc.animHelpers.setVacuumHoses(true, use.indexOf(1) >= 0, use.indexOf(2) >= 0);
         snd('bombaVacuo', true);
-        hud.toast(cycle === 1
-          ? '1º ciclo de vácuo (88 kPa / 66 cm Hg · 15 min) — observando bolhas subindo…'
-          : '2º ciclo de vácuo (88 kPa · 15 min) — desaerando a suspensão completa…', 'ok');
+        hud.toast((c1.length ? '1º' : '2º') + ' vácuo: 88 kPa por 15 min.', 'info');
         return true;
       }
-
-      if (tg === 'solo') {
-        hud.toast('Amostra seca ao ar passante na peneira 2,0 mm. Use a concha para encher as cápsulas.', 'info');
-        return true;
-      }
-      if (tg === 'bal') {
-        hud.toast('Balança de precisão (0,01 g). Leitura atual: ' + lastR.bal, 'info');
-        return true;
-      }
+      if (tg === 'solo') { hud.toast('Amostra seca ao ar, passada na peneira de 2,0 mm. Use a concha.', 'info'); return true; }
+      if (tg === 'bal') { hud.toast('Ponha na balança uma cápsula ou um picnômetro.', 'info'); return true; }
       return false;
     }
 
-    // ---- Interações com item na mão (resolve(held, tg))
+    // ================================================= item na mão usado num alvo
+    // cada determinação usa sempre as peças do mesmo número
+    function outro(h, t, nome) {
+      return h.num === t.num ? null : { label: 'Esta peça é da outra amostra', msg: 'Use ' + nome + ' ' + h.num + ', para não misturar as duas amostras.' };
+    }
     function resolve(h, tg) {
       if (!h || !tg) return null;
-      const t = IT[tg], s = ST[tg];
+      const t = IT[tg], r = t && t.num ? S.reps[t.num] : null;
 
-      // 1. Balança (0,01 g): recebe cápsulas (tara ou Ms) ou picnômetros P-1 / P-2
-      if (tg === 'bal' && s && s.accepts && s.accepts.indexOf(h.kind) >= 0) {
-        if (S.balItem && S.balItem !== h.id) return { label: 'Balança ocupada', msg: 'Retire o item da balança primeiro.' };
-        return {
-          label: 'Pesar ' + h.name.toLowerCase() + ' na balança',
-          go: function () {
-            unseat(h);
-            S.balItem = h.id;
-            if (ST.bal && ST.bal.slots[0]) ST.bal.slots[0].it = h;
-            const p = s.pan;
-            arcGlide(h, [p[0], p[1], p[2]], [0, 0, 0], 0.34, function () {
-              snd('put', h.snd || h.kind);
-              startBalSettle(h);
-            });
-          }
-        };
+      if (tg === 'bal') {
+        if (ST.bal.accepts.indexOf(h.kind) < 0) return null;
+        if (S.balItem) return { label: 'Balança ocupada', msg: 'Tire o que está na balança antes.' };
+        return { label: 'Pesar', go: function () {
+          unseat(h); S.balItem = h.id; ST.bal.slots[0].it = h;
+          arcGlide(h, ST.bal.pan.slice(0, 3), [0, 0, 0], 0.34, function () { snd('put', h.snd || h.kind); startBalSettle(h); });
+        } };
       }
-
-      // 2. Dispersor 1 ou 2: recebe qualquer copo de dispersão
       if ((tg === 'disp1' || tg === 'disp2') && h.kind === 'copo_disp') {
-        const dNum = tg === 'disp1' ? 1 : 2;
-        if (s.slots[0] && s.slots[0].it) return { label: 'Dispersor ' + dNum + ' ocupado' };
-        return {
-          label: 'Encaixar ' + h.name.toLowerCase() + ' no dispersor ' + dNum,
-          go: function () {
-            unseat(h);
-            s.slots[0].it = h;
-            S.reps[h.num].copoOnDisp = dNum;
-            const slot = s.slots[0].p;
-            arcGlide(h, [slot[0], slot[1], slot[2]], [0, 0, 0], 0.34, function () {
-              snd('put', 'rec');
-              hud.toast('Copo ' + h.num + ' encaixado no dispersor ' + dNum + '. Clique no dispersor para ligar (15 min).', 'info');
-            });
-          }
-        };
+        const s = ST[tg], d = tg === 'disp1' ? 1 : 2;
+        if (s.slots[0].it) return { label: 'Dispersor ocupado', msg: 'Este dispersor já tem um copo.' };
+        return { label: 'Encaixar no dispersor', go: function () {
+          unseat(h); s.slots[0].it = h; S.reps[h.num].copoOnDisp = d;
+          arcGlide(h, s.slots[0].p.slice(0, 3), [0, 0, 0], 0.34, function () { snd('put', 'rec'); hud.toast('Clique no dispersor para ligar.', 'info'); });
+        } };
       }
-
-      // 3. Concha -> coletar solo (< 2,0 mm) na bacia ou despejar em cap1 / cap2
       if (h.kind === 'concha') {
         if (tg === 'solo') {
-          if (h.load) {
-            return {
-              label: 'Devolver solo à bacia',
-              go: function () {
-                an.pourTo(h, topOf('solo', -1), {
-                  lot: SOIL.id, dur: 0.55,
-                  mid: function () { h.load = false; h.show(); },
-                  done: function () { if (cb && cb.onRegrab) cb.onRegrab(h); }
-                });
-              }
-            };
-          }
-          return {
-            label: 'Encher concha com solo (< 2,0 mm)',
-            go: function () {
-              if (an.camZoom) an.camZoom(0.75, 49);
-              an.scoopFrom(h, topOf('solo', -1), {
-                lot: SOIL.id,
-                mid: function () { h.load = true; h.show(); },
-                done: function () {
-                  hud.toast('Concha cheia. Despeje na cápsula 1 ou 2 (pese a cápsula vazia antes para a tara).', 'info');
-                  if (cb && cb.onRegrab) cb.onRegrab(h);
-                }
-              });
-            }
-          };
+          if (h.load) return { label: 'Devolver à bacia', go: function () {
+            an.pourTo(h, topOf('solo', -1), { lot: SOIL.id, dur: 0.55, mid: function () { h.load = false; h.show(); }, done: function () { regrab(h); } });
+          } };
+          return { label: 'Encher a concha', go: function () {
+            an.scoopFrom(h, topOf('solo', -1), { lot: SOIL.id, mid: function () { h.load = true; h.show(); }, done: function () { regrab(h); } });
+          } };
         }
-        if (t && t.kind === 'capsula') {
-          if (!h.load) return { label: 'Concha vazia', msg: 'Encha a concha na bacia de solo (< 2,0 mm) primeiro.' };
-          if ((t.massG || 0) > 1) return { label: 'Cápsula ' + t.num + ' já cheia' };
-          return {
-            label: 'Despejar solo na ' + t.name.toLowerCase(),
-            go: function () {
-              const alvo = TIPO_SOLO === 'arenoso' ? 60 : 50;
-              const targetMass = Number((alvo + (rnd() * 1.8 - 0.9)).toFixed(2));
-              if (an.camZoom) an.camZoom(1.1, 48);
-              an.pourTo(h, topOf(t.id, 0.5), {
-                lot: SOIL.id, dur: 0.65,
-                onProgress: function (p) { t.massG = targetMass * p; t.show(); },
-                mid: function () { t.massG = targetMass; h.load = false; h.show(); t.show(); },
-                done: function () {
-                  if (S.balItem === t.id) startBalSettle(t);
-                  else hud.toast('Solo na cápsula ' + t.num + ' (~' + fmtNum(t.massG, 1) + ' g). Leve à balança (0,01 g) para registrar Ms.', 'ok');
-                  if (cb && cb.onRegrab) cb.onRegrab(h);
-                }
-              });
-            }
-          };
-        }
-        return null;
+        if (!t || t.kind !== 'capsula') return null;
+        if (!h.load) return { label: 'A concha está vazia', msg: 'Encha a concha na bacia antes.' };
+        if (moved(r)) return { label: 'Cápsula já usada', msg: 'O solo desta cápsula já foi para o ensaio.' };
+        if (t.massG > 1) return { label: 'Já tem solo' };
+        return { label: 'Pôr solo na cápsula', go: function () {
+          const m = Number((MS_ALVO * (1 + WH) + (rnd() * 1.8 - 0.9)).toFixed(2));
+          an.pourTo(h, topOf(t.id, 0.5), {
+            lot: SOIL.id, dur: 0.65,
+            onProgress: function (p) { t.massG = m * p; t.show(); },
+            mid: function () { t.massG = m; h.load = false; h.show(); t.show(); },
+            done: function () { if (S.balItem === t.id) startBalSettle(t); regrab(h); }
+          });
+        } };
       }
-
-      // 4. Cápsula (cap1 / cap2) -> transferir solo pesado para o béquer correspondente (beq1 / beq2)
       if (h.kind === 'capsula' && t && t.kind === 'bequer') {
-        const r = S.reps[t.num];
-        if ((h.massG || 0) < 5) return { label: 'Cápsula vazia', msg: 'Encha a cápsula com solo e pese Ms na balança primeiro.' };
-        if (r.beqHasSoil) return { label: 'Béquer ' + t.num + ' já tem solo' };
-        return {
-          label: 'Transferir solo para o béquer ' + t.num,
-          go: function () {
-            const capRep = S.reps[h.num];
-            const msVal = capRep.Ms != null ? capRep.Ms : Number(h.massG.toFixed(2));
-            if (capRep.Ms == null) {
-              addIssue('O solo da cápsula ' + h.num + ' foi transferido ao béquer sem pesar Ms na balança.');
-              r.Ms = msVal;
-            } else if (t.num !== h.num && r.Ms == null) {
-              r.Ms = msVal; r.Mc = capRep.Mc; r.Mcs = capRep.Mcs;
-            }
-            if (an.camZoom) an.camZoom(1.1, 48);
-            an.pourTo(h, topOf(t.id, 0.5), {
-              lot: SOIL.id, dur: 0.65,
-              mid: function () {
-                h.massG = 0; h.show();
-                r.beqHasSoil = true; r.beqImmH = 0;
-                syncVisuals();
-              },
-              done: function () {
-                hud.toast('Solo no béquer ' + t.num + '. Cubra com água destilada usando a pisseta (imersão 12 h).', 'ok');
-                if (cb && cb.onRegrab) cb.onRegrab(h);
-                if (cb && cb.onCad) cb.onCad();
-              }
-            });
-          }
-        };
+        if ((h.massG || 0) < 5) return { label: 'A cápsula está vazia', msg: 'Encha a cápsula com a concha e pese antes.' };
+        const o = outro(h, t, 'o béquer'); if (o) return o;
+        return { label: 'Passar o solo ao béquer', go: function () {
+          if (r.Mu == null) { addIssue('O solo da cápsula C-' + h.num + ' foi para o béquer sem ser pesado.'); setSolo(r, h.massG); }
+          an.pourTo(h, topOf(t.id, 0.5), {
+            lot: SOIL.id, dur: 0.65,
+            mid: function () { h.massG = 0; r.beqHasSoil = true; r.beqImmH = 0; syncVisuals(); },
+            done: function () { regrab(h); }
+          });
+        } };
       }
-
-      // 5. Pisseta -> adicionar água destilada gradualmente no béquer (imersão) ou completar picnômetro
-      if (h.kind === 'pisseta') {
-        if (t && t.kind === 'bequer') {
-          const r = S.reps[t.num];
-          if (!r.beqHasSoil) return { label: 'Coloque o solo primeiro', msg: 'Transfira o solo pesado (Ms) da cápsula para o béquer ' + t.num + ' antes da água.' };
-          if (r.beqHasWater) return { label: 'Béquer ' + t.num + ' já tem água' };
-          return {
-            label: 'Cobrir solo com água no béquer ' + t.num,
-            go: function () {
-              snd('agua', 'jato');
-              an.squirt(h, topOf(t.id, -1), {
-                dur: 1.15, color: '#bce4ff', zoomFov: 48,
-                onProgress: function (k) {
-                  if (t.ref && t.ref.setState) t.ref.setState(true, an.sm(k) * 0.68, true);
-                },
-                mid: function () { r.beqHasWater = true; r.beqImmH = 0; },
-                done: function () {
-                  syncVisuals();
-                  hud.toast('Béquer ' + t.num + ' com água destilada. Avance 12 h no relógio (R) para a imersão.', 'ok');
-                  if (cb && cb.onRegrab) cb.onRegrab(h);
-                }
-              });
-            }
-          };
-        }
-        if (t && t.kind === 'picnometro') {
-          const r = S.reps[t.num];
-          if (!r.noPic) return { label: 'Picnômetro vazio', msg: 'Transfira a suspensão dispersa do copo para o P-' + t.num + ' primeiro.' };
-          if (r.agua2) return { label: 'Água já completada' };
-          return {
-            label: 'Completar água (1 cm abaixo do gargalo)',
-            go: function () {
-              if (!r.vac1) addIssue('Água completada no P-' + t.num + ' antes do 1º ciclo de vácuo (88 kPa).');
-              snd('agua', 'jato');
-              an.squirt(h, topOf(t.id, 0.5), {
-                dur: 1.25, color: '#bce4ff', zoomFov: 47,
-                onProgress: function (k) {
-                  if (t.ref && t.ref.setLevel) t.ref.setLevel(an.lerp(0.48, 0.82, an.sm(k)), true);
-                },
-                mid: function () { r.agua2 = true; },
-                done: function () {
-                  syncVisuals();
-                  hud.toast('P-' + t.num + ' preenchido até 1 cm abaixo do gargalo. Acione o 2º ciclo de vácuo na bomba.', 'ok');
-                  if (cb && cb.onRegrab) cb.onRegrab(h);
-                  if (cb && cb.onCad) cb.onCad();
-                }
-              });
-            }
-          };
-        }
-        return null;
-      }
-
-      // 6. Béquer (beq1 / beq2) -> despejar suspensão imersa gradualmente no copo de dispersão
       if (h.kind === 'bequer' && t && t.kind === 'copo_disp') {
-        const rb = S.reps[h.num], rc = S.reps[t.num];
-        if (!rb.beqHasSoil || !rb.beqHasWater) return { label: 'Prepare a imersão antes', msg: 'Coloque solo e água destilada no béquer ' + h.num + ' primeiro.' };
-        if (rc.copoHasSusp) return { label: 'Copo ' + t.num + ' já carregado' };
-        return {
-          label: 'Despejar béquer ' + h.num + ' no copo ' + t.num,
-          go: function () {
-            if (rb.beqImmH < 12) addIssue('Imersão do P-' + h.num + ' inferior a 12 h (' + fmtNum(rb.beqImmH, 1) + ' h) antes da dispersão.');
-            snd('agua', 'jato');
-            an.pourTo(h, topOf(t.id, 0.5), {
-              lot: SOIL.id, dur: 0.95,
-              onProgress: function (p) {
-                if (h.ref && h.ref.setState) h.ref.setState(p < 0.75, Math.max(0, (1 - p) * 0.68), true);
-                if (t.ref && t.ref.setLevel) t.ref.setLevel(p * 0.72, true);
-              },
-              mid: function () {
-                rb.beqHasSoil = false; rb.beqHasWater = false; rb.beqImmH = 0;
-                rc.copoHasSusp = true; rc.copoDispersed = false;
-              },
-              done: function () {
-                syncVisuals();
-                hud.toast('Suspensão no copo ' + t.num + '. Encaixe-o no dispersor ' + t.num + ' e ligue por 15 min.', 'ok');
-                if (cb && cb.onRegrab) cb.onRegrab(h);
-              }
-            });
-          }
-        };
+        if (!S.reps[h.num].beqHasWater) return { label: 'Falta a amostra em água', msg: 'O béquer precisa ter o solo coberto com água.' };
+        const o = outro(h, t, 'o copo'); if (o) return o;
+        return { label: 'Despejar no copo', go: function () {
+          if (r.beqImmH < 12) addIssue('A amostra P-' + h.num + ' ficou ' + fmtNum(r.beqImmH, 1) + ' h em água; a norma pede ao menos 12 h.');
+          snd('agua', 'jato');
+          an.pourTo(h, topOf(t.id, 0.5), {
+            lot: SOIL.id, dur: 0.95,
+            onProgress: function (p) { h.ref.setState(p < 0.75, Math.max(0, (1 - p) * 0.68), true); t.ref.setLevel(p * 0.72, true); },
+            mid: function () { r.beqHasSoil = r.beqHasWater = false; r.copoHasSusp = true; },
+            done: function () { syncVisuals(); regrab(h); }
+          });
+        } };
       }
-
-      // 7. Funil -> encaixar na boca do picnômetro P-1 ou P-2
-      if (h.kind === 'funil' && t && t.kind === 'picnometro') {
-        if (S.funilOn === t.id) return { label: 'Funil já encaixado aqui' };
-        return {
-          label: 'Encaixar funil no P-' + t.num,
-          go: function () {
-            unseat(h);
-            S.funilOn = t.id;
-            const tp = posOf(t);
-            arcGlide(h, [tp[0], tp[1], tp[2] + 22.8], [0, 0, 0], 0.34, function () {
-              snd('put', 'vidro');
-              hud.toast('Funil encaixado no P-' + t.num + '. Despeje a suspensão do copo de dispersão.', 'info');
-            });
-          }
-        };
+      if (h.kind === 'pisseta' && t && t.kind === 'bequer') {
+        if (!r.beqHasSoil) return { label: 'Ponha o solo antes', msg: 'Passe o solo da cápsula ao béquer antes da água.' };
+        if (r.beqHasWater) return { label: 'Já tem água' };
+        return { label: 'Cobrir o solo com água', go: function () {
+          snd('agua', 'jato');
+          an.squirt(h, topOf(t.id, -1), {
+            dur: 1.15, onProgress: function (k) { t.ref.setState(true, an.sm(k) * 0.68, true); },
+            mid: function () { r.beqHasWater = true; r.beqImmH = 0; }, done: function () { syncVisuals(); regrab(h); }
+          });
+        } };
       }
+      if (!t || t.kind !== 'picnometro') return null;
 
-      // 8. Copo de dispersão -> transferir suspensão gradualmente para o picnômetro P-1 ou P-2 (com funil)
-      if (h.kind === 'copo_disp' && t && t.kind === 'picnometro') {
-        const rc = S.reps[h.num], rp = S.reps[t.num];
-        if (!rc.copoHasSusp) return { label: 'Copo ' + h.num + ' vazio' };
-        if (rp.noPic) return { label: 'P-' + t.num + ' já recebeu suspensão' };
-        if (S.funilOn !== t.id) return { label: 'Encaixe o funil antes', msg: 'Encaixe o funil de vidro na boca do P-' + t.num + ' antes de despejar.' };
-        return {
-          label: 'Transferir suspensão para o P-' + t.num,
-          go: function () {
-            if (!rc.copoDispersed) addIssue('Suspensão transferida para o P-' + t.num + ' sem dispersão mecânica de 15 min.');
-            snd('agua', 'jato');
-            an.pourTo(h, topOf(t.id, 9.5), {
-              lot: SOIL.id, dur: 1.05,
-              onProgress: function (p) {
-                if (h.ref && h.ref.setLevel) h.ref.setLevel(Math.max(0, (1 - p) * 0.72), rc.copoDispersed ? 'dispersed' : true);
-                if (t.ref && t.ref.setLevel) t.ref.setLevel(p * 0.48, true);
-              },
-              mid: function () {
-                rc.copoHasSusp = false; rc.copoDispersed = false;
-                rp.noPic = true;
-              },
-              done: function () {
-                syncVisuals();
-                S.funilOn = null;
-                glide(IT.funil, IT.funil.home0.slice(0, 3), [0, 0, 0], 0.30, function () { snd('put', 'vidro'); });
-                hud.toast('P-' + t.num + ' carregado (água até a metade). Acione o 1º ciclo de vácuo na bomba.', 'ok');
-                if (cb && cb.onRegrab) cb.onRegrab(h);
-                if (cb && cb.onCad) cb.onCad();
-              }
-            });
-          }
-        };
+      // ---- daqui para baixo o alvo é um picnômetro
+      if (vacAnim) return { label: 'Vácuo ligado', msg: 'Espere o vácuo terminar.' };
+      if (S.balItem === t.id && h.kind !== 'termometro') return { label: 'Está na balança', msg: 'Tire o picnômetro da balança antes.' };
+      if (h.kind === 'funil') {
+        if (r.noPic) return { label: 'Já tem a amostra' };
+        return { label: 'Encaixar o funil', go: function () {
+          unseat(h); S.funilOn = t.id;
+          const p = posOf(t);
+          arcGlide(h, [p[0], p[1], p[2] + 22.8], [0, 0, 0], 0.34, function () { snd('put', 'vidro'); });
+        } };
       }
-
-      // 9. Conta-gotas -> ajustar menisco no traço de 500 mL (ponta para baixo, gotas lentas e visíveis)
-      if (h.kind === 'contagotas' && t && t.kind === 'picnometro') {
-        const r = S.reps[t.num];
-        if (!r.noPic) return { label: 'Picnômetro vazio' };
-        if (r.menisco) return { label: 'Menisco já ajustado' };
-        return {
-          label: 'Ajustar menisco no traço (500 mL)',
-          go: function () {
-            if (!r.agua2) r.agua2 = true;
-            if (!r.vac2) addIssue('Menisco ajustado no P-' + t.num + ' antes do 2º ciclo de vácuo.');
-            const p0 = posOf(h), pt = posOf(t), drops = sc.drops || [];
-            const over = [pt[0] + 0.95, pt[1], pt[2] + 34.4];
-            if (cb && cb.onFocus) cb.onFocus(sc.animHelpers.meniscusFocusFor(t), 3.6);
-            snd('agua', 'jato');
-            let doneMid = false;
-            an.seq([
-              [0.50, function (u) {
-                const e = an.sm(u);
-                setPos(h, an.lerp(p0[0], over[0], e), an.lerp(p0[1], over[1], e), an.lerp(p0[2], over[2], e) + Math.sin(Math.PI * e) * 3.5);
-                h.g.rotation.set(0, 0, (Math.PI / 2) * e);
-              }],
-              [2.40, function (u) {
-                const pulse = Math.sin(u * Math.PI * 5);
-                h.g.scale.set(1 - 0.045 * Math.max(0, pulse), 1, 1 - 0.045 * Math.max(0, pulse));
-                drops.forEach(function (d, i) {
-                  const k = (u * 1.7 + i / Math.max(1, drops.length)) % 1;
-                  d.visible = u > 0.06 && u < 0.94;
-                  d.position.set(pt[0], an.lerp(pt[2] + 27.0, pt[2] + 20.4, k * k), pt[1]);
-                });
-                if (t.ref && t.ref.setLevel) {
-                  t.ref.setLevel(an.lerp(0.82, 1.0, an.sm(u)), true);
-                  if (t.ref.parts && t.ref.parts.gotasExt) t.ref.parts.gotasExt.visible = true;
-                }
-                if (u > 0.88 && !doneMid) { doneMid = true; r.menisco = true; syncVisuals(); }
-              }],
-              [0.42, function (u) {
-                h.g.scale.set(1, 1, 1);
-                h.g.rotation.set(0, 0, (Math.PI / 2) * (1 - an.sm(u)));
-                drops.forEach(function (d) { d.visible = false; });
-              }]
-            ], function () {
-              drops.forEach(function (d) { d.visible = false; });
-              r.menisco = true; syncVisuals();
-              hud.toast('Menisco tangenciando o traço de 500 mL no P-' + t.num + '. Seque as gotas com o papel absorvente.', 'ok');
-              if (cb && cb.onRegrab) cb.onRegrab(h);
-            });
-          }
-        };
+      if (h.kind === 'copo_disp') {
+        if (!S.reps[h.num].copoHasSusp) return { label: 'O copo está vazio' };
+        const o = outro(h, t, 'o picnômetro'); if (o) return o;
+        if (S.funilOn !== t.id) return { label: 'Falta o funil', msg: 'Encaixe o funil no picnômetro antes de despejar.' };
+        return { label: 'Passar ao picnômetro', go: function () {
+          if (!r.copoDispersed) addIssue('A amostra P-' + t.num + ' foi para o picnômetro sem os 15 min no dispersor.');
+          snd('agua', 'jato');
+          an.pourTo(h, topOf(t.id, 9.5), {
+            lot: SOIL.id, dur: 1.05,
+            onProgress: function (p) { h.ref.setLevel(Math.max(0, (1 - p) * 0.72), r.copoDispersed ? 'dispersed' : true); t.ref.setY(p * Y.meio, true); },
+            mid: function () { r.copoHasSusp = false; r.noPic = true; r.nivel = Y.meio; },
+            done: function () {
+              syncVisuals(); S.funilOn = null;
+              glide(IT.funil, IT.funil.home0.slice(0, 3), [0, 0, 0], 0.30, function () { snd('put', 'vidro'); });
+              regrab(h);
+            }
+          });
+        } };
       }
-
-      // 10. Papel absorvente -> secar gotas externas e interior do gargalo
-      if (h.kind === 'papel' && t && t.kind === 'picnometro') {
-        const r = S.reps[t.num];
-        if (!r.menisco) return { label: 'Ajuste o menisco antes', msg: 'Ajuste o menisco com o conta-gotas antes de secar o gargalo.' };
-        if (r.limpo) return { label: 'Já está seco' };
-        return {
-          label: 'Secar exterior e gargalo do P-' + t.num,
-          go: function () {
-            const p0 = posOf(h), pt = posOf(t);
-            if (an.camZoom) an.camZoom(1.4, 46);
-            let sounded = false;
-            an.seq([
-              [0.28, function (u) {
-                const e = an.sm(u);
-                setPos(h, an.lerp(p0[0], pt[0] + 5.5, e), an.lerp(p0[1], pt[1], e), an.lerp(p0[2], pt[2] + 18, e) + Math.sin(Math.PI * e) * 4);
-              }],
-              [0.85, function (u) {
-                if (!sounded) { sounded = true; snd('pano'); }
-                const ang = u * Math.PI * 4;
-                const rad = u < 0.5 ? 2.6 : 5.4;
-                const zz = an.lerp(pt[2] + 22, pt[2] + 9, u);
-                setPos(h, pt[0] + Math.cos(ang) * rad, pt[1] + Math.sin(ang) * rad, zz);
-                h.g.rotation.set(0, ang, 0.35);
-                if (u > 0.72) sc.animHelpers.wipeDrops(t);
-              }],
-              [0.20, function () { h.g.rotation.set(0, 0, 0); }]
-            ], function () {
-              r.limpo = true;
-              sc.animHelpers.wipeDrops(t);
-              hud.toast('P-' + t.num + ' limpo e seco. Leve à balança (0,01 g) para pesar M2.', 'ok');
-              if (cb && cb.onRegrab) cb.onRegrab(h);
-            });
-          }
-        };
+      if (h.kind === 'pisseta') {
+        if (!r.noPic) return { label: 'Falta a amostra', msg: 'Passe a amostra dispersa ao picnômetro antes.' };
+        if (r.agua3) return { label: 'Use o conta-gotas', msg: 'Falta só 1 cm até o traço: use o conta-gotas.' };
+        const segunda = r.agua2;
+        if (segunda && !r.vac2) return { label: 'Falta o 2º vácuo', msg: 'Aplique o 2º vácuo antes de pôr mais água.' };
+        return { label: segunda ? 'Pôr água até perto do traço' : 'Pôr água até abaixo do gargalo', go: function () {
+          if (!r.vac1) addIssue('O P-' + t.num + ' recebeu água sem o 1º vácuo; pode ter ficado ar preso no solo.');
+          const y0 = r.nivel, y1 = segunda ? Y.perto : Y.gargalo;
+          snd('agua', 'jato');
+          an.squirt(h, topOf(t.id, 0.5), {
+            dur: 1.25, onProgress: function (k) { t.ref.setY(an.lerp(y0, y1, an.sm(k)), true); },
+            mid: function () { r.nivel = y1; if (segunda) { r.agua3 = true; r.rep = 0; } else r.agua2 = true; },
+            done: function () { syncVisuals(); regrab(h); }
+          });
+        } };
       }
-
-      // 11. Termômetro (0,1 °C) -> inserir verticalmente no gargalo e medir T da suspensão
-      if (h.kind === 'termometro' && t && t.kind === 'picnometro') {
-        const r = S.reps[t.num];
-        if (!r.menisco) return { label: 'Ajuste o menisco antes', msg: 'Ajuste o menisco antes de medir a temperatura.' };
-        return {
-          label: 'Medir temperatura T (0,1 °C)',
-          go: function () {
-            const p0 = posOf(h), pt = posOf(t);
-            const topPos = [pt[0], pt[1], pt[2] + 30];
-            const inPos = [pt[0], pt[1], pt[2] + 15];
-            if (an.camZoom) an.camZoom(1.65, 45);
-            an.seq([
-              [0.30, function (u) {
-                const e = an.sm(u);
-                setPos(h, an.lerp(p0[0], topPos[0], e), an.lerp(p0[1], topPos[1], e), an.lerp(p0[2], topPos[2], e));
-                h.g.rotation.set(0, 0, 0);
-              }],
-              [0.38, function (u) {
-                const e = an.sm(u);
-                setPos(h, inPos[0], inPos[1], an.lerp(topPos[2], inPos[2], e));
-              }],
-              [0.55, function () {}],
-              [0.34, function (u) {
-                const e = an.sm(u);
-                setPos(h, topPos[0], topPos[1], an.lerp(inPos[2], topPos[2], e));
-              }]
-            ], function () {
-              computePicMass(t);
-              r.T = r._sim.T;
-              const cal = PIC_CALIB[t.num];
-              r.rhoW = getRhoAgua(r.T);
-              r.M1 = getM1Calibrado(r.T, cal.massaVazio, cal.vol20);
-              snd('beep');
-              note('temperatura do P-' + t.num + ', ' + fmtNum(r.T, 1) + ' °C (M1 = ' + fmtNum(r.M1, 2) + ' g).');
-              tryFinishRep(r);
-              if (cb && cb.onRegrab) cb.onRegrab(h);
-            });
-          }
-        };
+      if (h.kind === 'contagotas') {
+        if (r.menisco) return { label: 'O menisco já está no traço' };
+        if (!r.agua3) return { label: 'Falta água', msg: 'Ponha água com a pisseta até 1 cm abaixo do traço antes.' };
+        return { label: 'Acertar o menisco', go: function () { openDrop(h, t); } };
       }
-
+      if (h.kind === 'termometro') {
+        if (!r.menisco) return { label: 'Acerte o menisco antes', msg: 'Acerte o menisco e pese o picnômetro antes de medir a temperatura.' };
+        if (r.M2 == null) return { label: 'Pese antes', msg: 'Pese o picnômetro (M2) antes de medir a temperatura.' };
+        if (r.T != null) return { label: 'Temperatura já medida' };
+        return { label: 'Medir a temperatura', go: function () {
+          const p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t), top = [p[0], p[1], p[2] + 30];
+          an.seq([
+            [0.34, function (u) { an.carry(h, p0, q0, top, 0, 0, an.sm(u), 3); }],
+            [0.38, function (u) { setPos(h, p[0], p[1], an.lerp(top[2], p[2] + 15, an.sm(u))); }],
+            [0.55, function () {}],
+            [0.34, function (u) { setPos(h, p[0], p[1], an.lerp(p[2] + 15, top[2], an.sm(u))); }]
+          ], function () {
+            const cal = PIC_CALIB[t.num];
+            r.T = simular(r).T; r.rhoW = getRhoAgua(r.T); r.M1 = getM1Calibrado(r.T, cal.massaVazio, cal.vol20);
+            snd('beep');
+            note('P-' + t.num + ' a ' + fmtNum(r.T, 1) + ' °C; pela curva de calibração, M1 = ' + fmtNum(r.M1, 2) + ' g.');
+            tryFinish(r); regrab(h);
+          });
+        } };
+      }
       return null;
     }
 
-    // ---- Avanço de tempo simulado (imersão de 12 h nos dois béqueres em paralelo)
+    // ================================================= conta-gotas: a pessoa segura o clique e solta no traço
+    // Abaixo do traço, segurar pinga; se passar, segurar de novo retira o excesso.
+    function openDrop(h, t) {
+      const r = S.reps[t.num], p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t);
+      if (r.rep < REPOUSO) addIssue('O menisco do P-' + t.num + ' foi acertado sem esperar a temperatura igualar à do ambiente.');
+      const over = [p[0] + 0.95, p[1], p[2] + 34.6];
+      if (cb && cb.onDrop) cb.onDrop(sc.animHelpers.meniscusFocusFor(t));
+      drop = { h: h, t: t, r: r, on: false, dir: 1, acc: 0, fall: 1, ready: false };
+      an.anim(0.5, function (u) {
+        const e = an.sm(u);
+        setPos(h, an.lerp(p0[0], over[0], e), an.lerp(p0[1], over[1], e), an.lerp(p0[2], over[2], e) + Math.sin(Math.PI * e) * 3);
+        h.g.quaternion.copy(q0).slerp(QV, e);
+      }, function () { if (drop) { drop.ready = true; hud.toast('Segure o clique para pingar e solte quando a base do menisco tocar o traço.', 'info'); } });
+    }
+    const QV = new sc.T.Quaternion().setFromAxisAngle(new sc.T.Vector3(0, 0, 1), Math.PI / 2);
+    function dropActive() { return !!drop; }
+    function dropHold(on) {
+      if (!drop || !drop.ready) return;
+      const d = drop;
+      if (on) { d.on = true; d.acc = T_GOTA * 0.6; d.dir = d.r.nivel > Y.traco + TOL ? -1 : 1; return; }
+      if (!d.on) return;
+      d.on = false;
+      const dy = d.r.nivel - Y.traco;
+      if (Math.abs(dy) <= TOL) {
+        d.r.nivel = Y.traco; d.r.menisco = true;
+        d.t.ref.setY(Y.traco, true);
+        closeDrop();
+        hud.toast('Menisco no traço. O gargalo e a parte de fora foram enxutos com papel.', 'ok');
+        cad();
+      } else if (dy > 0) hud.toast('Passou do traço. Segure o clique para retirar o excesso.');
+      else hud.toast('Ainda abaixo do traço. Segure o clique para pingar mais.', 'info');
+    }
+    function closeDrop() {
+      if (!drop) return;
+      const h = drop.h; drop = null;
+      h.ref.parts.bulbo.scale.set(1, 1, 1);
+      sc.drops.forEach(function (q) { q.visible = false; });
+      if (cb && cb.onDrop) cb.onDrop(null);
+      regrab(h);
+    }
+    function tickDrop(dt) {
+      const d = drop;
+      if (!d || !d.ready) return;
+      const dr = sc.drops[0], p = posOf(d.t);
+      if (d.on) {
+        d.acc += dt;
+        while (d.acc >= T_GOTA) {
+          d.acc -= T_GOTA;
+          d.r.nivel = Math.max(Y.perto, Math.min(22, d.r.nivel + d.dir * GOTA));
+          if (d.dir > 0) { d.fall = 0; snd('gota'); }
+        }
+        d.t.ref.setY(d.r.nivel, true);
+      }
+      d.fall = Math.min(1, d.fall + dt / 0.13);
+      dr.visible = d.fall < 1;
+      dr.scale.setScalar(0.6);
+      dr.position.set(p[0], an.lerp(p[2] + 27.2, p[2] + d.r.nivel, d.fall * d.fall), p[1]);
+      const k = d.on ? 0.10 * Math.abs(Math.sin(d.acc / T_GOTA * Math.PI)) : 0;
+      d.h.ref.parts.bulbo.scale.set(1 - k, 1, 1 - k);
+    }
+
+    // ================================================= tempo
     function advance(dh) {
-      if (!dh || dh <= 0) return;
+      if (!(dh > 0)) return;
       S.h += dh;
-      [1, 2].forEach(function (n) {
+      REPS.forEach(function (n) {
         const r = S.reps[n];
-        if (r.beqHasSoil && r.beqHasWater) {
-          const prev = r.beqImmH;
-          r.beqImmH = Math.min(24, r.beqImmH + dh);
-          if (prev < 12 && r.beqImmH >= 12) {
-            hud.toast('Imersão de 12 h concluída no béquer ' + n + '. Despeje no copo de dispersão ' + n + '.', 'ok');
-          }
+        if (r.beqHasWater) {
+          const a = r.beqImmH; r.beqImmH += dh;
+          if (a < 12 && r.beqImmH >= 12) hud.toast('Béquer ' + n + ': 12 h em água completas.', 'ok');
+        }
+        if (r.agua3 && !r.menisco) {
+          const a = r.rep; r.rep += dh;
+          if (a < REPOUSO && r.rep >= REPOUSO) hud.toast('P-' + n + ' na temperatura ambiente.', 'ok');
         }
       });
     }
-
-    // ---- Loop em tempo real (estabilização 0,85 s, 2 dispersores e bomba de vácuo 88 kPa)
     function tickReal(dt) {
       if (balSettle) {
-        if (!S.balItem || IT[S.balItem] !== balSettle.item) {
-          balSettle = null; readouts();
-        } else {
-          balSettle.t += dt;
-          const u = Math.min(1, balSettle.t / balSettle.dur);
-          if (u >= 1) {
-            const it = balSettle.item;
-            balSettle = null;
-            onBalSettled(it);
-          } else {
-            const osc = 1 - 0.14 * Math.exp(-u * 4.5) * Math.cos(u * 16);
-            balSettle.disp = Math.max(0, Number((balSettle.target * osc).toFixed(2)));
-            readouts();
-          }
-        }
+        balSettle.t += dt;
+        const u = Math.min(1, balSettle.t / balSettle.dur);
+        if (u >= 1) { const it = balSettle.item; balSettle = null; onBalSettled(it); }
+        else { balSettle.disp = Math.max(0, balSettle.target * (1 - 0.14 * Math.exp(-u * 4.5) * Math.cos(u * 16))); readouts(); }
       }
-
-      [1, 2].forEach(function (dNum) {
-        const da = dispAnims[dNum];
-        if (da) {
-          da.t += dt;
-          sc.animHelpers.tickDispersor(dNum, dt, true);
-          if (da.t >= da.dur) {
-            const repNum = da.repNum;
-            dispAnims[dNum] = null;
-            if (!dispAnims[1] && !dispAnims[2]) snd('stopRub');
-            S.reps[repNum].copoDispersed = true;
-            S.h += 0.25;
-            sc.animHelpers.tickDispersor(dNum, dt, false);
-            syncVisuals();
-            snd('beep');
-            hud.toast('Dispersão de 15 min concluída no copo ' + repNum + '. Encaixe o funil no picnômetro e despeje.', 'ok');
-          }
-        }
+      REPS.forEach(function (d) {
+        const da = dispAnims[d];
+        if (!da) return;
+        da.t += dt;
+        const fim = da.t >= da.dur;
+        sc.animHelpers.tickDispersor(d, dt, !fim);
+        if (!fim) return;
+        dispAnims[d] = null;
+        if (!dispAnims[1] && !dispAnims[2]) snd('stopRub');
+        S.reps[da.rep].copoDispersed = true;
+        advance(0.25); syncVisuals(); snd('beep');
+        hud.toast('Copo ' + da.rep + ' disperso.', 'ok');
       });
-
       if (vacAnim) {
         vacAnim.t += dt;
-        const u = Math.min(1, vacAnim.t / vacAnim.dur);
-        const intensity = Math.max(0.18, 1 - u * 0.72);
-        const r1 = S.reps[1], r2 = S.reps[2];
-        const i1 = vacAnim.use1 ? intensity : 0;
-        const i2 = vacAnim.use2 ? intensity : 0;
-        const h1 = r1.agua2 ? 17.5 : 12.6;
-        const h2 = r2.agua2 ? 17.5 : 12.6;
-        sc.animHelpers.tickVacuum(dt, true, 88, i1, i2, h1, h2);
+        const u = Math.min(1, vacAnim.t / vacAnim.dur), k = Math.max(0.18, 1 - u * 0.72);
+        const f = function (n) { return vacAnim.use.indexOf(n) >= 0 ? k : 0; }, top = function (n) { return S.reps[n].nivel - 0.3; };
+        sc.animHelpers.tickVacuum(dt, true, 88, f(1), f(2), top(1), top(2));
         if (u >= 1) {
-          const cyc = vacAnim.cycle, u1 = vacAnim.use1, u2 = vacAnim.use2;
-          vacAnim = null;
-          S.h += 0.25;
-          snd('stopBombaVacuo');
-          sc.animHelpers.setVacuumHoses(false, false, false);
-          sc.animHelpers.tickVacuum(0.5, false, 0, 0, 0);
-          if (cyc === 1) {
-            if (u1) r1.vac1 = true;
-            if (u2) r2.vac1 = true;
-            hud.toast('1º ciclo de vácuo (88 kPa · 15 min) concluído. Complete água com a pisseta até 1 cm abaixo do gargalo.', 'ok');
-          } else {
-            if (u1) r1.vac2 = true;
-            if (u2) r2.vac2 = true;
-            hud.toast('2º ciclo de vácuo (88 kPa · 15 min) concluído. Ajuste o menisco em 500 mL com o conta-gotas.', 'ok');
-          }
-          snd('beep');
-          if (cb && cb.onCad) cb.onCad();
+          const v = vacAnim; vacAnim = null;
+          v.use.forEach(function (n) { S.reps[n][v.cycle === 1 ? 'vac1' : 'vac2'] = true; });
+          advance(0.25);
+          snd('stopBombaVacuo'); snd('beep');
+          sc.animHelpers.setVacuumHoses(false);
+          hud.toast((v.cycle === 1 ? '1º' : '2º') + ' vácuo concluído.', 'ok');
+          cad();
         }
-      } else {
-        sc.animHelpers.tickVacuum(dt, false, 0, 0, 0);
-      }
+      } else sc.animHelpers.tickVacuum(dt, false);
+      tickDrop(dt);
     }
 
-    // ---- Etapas no padrão exato dos Ensaios 1–3 ({ t, n, of, done, cur })
+    // ================================================= o próximo passo: a mesma conta serve à dica e à seta-guia.
+    // Cada etapa é feita nas duas amostras antes de passar à seguinte. Devolve [dica, peça a pegar, onde usar].
+    function next(held) {
+      if (S.done) return ['Ensaio concluído. Esc abre o menu para sair ou refazer.', null, null];
+      if (dispAnims[1] || dispAnims[2]) return ['Espere o dispersor terminar os 15 min.', null, null];
+      if (vacAnim) return ['Espere o vácuo terminar.', null, null];
+      const first = function (f) { return REPS.filter(function (n) { return f(S.reps[n]); })[0]; };
+      let n;
+      // com uma cápsula na mão, a vez é dela; senão, a da primeira que falta
+      const capVez = function (f) { return held && held.kind === 'capsula' && f(S.reps[held.num]) ? held.num : first(f); };
+      if ((n = capVez(function (r) { return r.Mc == null && !moved(r); }))) return ['Leve a cápsula C-' + n + ' vazia à balança de precisão.', 'cap' + n, 'bal'];
+      const falta = function (r) { return r.Mcs == null && !moved(r); };
+      if ((n = first(function (r) { return falta(r) && IT['cap' + r.num].massG < 0.5; }))) {
+        const cheia = IT.concha.load;
+        return [cheia ? 'Ponha o solo na cápsula C-' + n + '.' : 'Pegue a concha e encha na bacia.', 'concha', cheia ? 'cap' + n : 'solo'];
+      }
+      if ((n = capVez(falta))) return ['Leve a cápsula C-' + n + ' com solo à balança de precisão.', 'cap' + n, 'bal'];
+      if ((n = capVez(function (r) { return !moved(r); }))) return ['Passe o solo da cápsula C-' + n + ' ao béquer ' + n + '.', 'cap' + n, 'beq' + n];
+      if ((n = first(function (r) { return r.beqHasSoil && !r.beqHasWater; }))) return ['Cubra o solo do béquer ' + n + ' com água, usando a pisseta.', 'pisseta', 'beq' + n];
+      if (first(function (r) { return r.beqHasWater && r.beqImmH < 12; })) return ['Passe o tempo (R) até completar 12 h em água.', null, null];
+      if ((n = first(function (r) { return r.beqHasWater; }))) return ['Despeje o béquer ' + n + ' no copo ' + n + '.', 'beq' + n, 'copo' + n];
+      if ((n = first(function (r) { return r.copoHasSusp && !r.copoDispersed && !r.copoOnDisp; }))) return ['Encaixe o copo ' + n + ' num dispersor.', 'copo' + n, ST.disp1.slots[0].it ? 'disp2' : 'disp1'];
+      if ((n = first(function (r) { return r.copoHasSusp && !r.copoDispersed; }))) return ['Clique no dispersor para ligar.', null, 'disp' + S.reps[n].copoOnDisp];
+      if ((n = first(function (r) { return r.copoHasSusp; }))) {
+        if (S.funilOn !== 'pic' + n) return ['Encaixe o funil no picnômetro P-' + n + '.', 'funil', 'pic' + n];
+        return ['Despeje o copo ' + n + ' no picnômetro P-' + n + '.', 'copo' + n, 'pic' + n];
+      }
+      if (first(function (r) { return !r.vac1 && !r.agua2; })) return ['Clique na bomba para o 1º vácuo.', null, 'bomba'];
+      if ((n = first(function (r) { return !r.agua2; }))) return ['Com a pisseta, ponha água no P-' + n + ' até abaixo do gargalo.', 'pisseta', 'pic' + n];
+      if (first(function (r) { return !r.vac2 && !r.menisco; })) return ['Clique na bomba para o ' + (first(function (r) { return !r.vac1; }) ? '1º' : '2º') + ' vácuo.', null, 'bomba'];
+      if ((n = first(function (r) { return !r.agua3; }))) return ['Com a pisseta, ponha água no P-' + n + ' até perto do traço.', 'pisseta', 'pic' + n];
+      if (first(function (r) { return !r.menisco && r.rep < REPOUSO; })) return ['Passe uns 30 min (R) até a temperatura igualar à do ambiente.', null, null];
+      if (drop) return ['Segure o clique para pingar e solte quando a base do menisco tocar o traço.', null, null];
+      if ((n = first(function (r) { return !r.menisco; }))) return ['Com o conta-gotas, acerte o menisco do P-' + n + ' no traço.', 'contagotas', 'pic' + n];
+      if ((n = first(function (r) { return r.M2 == null; }))) return ['Leve o picnômetro P-' + n + ' à balança de precisão.', 'pic' + n, 'bal'];
+      if ((n = first(function (r) { return r.T == null; }))) return ['Meça a temperatura do P-' + n + ' com o termômetro.', 'termometro', 'pic' + n];
+      return ['', null, null];
+    }
+    function hintText(held) { return next(held)[0]; }
+    function guideTarget(held) { const q = next(held); return q[1] ? (held === IT[q[1]] ? q[2] : q[1]) : q[2]; }
+
     function steps() {
-      const r1 = S.reps[1], r2 = S.reps[2];
-      const cnt = function (fn) { return (fn(r1) ? 1 : 0) + (fn(r2) ? 1 : 0); };
-      const raw = [
-        ['Pesar as duas cápsulas vazias na balança de precisão (tara)', cnt(function (r) { return r.Mc != null; }), 2],
-        ['Encher cada cápsula com solo (< 2,0 mm) e pesar (Ms)', cnt(function (r) { return r.Ms != null; }), 2],
-        ['Transferir aos béqueres, cobrir com água e imergir por 12 h', cnt(function (r) { return (r.beqHasSoil && r.beqHasWater && r.beqImmH >= 12) || r.copoHasSusp || r.noPic; }), 2],
-        ['Despejar nos copos e dispersar por 15 min (≥ 9 000 r/min)', cnt(function (r) { return r.copoDispersed || r.noPic; }), 2],
-        ['Transferir com funil aos picnômetros e aplicar 1º vácuo (88 kPa · 15 min)', cnt(function (r) { return r.vac1; }), 2],
-        ['Completar água abaixo do gargalo e aplicar 2º vácuo (88 kPa · 15 min)', cnt(function (r) { return r.vac2; }), 2],
-        ['Ajustar o menisco em 500 mL com conta-gotas e secar com papel', cnt(function (r) { return r.menisco && r.limpo; }), 2],
-        ['Pesar os picnômetros (M2) e medir a temperatura (T)', cnt(function (r) { return r.rhoS != null; }), 2]
+      const cnt = function (f) { return REPS.filter(function (n) { return f(S.reps[n]); }).length; };
+      const L = [
+        ['Pesar as duas cápsulas vazias na balança de precisão', function (r) { return r.Mc != null || moved(r); }],
+        ['Encher cada cápsula com a concha e pesar com o solo', function (r) { return r.Mcs != null || moved(r); }],
+        ['Passar o solo aos béqueres e deixar 12 h em água', function (r) { return r.beqImmH >= 12 || r.copoHasSusp || r.noPic; }],
+        ['Passar aos copos e dispersar por 15 min', function (r) { return r.copoDispersed || r.noPic; }],
+        ['Passar aos picnômetros com o funil e aplicar o 1º vácuo', function (r) { return r.vac1; }],
+        ['Pôr água até abaixo do gargalo e aplicar o 2º vácuo', function (r) { return r.vac2; }],
+        ['Pôr água até perto do traço e deixar em repouso', function (r) { return r.menisco || (r.agua3 && r.rep >= REPOUSO); }],
+        ['Acertar o menisco no traço com o conta-gotas', function (r) { return r.menisco; }],
+        ['Pesar os picnômetros e medir a temperatura', function (r) { return r.rhoS != null; }]
       ];
-      let foundCur = false;
-      return raw.map(function (row) {
-        const done = row[1] >= row[2];
-        const cur = !done && !foundCur;
-        if (cur) foundCur = true;
-        return { t: row[0], n: row[1], of: row[2], done: done, cur: cur };
+      let cur = false;
+      return L.map(function (l) {
+        const n = cnt(l[1]), q = { t: l[0], n: n, of: 2, done: n === 2, cur: n < 2 && !cur };
+        if (q.cur) cur = true;
+        return q;
       });
     }
-
-    function hintText(held) {
-      if (S.done) return 'Ensaio concluído. Abra o caderno (C) para conferir a média de ρs e a curva M1(T).';
-      if (dispAnims[1] || dispAnims[2]) return 'Dispersão em andamento (10 000 r/min · 15 min)…';
-      if (vacAnim) return (vacAnim.cycle === 1 ? '1º' : '2º') + ' ciclo de vácuo a 88 kPa em andamento — aguarde as bolhas saírem.';
-      const r1 = S.reps[1], r2 = S.reps[2];
-      const reps = [r1, r2];
-      for (let i = 0; i < 2; i++) {
-        const r = reps[i], n = r.num;
-        if (r.Mc == null) return 'Pese a cápsula ' + n + ' vazia na balança de precisão (0,01 g) para registrar a tara.';
-        if (r.Ms == null) {
-          if ((IT['cap' + n].massG || 0) < 0.5) return 'Com a concha, encha a cápsula ' + n + ' com solo (< 2,0 mm) e pese na balança.';
-          return 'Leve a cápsula ' + n + ' com solo à balança (0,01 g) para registrar Ms.';
-        }
-        if (!r.beqHasSoil && !r.copoHasSusp && !r.noPic) return 'Transfira o solo da cápsula ' + n + ' para o béquer ' + n + '.';
-        if (r.beqHasSoil && !r.beqHasWater) return 'Cubra o solo do béquer ' + n + ' com água destilada usando a pisseta.';
-      }
-      if ((r1.beqHasSoil && r1.beqHasWater && r1.beqImmH < 12) || (r2.beqHasSoil && r2.beqHasWater && r2.beqImmH < 12)) {
-        return 'Avance 12 h no relógio (R) para concluir a imersão nos béqueres.';
-      }
-      for (let i = 0; i < 2; i++) {
-        const r = reps[i], n = r.num;
-        if (r.beqHasSoil && r.beqHasWater) return 'Despeje o béquer ' + n + ' no copo de dispersão ' + n + '.';
-        if (r.copoHasSusp && !r.copoDispersed) {
-          return r.copoOnDisp ? 'Clique no dispersor ' + r.copoOnDisp + ' para dispersar por 15 min.' : 'Encaixe o copo ' + n + ' no dispersor ' + n + ' e ligue.';
-        }
-        if (r.copoHasSusp && r.copoDispersed) {
-          return S.funilOn === 'pic' + n ? 'Despeje o copo ' + n + ' no picnômetro P-' + n + '.' : 'Encaixe o funil no picnômetro P-' + n + ' e transfira a suspensão.';
-        }
-      }
-      if (!r1.vac1 || !r2.vac1) return 'Clique na bomba de vácuo para aplicar o 1º ciclo (88 kPa · 15 min).';
-      if (!r1.agua2 || !r2.agua2) return 'Com a pisseta, complete água nos picnômetros até 1 cm abaixo da base do gargalo.';
-      if (!r1.vac2 || !r2.vac2) return 'Clique na bomba de vácuo para o 2º ciclo (88 kPa · 15 min).';
-      for (let i = 0; i < 2; i++) {
-        const r = reps[i], n = r.num;
-        if (!r.menisco) return 'Use o conta-gotas para ajustar a base do menisco no traço de 500 mL do P-' + n + '.';
-        if (!r.limpo) return 'Use o papel absorvente para secar o exterior e o gargalo do P-' + n + '.';
-        if (r.M2 == null) return 'Leve o picnômetro P-' + n + ' à balança de precisão para registrar M2.';
-        if (r.T == null) return 'Insira o termômetro no gargalo do P-' + n + ' para medir a temperatura T.';
-      }
-      return '';
-    }
-
     function infoText(id) {
       const it = IT[id], st = ST[id];
-      if (it) {
-        if (it.kind === 'capsula') {
-          const r = S.reps[it.num];
-          const tTxt = r.Mc != null ? 'Tara: ' + fmtNum(r.Mc, 2) + ' g.' : 'Ainda não foi pesada vazia.';
-          return [it.name, (it.massG > 0.5 ? fmtNum(it.massG, 2) + ' g de solo. ' : 'Vazia. ') + tTxt];
-        }
-        if (it.kind === 'bequer') {
-          const r = S.reps[it.num];
-          return [it.name, r.beqHasSoil ? (r.beqHasWater ? (r.beqImmH >= 12 ? 'Imersão de 12 h pronta. Despeje no copo ' + it.num + '.' : 'Com solo e água (' + fmtNum(r.beqImmH, 1) + ' / 12 h). Avance o relógio (R).') : 'Com solo. Cubra com água usando a pisseta.') : 'Vazio. Recebe o solo pesado da cápsula ' + it.num + '.'];
-        }
-        if (it.kind === 'copo_disp') {
-          const r = S.reps[it.num];
-          return [it.name, r.copoHasSusp ? (r.copoDispersed ? 'Suspensão dispersa. Despeje no picnômetro usando o funil.' : 'Com suspensão. Encaixe no dispersor e ligue.') : 'Vazio. Recebe a suspensão imersa do béquer.'];
-        }
-        if (it.kind === 'picnometro') {
-          const r = S.reps[it.num];
-          const cal = PIC_CALIB[it.num];
-          const stTxt = r.rhoS != null ? 'Concluído (ρs = ' + fmtNum(r.rhoS, 3) + ' g/cm³).' : (r.menisco ? 'Menisco em 500 mL.' : (r.noPic ? 'Com suspensão de solo.' : 'Vazio (massa ' + fmtNum(cal.massaVazio, 2) + ' g).'));
-          return [it.name, stTxt];
-        }
-        return [it.name, ''];
+      if (!it) return st ? [st.name, ''] : ['', ''];
+      const r = it.num ? S.reps[it.num] : null;
+      switch (it.kind) {
+        case 'capsula': return [it.name, (r.Mc == null ? 'Ainda não foi pesada vazia.' : 'Vazia: ' + fmtNum(r.Mc, 2) + ' g.') + (r.Mcs != null ? ' Com solo: ' + fmtNum(r.Mcs, 2) + ' g.' : it.massG > 0.5 ? ' Com solo, falta pesar.' : '')];
+        case 'bequer': return [it.name, r.beqHasWater ? fmtNum(Math.min(12, r.beqImmH), 1) + ' de 12 h em água.' : r.beqHasSoil ? 'Com solo. Cubra com água.' : 'Vazio.'];
+        case 'copo_disp': return [it.name, r.copoHasSusp ? (r.copoDispersed ? 'Amostra dispersa.' : 'Com a amostra. Leve ao dispersor.') : 'Vazio.'];
+        case 'picnometro': return [it.name, r.menisco ? 'Menisco no traço.' : r.agua3 ? 'Água 1 cm abaixo do traço.' : r.agua2 ? 'Água abaixo do gargalo.' : r.noPic ? 'Com a amostra, pela metade.' : 'Vazio.'];
+        case 'concha': return [it.name, it.load ? 'Com solo.' : 'Vazia. Encha na bacia.'];
+        case 'pisseta': return [it.name, 'Água destilada para os béqueres e os picnômetros.'];
+        case 'funil': return [it.name, 'Encaixe na boca do picnômetro.'];
+        case 'contagotas': return [it.name, 'Leve ao picnômetro para acertar o menisco.'];
+        case 'termometro': return [it.name, 'Mede a temperatura dentro do picnômetro.'];
       }
-      if (st) return [st.name, ''];
-      return ['', ''];
+      return [it.name, ''];
     }
-
     function clockInfo() {
       const rows = [];
-      [1, 2].forEach(function (n) {
+      REPS.forEach(function (n) {
         const r = S.reps[n];
-        if (r.beqHasSoil && r.beqHasWater) {
-          rows.push(['Imersão B-' + n, fmtNum(r.beqImmH, 1) + ' h de 12 h', r.beqImmH >= 12 ? 'est-ok' : '']);
-        }
+        if (r.beqHasWater) rows.push(['Béquer ' + n, fmtNum(Math.min(12, r.beqImmH), 1) + ' de 12 h', r.beqImmH >= 12 ? 'est-ok' : '']);
+        if (r.agua3 && !r.menisco) rows.push(['Repouso P-' + n, Math.round(Math.min(REPOUSO, r.rep) * 60) + ' de 30 min', r.rep >= REPOUSO ? 'est-ok' : '']);
       });
-      if (dispAnims[1] || dispAnims[2]) rows.push(['Dispersão', '10 000 r/min · 15 min', 'est-ok']);
-      if (vacAnim) rows.push(['Vácuo 88 kPa', (vacAnim.cycle === 1 ? '1º' : '2º') + ' ciclo · 15 min', 'est-ok']);
       return { h: S.h, rows: rows };
     }
-
     function timeSugs() {
-      const need12 = [1, 2].some(function (n) {
-        const r = S.reps[n];
-        return r.beqHasSoil && r.beqHasWater && r.beqImmH < 12;
-      });
-      if (need12) {
-        const minH = Math.min(
-          S.reps[1].beqHasWater ? S.reps[1].beqImmH : 12,
-          S.reps[2].beqHasWater ? S.reps[2].beqImmH : 12
-        );
-        const falta = Math.max(0.5, Math.ceil((12 - minH) * 2) / 2);
-        return [['+' + fmtNum(falta, 1) + ' h (completar 12 h de imersão)', falta], ['+1 h', 1]];
-      }
-      return [['+15 min', 0.25], ['+1 h', 1], ['+12 h', 12]];
+      const out = [], imm = [], rep = [];
+      REPS.forEach(function (n) { const r = S.reps[n]; if (r.beqHasWater && r.beqImmH < 12) imm.push(12 - r.beqImmH); if (r.agua3 && !r.menisco && r.rep < REPOUSO) rep.push(REPOUSO - r.rep); });
+      if (imm.length) out.push(['Até 12 h em água', Math.max.apply(null, imm) + 0.01]);
+      if (rep.length) out.push(['Até a temperatura igualar', Math.max.apply(null, rep) + 0.01]);
+      return out;
     }
 
     reset();
-
     return {
-      reset: reset,
-      getState: function () { return S; },
-      resolve: resolve,
-      tap: tap,
-      onPick: onPick,
-      onDrop: onDrop,
-      unseat: unseat,
-      returnHome: returnHome,
-      advance: advance,
-      tickReal: tickReal,
-      readouts: readouts,
-      lastReadouts: function () { return lastR; },
-      syncVisuals: syncVisuals,
-      steps: steps,
-      hintText: hintText,
-      infoText: infoText,
-      issues: function () { return S.issues.slice(); },
-      clockInfo: clockInfo,
-      timeSugs: timeSugs,
-      validar: function () { return validarEnsaio(S.reps[1], S.reps[2]); },
-      validarEnsaio: validarEnsaio,
-      getRhoAgua: getRhoAgua,
-      getM1Calibrado: getM1Calibrado,
-      PIC_CALIB: PIC_CALIB,
-      setRandom: function (fn) { rnd = fn; }
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: unseat, returnHome: returnHome,
+      advance: advance, tickReal: tickReal, readouts: readouts, lastReadouts: function () { return lastR; },
+      dropActive: dropActive, dropHold: dropHold, closeDrop: closeDrop,
+      steps: steps, hintText: hintText, guideTarget: guideTarget, infoText: infoText, issues: function () { return S.issues.slice(); },
+      clockInfo: clockInfo, timeSugs: timeSugs, validarEnsaio: validarEnsaio, getRhoAgua: getRhoAgua, getM1Calibrado: getM1Calibrado,
+      PIC_CALIB: PIC_CALIB, WH: WH, Y: Y, setRandom: function (fn) { rnd = fn; }
     };
   }
 

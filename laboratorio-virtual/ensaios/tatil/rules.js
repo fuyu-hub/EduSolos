@@ -43,7 +43,7 @@
   function createTatRules(sc, an, hud, cb) {
     const L = sc.L, IT = sc.IT;
     const S = {};
-    let order = null;
+    let order = null, mixJob = null;
     function shuffle() {
       const ids = ['arenoso', 'siltoso', 'argiloso'];
       if (order) return order.slice();
@@ -52,6 +52,7 @@
     }
     function reset() {
       const ids = shuffle();
+      mixJob = null;   // uma mistura em curso não pode anotar no ensaio seguinte
       Object.assign(S, {
         slots: { A: ids[0], B: ids[1], C: ids[2] }, h: 0, logs: [], done: false,
         obs: { A: {}, B: {}, C: {} },
@@ -125,7 +126,6 @@
     // a água e o solo se encontram na placa, em qualquer ordem: a pessoa só observa (uns 6 s).
     // Areia: a água entra logo e os grãos não fazem pasta. Silte: a água aflora, brilhante. Argila: a água fica
     // por cima, turva, e a pasta é lisa. No fim fica a pasta, que vai à pia.
-    let mixJob = null;
     function stepMistura(dt) {
       if (!mixJob) return;
       const j = mixJob, pl = S.placa, v = sc.placa, kind = j.kind;
@@ -177,7 +177,6 @@
       const pos = [a[0], a[1] + 2.5, sc.Z + 6.5];
       const v = sc.placa;
       let aguaTocou = false;
-      if (an.camZoom) an.camZoom(2.2, 44);
       an.seq([
         [0.42, function (u) {
           const e = an.sm(u), arc = Math.sin(Math.PI * u) * 14;
@@ -221,7 +220,6 @@
     function panoLimpa(it) {
       const pl = S.placa, c = sc.posOf(IT.placa), p0 = sc.posOf(it);
       let panoTocou = false;
-      if (an.camZoom) an.camZoom(1.75, 45);
       an.seq([
         [0.32, function (u) {
           const e = an.sm(u);
@@ -286,8 +284,10 @@
         pv.stop.visible = !!st.shaking;
         if (st.t0 != null) {
           const dt = S.h - st.t0, tc = P(pv.k).proTau * Math.log(1 / 0.08);
-          if (dt >= Math.min(tc, 0.25)) rec(pv.k, 5, proText(pv.k));
-          else if (S.obs[pv.k][5]) S.obs[pv.k][5] = proText(pv.k);
+          if (dt >= Math.min(tc, 0.25)) {
+            const tx = proText(pv.k);
+            if (S.obs[pv.k][5] !== tx) rec(pv.k, 5, tx);   // só quando o texto muda, não a cada quadro
+          }
         }
       });
     }
@@ -298,7 +298,6 @@
       st.shaking = false;
       if (secs < 1.2) { st.t0 = null; showPro(); hud.toast('Agite um pouco mais (segure o clique com a proveta na mão).'); return; }
       st.t0 = S.h; st.shaken = true;
-      if (!S.obs[k][5]) rec(k, 5, 'Em suspensão turva; avance o tempo para observar');
       showPro();
       hud.toast('Proveta ' + k + ' agitada. Ponha no suporte e avance o tempo para ver decantar.', 'ok');
     }
@@ -344,7 +343,7 @@
       an.anim(0.9, function (u) {
         sc.bits.forEach(function (b) { if (!b.visible) return; const v = b.userData.v; b.position.set(c.x + v[0] * u, c.y + v[1] * u - 40 * u * u, c.z + v[2] * u); });
       }, function () { sc.bits.forEach(function (b) { b.visible = false; }); });
-      hud.toast(silt ? 'O torrão esfarelou com pouca força e virou pó.' : 'O torrão resistiu muito e quebrou em pedaços duros.', 'ok');
+      hud.toast('O torrão esfarelou com pouca força e virou pó.', 'ok');
       rec(k, 4, p.secoTxt);
     }
     // apertar o torrão que está na mão: silte quebra e vira pó; argila resiste e NÃO quebra
@@ -538,15 +537,7 @@
       if (it.kind === 'punhado') return { k: 'esfregar', dur: 2.2, label: '' };
       return null;
     }
-    function holdEnd(tg, hk, u) {
-      const k = sc.ST[tg] && sc.ST[tg].letter;
-      if (hk.k === 'procurar' && u >= 1) {
-        if (P(k).torrao) { hud.toast('Há torrões visíveis nesta bacia — clique direto num deles.', 'info'); return; }
-        rec(k, 4, P(k).secoTxt);
-        hud.showInfo(['Amostra ' + k + ': torrão seco', 'Não há torrão: os grãos escorrem entre os dedos.'], 6);
-      }
-    }
-    function rubKind(tg, hk) { return hk.k === 'procurar' ? 'aspero' : null; }
+    function holdEnd() {}
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; showPro(); }
@@ -564,12 +555,12 @@
 
     // ================================================= passo a passo, dica e problemas
     function count(n) { return L.filter(function (k) { return S.obs[k][n]; }).length; }
-    const STEPS = ['Cor e aspecto: clique na bacia para pegar um punhado', 'Tato: segure o clique e esfregue o punhado',
-      'Plasticidade e dilatância: solo e água na placa, depois a pia', 'Resistência: pegue um torrão e segure o clique', 'Sedimentação: solo na proveta e agitar'];
+    const STEPS = ['Pegar um punhado de cada bacia e observar cor e aspecto', 'Esfregar o punhado entre os dedos',
+      'Misturar solo e água na placa e lavar na pia', 'Apertar um torrão seco de cada amostra', 'Pôr solo nas provetas, agitar e esperar decantar'];
     function steps() {
       const out = STEPS.map(function (t, i) { const n = count(i + 1); return { t: t, n: n, of: 3, done: n === 3 }; });
       const cl = L.filter(function (k) { return S.cls[k]; }).length;
-      out.push({ t: 'Classificar no caderno (C)', n: cl, of: 3, done: S.done });
+      out.push({ t: 'Classificar as amostras no caderno', n: cl, of: 3, done: S.done });
       let cur = false;
       out.forEach(function (s) { if (!s.done && !cur) { s.cur = true; cur = true; } });
       return out;
@@ -633,7 +624,7 @@
     reset();
     return {
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, heldHoldKind: heldHoldKind,
-      holdEnd: holdEnd, rubKind: rubKind, shakeStart: shakeStart, shakeEnd: shakeEnd,
+      holdEnd: holdEnd, shakeStart: shakeStart, shakeEnd: shakeEnd,
       pickTor: pickTor, returnTor: returnTor, squeeze: squeeze, squeezeEnd: squeezeEnd, pickPun: pickPun, rubOpen: rubOpen, rubDone: rubDone, putBack: putBack,
       advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
       steps: steps, issues: issues, hintText: hintText, infoText: infoText, setCls: setCls, conclude: conclude,

@@ -22,13 +22,13 @@
     let boardAcc = 0;
     const guideArrow = AR.createGuideArrow(T, sc);
     const ghost = AR.createGhost(T, sc);
-    let held = null, activeAction = null; // activeAction: 'grind' | 'shakeWait' | 'shake' | null
-    let stack = [];                       // cápsulas a mais na mão (até 3 no total), na ordem em que foram pegas
+    let held = null, activeAction = null; // activeAction: 'grindWait' | 'grind' | 'handShakeWait' | 'handShake' | null
+    let stack = [];                       // cápsulas a mais na mão (até 3 no total); a última que se pega é a que se usa
     let holdT = 0;                        // tempo segurando o clique sobre a peneira: curto pega, longo peneira
     let activeItem = null, gestureT = 0;
     let lastTarget = null;
-    let focusMode = null;   // null | 'est' (estufa de frente, com cursor livre) | 'look' (olhar de perto)
-    let focusTarget = null, estHover = null;
+    let focusMode = null;   // null | 'look' (olhar de perto)
+    let focusTarget = null;
     let selfUnlock = false;           // a própria página soltou o mouse (saída do ensaio): não abre o menu
     let btnHold = null, btnLit = null; // botão da estufa apertado (repete enquanto segura) e botão aceso sob o cursor
     let curX = 0, curY = 0, resT = 0; // posição do cursor em pixels do palco e timer de resultado
@@ -49,7 +49,7 @@
 
     function renderCad() {
       const S = rules.getState();
-      hud.setNotebook(NB.html(S, sc, rules), S.logs.length);
+      hud.setNotebook(hud.isCadOpen() ? NB.html(S, sc, rules) : '', S.logs.length);
     }
 
     const hud = root.EduSolosHud({
@@ -73,7 +73,7 @@
         if (!on) resume();
       },
       guide: function () { return { now: rules.hintText(held), steps: rules.steps(), issues: rules.issues() }; },
-      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info'); },
+      onGuide3d: function () { const on = guideArrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); },
       onOrganize: function () { organizeBench(); },
       onReset: function () { reset(); }
     });
@@ -324,7 +324,6 @@
       if (co && co.md > 0.001 && sc.IT.saco.lot && sc.IT.saco.lot.md > 0.05) return held === sc.IT.concha ? 'saco' : 'concha';
       if (sc.IT.saco.lot && sc.IT.saco.lot.md > 0.05) return held === sc.IT.saco ? 'bandeja' : 'saco';
       const bd = sc.IT.bandeja.lot;
-      if (bd && bd.w > 0.045) return held === sc.IT.bandeja ? 'balP' : null;
       if (!S.auto) {
         const mo = sc.IT.almofariz;
         if (rules.empty(mo)) return held === sc.IT.concha ? (rules.empty(sc.IT.concha) ? 'bandeja' : 'almofariz') : 'concha';
@@ -358,8 +357,8 @@
       }
       const inf = rules.infoText(held.id);
       if (stack.length) {
-        inf[0] = inf[0] + ' (' + (stack.length + 1) + 'x na mão)';
-        inf[1] = 'Também na mão: ' + stack.map(function (c) { return 'C-' + c.n; }).join(', ') + '. ' + inf[1];
+        inf[0] = inf[0] + ' (' + (stack.length + 1) + ' na mão)';
+        inf[1] = 'Também na mão: ' + stack.map(function (c) { return 'C-' + c.n; }).join(', ') + ' (X troca). ' + inf[1];
       }
       hud.setHeldCard(inf);
     }
@@ -367,11 +366,19 @@
       return !!(held && held.kind === 'capsula' && it && it.kind === 'capsula' && it !== held && stack.indexOf(it) < 0 && stack.length < 2 && canDrag(it));
     }
     function nextHeld() { held = stack.shift() || null; if (held && held.g) held.g.visible = true; if (!held) { ghost.hide(); inspector.close(); } ghost.resetYaw(); heldCard(); }
+    // X: passa a usar a próxima cápsula da mão
+    function swapHeld() {
+      if (!stack.length) return;
+      stack.push(held); held = stack.shift();
+      ghost.resetYaw(); heldCard();
+      if (SND) SND.pick('capsula');
+    }
     function handList() { return held ? [held].concat(stack) : []; }
     function clearHand() { while (held) putBack(); }
     function pickUp(it) {
       const extra = canStack(it);
-      if (!extra) held = it;
+      if (extra) stack.unshift(held);   // a que estava em uso passa para trás: vale a última que se pegou
+      held = it;
       it.origin = {
         p: sc.posOf(it),
         slot: it.slot,
@@ -416,7 +423,7 @@
         rules.unseat(it);
         rules.readouts();
       }
-      if (extra) { it.g.visible = true; stack.push(it); }
+      if (extra) it.g.visible = true;
       ghost.resetYaw();
       if (SND) SND.pick(it.kind);
       heldCard();
@@ -427,13 +434,13 @@
       if (it.slot && it.slot[0] === 'des') {
         const room = 3 - handList().length;
         const list = [it].concat(sc.CAPS.filter(function (c) { return c !== it && c.slot && c.slot[0] === 'des'; })).slice(0, Math.max(1, room));
-        rules.takeManyFromDes(list, function () { list.forEach(pickUp); });
+        rules.takeManyFromDes(list, function () { list.reverse().forEach(pickUp); });
         return;
       }
       if (it.slot && it.slot[0] === 'est') {
         const room = 3 - handList().length;
         const list = [it].concat(sc.CAPS.filter(function (c) { return c !== it && c.slot && c.slot[0] === 'est'; })).slice(0, Math.max(1, room));
-        list.forEach(pickUp);
+        list.reverse().forEach(pickUp);
         return;
       }
       pickUp(it);
@@ -534,16 +541,6 @@
     // ---- vistas de perto (botão direito ou clique na estufa): a câmera chega na frente do objeto e
     // aparece um cursor; dá para apertar os botões (tara, temperatura) e usar o que está à vista
     function focusText() {
-      if (focusMode === 'est') {
-        const free = sc.ST.est.slots.filter(function (s) { return !s.it; }).length;
-        const sp = Math.round(rules.getState().estSP);
-        const tag = sp >= 105 && sp <= 110 ? sp + ' °C · ok' : sp + ' °C · ajuste para 105–110 °C';
-        let t;
-        if (held && held.kind === 'capsula') t = 'clique para pôr a cápsula ' + held.n;
-        else if (held) t = 'só cápsulas vão na estufa';
-        else t = free < 6 ? 'clique na cápsula para tirar' : 'use − e +';
-        return 'Estufa (' + tag + ') · ' + t;
-      }
       const st = sc.ST[focusTarget] || sc.IT[focusTarget];
       return (st ? st.name : 'De perto') + ' · Esc ou botão direito para sair';
     }
@@ -588,14 +585,12 @@
     }
     function leaveFocus() {
       if (!focusMode) return;
-      const was = focusMode;
-      focusMode = null; focusTarget = null; estHover = null; btnHold = null;
+      focusMode = null; focusTarget = null; btnHold = null;
       lightBtn(null);
       fps.setFocus(null);
       hud.setFocus(null); hud.hideInfo();
       showRing(null);
       cv.style.cursor = '';
-      if (was === 'est') { rules.setDoor(false); if (SND) SND.porta(); }
     }
     // botões interativos (+ / - da estufa) acessíveis em 1ª pessoa e na vista de perto
     function btnAt(sx, sy) {
@@ -615,28 +610,7 @@
       const d = b.k === 'mais' ? 1 : -1;
       if (SND) SND.beep();
       rules.estAdjust(d);
-      if (focusMode === 'est') hud.setFocus(focusText());
       btnHold = { d: d, t: 0, n: 0 };
-    }
-    function estCaps() { return sc.CAPS.filter(function (c) { return c.slot && c.slot[0] === 'est'; }).map(function (c) { return c.g; }); }
-    function estCapAt(sx, sy) {
-      const r = pickRay(sx, sy, held, estCaps());
-      return r && r.it ? sc.IT[r.it] : null;
-    }
-    // na estufa de frente, a cápsula vai sozinha para a primeira vaga livre, onde quer que se clique
-    function estClick(sx, sy) {
-      const cap = estCapAt(sx, sy);
-      // tirar: cada clique numa cápsula junta mais uma na mão, até três
-      if (cap && (!held || canStack(cap))) { grab(cap); hud.setFocus(focusText()); return; }
-      if (!held) { hud.toast(sc.ST.est.slots.some(function (s) { return s.it; }) ? 'Clique numa cápsula para tirar da estufa.' : 'A estufa está vazia. Traga uma cápsula pesada com o solo úmido.'); return; }
-      const why = rules.estCheck(held);
-      if (why) { hud.toast(why); return; }
-      // pôr: todas as cápsulas da mão que podem ir vão para as vagas livres, uma atrás da outra
-      let n = 0;
-      while (held && held.kind === 'capsula' && !rules.estCheck(held)) { const h = held; if (h.g) h.g.visible = true; nextHeld(); rules.placeEst(h); n++; }
-      if (held && n) hud.toast(rules.estCheck(held));
-      showRing(null);
-      hud.setFocus(focusText());
     }
     // o que fica sob o cursor nas vistas de perto: botão aceso, anel e um rótulo curto ao lado do cursor
     function hoverAt(x, y) {
@@ -646,17 +620,6 @@
       const b = btnAt(sx, sy);
       lightBtn(b);
       if (b) { showRing(null); hud.setReticle('hit', BTN_TXT[b.k], at); cv.style.cursor = 'pointer'; return; }
-      if (focusMode === 'est') {
-        const cap = estCapAt(sx, sy);
-        if (cap && !held) { showRing(cap.id, true); hud.setReticle('hit', 'Tirar a ' + cap.name.toLowerCase(), at); cv.style.cursor = 'pointer'; return; }
-        const free = rules.freeSlot('est');
-        if (held && held.kind === 'capsula' && free >= 0 && !rules.estCheck(held)) {
-          showRing('est:' + free, true, sc.ST.est.slots[free].p, 5.4);
-          hud.setReticle('ok', 'Pôr na vaga livre', at);
-        } else { showRing(null); hud.setReticle('', ''); }
-        cv.style.cursor = '';
-        return;
-      }
       const r = pickRay(sx, sy, held);
       const tg = r ? (r.it || r.st || null) : null;
       const lb = labelFor(tg, sx, sy);
@@ -669,7 +632,6 @@
       if (button !== 0 || an.isBusy()) return;
       const b = btnAt(sx, sy);
       if (b) { pressBtn(b); return; }
-      if (focusMode === 'est') { estClick(sx, sy); return; }
       // perto de um objeto, o clique faz o mesmo que a mira faria, no ponto do cursor
       const r = pickRay(sx, sy, held);
       const had = held;
@@ -680,7 +642,6 @@
     // ---- tempo (delegado a engine/assay-runner.js)
     function queueTime(dh) { clock.queue(dh); }
     function timeWin(on) { clock.win(on); }
-    function stepTime(dt) { return clock.step(dt); }
 
     // ---- tela cheia (engine/interaction.js)
     const goFull = io.goFull, leaveFull = io.leaveFull, toggleFull = io.toggleFull;
@@ -761,11 +722,7 @@
         activeAction = null; activeItem = null;
         useHeld(tg0, sx0, sy0); return;
       }
-      if ((activeAction === 'shakeWait' || activeAction === 'grindWait') && activeItem && canDrag(activeItem)) { const it = activeItem; activeAction = null; activeItem = null; grab(it); return; }
-      if (activeAction === 'shake' && activeItem) {
-        const f = sc.posOf(sc.IT.fundo);
-        an.glide(activeItem, [f[0], f[1], f[2] + 3.6], [0, 0, 0], 0.14);
-      }
+      if (activeAction === 'grindWait' && activeItem && canDrag(activeItem)) { const it = activeItem; activeAction = null; activeItem = null; grab(it); return; }
       activeAction = null;
       activeItem = null;
       btnHold = null;
@@ -791,32 +748,20 @@
         else if (hud.isTimeOpen()) timeWin(false);
         else if (hud.isMenuOpen()) hud.menu(false);
         else if (hud.isResultOpen()) return;
+        else if (hud.isCadOpen()) hud.toggleCad(renderCad);
         else if (focusMode) leaveFocus();
         else hud.menu(true);
         return;
       }
-      if (k === 'v') {
-        if (!hud.isTimeOpen() && !hud.isMenuOpen() && !hud.isResultOpen() && held) {
-          inspector.toggle(held);
-          if (inspector.isActive()) ghost.hide();
-        }
-        return;
-      }
-      if (k === 'f') {
-        if (!hud.isTimeOpen() && !hud.isMenuOpen() && !hud.isResultOpen() && held) {
-          inspector.toggle(held);
-          if (inspector.isActive()) ghost.hide();
-          return;
-        }
-        toggleFull(); return;
-      }
+      if (k === 'f') { toggleFull(); return; }
       if (hud.isTimeOpen() || hud.isMenuOpen() || hud.isResultOpen()) return;
       if (k === 'g') {
         const on = guideArrow.toggle();
         hud.setGuide3d(on);
-        hud.toast(on ? 'Guia 3D ligada.' : 'Guia 3D desligada.', 'info');
+        hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info');
         return;
       }
+      if (k === 'x') { swapHeld(); return; }
       if (k === 'r') { timeWin(true); return; }
       if (k === 'q') {
         if (held) { putBack(); return; }
@@ -951,7 +896,7 @@
       rules.tickReal(dt);
       if (btnHold) {
         btnHold.t += dt;
-        if (btnHold.t > 0.45) { btnHold.n += dt; while (btnHold.n > 0.07) { btnHold.n -= 0.07; rules.estAdjust(btnHold.d); if (focusMode === 'est') hud.setFocus(focusText()); } }
+        if (btnHold.t > 0.45) { btnHold.n += dt; while (btnHold.n > 0.07) { btnHold.n -= 0.07; rules.estAdjust(btnHold.d); } }
       }
       updateReticle(dt);
       hud.tick(dt, rules.hintText());
@@ -998,7 +943,6 @@
       stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND,
       goFull: goFull, leaveFull: leaveFull,
       enterText: 'Preparando a bancada de preparação da amostra…',
-      enterToast: 'WASD anda · Shift ou espaço corre · clique pega/usa · botão direito aproxima · Esc abre o menu.',
       onReset: function () { open = true; reset(); },
       onTouchPosts: touchPosts,
       onLeaveFocus: leaveFocus,

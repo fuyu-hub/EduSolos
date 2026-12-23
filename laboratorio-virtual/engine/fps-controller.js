@@ -259,7 +259,8 @@
       }
       if (zoneKey !== lastZoneKey) {
         lastZoneKey = zoneKey;
-        if (root.EduSolosSound && root.EduSolosSound.setOutdoor) root.EduSolosSound.setOutdoor(outside);
+        const snd = root.EduSolosSound && root.EduSolosSound.get();
+        if (snd && snd.setOutdoor) snd.setOutdoor(outside);
         if (opt.onSpot) opt.onSpot(zoneIdx, zoneSpot);
       }
 

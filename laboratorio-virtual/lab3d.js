@@ -6,7 +6,7 @@
 // fill: o palco ocupa a altura do pai, sem proporção fixa, e o ensaio aberto cobre a janela.
 // page: procura também os controles de fora do palco pela id (sombras, repetir a entrada, quadros por segundo).
 (function (root) {
-const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div class=\"pins\" data-lab=\"labels\"></div>\n  <div class=\"dock off\" data-lab=\"dock\" role=\"navigation\" aria-label=\"Setores e ensaios\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
+const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div class=\"pins\" data-lab=\"labels\"></div>\n  <div class=\"dock off\" data-lab=\"dock\" role=\"navigation\" aria-label=\"Setores e ensaios\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <button class=\"arr prev\" data-lab=\"zprev\" type=\"button\" hidden><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 5-7 7 7 7\"/></svg></button>\n  <button class=\"arr next\" data-lab=\"znext\" type=\"button\" hidden><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 5 7 7-7 7\"/></svg></button>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
 function mount(stage, opt) {
   opt = opt || {};
   stage.classList.add('stage', 'lab3d');
@@ -203,6 +203,7 @@ function start() {
   const cam = new T.OrthographicCamera();
   const back = $('back');
   const steps = $('steps');
+  const zprev = $('zprev'), znext = $('znext');
   const fazer = $('fazer');
   const fpsEl = $('fps') || { textContent: '' };
   const ttS = $('tt-s'), ttB = $('tt-b');
@@ -379,9 +380,20 @@ function start() {
     }
     back.hidden = lv === 'lab' || lv === 'geral';
     steps.hidden = lv !== 'test';
+    [[zprev, -1, 'Bancada anterior: '], [znext, 1, 'Próxima bancada: ']].forEach(function (q) {
+      q[0].hidden = lv !== 'zone';
+      if (lv === 'zone') { const t = q[2] + zname[zoneAt(q[1])]; q[0].title = t; q[0].setAttribute('aria-label', t); }
+    });
     fazer.hidden = !(lv === 'test' && REG && REG.has(s.k));
     go(instant);
   }
+  // setas dos lados: andam entre as bancadas (e o campo), em volta
+  function zoneAt(d) {
+    const i = ZONES.findIndex(function (z) { return z[0] === st.z; });
+    return ZONES[(i + d + ZONES.length) % ZONES.length][0];
+  }
+  zprev.addEventListener('click', function () { goZone(zoneAt(-1)); });
+  znext.addEventListener('click', function () { goZone(zoneAt(1)); });
   function goZone(z) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'zone', z: z, k: null }); }
   function goTest(k) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'test', z: S.zoneOf[k], k: k }); back.focus({ preventScroll: true }); }
   function goLab() { setState({ lv: 'lab', z: null, k: null }); }
@@ -686,6 +698,10 @@ function start() {
   }
   document.addEventListener('keydown', onShadowKey);
   function enterTest(k) {
+    // cada ensaio traz uma sala inteira: só um fica na memória (o progresso já recomeçava a cada entrada)
+    stage._keepFull = true;
+    Object.keys(made).forEach(function (q) { if (q !== k && made[q]) { made[q].destroy(); delete made[q]; } });
+    stage._keepFull = false;
     if (!made[k]) made[k] = REG.create(k, ensCtx);
     ens = made[k];
     if (!ens) { paused = false; return; }

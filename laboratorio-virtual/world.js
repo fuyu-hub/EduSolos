@@ -1068,8 +1068,9 @@
       scene.traverse(function (o) {
         if (!o.material) return;
         [].concat(o.material).forEach(function (m) {
-          if (own.has(m) || done.has(m) || (m.userData && m.userData.shared)) return;
+          if (own.has(m) || done.has(m) || (m.userData && (m.userData.shared || m.userData.lin))) return;
           done.add(m);
+          m.userData.lin = true;   // nunca converter duas vezes, mesmo que outra sala reaproveite o material
           if (m.color) m.color.convertSRGBToLinear();
           if (m.emissive) m.emissive.convertSRGBToLinear();
           if (m.map && m.map.encoding !== THREE.sRGBEncoding) { m.map.encoding = THREE.sRGBEncoding; m.map.needsUpdate = true; }

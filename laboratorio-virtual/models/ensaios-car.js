@@ -25,7 +25,7 @@
   function getFinishMat(T, M, MT, finish) {
     const isBrass = finish === 'brass';
     const k = 'carRim|' + (isBrass ? 'brass' : 'inox');
-    if (_texCache[k]) return _texCache[k];
+    if (isBrass && _texCache[k]) return _texCache[k];
     if (isBrass) {
       const m = MT && MT.phoShared ? MT.phoShared('#d4a644', 95, '#fff0c0', { side: T.DoubleSide })
         : new T.MeshPhongMaterial({ color: MT ? MT.col('#d4a644') : 0xd4a644, shininess: 95, specular: MT ? MT.col('#fff0c0') : 0xfff0c0, side: T.DoubleSide });
@@ -35,7 +35,7 @@
     }
     const base = (M && (M.inoxD || M.aluD || M.steel)) || null;
     const dm = base ? doubleSideMat(T, base) : (MT && MT.phoShared ? MT.phoShared('#cfd6dc', 95, '#ffffff', { side: T.DoubleSide }) : new T.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 95, side: T.DoubleSide }));
-    _texCache[k] = dm;
+    // sem cache global: o aço vem da paleta de cada cena (guardado, era reconvertido a cada sala e escurecia)
     return dm;
   }
 
@@ -635,7 +635,7 @@
     return tx;
   }
 
-  // ---- 7. Copo de dispersão em aço inox com 6 chicanas internas (NBR 17212:2025 Fig. 3)
+  // ---- 7. Copo de dispersão em aço inox com 4 chicanas internas, 2 longas e 2 curtas (NBR 17212:2025 Fig. 3)
   // Ø base 6,5 cm (r=3,25), Ø topo 9,5 cm (r=4,75), H = 17,8 cm. Origem na base (y = 0).
   CAR.buildCopoDispersor = function (d, g, opt) {
     const T = d.T, M = d.M, MT = d.MT, P = d.P;
@@ -653,25 +653,20 @@
     ];
     P.lathe(g, prof, inox, 0, 0, 0, segs);
 
-    // 6 chicanas internas fixas (3 longas e 3 curtas alternadas, NBR 17212 Fig. 3)
-    const baffleM = M.steelDark || inox;
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const isLong = (i % 2 === 0);
-      const bh = isLong ? 13.6 : 9.4;
-      const y0 = isLong ? 1.8 : 4.2;
-      const rMid = RB + (RT - RB) * ((y0 + bh * 0.5) / H) - 0.42;
-      const bf = new T.Mesh(new T.BoxGeometry(0.16, bh, 0.72), baffleM);
-      bf.position.set(Math.cos(a) * rMid, y0 + bh * 0.5, Math.sin(a) * rMid);
-      bf.rotation.y = -a + Math.PI / 2;
-      g.add(bf);
-    }
-
-    // Anel externo de encaixe no suporte do dispersor
-    const ring = new T.Mesh(new T.TorusGeometry(RT + 0.15, 0.22, 8, 28), rimM);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = H - 2.4;
-    g.add(ring);
+    // chicanas fixas da Fig. 3: duas longas de um lado e duas curtas do outro, a 60°, encostadas por dentro na parede
+    const baffleM = M.steelDark || inox, lean = Math.atan((RT - RB) / H);
+    [[150, 1.0, 15.6], [210, 1.0, 15.6], [30, 5.4, 11.2], [-30, 5.4, 11.2]].forEach(function (q) {
+      const a = q[0] * Math.PI / 180, ym = q[1] + q[2] / 2;
+      const pv = new T.Group(); pv.rotation.y = -a; g.add(pv);
+      const bf = new T.Mesh(new T.BoxGeometry(0.5, q[2], 0.34), baffleM);
+      bf.position.set(RB + (RT - RB) * (ym / H) - 0.48, ym, 0);
+      bf.rotation.z = -lean;
+      pv.add(bf);
+    });
+    // friso da base (Fig. 1)
+    const bead = new T.Mesh(new T.TorusGeometry(RB + 0.1, 0.2, 8, 28), rimM);
+    bead.rotation.x = Math.PI / 2; bead.position.y = 0.24;
+    g.add(bead);
 
     // Suspensão interna (ajustável de 0 a 1, com raio escalado para nunca atravessar a parede cônica)
     const suspMat = new T.MeshLambertMaterial({ color: MT ? MT.col('#845735') : 0x845735, transparent: true, opacity: 0.94 });
@@ -725,54 +720,48 @@
 
     // 4 pés de borracha (min.y = 0) + base em U / ferradura pesada
     [[-6.4, -7.2], [6.4, -7.2], [-6.4, 7.2], [6.4, 7.2]].forEach(function (fp) {
-      cyl(g, fp[0], fp[1], 0, 1.15, 0.9, RUBBER, 12);
+      cyl(g, fp[0], fp[1] < 0 ? -10.4 : fp[1], 0, 1.15, 0.9, RUBBER, 12);
     });
-    bx(g, -8.2, -9.2, 0.9, 16.4, 18.4, 2.8, WHITE);
-    bx(g, -8.4, -9.4, 0.9, 16.8, 18.8, 0.5, DARK, false);
-    // apoio circular emborrachado para o copo na frente da base
-    cyl(g, 0, 2.6, 3.7, 4.1, 0.45, RUBBER, 24);
+    bx(g, -8.2, -12.2, 0.9, 16.4, 21.4, 2.8, WHITE);
+    bx(g, -8.4, -12.4, 0.9, 16.8, 21.8, 0.5, DARK, false);
+    // o copo assenta na base, sob a haste
+    cyl(g, 0, 2.6, 3.7, 3.9, 0.3, STEEL2, 28);
     const sockCopo = new T.Object3D();
     sockCopo.name = 'socket_copo';
     sockCopo.userData = { socket: 'copo' };
-    sockCopo.position.set(0, 4.15, 2.6);
+    sockCopo.position.set(0, 4.0, 2.6);
     g.add(sockCopo);
 
-    // Coluna traseira robusta + braço superior + guia do copo
-    cyl(g, 0, -5.6, 3.7, 2.0, 2.4, STEEL2, 18);
-    cyl(g, 0, -5.6, 5.8, 1.15, 36.2, CHROME, 18);
-    // trava/garfo de fixação do copo na coluna
-    bx(g, -2.4, -5.0, 20.4, 4.8, 6.2, 1.4, STEEL2);
-    const fork = new T.Mesh(new T.TorusGeometry(4.95, 0.34, 8, 20, Math.PI * 1.15), CHROME);
-    fork.rotation.x = Math.PI / 2;
-    fork.rotation.z = -Math.PI * 0.08;
-    fork.position.set(0, 21.1, 2.6);
-    g.add(fork);
-
-    // Cabeçote / motor elétrico vertical (>= 9.000 r/min)
-    bx(g, -4.6, -7.8, 34.0, 9.2, 13.8, 8.6, WHITE);
-    cyl(g, 0, 2.6, 32.8, 4.6, 11.4, WHITE, 24);
-    cyl(g, 0, 2.6, 44.2, 4.4, 1.3, DARK, 24);
-    cyl(g, 0, 2.6, 32.1, 3.6, 0.9, DARK, 22);
-    // fendas de ventilação no motor
-    for (let i = 0; i < 4; i++) {
-      bx(g, -4.75, -4.6 + i * 2.1, 36.2, 9.5, 0.65, 3.8, DARK, false);
-    }
+    // Fig. 1: coluna única, trava com parafuso, caixa do motor e cabeçote da haste, um na frente do outro
+    cyl(g, 0, -8.8, 3.7, 1.9, 1.6, STEEL2, 18);
+    cyl(g, 0, -8.8, 5.3, 0.95, 43.5, CHROME, 18);
+    bx(g, -2.3, -10.9, 31.5, 4.6, 4.2, 11.0, STEEL2);
+    const knob = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 1.5, 16), DARK);
+    knob.rotation.z = Math.PI / 2; knob.position.set(3.0, 33.6, -8.8); g.add(knob);
+    bx(g, -2.2, -6.8, 34.4, 4.4, 0.9, 5.2, STEEL2);
+    bx(g, -4.2, -6.0, 32.0, 8.4, 5.4, 11.6, WHITE);
+    bx(g, -2.2, -0.7, 34.4, 4.4, 0.8, 5.2, STEEL2);
+    bx(g, -4.0, 0.0, 32.0, 8.0, 5.6, 11.6, WHITE);
+    cyl(g, 0, 2.6, 43.6, 1.3, 1.2, DARK, 16);
+    // botão de velocidade na lateral do motor
+    const dialK = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 0.7, 20), DARK);
+    dialK.rotation.z = Math.PI / 2; dialK.position.set(4.5, 37.6, -3.3); g.add(dialK);
 
     // Painel frontal no cabeçote (chave + LED + visor RPM)
     const lcdRpm = makeMiniLcd(T, '0 RPM', '#38bdf8');
     const mRpm = new T.Mesh(new T.PlaneGeometry(5.6, 2.0), lcdRpm.mat);
     mRpm.name = 'visor_rpm'; mRpm.userData = { part: 'visor_rpm', dynamic: true };
-    mRpm.position.set(0, 39.2, 7.28);
+    mRpm.position.set(-0.6, 40.4, 5.64);
     g.add(mRpm);
     const ledMat = new T.MeshBasicMaterial({ color: '#ef4444' });
     const led = new T.Mesh(new T.SphereGeometry(0.42, 10, 8), ledMat);
     led.name = 'led_disp'; led.userData = { part: 'led_disp', dynamic: true };
-    led.position.set(3.4, 39.2, 7.3);
+    led.position.set(3.1, 40.4, 5.7);
     g.add(led);
-    const btn = bx(g, -4.2, 6.7, 35.2, 2.2, 0.7, 1.8, MT.lamShared ? MT.lamShared('#dc2626') : MT.lam('#dc2626'), false);
+    const btn = bx(g, -1.1, 5.5, 34.2, 2.2, 0.6, 1.8, MT.lamShared ? MT.lamShared('#dc2626') : MT.lam('#dc2626'), false);
     btn.name = 'btn_disp';
 
-    // Eixo vertical + hélice dispersora Ø 19 mm (r = 0,95 cm, Fig. 2 da NBR 17212)
+    // Eixo vertical + hélice Ø 19 mm de três pás torcidas (Fig. 2 da NBR 17212)
     const helice = new T.Group();
     helice.name = 'helice';
     helice.userData = { part: 'helice', dynamic: true };
@@ -781,14 +770,15 @@
 
     // haste cromada descendo do motor até a hélice
     cyl(helice, 0, 0, 0, 0.32, 25.8, CHROME, 12);
-    // cubo + 6 pás onduladas (Ø 19 mm)
+    // cubo + 3 pás torcidas (Ø 19 mm)
     cyl(helice, 0, 0, -0.25, 0.48, 0.65, STEEL2, 12);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const blade = new T.Mesh(new T.BoxGeometry(0.92, 0.14, 0.42), CHROME);
-      blade.position.set(Math.cos(a) * 0.56, (i % 2 === 0 ? 0.12 : -0.12), Math.sin(a) * 0.56);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const blade = new T.Mesh(new T.BoxGeometry(0.72, 0.1, 0.78), CHROME);
+      blade.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55);
+      blade.rotation.order = 'YXZ';
       blade.rotation.y = -a;
-      blade.rotation.x = (i % 2 === 0 ? 0.35 : -0.35);
+      blade.rotation.x = 0.35;
       helice.add(blade);
     }
 
@@ -851,7 +841,7 @@
 
     // Traço de aferição (marca do menisco 500 mL a 20 °C) bem visível no gargalo
     const markMat = new T.MeshBasicMaterial({ color: '#1d4ed8' });
-    const markRing = new T.Mesh(new T.TorusGeometry(0.98, 0.055, 8, 28), markMat);
+    const markRing = new T.Mesh(new T.TorusGeometry(0.97, 0.03, 8, 32), markMat);
     markRing.name = 'traco_menisco';
     markRing.rotation.x = Math.PI / 2;
     markRing.position.y = 20.2;
@@ -881,34 +871,44 @@
       color: MT ? MT.col('#7c5030') : 0x7c5030,
       transparent: true, opacity: 0.90, shininess: 85, depthWrite: true
     });
-    const liqBojoPts = [
-      [0.01, 0.38], [4.05, 0.38], [4.68, 0.65], [4.92, 1.6], [4.82, 3.8],
-      [4.22, 6.5], [3.05, 9.4], [1.70, 12.0], [0.88, 13.8], [0.01, 13.8]
-    ];
-    const liqBojo = P.lathe(g, liqBojoPts, liqMat, 0, 0, 0, 28);
+    // perfil interno do bojo até a base do gargalo (y = 14); o líquido é cortado na altura certa, sem achatar
+    const NECK0 = 14.0, MARK = 20.2, RN = 0.86;
+    const inner = [[4.05, 0.38], [4.68, 0.65], [4.92, 1.6], [4.82, 3.8], [4.22, 6.5], [3.05, 9.4], [1.74, 12.0], [RN, NECK0]];
+    function bojoGeo(y) {
+      const pts = [new T.Vector2(0.01, 0.38)];
+      for (let i = 0; i < inner.length; i++) {
+        const q = inner[i], p = inner[i - 1];
+        if (q[1] <= y) { pts.push(new T.Vector2(q[0], q[1])); continue; }
+        if (p) { const k = (y - p[1]) / (q[1] - p[1]); pts.push(new T.Vector2(p[0] + (q[0] - p[0]) * k, y)); }
+        break;
+      }
+      pts.push(new T.Vector2(0.01, Math.min(y, NECK0)));
+      return new T.LatheGeometry(pts, 28);
+    }
+    const liqBojo = new T.Mesh(bojoGeo(NECK0), liqMat);
+    g.add(liqBojo);
     liqBojo.name = 'liquido_bojo';
     liqBojo.castShadow = false;
     liqBojo.renderOrder = 1;
     liqBojo.visible = false;
 
-    const liqNeckGeo = new T.CylinderGeometry(0.84, 0.84, 1, 20);
+    // no gargalo a água é mais clara, para dar para ler o menisco
+    const neckMat = new T.MeshPhongMaterial({ color: MT ? MT.col('#a98058') : 0xa98058, transparent: true, opacity: 0.82, shininess: 110, side: T.DoubleSide });
+    const liqNeckGeo = new T.CylinderGeometry(RN, RN, 1, 24, 1, true);
     liqNeckGeo.translate(0, 0.5, 0);
-    const liqNeck = new T.Mesh(liqNeckGeo, liqMat);
+    const liqNeck = new T.Mesh(liqNeckGeo, neckMat);
     liqNeck.name = 'liquido_gargalo';
-    liqNeck.position.y = 13.7;
+    liqNeck.position.y = NECK0 - 0.02;
     liqNeck.scale.y = 0.01;
     liqNeck.renderOrder = 1;
     liqNeck.visible = false;
     g.add(liqNeck);
 
-    // Menisco côncavo no topo da coluna de água no gargalo
-    const menMat = new T.MeshPhongMaterial({
-      color: MT ? MT.col('#d8f0ff') : 0xd8f0ff,
-      transparent: true, opacity: 0.85, shininess: 180, side: T.DoubleSide
-    });
-    const menisco = P.lathe(g, [[0.01, 0], [0.55, 0.04], [0.83, 0.28]], menMat, 0, 0, 0, 20);
+    // menisco: a origem é a base da curva (o ponto que tangencia o traço); a água sobe rente à parede do vidro
+    const menisco = P.lathe(g, [[RN, 0], [RN, 0.34], [0.80, 0.22], [0.66, 0.11], [0.44, 0.035], [0.22, 0.005], [0.01, 0]], neckMat, 0, 0, 0, 24);
     menisco.name = 'menisco';
-    menisco.position.y = 20.2;
+    menisco.castShadow = false;
+    menisco.position.y = MARK;
     menisco.renderOrder = 2;
     menisco.visible = false;
 
@@ -933,20 +933,6 @@
     bolhas.visible = false;
     g.add(bolhas);
 
-    // 6 microgotas externas no vidro (somem ao passar o papel absorvente)
-    const gotasExt = new T.Group();
-    gotasExt.name = 'gotas_ext';
-    const dropGeo = new T.SphereGeometry(0.14, 8, 6);
-    const dropMat = new T.MeshPhongMaterial({ color: '#c8ecff', transparent: true, opacity: 0.82, shininess: 180 });
-    [[1.02, 22.8, 0.1], [-0.98, 21.4, 0.3], [0.2, 23.6, 1.0], [3.6, 8.8, 1.2], [-3.2, 9.2, 2.0], [4.5, 5.2, 1.8]].forEach(function (dp) {
-      const dm = new T.Mesh(dropGeo, dropMat);
-      dm.position.set(dp[0], dp[1], dp[2]);
-      dm.scale.set(0.85, 1.35, 0.85);
-      gotasExt.add(dm);
-    });
-    gotasExt.visible = false;
-    g.add(gotasExt);
-
     // Rolha perfurada + pino de vidro para conexão da bomba de vácuo
     const rolha = new T.Group();
     rolha.name = 'rolha_vacuo';
@@ -963,32 +949,24 @@
     sockBoca.position.set(0, 26.5, 0);
     g.add(sockBoca);
 
+    // nível em cm a partir do fundo; acima de 14 cm é a base do menisco (o traço fica em 20,2)
+    let lastY = -1;
+    function setY(y, turbid) {
+      const on = y > 0.6, isT = turbid !== false;
+      liqBojo.visible = on;
+      liqNeck.visible = menisco.visible = on && y > NECK0 + 0.05;
+      if (MT) { liqMat.color.copy(MT.col(isT ? '#7c5030' : '#b8e0f5')); neckMat.color.copy(MT.col(isT ? '#a98058' : '#b8e0f5')); }
+      liqMat.opacity = isT ? 0.90 : 0.56; neckMat.opacity = isT ? 0.82 : 0.5;
+      if (!on) return;
+      const yb = Math.min(y, NECK0);
+      if (Math.abs(yb - lastY) > 0.04) { lastY = yb; liqBojo.geometry.dispose(); liqBojo.geometry = bojoGeo(yb); }
+      liqNeck.scale.y = Math.max(0.01, y - NECK0 + 0.02);
+      menisco.position.y = y;
+    }
+    // fração antiga do catálogo: 0,72 é a base do gargalo e 1 é o traço
     function setLevel(frac, turbid) {
       const f = Math.max(0, Math.min(1.08, frac || 0));
-      if (f <= 0.01) {
-        liqBojo.visible = false; liqNeck.visible = false; menisco.visible = false; return;
-      }
-      const isTurbid = turbid !== false;
-      if (MT) {
-        liqMat.color.copy(MT.col(isTurbid ? '#7c5030' : '#b8e0f5'));
-        menMat.color.copy(MT.col(isTurbid ? '#b98f6c' : '#d8f0ff'));
-      }
-      liqMat.opacity = isTurbid ? 0.90 : 0.56;
-      menMat.opacity = isTurbid ? 0.92 : 0.85;
-      liqBojo.visible = true;
-      const bojoF = Math.min(1, f / 0.72);
-      liqBojo.scale.set(0.85 + 0.15 * bojoF, Math.max(0.08, bojoF), 0.85 + 0.15 * bojoF);
-      if (f > 0.72) {
-        const neckF = (f - 0.72) / 0.28; // 1.0 = exato no traço do menisco (y = 20.2)
-        const hNeck = Math.max(0.2, neckF * 6.5);
-        liqNeck.visible = true;
-        liqNeck.scale.y = hNeck;
-        menisco.visible = true;
-        menisco.position.y = 13.7 + hNeck;
-      } else {
-        liqNeck.visible = false;
-        menisco.visible = false;
-      }
+      setY(f <= 0.72 ? f / 0.72 * NECK0 : NECK0 + (f - 0.72) / 0.28 * (MARK - NECK0), turbid);
     }
 
     function setBubbles(t, intensity, maxH) {
@@ -1013,7 +991,9 @@
     return {
       g: g,
       sockets: { boca: sockBoca },
-      parts: { solo: solo, liqBojo: liqBojo, liqNeck: liqNeck, menisco: menisco, bolhas: bolhas, gotasExt: gotasExt, rolha: rolha, markRing: markRing },
+      parts: { solo: solo, liqBojo: liqBojo, liqNeck: liqNeck, menisco: menisco, bolhas: bolhas, rolha: rolha, markRing: markRing },
+      MARK: MARK,
+      setY: setY,
       setLevel: setLevel,
       setBubbles: setBubbles
     };

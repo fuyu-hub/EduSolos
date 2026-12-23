@@ -222,6 +222,30 @@
     return g;
   };
 
+  // ---- Cápsula numerada dos ensaios (1 e 4): a mesma peça, com o número virado para a pessoa
+  REC.capsulaNumerada = function (ctx, g, opt) {
+    const T = ctx.T, MT = ctx.MT, o = opt || {};
+    ctx.lathe(g, [
+      [0.01, 0.08], [2.1, 0.08], [2.35, 0], [2.78, 0], [3.02, 0.18], [3.1, 0.55],
+      [3.1, 3.42], [3.28, 3.62], [3.26, 3.86], [3.04, 3.92], [2.92, 3.72], [2.88, 3.4],
+      [2.88, 0.42], [2.6, 0.36], [0.01, 0.36]
+    ], ctx.M.aluD, 0, 0, 0, 44);
+    const tex = MT.draw(512, 96, function (q, W, H) {
+      q.fillStyle = '#eef2f6'; q.fillRect(0, 0, W, H);
+      q.fillStyle = '#24303c'; q.fillRect(0, 0, W, 6); q.fillRect(0, H - 6, W, 6);
+      q.fillStyle = '#111827'; q.font = '800 62px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+      // o meio da faixa é a frente da cápsula; a emenda (0 e W) é a parte de trás
+      [0, 0.5, 1].forEach(function (u) { q.fillText(o.label || 'C-1', W * u, H / 2 + 2); });
+    });
+    tex.anisotropy = 4;
+    const band = new T.Mesh(new T.CylinderGeometry(3.14, 3.14, 2.0, 44, 1, true, Math.PI, Math.PI * 2),
+      new T.MeshPhongMaterial({ map: tex, shininess: 48, specular: MT.col('#c4cacf') }));
+    band.position.y = 1.95; g.add(band);
+    const s = new T.Mesh(new T.CylinderGeometry(2.8, 2.6, 1, 24).translate(0, 0.5, 0), o.soilMat);
+    s.position.y = 0.4; s.scale.y = 0.05; s.visible = false; g.add(s);
+    return { g: g, soil: s };
+  };
+
   // ---- Proveta graduada refinada em borossilicato (base hexagonal + bico vertedor + escala mL)
   // Devolve { g, liq } para permitir animar o nível de água (ex.: permeâmetro).
   REC.proveta = function (ctx, p, opt) {

@@ -206,6 +206,7 @@
 
     // ---- o laboratório: uma cópia nova, as outras bancadas paradas acumuladas em passada única
     const merger = createMerger(T);
+    const extMerger = createMerger(T);   // o lado de fora fica à parte: só é desenhado quando dá para vê-lo
     merger.keepSeparate(ledDiffMat);
     const lab = o.B(T, Object.assign({}, o.labOpt || {}, { mats: MT }));
     lab.scene.updateMatrixWorld(true);
@@ -239,7 +240,7 @@
     // via EduSolosSceneComposer + scenes/labroom.layout.js usando modelos canônicos refinados
     // do EduSolosCatalog (sem copiar lab.zones.prep do world.js).
     const useExtra = o.extraBench !== undefined ? !!o.extraBench : (o.zone !== false);
-    const _validEnsaio = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const _validEnsaio = { amo: 1, tat: 1, umi: 1, pic: 1, geral: 1 };
     const activeAssayKey = (o.ensaio && _validEnsaio[o.ensaio]) ? o.ensaio : ((o.active && _validEnsaio[o.active[0]]) ? o.active[0] : 'geral');
     let leftBenchComposed = null;
     if (useExtra) {
@@ -394,7 +395,7 @@
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const _validBoard = { amo: 1, tat: 1, umi: 1, geral: 1 };
+    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, geral: 1 };
     const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
     let boardCtrl = null, clockCtrl = null;
     // quadro branco dinâmico por ensaio na parede da esquerda
@@ -508,11 +509,11 @@
       : { GRAMA: null, ceu: { material: null } };
     const GRAMA = patioRes.GRAMA, ceu = patioRes.ceu;
     const nightMats = patioRes.nightMats || null;
-    if (ceu && ceu.material) merger.keepSeparate(ceu.material);
-    if (GRAMA) merger.keepSeparate(GRAMA);
+    if (ceu && ceu.material) extMerger.keepSeparate(ceu.material);
+    if (GRAMA) extMerger.keepSeparate(GRAMA);
     if (nightMats) {
       ['lampBulbMat', 'lampGlowMat', 'blockWinMat', 'pondWaterMat'].forEach(function (k) {
-        if (nightMats[k]) merger.keepSeparate(nightMats[k]);
+        if (nightMats[k]) extMerger.keepSeparate(nightMats[k]);
       });
     }
     // sondagem SPT montada: o tripé do laboratório, sem o corte do terreno (só o que fica acima do chão)
@@ -524,7 +525,7 @@
       const shift = new T.Matrix4().makeTranslation(SPY - (sb.min.x + sb.max.x) / 2, 0, (C - SPX) - (sb.min.z + sb.max.z) / 2);
       const spBase = new T.Matrix4().multiplyMatrices(labMat, shift);
       const relS = new T.Matrix4();
-      merger.append([sp], function (m) { return relS.multiplyMatrices(spBase, m.matrixWorld); }, keepM, footEnsGeo);
+      extMerger.append([sp], function (m) { return relS.multiplyMatrices(spBase, m.matrixWorld); }, keepM, footEnsGeo);
     }
     ext.traverse(function (q) { if (q.isMesh) { q.castShadow = false; q.receiveShadow = true; } });
 
@@ -542,12 +543,17 @@
     const dynGeos = new Set();
     g.traverse(function (q) {
       if ((q.isMesh && dynSkip(q)) || q.isInstancedMesh) {
-        keptDynamic.push({ mesh: q, mw: q.matrixWorld.clone() });
+        let fora = false;
+        for (let p = q; p; p = p.parent) if (p === obra || p === ext || p === far) fora = true;
+        keptDynamic.push({ mesh: q, mw: q.matrixWorld.clone(), fora: fora });
         if (q.geometry) dynGeos.add(q.geometry);
       }
     });
-    merger.append(g.children.slice(), function (m) { return m.matrixWorld; }, dynSkip);
-    const all = merger.finish();
+    const OUTSIDE = [obra, ext, far];
+    merger.append(g.children.filter(function (q) { return OUTSIDE.indexOf(q) < 0; }), function (m) { return m.matrixWorld; }, dynSkip);
+    extMerger.append(OUTSIDE, function (m) { return m.matrixWorld; }, dynSkip);
+    const extAll = extMerger.finish();
+    const all = merger.finish().concat(extAll);
     // libera geometrias já mescladas e materiais/texturas não usados do lab temporário (evita vazamento de GPU)
     const usedMats = new Set();
     all.forEach(function (m) { if (m.material) usedMats.add(m.material); });
@@ -569,9 +575,11 @@
       if (q.geometry && !(q.geometry.userData && q.geometry.userData.shared)) q.geometry.dispose();
       if (q.material) [].concat(q.material).forEach(disposeUnusedMat);
     });
-    const out = new T.Group();
+    const out = new T.Group(), outExt = new T.Group();
+    outExt.name = 'patio';
+    out.add(outExt);
     all.forEach(function (m) {
-      out.add(m);
+      (extAll.indexOf(m) >= 0 ? outExt : out).add(m);
       if (m.material === ceu.material) { m.renderOrder = -1; m.frustumCulled = false; return; }
       // faz sombra tudo o que é opaco (o vidro deixa a luz passar; o chão e a grama só recebem)
       const mt = m.material;
@@ -584,7 +592,7 @@
     keptDynamic.forEach(function (rec) {
       relDyn.multiplyMatrices(gInv, rec.mw);
       relDyn.decompose(rec.mesh.position, rec.mesh.quaternion, rec.mesh.scale);
-      g.add(rec.mesh);
+      (rec.fora ? outExt : g).add(rec.mesh);
     });
     // ---- porta de duas folhas delegada a models/labroom/sala.js (portaDupla sem marco duplicado)
     const LW = (d1 - d0 - 3.6) / 2;
@@ -633,74 +641,6 @@
       putAO(C - FRONT + 46, 558, 66, 66, 0.25, aoSoft);
     }
 
-    function addCornerAO(parent) {
-      if (!MT.tex || !MT.tex.aoCorner) return;
-      const matC = MT.basicShared('#ffffff', { map: MT.tex.aoCorner, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide });
-      const matF = MT.basicShared('#ffffff', { map: MT.tex.aoCorner, transparent: true, opacity: 0.48, depthWrite: false, side: T.DoubleSide });
-      function strip(w, h, px, py, pz, rx, ry, rz, mat) {
-        const m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
-        m.position.set(px, py, pz);
-        m.rotation.set(rx, ry, rz);
-        m.castShadow = false; m.receiveShadow = false;
-        m.userData.ns = true; m.raycast = function () {};
-        parent.add(m);
-      }
-      const RW = R.x1 - R.x0, RD = R.y1 - R.y0 - 32;
-      const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + 16 + R.y1 - 16) / 2;
-      const S = 22, F = 18, Cw = 16;
-      const yIn0 = R.y0 + 16.4, yIn1 = R.y1 - 16.4, xIn0 = R.x0 + 0.4, xIn1 = R.x1 - 0.4;
-      // junção teto-parede (4 paredes)
-      strip(RW, S, cx, R.h - S / 2, yIn0, 0, 0, 0, matC);
-      strip(RW, S, cx, R.h - S / 2, yIn1, 0, Math.PI, 0, matC);
-      strip(RD, S, xIn0, R.h - S / 2, cy, 0, Math.PI / 2, 0, matC);
-      strip(RD, S, xIn1, R.h - S / 2, cy, 0, -Math.PI / 2, 0, matC);
-      // junção piso-parede (respeitando vão da porta d0..d1 na parede yIn0)
-      if (d0 - R.x0 > 4) strip(d0 - R.x0, F, (R.x0 + d0) / 2, F / 2, yIn0, 0, 0, Math.PI, matF);
-      if (R.x1 - d1 > 4) strip(R.x1 - d1, F, (d1 + R.x1) / 2, F / 2, yIn0, 0, 0, Math.PI, matF);
-      strip(RW, F, cx, F / 2, yIn1, 0, Math.PI, Math.PI, matF);
-      strip(RD, F, xIn0, F / 2, cy, 0, Math.PI / 2, Math.PI, matF);
-      strip(RD, F, xIn1, F / 2, cy, 0, -Math.PI / 2, Math.PI, matF);
-      // cantos verticais nas 4 esquinas da sala
-      strip(Cw, R.h, xIn0 + Cw / 2, R.h / 2, yIn0 + 0.2, 0, 0, -Math.PI / 2, matC);
-      strip(Cw, R.h, xIn1 - Cw / 2, R.h / 2, yIn0 + 0.2, 0, 0, Math.PI / 2, matC);
-      strip(Cw, R.h, xIn0 + Cw / 2, R.h / 2, yIn1 - 0.2, 0, Math.PI, Math.PI / 2, matC);
-      strip(Cw, R.h, xIn1 - Cw / 2, R.h / 2, yIn1 - 0.2, 0, Math.PI, -Math.PI / 2, matC);
-    }
-
-    const ledGlowMat = (MT.tex && MT.tex.ledGlow)
-      ? new T.MeshBasicMaterial({ color: MT.col('#fffdf4'), map: MT.tex.ledGlow, transparent: true, opacity: 0.0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })
-      : null;
-    function addCeilingGlows(parent) {
-      if (!ledGlowMat) return;
-      xs.forEach(function (lx) {
-        ys.forEach(function (ly) {
-          const m = new T.Mesh(new T.PlaneGeometry(176, 74), ledGlowMat);
-          m.rotation.x = Math.PI / 2;
-          m.position.set(lx, R.h - 6.2, ly);
-          m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2;
-          m.userData.ns = true; m.raycast = function () {};
-          parent.add(m);
-        });
-      });
-    }
-
-    const sunPatchMat = (MT.tex && MT.tex.sunPatch)
-      ? new T.MeshBasicMaterial({ color: MT.col('#fff4d4'), map: MT.tex.sunPatch, transparent: true, opacity: 0.0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })
-      : null;
-    const sunPatches = [];
-    function addSunPatches(parent) {
-      if (!sunPatchMat) return;
-      WIN.forEach(function (wy) {
-        const m = new T.Mesh(new T.PlaneGeometry(165, 125), sunPatchMat);
-        m.rotation.x = -Math.PI / 2;
-        m.position.set(R.x1 - 190, 0.35, wy + WW / 2);
-        m.castShadow = false; m.receiveShadow = false; m.renderOrder = 1;
-        m.userData.ns = true; m.raycast = function () {};
-        parent.add(m);
-        sunPatches.push({ mesh: m, baseZ: wy + WW / 2 });
-      });
-    }
-
     addContactShadows(aoLayer);
 
     // ---- cúpula de céu (gradiente vertical modulável no ciclo dia/noite)
@@ -731,18 +671,8 @@
       scene.add(skyDome);
     }
 
-    let sunLight = null, keyLight = null, hemiLight = null, envSceneRef = null;
+    let sunLight = null, keyLight = null, hemiLight = null;
     let isLabFrame = (o.frame === 'lab');
-    let lastSunStep10 = -1;
-    const _sunDir = new T.Vector3();
-    const _colA = new T.Color(), _colB = new T.Color();
-    const _cDaySky = MT.col('#d6e5ee'), _cGoldSky = MT.col('#f2b98a'), _cDawnSky = MT.col('#e4b59c'), _cNightSky = MT.col('#0e1726');
-    const _cDaySun = MT.col('#ffeccc'), _cWarmSun = MT.col('#ffae63');
-    const _cDayLed = MT.col('#cfd5da'), _cNightLed = MT.col('#ffffff');
-    const _cHemiDay = MT.col('#fdf8ef'), _cHemiNight = MT.col('#2b3c58');
-    const _cGndDay = MT.col('#7c7466'), _cGndNight = MT.col('#19202b');
-
-    function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
     function setBoardDone(doneCount) {
       if (boardCtrl && boardCtrl.paintBoard) boardCtrl.paintBoard(doneCount);
     }
@@ -750,6 +680,30 @@
       // Relógio acompanha o tempo decorrido do ensaio, mantendo iluminação diurna fixa (sem ciclo dia/noite)
       const realH = (((8 + (elapsedHours || 0)) % 24) + 24) % 24;
       if (clockCtrl && clockCtrl.paintClock) clockCtrl.paintClock(realH);
+    }
+
+    // o pátio só é desenhado se a pessoa está fora, ou se uma janela ou a porta está no campo de visão
+    let viewCam = null, openings = null, shN = 0;
+    const _fr = new T.Frustum(), _pm = new T.Matrix4();
+    function tickOutside(x, y) {
+      if (!viewCam) return;
+      if (!openings) {
+        g.updateMatrixWorld(true);
+        openings = WIN.map(function (wy) { return new T.Box3(new T.Vector3(R.x1 - 20, 130, wy - 5), new T.Vector3(R.x1 + 20, 230, wy + WW + 5)); });
+        openings.push(new T.Box3(new T.Vector3(d0 - 5, 0, R.y0 - 20), new T.Vector3(d1 + 5, DH + 5, R.y0 + 20)));
+        openings.forEach(function (b) { b.applyMatrix4(g.matrixWorld); });
+      }
+      const inside = x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1;
+      let see = !inside || !!(sunLight && sunLight.shadow.needsUpdate);
+      if (!see) {
+        _fr.setFromProjectionMatrix(_pm.multiplyMatrices(viewCam.projectionMatrix, viewCam.matrixWorldInverse));
+        see = openings.some(function (b) { return _fr.intersectsBox(b); });
+      }
+      outExt.visible = see;
+      if (skyDome) skyDome.visible = see;
+    }
+    function tickShadow(busy) {
+      if (keyLight && (busy || ++shN % 3 === 0)) keyLight.shadow.needsUpdate = true;
     }
 
     let doorInit = false;
@@ -767,6 +721,7 @@
       const a = (1 - Math.cos(Math.PI * door.open)) / 2 * 1.62;
       leaves.forEach(function (pv) { pv.rotation.y = a * pv.userData.dir; });
       if (sunLight && Math.abs(door.open - prevOpen) > 1e-4) sunLight.shadow.needsUpdate = true;
+      tickOutside(x, y);
       if (nightMats && nightMats.waterTex && dt) {
         nightMats.waterTex.offset.x = (nightMats.waterTex.offset.x + dt * 0.018) % 1;
         nightMats.waterTex.offset.y = (nightMats.waterTex.offset.y + dt * 0.011) % 1;
@@ -777,7 +732,7 @@
     // sala toda e cortada abaixo do forro (o forro e as luminárias não fazem sombra nela). O sol é uma segunda luz,
     // que percorre o céu ao longo do dia: a laje faz sombra nele, então dentro da sala ele entra pelas janelas e pela porta.
     function env(scene, cam) {
-      envSceneRef = scene;
+      viewCam = cam || null;
       scene.background = MT.col('#d6e5ee');
       scene.fog = new T.Fog(MT.col('#d6e5ee'), 1200, 3900);
       if (cam) { cam.far = 7000; cam.updateProjectionMatrix(); }
@@ -793,6 +748,7 @@
         if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
         key.shadow.camera.updateProjectionMatrix();
         key.intensity = 0.46;
+        key.shadow.autoUpdate = false; key.shadow.needsUpdate = true;
       }
       if (hemi) { hemi.intensity = 0.5; hemi.color = MT.col('#fdf8ef'); hemi.groundColor = MT.col('#7c7466'); }
       const sun = new T.DirectionalLight(MT.col('#ffeccc'), 0.62);
@@ -811,12 +767,11 @@
       sunLight = sun; keyLight = key; hemiLight = hemi;
       scene.add(sun); scene.add(sun.target);
       makeSkyDome(scene, isLabFrame ? RC[1] : RC[0], isLabFrame ? C - RC[0] : RC[1]);
-      lastSunStep10 = -1;
       setTime(0);
       return { key: key, sun: sun, hemi: hemi };
     }
     const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, update: update, env: env,
-      setTime: setTime, setBoardDone: setBoardDone,
+      setTime: setTime, setBoardDone: setBoardDone, tickShadow: tickShadow, patio: outExt,
       DOOR: [d0, d1], YARD: YD, roomRect: { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y1 },
       // andar: a sala e o pátio até a grade (a grade e as paredes estão marcadas na grade de ocupação)
       bounds: { x0: YD.x0 + RAD + 12, x1: YD.x1 - RAD - 12, y0: YD.y0 + RAD + 12, y1: YD.y1 - RAD - 12 },
@@ -833,7 +788,7 @@
       sockets: composedSockets,
       surfaces: composedSurfaces,
       toEnsaio: function (X, Y) { return [C - Y, X]; },
-      invalidateShadow: function () { if (sunLight) sunLight.shadow.needsUpdate = true; } };
+      invalidateShadow: function () { if (sunLight) sunLight.shadow.needsUpdate = true; if (keyLight) keyLight.shadow.needsUpdate = true; } };
     if (o.frame !== 'lab') return R0;
     // ---- frame: 'lab' (futuros ensaios em car/com/agu): coordenadas do próprio world.js
     const W = new T.Group(); W.rotation.y = Math.PI / 2; W.position.z = C; W.add(g);
@@ -845,8 +800,7 @@
       env: function (scene, cam) {
         const L = env(scene, cam);
         [L.key, L.sun].forEach(function (li) { if (!li) return; toF(li.position); toF(li.target.position); li.target.updateMatrixWorld(); });
-        lastSunStep10 = -1;
-        setTime(0);
+          setTime(0);
         return L;
       },
       DOOR: [C - d1, C - d0], DOORX: 0,
