@@ -1,0 +1,92 @@
+// Poses centralizadas dos itens na mão em primeira pessoa (EduSolos).
+// Cada entrada define:
+//   offset: [direita (+X), cima (+Y / baixo -Y), frente (-Z)] em cm a partir da câmera
+//   rot:    [pitch (X), yaw extra (Y), roll (Z)] em radianos, aplicados no referencial horizontal da câmera
+//   label:  nome amigável para o Inspetor de Poses (studio.html)
+//   assay:  ensaio de origem ('amo' | 'tat' | 'umi' | 'comum')
+//   catId:  id correspondente no EduSolosCatalog para pré-visualização no Studio
+(function (root) {
+  'use strict';
+
+  const DEFAULT_POSE = { offset: [14, -14, -36], rot: [0.08, 0, 0] };
+
+  const POSES = {
+    // ---- Compartilhados
+    concha:    { offset: [13, -12, -37], rot: [0.10,  1.57,  0.00], label: 'Concha metálica',          assay: 'comum', catId: 'concha_cheia' },
+    xicara:    { offset: [11, -13, -30], rot: [0.12, -1.25,  0.00], label: 'Xícara de café',           assay: 'comum', catId: 'xicara_cafe' },
+
+    // ---- Ensaio 1: Amostragem e Preparação (amo)
+    bandeja:   { offset: [22, -26, -68], rot: [0.06,  0.10,  0.00], label: 'Bandeja grande de aço',    assay: 'amo',   catId: 'bandeja_aco' },
+    saco:      { offset: [22, -25, -58], rot: [0.06,  0.14,  0.00], label: 'Bacia com amostra',        assay: 'amo',   catId: 'bacia_aluminio' },
+    almofariz: { offset: [20, -23, -52], rot: [0.06,  0.10,  0.00], label: 'Almofariz de porcelana',   assay: 'amo',   catId: 'almofariz' },
+    sieve:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Peneira de latão',         assay: 'amo',   catId: 'peneira_latao' },
+    fundo:     { offset: [16, -15, -42], rot: [0.08,  0.00,  0.00], label: 'Fundo de peneira',         assay: 'amo',   catId: 'fundo_peneira' },
+    tampa:     { offset: [15, -14, -40], rot: [0.10,  0.00,  0.00], label: 'Tampa de peneira',         assay: 'amo',   catId: 'fundo_peneira' },
+    pan:       { offset: [16, -17, -46], rot: [0.08,  0.00,  0.00], label: 'Caçamba do repartidor',    assay: 'amo',   catId: 'cacamba_jones' },
+    mao:       { offset: [12, -12, -30], rot: [0.22,  0.00, -0.32], label: 'Mão de gral',              assay: 'amo',   catId: 'mao_gral' },
+    capsula:   { offset: [15, -15, -39], rot: [0.10, -0.18,  0.00], label: 'Cápsula de alumínio',      assay: 'amo',   catId: 'capsula_aluminio' },
+
+    // ---- Ensaio 2: Identificação Tátil-Visual (tat)
+    pisseta:   { offset: [15, -20, -46], rot: [0.06,  1.85, -0.05], label: 'Pisseta de água destilada', assay: 'tat',   catId: 'pisseta' },
+    placa:     { offset: [12, -16, -50], rot: [0.12,  0.08,  0.00], label: 'Placa de cerâmica',         assay: 'tat',   catId: 'placa_ceramica' },
+    proveta:   { offset: [12, -23, -44], rot: [0.04,  0.00,  0.00], label: 'Proveta graduada',          assay: 'tat',   catId: 'proveta_grad' },
+    torrao:    { offset: [ 0,  -5, -24], rot: [0.18,  0.00,  0.00], label: 'Torrão de solo seco',       assay: 'tat',   catId: 'torrao_solo' },
+    punhado:   { offset: [ 8, -10, -30], rot: [0.24,  0.00,  0.00], label: 'Punhado de solo',           assay: 'tat',   catId: 'punhado_solo' },
+    pano:      { offset: [13, -12, -34], rot: [0.14,  0.25,  0.00], label: 'Pano de microfibra',        assay: 'tat',   catId: 'pano_dobrado' },
+
+    // ---- Ensaio 3: Umidade por Métodos Rápidos (umi)
+    rec:       { offset: [11, -11, -34], rot: [0.10,  0.00,  0.00], label: 'Recipiente do Speedy',      assay: 'umi',   catId: 'recipiente_speedy' },
+    esp:       { offset: [12, -11, -30], rot: [0.08, -1.25, -0.08], label: 'Espátula (cabo madeira)',   assay: 'umi',   catId: 'espatula' },
+    pote:      { offset: [12, -13, -38], rot: [0.10,  0.00,  0.00], label: 'Pote do álcool',            assay: 'umi',   catId: 'pote_queima' },
+    frig:      { offset: [10, -16, -48], rot: [0.08,  0.28,  0.00], label: 'Frigideira',                assay: 'umi',   catId: 'frigideira' },
+    alcool:    { offset: [14, -16, -38], rot: [-0.02, -2.08, -0.04], label: 'Frasco de álcool etílico',  assay: 'umi',   catId: 'frasco_alcool' },
+    fosforo:   { offset: [12, -12, -34], rot: [0.16,  0.22,  0.00], label: 'Caixa de fósforos',         assay: 'umi',   catId: 'caixa_fosforos' },
+    vidro:     { offset: [10, -11, -32], rot: [0.22,  0.00,  0.00], label: 'Placa de vidro (vapor)',    assay: 'umi',   catId: 'vidro_vapor' },
+
+    // ---- Ensaio 4: Massa Específica dos Sólidos (pic — NBR 17212:2025)
+    picnometro: { offset: [13, -22, -42], rot: [0.05,  0.00,  0.00], label: 'Picnômetro 500 cm³',       assay: 'pic',   catId: 'picnometro_500' },
+    copo_disp:  { offset: [13, -18, -38], rot: [0.08,  0.00,  0.00], label: 'Copo de dispersão',        assay: 'pic',   catId: 'copo_dispersor' },
+    funil:      { offset: [11, -15, -34], rot: [0.12,  0.00,  0.00], label: 'Funil de vidro',           assay: 'pic',   catId: 'funil_vidro' },
+    contagotas: { offset: [10, -10, -28], rot: [0.15,  0.30,  0.42], label: 'Conta-gotas',              assay: 'pic',   catId: 'conta_gotas' },
+    bequer:     { offset: [13, -15, -36], rot: [0.08,  0.00,  0.00], label: 'Béquer 250 mL',            assay: 'pic',   catId: 'bequer_250' },
+    papel:      { offset: [12, -12, -32], rot: [0.16,  0.18,  0.00], label: 'Papel absorvente',         assay: 'pic',   catId: 'papel_absorvente' },
+    termometro: { offset: [10, -14, -32], rot: [0.10,  0.00, -0.18], label: 'Termômetro (0,1 °C)',      assay: 'pic',   catId: 'termometro' }
+  };
+
+  function get(kind) {
+    const p = POSES[kind] || DEFAULT_POSE;
+    return [p.offset.slice(), p.rot.slice()];
+  }
+
+  function info(kind) {
+    return POSES[kind] || null;
+  }
+
+  function list() {
+    return Object.keys(POSES).map(function (k) {
+      const p = POSES[k];
+      return {
+        kind: k,
+        label: p.label,
+        assay: p.assay,
+        catId: p.catId,
+        offset: p.offset.slice(),
+        rot: p.rot.slice()
+      };
+    });
+  }
+
+  function set(kind, offset, rot) {
+    if (!POSES[kind]) POSES[kind] = { offset: [14, -14, -36], rot: [0.08, 0, 0], label: kind, assay: 'comum' };
+    if (offset) POSES[kind].offset = offset.slice();
+    if (rot) POSES[kind].rot = rot.slice();
+  }
+
+  root.EduSolosPoses = {
+    POSES: POSES,
+    get: get,
+    info: info,
+    list: list,
+    set: set
+  };
+})(this);
