@@ -1,0 +1,20 @@
+// Roda todos os testes em paralelo e resume. Uso: node testes/rodar.js [filtro]     ex.: node testes/rodar.js umi
+'use strict';
+const { spawn } = require('child_process'), os = require('os'), path = require('path');
+const ENS = ['amo', 'tat', 'umi', 'pic'], filtro = process.argv[2];
+let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['placa.js'], ['exemplo.js']].concat(ENS.map(function (e) { return [e + '.js']; }), ENS.map(function (e) { return ['guia.js', e]; }), ENS.map(function (e) { return ['comum.js', e]; }));
+if (filtro) lista = lista.filter(function (q) { return q.join(' ').indexOf(filtro) >= 0; });
+const t0 = Date.now(); let ruins = 0, total = 0;
+function um() {
+  const q = lista.shift(); if (!q) return Promise.resolve();
+  return new Promise(function (fim) {
+    let txt = ''; const p = spawn(process.execPath, [path.join(__dirname, q[0])].concat(q.slice(1)), { cwd: path.resolve(__dirname, '..') }), limite = setTimeout(function () { txt += '\nFALHA  passou de 2 minutos'; p.kill(); }, 120000);
+    p.stdout.on('data', function (d) { txt += d; }); p.stderr.on('data', function (d) { txt += d; });
+    p.on('close', function (c) {
+      clearTimeout(limite); const n = (txt.match(/^ok /gm) || []).length, f = txt.split('\n').filter(function (l) { return /^FALHA|^FAIL|Error:/.test(l); }); total += n;
+      if (c || f.length) ruins++;
+      console.log((c || f.length ? 'FALHA  ' : 'ok     ') + q.join(' ').replace('../scripts/', '') + (n ? ', ' + n + ' conferências' : '') + (f.length ? '\n         ' + f.slice(0, 6).join('\n         ') : c ? '\n' + txt.slice(-600) : '')); fim();
+    });
+  }).then(um);
+}
+Promise.all(Array.from({ length: Math.max(2, Math.min(6, os.cpus().length - 1)) }, um)).then(function () { console.log('\n' + (ruins ? ruins + ' teste(s) com falha' : 'Tudo certo') + ': ' + total + ' conferências em ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = ruins ? 1 : 0; });

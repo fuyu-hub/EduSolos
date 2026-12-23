@@ -8,18 +8,12 @@
 // Three.js usa (x, z, y).
 (function (root) {
   function buildUmiScene(opt) {
-    const T = opt.T, K = opt.kit;
-    const MT = root.EduSolosMats(T), M = MT.M;
-    const P = root.EduSolosModels(T, K, M);
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['umi'], BL: 330, shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 }, pillars: [0, 160, 320] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, item = L0.item, posOf = L0.posOf, setPos = L0.setPos;
     const SOIL = opt.soils[0];
-    const Z = 90, BL = 330;
-    const ROOM = { x0: -70, x1: BL + 80, y0: -16, y1: 260, h: 290 };
 
-    const scene = new T.Scene();
-    scene.background = MT.col('#cfc5b3');
-    P.lights(scene, MT, { target: [170, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 } });
-    const cam = new T.PerspectiveCamera(58, 1.6, 2, 3000);
-    const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label, rock = P.rock;
+    const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label;
     function grp(p, x, y, z) { return K.pivot(p, x, y, z); }
 
     // ---- textura do solo, úmido (escuro) e seco (claro); a cor do solo no recipiente vai de um ao outro
@@ -62,16 +56,8 @@
       return geo;
     }
 
-    const root3 = new T.Group();
-    scene.add(root3);
-    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['umi'], c: 860, front: 940 }) : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
-    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 330], ys: [60, 170] } });
-    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 160, 320] });
 
-    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT }), IT = kit.IT, ST = kit.ST, item = kit.item, posOf = kit.posOf, setPos = kit.setPos;
-    function station(id, g, x) { return kit.station(id, g, x.pan ? [x.pan] : [], x); }
+    function station(id, g, x) { return L0.station(id, g, x.pan ? [x.pan] : [], x); }
     const FLAME = new T.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.82, depthWrite: false });
     const FLAME_A = new T.MeshBasicMaterial({ color: '#ff6a14', transparent: true, opacity: 0.72, depthWrite: false });
     const FLAME_Y = new T.MeshBasicMaterial({ color: '#ffbd38', transparent: true, opacity: 0.68, depthWrite: false, blending: T.AdditiveBlending });
@@ -225,18 +211,10 @@
     item('vidro', 'vidro', viG, { name: 'Placa de vidro', lip: 1, hw: 0, tilt: 0.3, home0: [300, 76, Z], snd: 'placa', embM: embM });
 
     // ---- grãos caindo (concha)
-    const grains = [];
-    const grM = soilM();
-    for (let i = 0; i < 14; i++) { const gr = rock(root3, 0, 0, 0.45, grM); gr.visible = false; grains.push(gr); }
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 14, 0.45, grM);
     const drops = [], dropG = new T.SphereGeometry(0.45, 8, 6), dropM = MT.lam('#dff0ff');
     for (let i = 0; i < 8; i++) { const d = new T.Mesh(dropG, dropM); d.visible = false; scene.add(d); drops.push(d); }
-    // ---- anel no alvo
-    const ringM = new T.MeshBasicMaterial({ color: '#3ecf6e', transparent: true, opacity: 0.9, depthTest: false });
-    const ring = new T.Mesh(new T.RingGeometry(0.84, 1, 48), ringM);
-    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
-
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     // camada de solo de um recipiente: g = massa total úmida (g), dry = 0 (úmido) a 1 (seco)
     function showSoil(it, g, dry, wet) {
@@ -250,10 +228,9 @@
     }
 
     return {
-      T: T, Z: Z, BL: BL, ROOM: ROOM, SOIL: SOIL,
+      T: T, Z: Z, BL: BL, SOIL: SOIL,
       LR: LR,
-      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
-      BLOCKED: LR ? LR.walk.blocked : null,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
       SPOTS: [
         { n: 'Amostra e balança', x: 60, y: 146, yaw: 0, pitch: -0.56 },
         { n: 'Speedy', x: 132, y: 146, yaw: 0, pitch: -0.56 },
@@ -272,7 +249,7 @@
       FOC: { speedy: { eye: [SPX + 6, SPY + 26, Z + 50], at: [SPX + 4, SPY, Z + 20] } },
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,
       SK: SK, spSoil: spSoil, CAP0: CAP0, CAPOFF: CAPOFF, SP0: SK.sp.position.clone(), capFly: capFly, spheresFly: spheresFly, cabeca: cabeca, palito: palito,
-      grains: grains, grM: grM, drops: drops, ring: ring, ringM: ringM, soilTex: soilTex,
+      grains: grains, grM: grM, drops: drops, soilTex: soilTex,
       COR_SECO: COR_SECO, COR_UMIDO: COR_UMIDO, baciaM: baciaM, emb: emb,
       showSoil: showSoil, paint: function () {},
       posOf: posOf, setPos: setPos, mats: MT

@@ -28,8 +28,10 @@ O exemplo da seção 3 é um ensaio inteiro e funciona se for copiado como está
 | `engine/soil.js`, `sound.js` | Solos e contas de lote, sons |
 | `engine/labroom.js`, `scene-composer.js` | A sala em volta da bancada |
 | `models/` | As peças: `recipientes`, `balancas`, `termicos`, `ensaios-prep`, `ensaios-car` |
-| `ensaios/<nome>/` | `scene.js`, `rules.js`, `notebook.js`, `index.js` |
+| `ensaios/<nome>/` | `scene.js`, `rules.js`, `notebook.js`, `index.js`, e as regras em partes se passarem de umas 400 linhas (seção 5) |
 | `ensaios/registry.js` | A lista dos ensaios jogáveis |
+| `testes/` | Testes automáticos, em Node: `node testes/rodar.js` |
+| `ENSAIOS.md` | Como cada ensaio está feito e o rascunho dos próximos |
 | `studio.html` | Visualizador de peças, cenas e poses |
 
 **Coordenadas.** Nas regras e nas posições usamos `[x, y, z]` em centímetros: `x` ao longo da bancada, `y` da parede para a pessoa e `z` para cima. O tampo fica em `z = 90`. O Three.js usa `(x, z, y)`; `posOf` e `setPos` fazem a troca.
@@ -61,18 +63,11 @@ Só monta e posiciona. As peças vêm de `models/`.
 (function (root) {
   'use strict';
   function cena(opt) {
-    const T = opt.T, K = opt.kit, SOIL = opt.soil, SYS = root.EduSolosSystems, Z = 90, BL = 450;
-    const scene = new T.Scene(), root3 = new T.Group(); scene.add(root3);
-    const cam = new T.PerspectiveCamera(56, 16 / 9, 0.5, 2200);
-    const MT = root.EduSolosMats(T), M = MT.M, P = root.EduSolosModels(T, K, M), REC = root.EduSolosModels.recipientes;
-    P.lights(scene, MT, { target: [210, 60, 60] });
-
-    // a sala em volta; sem ela (testes, estúdio), uma sala simples
-    const LR = opt.B && opt.labOpt ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['demo'], c: 860, front: 940 }) : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); } else P.bench(root3, BL, Z);
-
-    const kit = SYS.sceneKit({ T: T, K: K, MT: MT }), item = kit.item, station = kit.station, grp = kit.grp;
-    const soilM = function () { return kit.soilMat(MT.col(SOIL.cor)); };
+    const SOIL = opt.soil, SYS = root.EduSolosSystems, REC = root.EduSolosModels.recipientes;
+    // materiais, luz, câmera e a sala em volta da bancada de BL centímetros
+    const L = SYS.labScene(opt, { active: ['demo'], BL: 450 });
+    const T = L.T, K = L.K, MT = L.MT, M = L.M, P = L.P, Z = L.Z, BL = L.BL, root3 = L.root3, item = L.item, station = L.station, grp = L.grp;
+    const soilM = function () { return L.soilMat(MT.col(SOIL.cor)); };
 
     const cad = grp(root3, 22, 72, Z); K.caderno(cad, 0, 0, 0);
     station('caderno', cad, [], { name: 'Caderno', anchor: [22, 72, Z + 2] });
@@ -95,15 +90,14 @@ Só monta e posiciona. As peças vêm de `models/`.
     const bal = root.EduSolosModels.balancas.bancada({ T: T, M: M, MT: MT, Z: Z, bx: P.bx, cyl: P.cyl, put: P.put }, balG, 90, 22, 26, 32, Z + 7.4, 9.2, { digits: 6, unit: 'g' });
     station('bal', balG, [bal.pan], { name: 'Balança de precisão', readout: { key: 'bal', post: 0 }, pan: bal.pan, tex: bal.tex, anchor: bal.pan });
 
-    const grains = [], grM = soilM();
-    for (let i = 0; i < 14; i++) { const g = P.rock(root3, 0, 0, 0.45, grM); g.visible = false; grains.push(g); }
+    const grM = soilM(), grains = SYS.soilGrains(L, 14, 0.45, grM);
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
 
     return {
-      T: T, Z: Z, SOIL: SOIL, LR: LR, scene: scene, cam: cam, root3: root3, IT: kit.IT, ST: kit.ST, mats: MT,
-      posOf: kit.posOf, setPos: kit.setPos, paint: function () {}, grains: grains, grM: grM, drops: [],
+      T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: L.IT, ST: L.ST, mats: MT,
+      posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [],
       SPOTS: [{ n: 'Amostra e balança', x: 66, y: 148, yaw: 0, pitch: -0.52 }],
-      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 }, BLOCKED: LR ? LR.walk.blocked : null,
+      BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED,
       DROPS: [{ z: Z, x0: 4, x1: BL - 4, y0: 6, y1: 86 }],
       FOC: { bal: { eye: [bal.pan[0], bal.pan[1] + 34, Z + 26], at: [bal.pan[0], bal.pan[1], Z + 8] } }
     };
@@ -249,7 +243,7 @@ Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os av
 | Campo | Para quê |
 | :--- | :--- |
 | `scene`, `cam`, `root3`, `LR`, `mats` | Cena, câmera, grupo das peças, sala e materiais |
-| `IT`, `ST` | Peças que se pegam e estações fixas, criadas com `sceneKit` |
+| `IT`, `ST` | Peças que se pegam e estações fixas, criadas com `item` e `station` do `labScene` |
 | `posOf`, `setPos`, `paint`, `grains`, `grM`, `drops` | O que as animações usam. `drops` são as gotas de quem usa o conta-gotas |
 | `SPOTS`, `BOUNDS`, `BLOCKED` | Trechos da bancada e até onde se anda |
 | `DROPS` | Tampos onde se pode soltar: `{ z, x0, x1, y0, y1 }` |
@@ -289,6 +283,8 @@ Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os av
 - `fit: [[x, y, z], [rx, ry, rz], peça]`: a peça **encaixa** ali. Mostra o holograma no lugar exato e atrai a mira para perto da vaga. Só use em encaixe, nunca em despejar ou acender. A peça do terceiro valor é opcional, para quando a mão segura outra (o pegador com a cápsula).
 - `null`: sem relação, e a peça pode ser solta ali.
 
+**Regras grandes, em partes.** Quando passarem de umas 400 linhas, separe por equipamento, como nos ensaios 1 e 3. O `rules.js` monta um objeto `x` com a base (`sc`, `an`, `hud`, `cb`, `S`, `IT`, `ST`...) e junta nele o que cada parte devolve: `Object.assign(x, root.EduSolosAmoEstufa(x))`. Cada parte desmonta a base no começo e chama as outras por `x.nome()`. O estado `S` é sempre o mesmo objeto: no `reset`, use `Object.assign(S, ...)`, nunca `S = ...`.
+
 **O que a casca oferece em `cb`:** `onCad()`, `onRegrab(peça)`, `onReturn(peça, fim)`, `onFocus(id ou pose, segundos)`, `onGauge(mostrador)`, `onRead({ title, unit, max, step, value, ok })`, `sound(nome, tipo)`, `onDone()`.
 
 ## 6. O que o index escolhe
@@ -314,6 +310,7 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 
 | Preciso de… | Use |
 | :--- | :--- |
+| Começar a cena | `labScene(opt, { active, BL, staticOven, mark })` e `soilGrains` |
 | Balança que oscila e anota | `balance({ read, show, done })` |
 | Despejar aos poucos | `pourer`, e `scoopPour` para a concha |
 | Pingar até o traço | `dropper` |
@@ -448,7 +445,11 @@ O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por
 
 ## 15. Conferir antes de entregar
 
-1. `node scripts/validate-catalog.js` termina com "TODOS OS CHECKS PASSARAM!". Ele tem uma lista das cenas: inclua a nova.
+1. `node testes/rodar.js` termina com "Tudo certo". Leva cerca de meio minuto e não precisa de navegador. Para um ensaio novo:
+   - ponha o nome em `NOME` (`testes/base.js`) e o id em `ENS` (`testes/rodar.js`);
+   - em `testes/guia.js`, diga em `ESPECIAL` o que fazer nos gestos que não são "leve a peça ao alvo";
+   - crie `testes/<id>.js` com o que só ele tem, usando `testes/tela.js` (mira, clique, segurar, teclas);
+   - inclua a cena nova em `scripts/validate-catalog.js`.
 2. Seguindo só a dica e a seta, o ensaio chega ao fim.
 3. Fazendo na ordem errada, toda recusa tem explicação, e o erro permitido aparece nos pontos a rever.
 4. Reiniciar no meio devolve tudo: peças, porta, tampa, chama, solo e caderno.

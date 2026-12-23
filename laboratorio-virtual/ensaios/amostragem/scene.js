@@ -5,24 +5,17 @@
 // Three.js usa (x, z, y).
 (function (root) {
   function buildAmoScene(opt) {
-    const T = opt.T, K = opt.kit;
-    const MT = root.EduSolosMats(T), M = MT.M;
-    const P = root.EduSolosModels(T, K, M);
     // o solo da amostra: perfil do catálogo (engine/soil.js), escolhido pelo registro do ensaio
-    const SOIL = opt.soil || (root.EduSolosSoil ? root.EduSolosSoil.get('areia_argilosa') : null) || { cor: '#c98a5c', W0: 0.22, WH: 0.032, DRY0: 6.8, pass: { '4,8 mm': 0.961, '2,0 mm': 0.842, '0,42 mm': 0.472 } };
-    const Z = 90, BL = 450;
+    const SOIL = opt.soil || root.EduSolosSoil.get('areia_argilosa');
+    const BL = 450, FX0 = BL + 6, FX1 = BL + 94;   // FX: a mesa do repartidor, ao lado da bancada
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['amo'], BL: BL, staticOven: false, mark: [[FX0 - 4, 18, FX1 + 4, 118]], target: [260, 60, 60],
+      room: { box: { x0: -80, x1: BL + 180, y0: -16, y1: 274, h: 290 }, windows: [[6, 134, 154, 236], [170, 292, 154, 236]], xs: [70, 230, 390, 540] }, pillars: [0, 148, 296, 440] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, station = L0.station, posOf = L0.posOf, setPos = L0.setPos;
     const qx = BL + 48, qy = 64, RZ = 46;
-    const FX0 = BL + 6, FX1 = BL + 94;
     const W0 = SOIL.W0, WH = SOIL.WH, DRY0 = SOIL.DRY0;
     const MAO_X = 300;
     const PASS = SOIL.pass;
-    const ROOM = { x0: -80, x1: BL + 180, y0: -16, y1: 274, h: 290 };
-
-    const scene = new T.Scene();
-    scene.background = MT.col('#cfc5b3');
-    P.lights(scene, MT, { target: [260, 60, 60] });
-
-    const cam = new T.PerspectiveCamera(58, 1.6, 2, 3000);
 
     const canvasTex = P.canvasTex, redraw = P.redraw;
 
@@ -91,19 +84,9 @@
     // ---- formas simples (engine/models.js)
     const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, plane = P.plane, label = P.label, rock = P.rock;
 
-    const root3 = new T.Group();
-    scene.add(root3);
-
-    // ================================================= sala e bancada (engine/models.js)
-    // sala comum (engine/labroom.js): o laboratório inteiro em volta do balcão; sem ela, a sala própria de antes
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['amo'], staticOven: false, c: 860, front: 940 }) : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); LR.walk.mark(FX0 - 4, 18, FX1 + 4, 118); }
-    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[6, 134, 154, 236], [170, 292, 154, 236]], lamps: { xs: [70, 230, 390, 540], ys: [60, 170] } });
-    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 148, 296, 440] });
-
     function mass(l) { return l ? l.md * (1 + l.w) : 0; }
-    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT }), IT = kit.IT, ST = kit.ST, station = kit.station, posOf = kit.posOf, setPos = kit.setPos;
-    function item(id, kind, g, x) { return kit.item(id, kind, g, Object.assign({ lot: null, lip: 6 }, x)); }
+
+    function item(id, kind, g, x) { return L0.item(id, kind, g, Object.assign({ lot: null, lip: 6 }, x)); }
 
     // ---- prateleira com as 4 bandejas de destino
     const shelf = new T.Group(); root3.add(shelf);
@@ -247,7 +230,7 @@
       { T: T, M: M, MT: MT, Z: Z, K: K, bx: bx, cyl: cyl, plane: plane, label: label, button: button },
       est, { EX: EX, EW: EW, ED: ED, EH: EH, EY: EY }
     );
-    const estTex = _est.estTex, door = _est.door, ESL = _est.ESL, estPick = _est.estPick, SHELVES = _est.SHELVES;
+    const estTex = _est.estTex, door = _est.door, ESL = _est.ESL, estPick = _est.estPick;
     const ST_EST = station('est', est, ESL, {
       name: 'Estufa', accepts: 'capsula', open: false, ang: 0,
       info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C; as cápsulas secam de 16 h a 24 h. Clique nela para abrir: os botões − e + do painel mudam a temperatura.'
@@ -502,26 +485,14 @@
     });
 
     // ---- grãos caindo
-    const grains = [];
-    const grM = soilM();
-    for (let i = 0; i < 18; i++) {
-      const gr = rock(root3, 0, 0, 0.55, grM);
-      gr.visible = false; grains.push(gr);
-    }
-
-    // ---- anel no alvo
-    const ringM = new T.MeshBasicMaterial({ color: '#3ecf6e', transparent: true, opacity: 0.9, depthTest: false });
-    const ring = new T.Mesh(new T.RingGeometry(0.84, 1, 48), ringM);
-    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 18, 0.55, grM);
 
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });   // na sala comum, o próprio labroom decide
 
     return {
-      Z: Z, BL: BL, qx: qx, qy: qy, RZ: RZ, FX0: FX0, FX1: FX1, ROOM: ROOM, SOIL: SOIL, LR: LR,
+      Z: Z, BL: BL, qx: qx, qy: qy, RZ: RZ, FX0: FX0, FX1: FX1, SOIL: SOIL, LR: LR,
       // onde a pessoa pode andar e os trechos da bancada (engine/fps-controller.js)
-      BOUNDS: LR ? LR.bounds : { x0: -55, x1: 585, y0: 108, y1: 235 },
-      BLOCKED: LR ? LR.walk.blocked : null,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
       SPOTS: [
         { n: 'Amostra e umidade', x: 92, y: 158, yaw: 0, pitch: -0.46 },
         { n: 'Secagem e destorroamento', x: 258, y: 158, yaw: 0, pitch: -0.46 },
@@ -550,7 +521,7 @@
         est: estFocus
       },
       balCTex: balCTex, balPTex: balPTex, balSTex: balSTex,
-      grains: grains, grM: grM, ring: ring, ringM: ringM,
+      grains: grains, grM: grM,
       paint: paint, redraw: redraw, lvl: lvl, posOf: posOf, setPos: setPos,
       mats: MT,
       resetSeed: function () { seed = 11; }
