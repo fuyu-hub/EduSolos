@@ -1,547 +1,459 @@
-# Guia Completo de Criação de Novos Ensaios — EduSolos 3D
+# Como criar um ensaio no EduSolos 3D
 
-Este documento é o manual técnico e pedagógico oficial para construir, integrar e validar novos ensaios no **EduSolos 3D**, tomando como referência direta a arquitetura consolidada nos três ensaios jogáveis existentes: **Amostragem e preparação (`amo`)**, **Identificação tátil-visual (`tat`)** e **Umidade por métodos rápidos (`umi`)**.
+Este guia leva da ideia ao ensaio jogável. Ele descreve o motor como está na versão 20 (dezembro de 2026), com o que aprendemos nos quatro primeiros ensaios: Amostragem (`amo`), Tátil-visual (`tat`), Umidade rápida (`umi`) e Massa específica (`pic`).
 
----
+O exemplo da seção 3 é um ensaio inteiro e funciona se for copiado como está.
 
-## 1. Visão Geral da Arquitetura
+## 1. As regras que não mudam
 
-O EduSolos 3D é uma aplicação web **100% vanilla JavaScript (IIFEs) + Three.js r128**, projetada para abrir diretamente via `file://` sem bundler, sem servidor obrigatório e sem assets binários externos (todas as texturas, sons e mapas de reflexo são gerados proceduralmente em memória).
+1. **JavaScript puro e Three.js r128**, em funções fechadas `(function (root) { ... })(this)`. Sem módulos, sem empacotador. Tem que abrir com dois cliques no `index.html` (`file://`).
+2. **Nada de arquivo externo:** textura, som e reflexo são gerados em código. Não use `fetch`, `TextureLoader`, PNG ou MP3.
+3. **O que serve a dois ensaios fica no motor.** A pasta do ensaio só tem o que é dele: a posição das peças, a norma e as contas.
+4. **O aluno faz, o jogo confere.** Quantidade, leitura e ponto certo são decididos pela pessoa. O erro é permitido, tem consequência no resultado e aparece nos pontos a rever.
+5. **O jogo nunca deixa a pessoa sem saída.** Toda recusa diz o que fazer, e a dica sempre leva ao fim.
+6. **Valor de norma vem da norma.** O que for exemplo fica marcado como exemplo no código e no caderno.
 
-### Princípios Arquiteturais Inegociáveis
+## 2. Onde fica cada coisa
 
-1. **Arquivos de ensaio enxutos (composição + regras):** um ensaio em `ensaios/<id>/` deve atuar como **montador de cena e definidor de regras**. Geometrias reutilizáveis pertencem a `models/`, materiais a `engine/mats.js`, animações a `engine/anim-engine.js`, poses na mão a `engine/poses.js` e interações/colisões a `engine/interaction.js`.
-2. **Zero arquivos externos (100% `file://` safe):** nunca use `fetch()`, `TextureLoader` de arquivos locais PNG/HDR ou arquivos MP3/WAV externos. Use `MT.draw()`, `MT.plateTex()`, `MT.lcdTex()`, `MT.labEnv()` e `EduSolosSound`.
-3. **Performance garantida em notebook com vídeo integrado (iGPU + 8 GB RAM):**
-   - PBR seletivo (`MeshStandardMaterial`) apenas em metais, vidro, porcelana, granito e azulejo; superfícies foscas e grandes em `MeshLambertMaterial`.
-   - Zero `MeshPhysicalMaterial` (o shader de `clearcoat` causa travamentos de compilação GLSL em iGPU).
-   - Sombras `PCFSoftShadowMap`: `1024×1024` na vista isométrica e em `P.lights()`; na sala comum (`engine/labroom.js`, `LR.env`), as duas luzes que fazem sombra (luminárias e sol) usam `2048×2048`. A tecla **O** liga e desliga todas as sombras, para comparar o FPS. `pixelRatio <= 1.2` nos ensaios (`io.setRender`) e `<= 1.5` na vista isométrica.
-   - Mapas de ambiente e texturas compartilhadas sempre cacheados em `WeakMap`.
-4. **Carregamento sob demanda:** os scripts de cada ensaio são registrados em `ensaios/registry.js` e carregados em segundo plano por `lab3d.js` após a abertura da página.
-
-### Mapa de Pastas e Responsabilidades
-
-| Caminho | Papel no Projeto |
+| Pasta ou arquivo | Papel |
 | :--- | :--- |
-| `index.html` | Página principal; carrega, nesta ordem, Three.js, `world.js`, `engine/soil.js`, `engine/mats.js`, `engine/models.js`, `engine/scene-composer.js`, `engine/labroom.js`, `models/*` (catálogo e modelos), `engine/fps-controller.js`, `engine/poses.js`, `engine/anim-engine.js`, `engine/interaction.js`, `engine/sound.js`, `engine/hud.js`, `ensaios/registry.js` e `lab3d.js`. Os arquivos de cada ensaio vêm sob demanda pelo registro. |
-| `studio.html` | Inspetor 3D interativo (modelos registrados no catálogo, cenas completas e aba **Poses na Mão** para calibrar `offset`/`rot`). |
-| `world.js` | Constrói o laboratório isométrico completo (5 zonas, 16 estações, pátio externo e `kit` de primitivas). |
-| `lab3d.js` | Controlador da vista isométrica, câmera ortográfica, etiquetas anti-cruzamento, som e entrada/saída nos ensaios. |
-| `engine/mats.js` | Texturas procedurais, paleta PBR/Lambert `MT.M`, `MT.labEnv()`/`MT.lastEnv()` (PMREM), `MT.draw()`, `MT.lcdTex()`, `MT.plateTex()`. |
-| `engine/models.js` | `EduSolosModels(T, kit, M)`: iluminação padrão (`lights()`: hemisférica, uma direcional com sombra e uma de preenchimento, e `scene.environment = MT.lastEnv()`), casca da sala (`room()`), bancada (`bench()`) e utilitários geométricos. Os arquivos de `models/` penduram seus construtores nessa mesma função (`EduSolosModels.estacoes`, `.mobiliario` etc.), por isso `engine/models.js` carrega antes deles. |
-| `engine/labroom.js` | Sala comum em primeira pessoa baseada no `world.js`: as demais bancadas mescladas (`mergeStatic`), balcão extra, porta que abre sozinha, janelas vazadas, móveis (`models/labroom/*`), pátio cercado, céu, névoa e as luzes (`env`). |
-| `engine/anim-engine.js` | Motor de animações (`anim`, `seq`, `glide`, `arcGlide`, `pourTo`, `scoopFrom`, `squirt`, `pourStream`, `vaporPlume`). |
-| `engine/interaction.js` | Tela cheia, `setRender()` (ACES Filmic + sRGB), raycast (`cast`) e colisão/afastamento na bancada (`dropAt`, `freeSpotNear`). |
-| `engine/fps-controller.js` | Movimentação WASD, Shift ou espaço para correr (×1,9), Pointer Lock, postos (`spots`), colisão de caminhada pela função `blocked(x, y)` e modo foco (`setFocus`). |
-| `engine/hud.js` + `hud.css` | Toda a interface em primeira pessoa (mira, card do item segurado, etapas, toasts, relógio/passar tempo, caderno, resultado e menu Esc). |
-| `engine/poses.js` | Dicionário central de poses na mão (`offset` e `rot`) para todos os itens seguráveis do projeto. |
-| `engine/soil.js` | Catálogo de solos (`CAT`), `resolve()` de perfis, matemática de lotes (`lot`, `mass`, `mix`, `take`, `airDry`) e formatação pt-BR. |
-| `engine/sound.js` | Síntese procedural WebAudio (música Lo-Fi Rhodes, ambiente, pássaros e efeitos sonoros). |
-| `models/*.js` | Catálogo modular de peças 3D compartilhadas (`catalog.js`, `recipientes.js`, `balancas.js`, `termicos.js`, `ensaios-prep.js`, `ensaios-car.js`, `world/*`, `labroom/*`). |
-| `ensaios/registry.js` | Registro único dos ensaios jogáveis (`id`, nome, lista de arquivos, `factory`, `soilConfig`). |
-| `ensaios/<id>/` | Código específico de cada ensaio (`scene.js`, `rules.js`, `notebook.js`, `index.js` + módulos auxiliares opcionais como `lupa.js`). |
+| `engine/assay-shell.js` | A casca: mão, mira, rótulo, holograma, gestos, vistas de perto, teclado, relógio, café, reinício e resultado |
+| `engine/systems.js` | Sistemas prontos para regras e cenas (seção 7) |
+| `engine/soil-plate.js` | Solo e água simulados numa malha |
+| `engine/assay-runner.js` | Relógio, seta-guia, holograma e ciclo de vida |
+| `engine/hud.js`, `hud.css` | Tudo o que aparece na tela |
+| `engine/anim-engine.js` | Animações |
+| `engine/interaction.js`, `fps-controller.js` | Mira, colisão na bancada, andar e olhar |
+| `engine/mats.js`, `models.js`, `poses.js` | Materiais, formas básicas e luz, poses na mão |
+| `engine/soil.js`, `sound.js` | Solos e contas de lote, sons |
+| `engine/labroom.js`, `scene-composer.js` | A sala em volta da bancada |
+| `models/` | As peças: `recipientes`, `balancas`, `termicos`, `ensaios-prep`, `ensaios-car` |
+| `ensaios/<nome>/` | `scene.js`, `rules.js`, `notebook.js`, `index.js` |
+| `ensaios/registry.js` | A lista dos ensaios jogáveis |
+| `studio.html` | Visualizador de peças, cenas e poses |
 
----
+**Coordenadas.** Nas regras e nas posições usamos `[x, y, z]` em centímetros: `x` ao longo da bancada, `y` da parede para a pessoa e `z` para cima. O tampo fica em `z = 90`. O Three.js usa `(x, z, y)`; `posOf` e `setPos` fazem a troca.
 
-## 2. Os 16 Ensaios e o Uso do Balcão Real do Isométrico
+## 3. Um ensaio completo
 
-Um requisito central do EduSolos 3D é que **cada ensaio jogável aconteça no mesmo balcão/local onde ele aparece no laboratório isométrico (`world.js`)**, mantendo coerência espacial completa quando o aluno sai da vista geral e entra em primeira pessoa.
+Pesar uma cápsula vazia, pôr solo com a concha e pesar de novo.
 
-### Mapa das 5 Zonas e dos 16 Ensaios (`TESTS` em `lab3d.js`)
+### Registro
 
-| ID | Nome do Ensaio | Zona (`world.js`) | Status |
-| :--- | :--- | :--- | :--- |
-| `amo` | Amostragem e preparação | `prep` (Preparação da amostra) | Implementado |
-| `tat` | Identificação tátil-visual | `prep` (Preparação da amostra) | Implementado |
-| `umi` | Umidade por métodos rápidos | `prep` (Preparação da amostra) | Implementado |
-| `pic` | Massa específica dos sólidos | `car` (Caracterização); jogável na bancada da frente | Implementado |
-| `lim` | Limites de liquidez e plasticidade | `car` (Caracterização) | Planejado |
-| `pen` | Peneiramento | `car` (Caracterização) | Planejado |
-| `sed` | Sedimentação | `car` (Caracterização) | Planejado |
-| `pc` | Compactação Proctor | `com` (Compactação) | Planejado |
-| `cbr` | Índice de Suporte Califórnia | `com` (Compactação) | Planejado |
-| `per` | Permeabilidade | `agu` (Água, deformação e resistência) | Planejado |
-| `ade` | Adensamento | `agu` (Água, deformação e resistência) | Planejado |
-| `exp` | Expansão e colapso | `agu` (Água, deformação e resistência) | Planejado |
-| `cis` | Cisalhamento direto | `agu` (Água, deformação e resistência) | Planejado |
-| `spt` | Sondagem SPT | `cam` (No campo — pátio externo) | Planejado |
-| `fra` | Frasco de areia | `cam` (No campo — pátio externo) | Planejado |
-| `ins` | Instrumentação de campo | `cam` (No campo — pátio externo) | Planejado |
-
-### Conversão de Coordenadas: `world.js` → `engine/labroom.js`
-
-No `world.js` (vista isométrica), o laboratório ocupa `X ∈ [0, 960]` e `Y ∈ [0, 680]`.
-No `engine/labroom.js` (sala em primeira pessoa), a transformação padrão com `C = 860` é:
+Em `ensaios/registry.js`, com o mesmo id que o laboratório usa em `TESTS` (`lab3d.js`). Para o resumo oferecer o próximo ensaio, ponha o id também em `ORDER`.
 
 ```js
-// engine/labroom.js
-toEnsaio(X_iso, Y_iso) => [860 - Y_iso, X_iso]
-// Portanto:
-//   x_ensaio = 860 - Y_iso
-//   y_ensaio = X_iso
-//   z_ensaio = Z_iso  (altura do tampo das bancadas: Z = 90 cm)
-```
-
-### Coordenadas Reais de Cada Bancada na Sala Comum (`labroom.js`)
-
-| Zona | Ocupação no Isométrico (`world.js`) | Ocupação na Sala Comum (`labroom.js`, `C = 860`) | Orientação do Operador |
-| :--- | :--- | :--- | :--- |
-| **`prep`** | `X: 0..90`, `Y: 330..630` | A pegada do isométrico cairia em `x: 230..530`, `y: 0..90`, mas os ensaios 1 a 3 montam o balcão deles em `x: 0..BL` (`BL = 450` no `amo`, `330` no `tat` e no `umi`), `y: 0..94`, encostado na parede do fundo. Os aparelhos da zona `prep` que não são do ensaio vão para o balcão extra (abaixo). | De frente para `-y` (parede do fundo `y = 0`), `yaw = 0` |
-| **`car`** | `X: 60..480`, `Y: 0..90` | `x: 770..860`, `y: 60..480` (tampo `z = 90`) | De frente para `+x` (parede direita `x = 860`), `yaw = -Math.PI / 2` |
-| **`com`** | Bancada em `X: 560..790`, `Y: 300..390`; Proctor no chão ao lado | Ilha central em `x: 470..560`, `y: 560..790` (`z = 90`); o Proctor fica no chão a oeste dela (perto de `x 430, y 630`) | Livre em torno da ilha; três banquetas do lado oeste (`x ≈ 372`) |
-| **`agu`** | Bancada em `X: 500..630`, prensas e permeâmetro até `X ≈ 905`, `Y: 0..90` | `x: 770..860`, `y: 500..905` | De frente para `+x` (parede direita `x = 860`), `yaw = -Math.PI / 2` |
-| **`cam`** | `X: -727..-112`, `Y: 310..651` | Não entra na sala comum. No pátio (`LR.YARD`: `x -330..1250`, `y -640..1126`) só o tripé do SPT, montado em `x 300, y -390`; o frasco de areia e a instrumentação estão guardados. A porta fica em `LR.DOOR = [570, 710]` na parede do fundo. | Área aberta no pátio |
-
-### O que a Sala Comum Monta Sozinha
-
-- **Opções da versão 14:** `frame: 'lab'` (coordenadas do laboratório, veja abaixo), `hide(lab)` (peças a tirar das bancadas paradas, além das de `active`, que saem delas também) e `zone: false` (sem balcão extra).
-- **Balcão extra:** a zona passada em `zone` (padrão `'prep'`) é levada inteira para um balcão na parede `x = -80` da sala (a parede da frente do laboratório), de `y = 240` a `y = 540`, virado para dentro, **sem** os aparelhos listados em `active` (os do próprio ensaio). Foi montado e conferido com a zona `prep` (300 cm); com outra zona, como `car` (420 cm), o balcão fica mais comprido e ainda não foi testado.
-- **Bancadas paradas:** as zonas de `zones` (padrão `['car', 'com', 'agu']`) entram no lugar do isométrico, juntadas por material.
-- **Paredes, porta e janelas:** porta de duas folhas em `x 570..710` da parede do fundo, que abre quando a pessoa chega perto; quatro janelas vazadas na parede `x = 860`, em `y 20, 440, 640 e 800`.
-- **Móveis e pátio:** splits, quadro branco (com a lista do ensaio ativo), mural, relógio, estante azul, lixeiras, extintor, jalecos, banquetas, tanque de alvenaria, balcão de amostras indeformadas; lá fora, calçada, gramado, SPT, árvores, betoneira, carrinho, tambores, grade, céu e névoa.
-- **O que o ensaio precisa chamar:** `LR.env(scene, cam)` logo depois de criar a sala (fundo, névoa, alcance da câmera e as duas luzes), `LR.walk.mark(...)` para a bancada e os equipamentos de chão do ensaio, e `LR.update(dt, x, y)` a cada quadro (é o que abre e fecha a porta). Ao `EduSolosFps` vão `LR.bounds` e `LR.walk.blocked`.
-
-### Como Usar o Balcão Certo ao Criar um Ensaio Novo
-
-`EduSolosLabRoom` já aceita os parâmetros `zone` (a zona que o ensaio vai substituir por versões interativas) e `zones` (as demais zonas que entram estáticas via `mergeStatic`):
-
-```js
-// Exemplo para um ensaio da bancada de Caracterização ('car'), como Limites ('lim'):
-const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({
-  T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt,
-  c: 860, front: 940,
-  active: ['lim'],                // aparelhos do próprio ensaio: não aparecem no balcão extra
-  zone: 'car',                    // zona levada para o balcão extra, sem os de 'active'
-  zones: ['prep', 'com', 'agu']   // zonas que ficam paradas no lugar do isométrico
-}) : null;
-if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(770, 60, 860, 480); }
-```
-
-**Opção usada pelo ensaio 6 (`pen`): o ensaio na bancada de verdade, com as coordenadas do laboratório.** Com `frame: 'lab'`, a sala volta num grupo girado e o ensaio passa a usar as coordenadas do próprio `world.js` (x ao longo da parede do fundo, y para dentro da sala). A bancada fica parada no lugar, com os aparelhos dos outros ensaios, e o ensaio tira dela só o que é dele (`active` e `hide`):
-
-```js
-// ensaios/pen/scene.js
-const LR = root.EduSolosLabRoom({
-  T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, c: 860, front: 940,
-  frame: 'lab',                          // coordenadas do laboratório (world.js)
-  active: ['pen'],                       // o agitador parado sai da bancada; o ensaio põe o dele
-  zone: false,                           // sem balcão extra
-  zones: ['car', 'prep', 'com', 'agu'],  // todas paradas no lugar delas
-  hide: function (lab) {                 // e a prateleira das peneiras da bancada 'car'
-    return lab.shelves.filter(function (s) { for (let p = s; p; p = p.parent) if (p === lab.zones.car) return true; return false; });
-  }
-});
-root3.add(LR.g); LR.env(scene, cam);
-LR.walk.mark(200, 100, 280, 300);        // marcas, bounds, blocked, update e DOOR já vêm nas coordenadas do laboratório
-```
-
-Assim, um aparelho do ensaio fica em `x 316, y 42` da bancada (`car` corre de `x 60` a `480`, `y 0` a `90`), e os postos ficam na frente dela (`y ≈ 150`, `yaw = 0`). `LR.toEnsaio` devolve o próprio ponto.
-
-**Regra prática de construção da cena em outras bancadas (`car`, `com`, `agu`):** com `zone: 'car'` e `zones` sem `'car'`, o lugar da bancada de caracterização fica vazio na sala, e o ensaio monta ali a sua.
-- **Opção A (recomendada para manter a matemática simples):** construa o grupo local do balcão do ensaio em coordenadas locais `(x_local, y_local, z)` (como os 3 ensaios de `prep`, com a bancada correndo ao longo de `x` e parede em `y = 0`), e posicione/rotacione esse subgrupo para encaixar exatamente sobre a pegada real da bancada (`car`: rotação `Y = -Math.PI/2` encostada em `x = 860`; `agu`: mesma orientação em `y = 500..905`; `com`: ilha central em `x = 418..560, y = 560..790`).
-- **Opção B (direta em coordenadas da sala):** posicione a bancada e equipamentos diretamente nas coordenadas `LR.toEnsaio(X, Y)`, ajustando `DROPS` e `SPOTS` para o lado onde o aluno fica de pé (ex.: para `car`, aluno em `x ≈ 680`, olhando para `+x`, `yaw ≈ -Math.PI/2`).
-- **Para ensaios de campo (`cam` — `spt`, `fra`, `ins`):** mantenha `zones: ['prep', 'car', 'com', 'agu']` dentro da sala e construa a estação interativa no pátio `LR.YARD`, iniciando a câmera FPS já do lado de fora (ou permitindo sair pela porta `LR.DOOR`).
-- **Sempre marque a área da bancada na grade de colisão do andar:** use `LR.walk.mark(x0, y0, x1, y1)` para o jogador não atravessar a bancada nem os equipamentos de chão. A grade tem células de 10 cm e a pessoa tem raio de 18 cm.
-
----
-
-## 3. Anatomia e Ciclo de Vida de um Ensaio
-
-Todo ensaio vive em `ensaios/<id>/` com 4 arquivos padrão (mais arquivos auxiliares opcionais, como `lupa.js` em `tat`):
-
-```text
-ensaios/<id>/
-├── scene.js      -> Monta a sala (LabRoom), luzes, bancada, itens (IT), estações (ST), DROPS, FOC e partículas.
-├── rules.js      -> Estado (S), regras normativas (ABNT/DNIT), ações resolve(held, target), ações contínuas e tempo.
-├── notebook.js   -> Renderiza o HTML do caderno técnico (C) e o relatório final de avaliação/comparação.
-└── index.js      -> Orquestrador: conecta scene, rules, notebook, HUD, FPS, Anim, Interaction, Sound e expõe { enter, exit, destroy }.
-```
-
-### Casca e Sistemas Comuns (versão 17)
-
-O `index.js` de um ensaio novo tem poucas linhas: chama `EduSolosShell.create(o, cfg)` (`engine/assay-shell.js`) e só declara o que é próprio dele. A lista de opções e o contrato das regras estão no começo desse arquivo; `ensaios/picnometro/index.js` é o exemplo mais curto. **Nada que sirva a outro ensaio fica na pasta de um ensaio.**
-
-| Sistema | Onde | Uso |
-| :--- | :--- | :--- |
-| Mão com várias peças, troca com X, devolver, pousar, organizar | casca | `hand: { kind, max }` |
-| Gestos de segurar o clique | casca | regras devolvem `{ k, dur, label }` (o rótulo vira "Segure o clique para…") em `holdKind` ou `heldHoldKind`; `gestures[k]` tem `start`, `step`, `end` |
-| Peça dentro de outra na mira | casca | `inside(id, held)` |
-| Dica, seta-guia e aviso na borda da tela | `EduSolosSystems.guide` | uma função `next(held, posto)` que devolve `[dica, peça, alvo]` |
-| Balança que estabiliza e anota | `EduSolosSystems.balance` | `start`, `cancel`, `tick`, `disp` |
-| Pingar até o ponto certo | `EduSolosSystems.dropper` | `open({ tool, level, set, target, tol, ... })` |
-| Despejar aos poucos (líquido ou solo) | `EduSolosSystems.pourer`, `scoopPour` | `open({ tool, at, rate, min, max, level, add, gauge, ok, msg })` |
-| Ferramenta sobre uma superfície, guiada pelo cursor | `EduSolosSystems.surface` | `open({ tool, center, R, focus, pose, act, gauge, msg })` |
-| Mexer dentro de um recipiente, com a vista de perto | `EduSolosSystems.stirrer` | `open({ focus, stir(liga), gauge, done, msg })` |
-| Riscar o fósforo e acender | `EduSolosSystems.match` | `strike(caixa, { p, yaw, tilt }, fogo)` |
-| Mostrador com a borda da tela em verde | `EduSolosSystems.dose` | `dose(v, min, max, texto, rótulo)`; `pronto` diz o que vem depois |
-| Concha com massa | `CONCHA`, `scoopLoad` | o que sobra fica nela (`left` no `pourer`) |
-| Relógio mais lento e tempo que passa à vista | regras | `rate(ritmo)` e `lapse(horas)` → `{ secs, focus }` |
-| Grãos soltos | `recipientes.graos` | `set(quantidade, tamanho)` |
-| Juntar os gestos acima | `EduSolosSystems.sessions` | as regras devolvem `session` |
-| Solo e água numa malha | `engine/soil-plate.js` | `addSoil`, `addWater`, `stir`, `shake`, `wash`, `step`, `stats` |
-| Decantação por tamanho de grão | `EduSolosSystems.column` | `at(profundidade, h)`, `mean`, `clearTime` |
-| Leitura feita pelo aluno | `cb.onRead` | `{ title, unit, max, step, value, ok(lido) }` |
-| Mostrador ao olhar uma peça | regras | `peek(alvo, mão)` |
-| Itens, estações e solo da cena | `EduSolosSystems.sceneKit` | `item`, `station`, `soilMat` |
-| Mostrador ao lado da mira | `cb.onGauge` | `{ t, label }` ou `{ dy, tol }` |
-| Etapas | `EduSolosSystems.steps` | linhas `[texto, feitas, total]` |
-| Tempo, café, reinício, resultado, quadro branco | casca | automático |
-| Botões do caderno | casca | `data-cad="ação:valor"` chama `rules.cadAction` |
-
-### Contrato de Registro (`ensaios/registry.js`)
-
-Ao criar um ensaio novo (por exemplo, `lim` — Limites de liquidez e plasticidade), adicione uma única entrada em `ensaios/registry.js`:
-
-```js
-register('lim', {
-  n: 'Limites de liquidez e plasticidade',
-  files: [
-    'ensaios/lim/scene.js',
-    'ensaios/lim/rules.js',
-    'ensaios/lim/notebook.js',
-    'ensaios/lim/index.js'
-  ],
-  factory: 'EduSolosEnsaioLim',
-  soilConfig: {
-    modo: 'filtrado',
-    solo: 'areia_argilosa',
-    opcoes: ['areia_argilosa', 'argila_mole', 'argiloso']
-  }
+// ensaios/registry.js
+register('demo', {
+  n: 'Pesagem de exemplo',
+  files: ['ensaios/demo/scene.js', 'ensaios/demo/rules.js', 'ensaios/demo/notebook.js', 'ensaios/demo/index.js'],
+  factory: 'EduSolosEnsaioDemo',
+  soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
 });
 ```
 
-O `lab3d.js` automaticamente:
-1. Faz o `preload` em segundo plano 1,2s após abrir o site.
-2. Exibe o botão **"Fazer o ensaio"** quando o usuário seleciona o equipamento correspondente na vista da bancada.
-3. Chama `EduSolosAssays.create(id, ensCtx)` na primeira entrada e guarda a instância até `destroy()`.
+### A cena
 
-### Contrato da Factory (`index.js`)
-
-A função global declarada em `factory` recebe `o` (`{ T, B, kit, bb, labOpt, renderer, stage, reduce, soilConfig }`; o `soilConfig` vem do registro) e **deve retornar** pelo menos:
+Só monta e posiciona. As peças vêm de `models/`.
 
 ```js
-return {
-  enter: function (onBack) { /* guarda onBack, pede tela cheia, fps.enable(true), fps.requestLock(), cortina de carregamento, setRender(true), SND.enter(), inicia o laço RAF */ },
-  exit: function () { /* cortina, para o RAF, sai da tela cheia e do pointer lock, setRender(false), SND.leave(), chama onBack() */ },
-  destroy: function () { /* cancela RAF, io.destroy(), fps.destroy(), hud.destroy(), dispose de geometrias/materiais/texturas */ }
-  // os três ensaios também devolvem isOpen(), _s, _scene, _cam, _ui e os ganchos de teste _t
-};
-```
-
-> **Atenção ao `dispose()`:** nunca chame `dispose()` em texturas marcadas com `userData.shared === true` (criadas por `engine/mats.js` e reutilizadas por toda a aplicação). Faça `if (t && !(t.userData && t.userData.shared)) t.dispose()`.
-
----
-
-## 4. Sistema de Coordenadas, Câmera FPS e Superfícies
-
-### Convenção de Coordenadas do EduSolos
-
-O código inteiro dos ensaios adota a convenção de engenharia/arquitetura **`(x, y, z)` em centímetros**, onde:
-- `x` = comprimento ao longo da bancada;
-- `y` = profundidade (afastamento da parede);
-- `z` = altura (vertical para cima).
-
-Como o Three.js usa `Y` para cima, a conversão usada em todos os `scene.js` é sempre:
-
-```js
-// Mundo (x, y, z) -> Three.js (x, z, y)
-function setPos(it, x, y, z) { it.g.position.set(x, z, y); }
-function posOf(it) { return [it.g.position.x, it.g.position.z, it.g.position.y]; }
-```
-
-### Configuração do `EduSolosFps`
-
-Em `index.js`, o controlador FPS recebe os postos (`spots`), os limites (`bounds`) e a colisão (`blocked`):
-
-```js
-const fps = root.EduSolosFps({
-  T: T, cam: sc.cam, canvas: cv, reduce: reduce,
-  spots: sc.SPOTS,        // ex.: [{ n: 'Casagrande', x: 690, y: 310, yaw: -Math.PI / 2, pitch: -0.35 }]
-  bounds: sc.BOUNDS,      // LR.bounds na sala comum
-  blocked: sc.BLOCKED,    // LR.walk.blocked na sala comum
-  onSpot: function (idx, spot) { hud.setSpot(idx, spot, fps.spots.length); }
-  // opcionais: eyeZ (altura do olho, padrão 162 cm), fov (padrão 58°), speed (175 cm/s), run (1,9)
-});
-// os passos tocam no laço do ensaio: if (SND && fps.state.bobAmt > 0.35) { ... SND.passo(); }
-```
-
-### Superfícies de Pouso (`DROPS`) e Vistas de Foco (`FOC`)
-
-- **`SPOTS`**: os trechos da bancada, `{ n, x, y, yaw, pitch }` (e `dz` opcional). No computador a pessoa anda até eles; no toque, a barra de trechos leva a câmera direto (`fps.teleport(i)`). As teclas 1 a 4 não são postos: somam tempo ao relógio do ensaio. Para quem fica de frente para a parede `x = 860`, use `yaw = -Math.PI / 2` e `x ≈ 690` (fora do tampo, que vai até `x = 770`).
-- **`DROPS`**: array de retângulos `{ z, x0, x1, y0, y1 }` onde o usuário pode soltar itens segurados. Exclua áreas ocupadas por equipamentos fixos (pia, fogareiro, suporte) para que `io.dropAt()` nunca deixe itens flutuarem sobre eles.
-- **`FOC`**: dicionário de câmeras de aproximação usadas ao clicar com o **botão direito** (ou foco automático após uma medição, como no Speedy):
-
-```js
-FOC: {
-  casagrande: { eye: [x + 12, y + 36, Z + 34], at: [x, y, Z + 12] },
-  balanca:    { eye: [bx, by + 40, Z + 32],    at: [bx, by, Z + 10] }
-}
-```
-
----
-
-## 5. Criação de Modelos 3D, Materiais PBR e Performance
-
-### Onde Criar os Modelos: em `models/`, Não no `scene.js`
-
-Sempre que um equipamento puder ser inspecionado no `studio.html` ou reutilizado entre o `world.js` e um ensaio, crie o construtor em `models/<categoria>.js` e registre-o em `models/catalog.js`:
-
-```js
-// Arquivo models/ensaios-car.js já existe no projeto (além das estações em
-// estão hoje em models/world/caracterizacao.js, como EduSolosModels.estacoes.pic, .lim etc.)
+// ensaios/demo/scene.js
 (function (root) {
-  const MNS = (root.EduSolosModels = root.EduSolosModels || {});   // engine/models.js já criou a função
-  const CAR = (MNS.car = MNS.car || {});
+  'use strict';
+  function cena(opt) {
+    const T = opt.T, K = opt.kit, SOIL = opt.soil, SYS = root.EduSolosSystems, Z = 90, BL = 450;
+    const scene = new T.Scene(), root3 = new T.Group(); scene.add(root3);
+    const cam = new T.PerspectiveCamera(56, 16 / 9, 0.5, 2200);
+    const MT = root.EduSolosMats(T), M = MT.M, P = root.EduSolosModels(T, K, M), REC = root.EduSolosModels.recipientes;
+    P.lights(scene, MT, { target: [210, 60, 60] });
 
-  CAR.casagrande = function (d, g, opt) {
-    const T = d.T, M = d.M, MT = d.MT, K = d.K;   // o mesmo contexto do studio (CAT.createContext)
-    // Monte as peças com base apoiada em y_three = 0 (z_mundo = 0)
-    // Retorne referências animáveis (ex.: { concha, manivela, cinzel })
-    return { concha: concha, manivela: manivela };
-  };
+    // a sala em volta; sem ela (testes, estúdio), uma sala simples
+    const LR = opt.B && opt.labOpt ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['demo'], c: 860, front: 940 }) : null;
+    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); } else P.bench(root3, BL, Z);
 
-  // Registro automático no Studio 3D (se models/catalog.js estiver presente)
-  if (root.EduSolosCatalog) {
-    root.EduSolosCatalog.register('casagrande', {
-      name: 'Aparelho de Casagrande (LL)',
-      cat: 'Caracterização',
-      animated: true,
-      build: function (ctx) {   // ctx = { T, B, K, MT, M, P, soils, safeClone, ... }
-        const g = new ctx.T.Group();
-        const parts = CAR.casagrande(ctx, g);
-        return {
-          g: g,
-          animate: function (t) { parts.manivela.rotation.z = t * 4; }
-        };
-      }
-    });
+    const kit = SYS.sceneKit({ T: T, K: K, MT: MT }), item = kit.item, station = kit.station, grp = kit.grp;
+    const soilM = function () { return kit.soilMat(MT.col(SOIL.cor)); };
+
+    const cad = grp(root3, 22, 72, Z); K.caderno(cad, 0, 0, 0);
+    station('caderno', cad, [], { name: 'Caderno', anchor: [22, 72, Z + 2] });
+
+    const bacia = grp(root3, 46, 36, Z);
+    REC.baciaComSolo({ M: M, lathe: P.lathe }, bacia, { scale: 1, soilMat: soilM() });
+    item('bacia', 'saco', bacia, { name: 'Bacia com a amostra', lip: 8.5, hw: 17, home0: [46, 36, Z] });
+
+    const conchaG = grp(root3, 48, 70, Z); conchaG.rotation.y = Math.PI / 2;
+    const noFundo = REC.concha({ T: T, M: M, K: K, put: P.put }, conchaG, { scale: 0.74, soilMat: soilM() }).soil;
+    item('concha', 'concha', conchaG, { name: 'Concha', lip: 1.6, hw: 6, load: 0, home0: [48, 70, Z], restRot: [0, Math.PI / 2, 0],
+      show: function () { SYS.scoopLoad(noFundo, this.load / SYS.CONCHA); } });
+
+    const capG = grp(root3, 72, 66, Z);
+    const solo = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: P.lathe }, capG, { label: 'C-1', soilMat: soilM() }).soil;
+    item('cap', 'capsula', capG, { name: 'Cápsula C-1', lip: 3.85, hw: 3.4, tare: 18.42, solo: 0, home0: [72, 66, Z],
+      show: function () { solo.visible = this.solo > 0.5; solo.scale.y = Math.max(0.15, Math.min(2.9, this.solo / 62 * 2.7)); } });
+
+    const balG = new T.Group(); root3.add(balG);
+    const bal = root.EduSolosModels.balancas.bancada({ T: T, M: M, MT: MT, Z: Z, bx: P.bx, cyl: P.cyl, put: P.put }, balG, 90, 22, 26, 32, Z + 7.4, 9.2, { digits: 6, unit: 'g' });
+    station('bal', balG, [bal.pan], { name: 'Balança de precisão', readout: { key: 'bal', post: 0 }, pan: bal.pan, tex: bal.tex, anchor: bal.pan });
+
+    const grains = [], grM = soilM();
+    for (let i = 0; i < 14; i++) { const g = P.rock(root3, 0, 0, 0.45, grM); g.visible = false; grains.push(g); }
+    root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
+
+    return {
+      T: T, Z: Z, SOIL: SOIL, LR: LR, scene: scene, cam: cam, root3: root3, IT: kit.IT, ST: kit.ST, mats: MT,
+      posOf: kit.posOf, setPos: kit.setPos, paint: function () {}, grains: grains, grM: grM, drops: [],
+      SPOTS: [{ n: 'Amostra e balança', x: 66, y: 148, yaw: 0, pitch: -0.52 }],
+      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 }, BLOCKED: LR ? LR.walk.blocked : null,
+      DROPS: [{ z: Z, x0: 4, x1: BL - 4, y0: 6, y1: 86 }],
+      FOC: { bal: { eye: [bal.pan[0], bal.pan[1] + 34, Z + 26], at: [bal.pan[0], bal.pan[1], Z + 8] } }
+    };
   }
+  root.EduSolosDemoScene = cena;
 })(this);
 ```
 
-Depois, adicione `<script src="models/ensaios-car.js"></script>` em `index.html` e `studio.html` junto dos outros `models/*.js`: depois de `engine/models.js` (que cria `EduSolosModels`) e antes de `engine/fps-controller.js`. Como o `world.js` só chama os construtores dentro de `buildLab`, ele pode carregar antes.
+### As regras
 
-### Paleta de Materiais (`engine/mats.js` — `MT.M`)
-
-Use sempre os materiais compartilhados de `MT.M` em vez de instanciar `new THREE.MeshStandardMaterial` repetidamente:
-
-| Categoria | Materiais Disponíveis em `MT.M` | Tipo Interno | Uso Recomendado |
-| :--- | :--- | :--- | :--- |
-| **Metais PBR** | `steel`, `aluD`, `inoxD`, `steelDark`, `alum`, `chrome`, `brass` | `MeshStandardMaterial` | Conchas, balanças, anéis, peneiras, hastes, latão, parafusos. |
-| **Porcelana / Cerâmica** | `porc`, `porcIn`, `azulejo` | `MeshStandardMaterial` | Almofariz, cápsulas de porcelana, placa esmaltada, potes de torrões. |
-| **Vidros PBR** | `glass`, `glassEdge` | `MeshStandardMaterial` | Picnômetros, provetas, placa de vidro, dessecador, janelas. |
-| **Bancada** | `granite`, `graniteEdge` | `MeshStandardMaterial` | Tampo e rodapé das bancadas. |
-| **Foscas Leves** | `rubber`, `wood`, `plastic`, `plasticDark`, `plasticGray`, `keyGray`, `paint`, `paintGray`, `gasket`, `mesh`, `frosted`, `silica`, `grid`, `piso`, `wall`, `wallSide`, `forro`, `masonry`, `concrete`, `plinth`, `frame`, `ledHousing`, `shelf`, `shelfDark`, `paperTag`, `foot` | `MeshLambertMaterial` | Cabos, borrachas, carcaças foscas, piso, paredes, rótulos, bases. |
-| **Autoiluminados** | `led`, `sky` | `MeshBasicMaterial` | Luminárias tubulares, céu externo, chamas/indicadores. |
-
-### Diretrizes de Material Customizado (Quando Realmente Necessário)
-
-- Se criar um material metálico/esmaltado próprio via `MT.std({ color, metalness, roughness, envMapIntensity })`:
-  - Mantenha `metalness <= 0.75` para peças médias e `<= 0.30` para peças escuras (como ferro fundido ou esmalte grafite), evitando que fiquem pretas vistas de cima.
-  - Nunca use `MeshPhysicalMaterial` nem `bumpMap`/`roughnessMap` de alta resolução em superfícies grandes.
-- **Mapa de ambiente (reflexos):** `P.lights(scene, MT, o)` aplica automaticamente `scene.environment = MT.lastEnv()` (o mapa PMREM da sala já em cache). Você não precisa recriar `PMREMGenerator` em cada ensaio.
-- **Texturas procedurais rápidas:**
-  - `MT.draw(w, h, fn, srgb)` → cria `CanvasTexture` em repetição; sRGB, a não ser que `srgb === false`.
-  - `MT.plateTex(['Linha 1', 'Linha 2'], opts)` → placas, etiquetas de amostras e marcas.
-  - `MT.lcdTex({ digits: 6, unit: 'g' })` → visor digital 7-segmentos com `.userData.paint('12,34', true)`.
-
-### Regras Geométricas de Qualidade
-
-1. **Zero Z-fighting:** nunca sobreponha dois planos/tampas na mesma cota; mantenha folga mínima de `0.06 cm` ou use `renderOrder` com `depthWrite: false` em camadas translúcidas.
-2. **Sem vãos em malhas orgânicas:** blocos/torrões/camadas de solo devem ser volumes fechados (esfera deformada ou malha extrudada fechada), nunca planos soltos desconectados das paredes laterais.
-3. **Chamas e líquidos:** valide sempre a altura máxima (`Box3`) de chamas/jatos em relação ao fundo do recipiente acima (ex.: no fogareiro, `max.y <= 7.93` para fundo da frigideira em `8.00`).
-4. **Sombras leves:** use `castShadow = false` em vidros, líquidos, vapores, etiquetas, chamas e peças muito pequenas (< 1 cm).
-
----
-
-## 6. Poses na Mão (`engine/poses.js`) e Calibração no Studio
-
-Toda peça que o usuário pode segurar tem sua pose centralizada em `engine/poses.js`:
+Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os avisos (`hud`) e a casca (`cb`).
 
 ```js
-// engine/poses.js
-cinzel: {
-  offset: [13, -15, -35],   // [direita (+X), altura (-Y = abaixo do olho), profundidade (-Z = à frente)] em cm
-  rot: [0.12, -0.45, 0.08], // [pitch, yaw, roll] em radianos (ordem YXZ relativa à câmera)
-  label: 'Cinzel de ranhura (LL)',
-  assay: 'Ensaio 4 — Limites',
-  catId: 'cinzel_ll'        // ID registrado no EduSolosCatalog para aparecer na aba "Poses na Mão"
-}
+// ensaios/demo/rules.js
+(function (root) {
+  'use strict';
+  function regras(sc, an, hud, cb) {
+    const IT = sc.IT, ST = sc.ST, SYS = root.EduSolosSystems, num = SYS.num, S = {}, lastR = { bal: '0,00 g' };
+    const cap = IT.cap, concha = IT.concha;
+
+    function reset() {
+      Object.assign(S, { h: 0, vazia: null, cheia: null, logs: [], issues: [], done: false });
+      cap.solo = 0; concha.load = 0; cap.show(); concha.show();
+      ST.bal.slots[0].it = null; cap.slot = null; bal.cancel(); leitura();
+    }
+    function nota(t) { S.logs.push(t); hud.toast('Anotado no caderno: ' + t, 'ok'); cb.onCad(); }
+    function topo(it, dz) { const p = sc.posOf(it); return [p[0], p[1], p[2] + it.lip + (dz || 0)]; }
+
+    // ---- balança: oscila, estabiliza e só então anota
+    function massa() { const it = ST.bal.slots[0].it; return it ? it.tare + it.solo : 0; }
+    function leitura() { const t = num(bal.disp('bal'), 2); lastR.bal = t + ' g'; ST.bal.tex.userData.paint(t, !bal.moving('bal')); }
+    const bal = SYS.balance({ read: massa, show: leitura, done: function () {
+      const g = Math.round(massa() * 100) / 100;
+      if (cap.solo < 0.5) { if (S.vazia == null) { S.vazia = g; nota('cápsula vazia, ' + num(g, 2) + ' g.'); } return; }
+      if (S.vazia == null) { S.issues.push('A cápsula foi pesada com solo sem ter sido pesada vazia.'); S.vazia = cap.tare; }
+      if (S.cheia != null) return;
+      S.cheia = g; nota('cápsula com solo, ' + num(g, 2) + ' g.');
+      S.done = true; cb.onDone();
+    } });
+    function sai(it) { if (it === cap && cap.slot) { ST.bal.slots[0].it = null; cap.slot = null; bal.cancel('bal'); leitura(); } }
+
+    // ---- despejar segurando o clique
+    const pourer = SYS.pourer({ an: an, sc: sc, sound: cb.sound, toast: function (t, k) { hud.toast(t, k); }, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: cb.onRegrab });
+    const session = SYS.sessions([pourer]);
+
+    // ---- o que acontece ao usar a peça da mão (h) no alvo (tg)
+    function resolve(h, tg) {
+      if (h === cap && tg === 'bal') {
+        return { label: 'Pesar', fit: [ST.bal.pan, [0, 0, 0]], go: function () {
+          ST.bal.slots[0].it = cap; cap.slot = ['bal', 0];
+          an.arcGlide(cap, ST.bal.pan, [0, 0, 0], 0.34, function () { cb.sound('put', 'capsula'); bal.start('bal', cap); });
+        } };
+      }
+      if (h === cap && tg === 'bacia') {
+        if (cap.solo < 0.5) return { label: 'A cápsula está vazia' };
+        return { label: 'Devolver o solo à bacia', go: function () {
+          an.pourTo(cap, topo(IT.bacia, -1), { lot: sc.SOIL.id, mid: function () { cap.solo = 0; cap.show(); }, done: function () { cb.onRegrab(cap); } });
+        } };
+      }
+      if (h === concha && tg === 'bacia') {
+        const cheia = concha.load > 0;
+        const fim = { mid: function () { concha.load = cheia ? 0 : SYS.CONCHA; concha.show(); }, done: function () { cb.onRegrab(concha); }, lot: sc.SOIL.id };
+        return { label: cheia ? 'Devolver o solo à bacia' : 'Encher a concha', go: function () { an[cheia ? 'pourTo' : 'scoopFrom'](concha, topo(IT.bacia, -1), fim); } };
+      }
+      if (h === concha && tg === 'cap') {
+        if (!concha.load) return { label: 'A concha está vazia', msg: 'Encha a concha na bacia antes.' };
+        if (cap.solo >= 50) return { label: 'Já tem solo', msg: 'Pese a cápsula, ou devolva o solo à bacia.' };
+        return { label: 'Pôr solo na cápsula', go: function () {
+          pourer.open(SYS.scoopPour(an, concha, topo(cap, 0.5), sc.SOIL.id, {
+            rate: 26, min: 50, max: 72, level: function () { return cap.solo; }, left: function () { return concha.load; },
+            add: function (g) { cap.solo += g; concha.load = Math.max(0, concha.load - g); cap.show(); concha.show(); leitura(); },
+            gauge: function (v) { return SYS.dose(v, 50, 70, num(v, 0) + ' g', 'O método pede uns 60 g'); },
+            ok: function () { if (cap.slot) bal.start('bal', cap); },
+            msg: { start: 'Segure o clique para pôr o solo e solte perto de 60 g.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'A cápsula encheu.', empty: 'A concha esvaziou. Encha de novo para completar.' }
+          }));
+        } };
+      }
+      return null;   // sem uso aqui: a peça pode ser solta na bancada
+    }
+
+    // ---- o próximo passo: [dica, peça a pegar, onde usar]. A dica e a seta saem daqui
+    function next() {
+      if (S.done) return ['Pesagem concluída. Esc abre o menu.', null, null];
+      if (S.vazia == null) return ['Leve a cápsula vazia à balança.', 'cap', 'bal'];
+      if (cap.solo < 50) return concha.load ? ['Ponha o solo na cápsula.', 'concha', 'cap'] : ['Pegue a concha e encha na bacia.', 'concha', 'bacia'];
+      return ['Leve a cápsula com solo à balança.', 'cap', 'bal'];
+    }
+    const G = SYS.guide(IT, next);
+
+    reset();
+    return {
+      reset: reset, getState: function () { return S; }, resolve: resolve, session: session,
+      next: G.next, hintText: G.hintText, guideTarget: G.guideTarget,
+      onPick: function (it) { sai(it); return null; }, isPlaced: function (it) { return !!it.slot; },
+      readings: function () { return lastR; },
+      steps: function () { return SYS.steps([['Pesar a cápsula vazia', S.vazia != null ? 1 : 0, 1], ['Pôr uns 60 g de solo e pesar', S.cheia != null ? 1 : 0, 1]]); },
+      issues: function () { return S.issues.slice(); },
+      infoText: function (id) {
+        if (id === 'concha') return ['Concha', concha.load ? 'Com uns ' + num(concha.load, 0) + ' g de solo.' : 'Vazia. Encha na bacia.'];
+        return [(IT[id] || ST[id]).name, id === 'cap' ? (S.vazia == null ? 'Ainda não foi pesada vazia.' : 'Vazia: ' + num(S.vazia, 2) + ' g.') : ''];
+      },
+      advance: function (dh) { S.h += dh; }, tickReal: function (dt) { bal.tick(dt); session.tick(dt); },
+      clockInfo: function () { return { h: S.h, rows: [] }; }, timeSugs: function () { return []; }
+    };
+  }
+  root.EduSolosDemoRules = regras;
+})(this);
 ```
 
-### Fluxo de Calibração Sem Chute
-
-1. Cadastre o item em `engine/poses.js` com `label`, `assay` e `catId` (sempre preserve esses metadados ao editar!).
-2. A chave da pose é o `kind` do item. Os três ensaios aplicam a pose sozinhos na função `item(id, kind, g, o)` do `scene.js`; `get` devolve um par `[offset, rot]` (para um `kind` sem pose, a pose padrão):
-   ```js
-   const hd = root.EduSolosPoses ? root.EduSolosPoses.get(kind) : [];
-   const it = Object.assign({ id: id, kind: kind, g: g, holdOffset: hd[0], holdRot: hd[1] }, o || {});
-   ```
-   `EduSolosPoses` também tem `info(kind)` (a entrada inteira), `list()` e `set(kind, offset, rot)`.
-3. Abra `studio.html` → aba **"Poses na Mão"** → selecione o item, ajuste os sliders ao vivo vendo o enquadramento em primeira pessoa e clique em **Copiar JS**. A linha copiada traz só `offset` e `rot`; ao colar em `engine/poses.js`, mantenha `label`, `assay` e `catId`.
-
----
-
-## 7. Animações, Cutscenes e Efeitos (`engine/anim-engine.js`)
-
-Inicialize `EduSolosAnim` passando **`cam: sc.cam`** e **`scene: sc.root3`** para habilitar filetes contínuos:
+### O caderno
 
 ```js
-const an = root.EduSolosAnim({
-  T: T, reduce: reduce, posOf: sc.posOf, setPos: sc.setPos,
-  grains: sc.grains, paint: sc.paint, grM: sc.grM,
-  drops: sc.drops, cam: sc.cam, scene: sc.root3
-});
+// ensaios/demo/notebook.js
+(function (root) {
+  'use strict';
+  const num = root.EduSolosSystems.num;
+  root.EduSolosDemoNotebook = {
+    html: function (S) { return '<table class="tat-mx"><tbody><tr><th>Cápsula vazia</th><td>' + num(S.vazia, 2) + ' g</td></tr><tr><th>Com solo</th><td>' + num(S.cheia, 2) + ' g</td></tr></tbody></table>'; },
+    result: function (S) { return { title: 'Pesagem concluída', lead: 'A massa de solo é a diferença das duas pesagens.', rows: [['Solo', num(S.cheia - S.vazia, 2) + ' g']], obs: S.issues.slice() }; }
+  };
+})(this);
 ```
 
-### Catálogo de Funções Prontas de `an`
-
-| Método | Assinatura | Quando Usar |
-| :--- | :--- | :--- |
-| `an.anim` | `anim(dur, fn(u), done)` | Animação simples com progresso `u ∈ [0, 1]`. |
-| `an.seq` | `seq([[dur1, fn1], [dur2, fn2]], done)` | Sequência encadeada de etapas (ex.: aproximar → inclinar → despejar → recuar). |
-| `an.glide` | `glide(item, toPos, toRot, dur, done)` | Translação linear suave até uma posição na bancada ou estação. |
-| `an.arcGlide` | `arcGlide(item, toPos, toRot, dur, done, arcH)` | Deslocamento em arco (sobe `arcH` cm no meio) para encaixar peças em balanças, suportes ou recipientes. |
-| `an.yawTo` / `an.carry` | `yawTo(p0, alvo)`, `carry(item, p0, q0, p1, giro, inclinação, e, arco)` | Levar uma peça da mão até o alvo com o bico (+x) virado para ele, sem salto de giro. `pourTo`, `scoopFrom` e `squirt` já usam os dois. |
-| `an.pourTo` | `pourTo(item, anchor, { lot, mid, done, dur })` | Inclina recipiente sobre alvo, dispara `grainsFlow` e executa `mid()` no pico do despejo. |
-| `an.scoopFrom` | `scoopFrom(concha, topPos, { mid, done })` | Movimento de mergulhar e levantar a concha colhendo solo. |
-| `an.squirt` | `squirt(pisseta, anchor, { dur, color, onProgress, mid, done })` | Aproxima pisseta, aperta o frasco e desenha filete contínuo (`pourStream`). |
-| `an.pourStream` / `hideStream` | `pourStream(from, to, k, { color, radius, opacity, arc })` | Filete parabólico 3D contínuo para água, álcool ou líquidos em geral. |
-| `an.vaporPlume` | `vaporPlume(group, timeSec, { speed, height, radius, maxOp })` | Anima esferas translúcidas de vapor/fumaça subindo em espiral suave com fade-out orgânico. |
-| `an.step` / `an.isBusy` / `an.reset` | `step(dt)` a cada quadro | O laço do ensaio chama `an.step(dt)`; `isBusy()` diz se há animação correndo; `reset()` limpa tudo no Refazer. |
-| `an.updateHeldSlot` | `updateHeldSlot(item, cam, dt, bobPhase, bobAmt, idx)` | Mantém o item (ou leque de cápsulas `idx = 0..2`) acompanhando a câmera FPS com balanço natural ao andar. |
-
-### Boas Práticas de Coreografia (Padrão dos Ensaios 1–3)
-
-- **Retorno automático à bancada:** ferramentas de uso pontual (pisseta, frasco de álcool, pano, fósforos) devem retornar sozinhas para `home0` (via `io.freeSpotNear` + `an.glide`) ao concluir a ação, em vez de ficarem presas na mão do usuário sem necessidade.
-- **Todo gesto parte da mão do jogador:** a concha é a referência. Nada de posição fixa ao lado do alvo.
-- **Deslocamentos sem teleporte:** ao encerrar uma animação, interpole suavemente a descida até a posição final da bancada para evitar "pulo duplo" entre o fim da animação e o `regrab`/pouso.
-
----
-
-## 8. Interação, Colisão e Prioridade de Itens Internos (`engine/interaction.js`)
+### O index
 
 ```js
-const io = root.EduSolosInteraction({ T: T, stage: stage, renderer: renderer, cam: sc.cam });
+// ensaios/demo/index.js
+(function (root) {
+  'use strict';
+  root.EduSolosEnsaioDemo = function (o) {
+    return root.EduSolosShell.create(o, {
+      id: 'demo', short: 'Exemplo', title: 'Exemplo · Pesagem', enterText: 'Preparando a bancada…',
+      keys: [['Segurar', 'Despejar']],
+      scene: root.EduSolosDemoScene, notebook: root.EduSolosDemoNotebook,
+      rules: function (sh, cb) { return root.EduSolosDemoRules(sh.sc, sh.an, sh.hud, cb); }
+    });
+  };
+})(this);
 ```
 
-### Recursos Essenciais para Todo Ensaio Novo
+## 4. O que a cena devolve
 
-1. **`io.setRender(true / false)`:** ao entrar, ativa `sRGBEncoding`, `ACESFilmicToneMapping` (`exposure = 0.98`) e `pixelRatio <= 1.2`; ao sair, restaura exatamente o estado do laboratório isométrico.
-2. **Colisão inteligente na bancada (`io.dropAt` e `io.freeSpotNear`):**
-   - Sempre passe `opt = { item: held, sc: sc, ignore: [held], rot: [...] }` para `io.dropAt(sx, sy, lift, sc.DROPS, opt)`.
-   - O motor mede a pegada 2D real (`Box3` em cache) do item e, se houver colisão com outro objeto na bancada, faz busca espiral automática pelo espaço livre mais próximo (`nudged = true`).
-   - Use `io.freeSpotNear(item.home0, item, sc, sc.DROPS)` ao devolver um item com `Q` ou no retorno automático após uso, garantindo que dois objetos nunca fiquem sobrepostos.
-
----
-
-## 9. Motor de Regras, Solos e Tempo Simulado (`rules.js` + `engine/soil.js`)
-
-### Estrutura Recomendada de `rules.js`
-
-Mantenha `rules.js` **100% desacoplado de DOM/eventos de mouse**, comunicando-se apenas via `sc` (cena), `an` (animações), `hud` (mensagens) e `cb` (callbacks como `onCad`, `onFocus`, `onRegrab`, `sound`, `onDone`):
-
-1. **Estado único `S` e `reset()`:** centralize todo o estado do ensaio (pesagens, leituras, etapas concluídas, relógio `S.h`, histórico `S.log`, desvios `S.issues`, conclusão `S.done`). Os três ensaios devolvem de `rules.js` um objeto com, entre outros, `reset`, `getState`, `resolve`, `tap`, `holdKind`, `holdStep`, `holdEnd`, `onPick`, `onDrop`, `reading`, `advance`, `tickReal`, `clockInfo`, `timeSugs`, `steps`, `issues`, `hintText`, `infoText`, `conclude` e `results` (os nomes abaixo seguem esses).
-2. **Seleção de solos (`engine/soil.js`):**
-   - Use `EduSolosSoil.resolve(o.soilConfig, escolha)` para obter os solos configurados no `registry.js`: modo `conjunto` devolve a lista `solos`; nos outros modos (`padrao`, `filtrado`), devolve um solo só, a `escolha` se ela estiver em `opcoes`, senão `solo`. A página ainda não passa escolha nenhuma.
-   - Solos em `EduSolosSoil.CAT`: `areia_argilosa`, `argila_mole`, `pedregulho`, `arenoso`, `siltoso` e `argiloso`.
-   - Para operações de massa/umidade, use os utilitários exatos `lot(md, w, extra)`, `mass(l)`, `mix(a, b)`, `take(l, m)` e `airDry(l, WH, dh)`.
-3. **Ação de clique (`resolve(held, targetId)`):**
-   - Retorna `{ label: 'Texto curto da mira', go: fn }` quando a ação é válida;
-   - Retorna `{ label: 'Motivo curto', msg: 'Explicação pedagógica no toast' }` quando a ação é bloqueada por regra normativa (ex.: *"Pese a cápsula vazia (tara) antes de pôr o solo"*).
-4. **Ações contínuas de segurar o clique (`holdKind(target)`, `holdStep`, `holdEnd`; com algo na mão, `heldHoldKind(held)` no `tat`):**
-   - Usada para gestos físicos contínuos: destorroar no almofariz, peneirar, apertar torrão, agitar proveta, mexer com espátula, golpear o aparelho de Casagrande.
-5. **Passagem de tempo (`timeSugs()` + `advance(horas)`; `tickReal(dt)` corre o que anda no relógio de verdade):**
-   - Ofereça apenas saltos de tempo relevantes ao estado atual do ensaio (ex.: *"24 h na estufa"*, *"15 min na sedimentação"*, *"Resfriar no dessecador"*).
-6. **Erros pedagógicos (`issue(msg)`, função interna que acrescenta a `S.issues`) em vez de travar o aluno:**
-   - Sempre que possível, **permita o erro técnico realista** e registre a consequência física no resultado e no caderno (`issue(...)`), seguindo a filosofia didática dos ensaios 1–3 (ex.: esquecer a tara, usar mão de porcelana em vez de borracha, queimar solo na frigideira sem mexer, agitar Speedy perto de chama).
-
----
-
-## 10. Interface, Textos Pedagógicos e Caderno (`engine/hud.js` + `notebook.js`)
-
-### Padrão de Redação dos Textos no EduSolos
-
-- **Idioma e formato numérico:** português brasileiro (`pt-BR`), vírgula decimal via `EduSolosSoil.fmt.num(v, casas)`, unidades do SI/normas brasileiras com espaço (`25,4 g`, `18,2 %`, `0,45 kgf/cm²`, `105 °C`).
-- **Rótulos da mira (`label`):** verbos curtos no infinitivo, até 4–5 palavras (*"Pesar na balança"*, *"Pôr água com a pisseta"*, *"Golpear no Casagrande"*).
-- **Card do item na mão (`infoText`):** 2 linhas: `[Nome do objeto, Estado atual + dica curta do próximo uso]`.
-- **Toasts (`hud.toast(msg, tipo)`):** uma frase direta, sem jargão desnecessário. Tipos: `'info'` (neutro/orientação, fica 6 s), `'ok'` (etapa concluída, 2,6 s) e **sem tipo** para alerta técnico ou de segurança (fica 4,2 s, em amarelo). Passar `'warn'` não dá o amarelo: qualquer tipo preenchido tira o alerta.
-- **Painel de etapas (`steps`):** até 9 passos curtos, no infinitivo, no canto superior direito, marcando automaticamente cada etapa concluída à medida que o estado `S` avança.
-- **Dica contextual (`hint()`):** uma única frase no topo dizendo qual é o próximo passo natural baseado no que está na mão e no que falta fazer.
-- **Mesmas palavras em todos os ensaios:** Pôr, Encher, Despejar, Passar ao (outro recipiente), Encaixar, Pesar; "Passe o tempo (R)"; Concha, Pisseta, Balança de precisão, Cápsula C-1.
-- **Dica e seta-guia saem da mesma conta** (`next` em `ensaios/picnometro/rules.js`), e cada etapa é feita em todas as réplicas antes da seguinte.
-- **Referência normativa real:** cite a norma ABNT NBR ou DNIT correspondente no cabeçalho do caderno e nas observações finais (ex.: ABNT NBR 6457, NBR 6459, NBR 7180, NBR 7181, NBR 7182, DNIT 456/2025-ME).
-
-### Estrutura do `notebook.js`
-
-O `notebook.js` expõe duas funções, as duas com `(S, sc, rules)`: `html(...)` devolve o HTML do caderno, que vai para `hud.setNotebook(html, n)`; `result(...)` devolve o resumo como objeto `{ title, lead, rows, obs }`, que vai para `hud.showResult(r, sair, refazer)`:
-1. **Cabeçalho:** nome do ensaio, norma de referência e identificação da amostra.
-2. **Tabela de medições:** valores preenchidos em tempo real conforme o aluno pesa/lê no laboratório (`—` para campos ainda não medidos).
-3. **Cálculos e resultado:** fórmula explícita com os números medidos pelo aluno, valor final e comparação com o valor de referência real da amostra.
-4. **Observações técnicas:** lista dos acertos e de eventuais `S.issues` cometidos durante o ensaio, explicando *por que* afetaram o resultado.
-
----
-
-## 11. Áudio Procedural (`engine/sound.js`)
-
-Não crie áudios novos fora de `engine/sound.js`. Obtenha a instância única via `const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;` e use os métodos prontos:
-
-| Chamada | Efeito Sonoro |
+| Campo | Para quê |
 | :--- | :--- |
-| `SND.wake()` | Liga o áudio no primeiro clique (o navegador exige um gesto). |
-| `SND.enter()` / `SND.leave()` | Transição suave de música/ambiente ao entrar e sair do ensaio (`enterHome` / `leaveHome` na vista geral). |
-| `SND.passo()` | Passos discretos ao caminhar, chamados pelo laço do ensaio. |
-| `SND.ui()` / `SND.nav(up)` / `SND.page()` | Cliques de interface, navegação e virar página do caderno. |
-| `SND.beep()` / `SND.no()` | Bipe da balança ou da estufa / aviso de ação recusada. |
-| `SND.porta()` | Abertura/fechamento de porta (estufa, dessecador). |
-| `SND.pick(kind)` / `SND.put(kind)` | Pegar e pousar um item; o som sai do material ligado ao `kind` (alumínio, cerâmica, vidro, plástico, saco, pano, torrão, madeira, pele, granito). |
-| `SND.hit(material, k)` / `SND.tap(target)` / `SND.use(kind, target)` | Batida num material, toque numa estação, uso de uma ferramenta num alvo. |
-| `SND.solo(dur, tipo)` / `SND.agua(dur, tipo)` / `SND.crack()` | Solo caindo, água (jato, agitar) e quebra. |
-| `SND.rub(kind)` / `SND.stopRub()` | Atrito contínuo enquanto o clique está seguro (esfregar, peneirar, mexer). |
+| `scene`, `cam`, `root3`, `LR`, `mats` | Cena, câmera, grupo das peças, sala e materiais |
+| `IT`, `ST` | Peças que se pegam e estações fixas, criadas com `sceneKit` |
+| `posOf`, `setPos`, `paint`, `grains`, `grM`, `drops` | O que as animações usam. `drops` são as gotas de quem usa o conta-gotas |
+| `SPOTS`, `BOUNDS`, `BLOCKED` | Trechos da bancada e até onde se anda |
+| `DROPS` | Tampos onde se pode soltar: `{ z, x0, x1, y0, y1 }` |
+| `FOC` | Vista do botão direito: `{ id: { eye, at } }`. Sem ela, a casca calcula uma |
+| `extraObstacles` | Área reservada na bancada, como onde a tampa do speedy pousa |
 
-Não existe `SND.play(nome)`.
+**Peça** (`item(id, kind, grupo, {...})`): `name`; `home0`, o lugar dela; `restRot`, o giro em repouso; `lip` e `hw`, a altura e o raio da boca, por onde sai o que se despeja; `tilt`, quanto inclina; `show()`, que redesenha conforme o estado. `noDrop` impede soltar na bancada. O `kind` escolhe a pose em `engine/poses.js`.
 
-Se um novo ensaio precisar de um som inédito (ex.: batida metálica do soquete de Proctor ou golpe da concha de Casagrande), adicione um sintetizador leve (oscilador + envelope + ruído filtrado) dentro de `engine/sound.js`, conectado a `bus.sons` para obedecer automaticamente ao botão de mudo do usuário.
+**Estação** (`station(id, grupo, vagas, {...})`): `name`, `anchor`, `accepts` e `readout: { key, post }`, que mostra a leitura ampliada.
 
----
+## 5. O contrato das regras
 
-### Padrões Atuais de HUD, Colisão, Holograma e Balanças (v15)
+**Obrigatórios:** `reset`, `getState`, `resolve`, `next`, `hintText`, `guideTarget`, `steps`, `issues`, `infoText`, `advance(horas)`, `tickReal(dt)`, `clockInfo`, `timeSugs`.
 
-- **Janela inicial de controles:** ao entrar em qualquer ensaio, exibe-se apenas o modal limpo de controles (sem abrir o menu inteiro por cima).
-- **Dica e avisos compactos:** `hud.toast()` e `hud.showInfo()` exibem avisos discretos abaixo do painel `ETAPAS` no canto direito — **nunca** modais brancos no centro da tela ao clicar em estações.
-- **Hologramas apenas em encaixes reais (`fit`):** a regra que encaixa uma peça devolve `fit: [[x, y, z], [rx, ry, rz]]`, o lugar exato onde ela vai ficar. Só então o holograma aparece. Uma estação com vaga (`slots`) também atrai a peça apontada perto dela.
-- **Colisão unificada e zonas reservadas (`extraObstacles`):** o preview (`preview: true`) e o pouso real (`dropAt`) compartilham exatamente a mesma folga (`0,35 cm` cápsulas / `0,55 cm` demais itens) e margem de borda (`0,4 cm`). Zonas onde peças animadas pousam na bancada (como a tampa desenroscada do Speedy em `CAPOFF`) devem ser registradas em `sc.extraObstacles` **e** protegidas defensivamente na animação para evitar softlock.
-- **Orientação na mesa:** soltar um item preserva o ângulo da mão conforme a orientação do jogador (`dropYawFor`), ajustável com a roda do mouse.
-- **Estabilização de balanças:** balanças digitais usam oscilação de ~0,85 s (`balSettle`) antes de travar e registrar a leitura no caderno.
-- **Peneiramento manual:** peneira-se na mão (fora da balança), clicando no fundo para erguer o conjunto (`fundo + peneira + tampa`) e segurando o clique; para separar na bancada, retira-se a tampa clicando nela e depois separa-se a peneira clicando na peneira.
+**Se precisar:**
 
-## 12. Checklist Completo para Criar e Validar um Novo Ensaio
+| Função | Devolve |
+| :--- | :--- |
+| `tap(alvo)` | Clique de mão vazia num equipamento. `true` se fez algo |
+| `onPick(peça)` | O motivo de não poder pegar, ou `null`. É onde a peça sai da vaga |
+| `onDrop(peça, aoLugar)` | Avisa que foi solta |
+| `isPlaced(peça)` | `true` se está encaixada; "Organizar bancada" não mexe nela |
+| `holdKind(alvo)` | Gesto de segurar o clique, de mão vazia: `{ k, dur }` |
+| `heldHoldKind(peça, alvo)` | O mesmo com algo na mão. `label` vira "Segure o clique para…" |
+| `session` | Os sistemas de segurar o clique com vista própria (seção 7) |
+| `peek(alvo, peça)` | Mostrador só de olhar uma peça |
+| `readings()` | Textos das balanças, para a leitura ampliada |
+| `rate(ritmo)` | Horas de ensaio por segundo. O normal é 0,02 (72 vezes o real) |
+| `lapse(horas)` | `{ secs, focus }` para o salto de tempo ser visto acontecer |
+| `cadAction(ação, valores)` | Responde a `data-cad="ação:valor"` do caderno |
+| `boardSteps()` | Etapas para o quadro branco, se forem mais de 6 |
 
-### Passo a Passo de Criação
+**`resolve(peça, alvo)`** é o coração do ensaio:
 
-1. **Planejamento normativo e espacial:**
-   - Defina o ID oficial (de `TESTS` em `lab3d.js`, ex.: `lim`, `pic`, `pen`, `pc`).
-   - Identifique a zona/balcão no isométrico (`car`, `com`, `agu` ou `cam`) e confira a posição exata via `LR.toEnsaio(X, Y)`.
-   - Liste todos os itens seguráveis (`IT`), estações fixas (`ST`), postos `SPOTS`, vistas de foco `FOC` e etapas pedagógicas.
-2. **Modelos 3D e Poses:**
-   - Crie os novos modelos em `models/<modulo>.js` usando `MT.M` (PBR seletivo) e registre-os em `models/catalog.js`.
-   - Adicione os novos `<script>` em `index.html` e `studio.html`.
-   - Cadastre as poses em `engine/poses.js` e calibre-as na aba **Poses na Mão** do `studio.html`.
-3. **Arquivos do ensaio (`ensaios/<id>/`):**
-   - `scene.js`: chame `P.lights(scene, MT, o)`, instancie `EduSolosLabRoom` passando `active: ['<id>']`, `zone: '<zona>'` e `zones: [outras]`, chame `LR.env(scene, cam)`, monte a bancada interativa na pegada da seção 2, marque-a com `LR.walk.mark` e retorne `{ scene, root3, cam, LR, IT, ST, DROPS, FOC, SPOTS, BOUNDS, BLOCKED, posOf, setPos, ring, ringM, ... }`.
-   - `rules.js`: implemente `S`, `reset()`, `resolve()`, `tap()`, `holdKind()`, `holdStep()`, `holdEnd()`, `tickReal()`, `timeSugs()`, `advance()`, `steps()`, `hintText()`, `infoText()`, `conclude()` e `results()`.
-   - `notebook.js`: implemente as tabelas de medição, cálculos, comparação com referência e diagnóstico de erros.
-   - `index.js`: conecte `EduSolosInteraction`, `EduSolosAnim` (com `cam` e `scene`), `EduSolosFps` (com `bounds` e `blocked`), `EduSolosHud` e `EduSolosSound`, chame `sc.LR.update(dt, fps.state.x, fps.state.y)` a cada quadro, use `io.dropAt` com colisão e `io.freeSpotNear` ao devolver itens.
-4. **Registro:**
-   - Adicione `register('<id>', ...)` em `ensaios/registry.js`.
+- `{ label, go }`: dá para fazer. `go` é chamado com a mão já vazia; no fim, `cb.onRegrab(peça)` devolve à mão.
+- `{ label, msg }`: não dá, e `msg` diz o que fazer antes.
+- `fit: [[x, y, z], [rx, ry, rz], peça]`: a peça **encaixa** ali. Mostra o holograma no lugar exato e atrai a mira para perto da vaga. Só use em encaixe, nunca em despejar ou acender. A peça do terceiro valor é opcional, para quando a mão segura outra (o pegador com a cápsula).
+- `null`: sem relação, e a peça pode ser solta ali.
 
-### Checklist Obrigatório de Validação Antes de Entregar
+**O que a casca oferece em `cb`:** `onCad()`, `onRegrab(peça)`, `onReturn(peça, fim)`, `onFocus(id ou pose, segundos)`, `onGauge(mostrador)`, `onRead({ title, unit, max, step, value, ok })`, `sound(nome, tipo)`, `onDone()`.
 
-- [ ] **Sintaxe:** todos os `.js` novos e alterados passam em `node --check <arquivo>`.
-- [ ] **Integridade HTML:** todos os scripts novos constam em `index.html` e `studio.html` sem caminhos quebrados, na ordem descrita na seção 5.
-- [ ] **Coerência espacial:** ao sair do isométrico e entrar no ensaio, o aluno está diante do mesmo balcão, vendo as demais bancadas da sala nas posições corretas.
-- [ ] **3D Studio:** todos os novos modelos renderizam limpos no `studio.html` e as poses na mão não cortam a câmera nem flutuam fora do enquadramento.
-- [ ] **Interação e colisão:** soltar itens na bancada afasta automaticamente em caso de colisão; devolver com `Q` não empilha objetos; ferramentas dentro de recipientes podem ser pegas de volta sem dificuldade.
-- [ ] **Visual e iGPU (8 GB RAM):** zero `MeshPhysicalMaterial`, zero `console.log`, `scene.environment` herdado via `MT.lastEnv()`, `castShadow = false` em vidros/líquidos/partículas, sombras como na seção 1 e `dispose()` limpo ao destruir o ensaio.
-- [ ] **Testes automáticos:** um `testes/<id>_test.js` no molde de `tat_test.js` e `umi_test.js` (jsdom, scripts na ordem do `index.html`, ganchos `_t`) passa do começo ao fim, e o roteiro `TESTES-E-VISTORIAS.md` foi feito no navegador.
-- [ ] **Fluxo pedagógico completo:** é possível concluir o ensaio do início ao fim, visualizar o caderno (`C`) com cálculos corretos em `pt-BR`, testar caminhos com erro técnico (`issue`) e reiniciar pelo menu (`Esc`) sem deixar objetos ou estados residuais.
+## 6. O que o index escolhe
+
+Além do que está no exemplo, `EduSolosShell.create(o, cfg)` aceita:
+
+| Opção | Uso |
+| :--- | :--- |
+| `hand: { kind, max }` | Levar várias peças do mesmo tipo |
+| `inside(id, peça)` | A mira prefere o que está dentro: `{ ids, near }` |
+| `redirect(alvo, peça)` | Mirar numa peça guardada vale pelo equipamento |
+| `label(id, item, estação)` | Rótulo próprio de mão vazia |
+| `gestures: { nome: { start, step, end, move, pose } }` | Um gesto de segurar. `step` devolve `'fim'` para acabar |
+| `on: { ... }` | Ganchos: `press`, `grab`, `pickUp`, `use`, `useLabel`, `sendHome`, `land`, `focus`, `hover`, `release`, `frame`, `reset`, `close`, `q` |
+| `coffee: { gx, gy, px, py }` | O café na bancada |
+| `freeCad`, `wideCad`, `leaveOnPick`, `lookPose` | Caderno sem soltar a câmera, caderno estreito, sair da vista ao pegar, vista própria |
+
+Quase tudo se resolve sem ganchos. Se dois ensaios precisarem do mesmo gancho, ele vira opção da casca.
+
+## 7. Sistemas prontos
+
+Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
+
+| Preciso de… | Use |
+| :--- | :--- |
+| Balança que oscila e anota | `balance({ read, show, done })` |
+| Despejar aos poucos | `pourer`, e `scoopPour` para a concha |
+| Pingar até o traço | `dropper` |
+| Trabalhar com o cursor sobre uma superfície | `surface` |
+| Mexer dentro de um recipiente | `stirrer` |
+| Reunir os quatro acima | `sessions([...])`, devolvido como `session` |
+| Pegar peça quente, uma por vez | `gripper` (o pegador da estufa) |
+| Acender com fósforo | `match` |
+| Solo que aparece mesmo quando é pouco | `soilView` |
+| Concha que guarda o que sobra | `CONCHA` (250 g) e `scoopLoad` |
+| Decantação por tamanho de grão | `column` |
+| Solo e água numa placa | `EduSolosSoilPlate` |
+| Mostrador com a borda verde | `dose(valor, min, max, texto, rótulo)` |
+| Dica e seta juntas | `guide(IT, next)` |
+| Etapas do painel | `steps([[texto, feitas, total], ...])` |
+
+**Mostrador** (`onGauge`): `{ t, label, k, z, pronto }`. `k` de 0 a 1 acende a borda; `z` é `'ok'` no ponto e `'alto'` quando passou; `pronto` diz o próximo passo e troca o botão "Voltar" por "Continuar". O menisco usa `{ dy, tol }` e a proveta, `{ bands }`, e os dois aparecem ampliados.
+
+## 8. O que aprendemos sobre jogar bem
+
+**Mão e mira**
+- Todo gesto parte da mão da pessoa. Nada surge ao lado do alvo.
+- A ferramenta entra de lado e não cobre o que importa. O cabo sai para a direita.
+- Uma ação por clique. Encher a estufa de uma vez parecia defeito; uma cápsula por clique, com a porta já aberta, ficou claro.
+- Mirar perto da vaga basta. Mirar no que já está guardado não pode travar.
+- Tudo o que tem solo devolve solo a algum lugar.
+
+**Quantidade e ponto**
+- Segurar faz, soltar conclui. Pouco não conclui, demais tem consequência.
+- O recipiente mostra a mudança desde o primeiro grama, e o que diminui, diminui aos poucos.
+- Nunca esvazie nem descarte por conta própria. Sobrou na concha, fica na concha.
+- Se a pessoa faz certo e nada muda, falta retorno: diga o que falta ("Falta água").
+- Ao chegar ao ponto, diga que chegou e como seguir.
+
+**Vista de perto**
+- Afaste mais do que parece preciso. A mão e a ferramenta ocupam metade da tela.
+- Durante o trabalho, só a peça, o mostrador e o que fazer.
+- Vista que prende a câmera cansa. Use para menisco, placa e leitura; para o resto, a pessoa se aproxima andando.
+
+**Tempo**
+- Se vale a pena ver, mostre (`lapse`). Se não, escureça e diga quanto passou.
+- Nada seca com a porta aberta, e a dica lembra de fechar.
+
+**Dica e seta**
+- A dica vem do estado, nunca de "já clicou". Pôr na estufa não é ter secado.
+- Com uma peça na mão, a vez é dela.
+- Faça a mesma etapa em todas as réplicas antes da seguinte.
+
+## 9. Textos
+
+- Português do Brasil, vírgula decimal, espaço antes da unidade: `25,4 g`, `18,2 %`, `105 °C`. Use `EduSolosSystems.num`.
+- Rótulo da mira: verbo no infinitivo, até 5 palavras ("Pôr solo na cápsula").
+- Dica: uma frase, no imperativo ("Leve a cápsula C-1 à balança.").
+- Etapa: verbo no infinitivo, até 9 linhas.
+- As mesmas palavras em todos: Pôr, Encher, Despejar, Devolver, Encaixar, Pesar, "Passe o tempo (R)", Concha, Pisseta, Cápsula C-1, Balança de precisão.
+- `hud.toast(texto, tipo)`: `'info'` orienta, `'ok'` confirma, sem tipo alerta em amarelo.
+- Cite a norma no caderno. Não copie trechos dela nem ponha o PDF no repositório.
+
+## 10. Modelos, materiais e poses
+
+**Modelos** ficam em `models/`, com a base em `y = 0`, e entram no catálogo com `EduSolosCatalog.register(id, { name, cat, build })` para aparecer no `studio.html`. Um arquivo novo precisa do `<script>` em `index.html` e em `studio.html`, depois de `engine/models.js`, e do nome em `CORE_SCRIPTS`, no validador.
+
+**Materiais prontos** em `MT.M`:
+
+| Tipo | Nomes |
+| :--- | :--- |
+| Metal | `steel`, `aluD`, `inoxD`, `steelDark`, `alum`, `chrome`, `brass` |
+| Porcelana e azulejo | `porc`, `porcIn`, `azulejo` |
+| Vidro | `glass`, `glassEdge` |
+| Bancada | `granite`, `graniteEdge` |
+| Fosco | `rubber`, `wood`, `plastic`, `plasticDark`, `plasticGray`, `paint`, `paintGray`, `gasket`, `foot`, `shelf`, `paperTag` |
+
+- Precisou de cor própria? Prefira `MT.lamShared` e `MT.phoShared`, que reaproveitam. Metal próprio: `MT.std`, com `metalness` até 0,75.
+- Vista de cima, peça escura e metálica fica preta. Use até 0,30.
+- Cor em material guardado para reúso só pode ser convertida uma vez (foi o defeito do copo preto).
+- Vidro, líquido e etiqueta: `castShadow = false`; líquido com `depthWrite: false` e `renderOrder` crescente de dentro para fora.
+- Texto em superfície: `MT.plateTex`. Visor: `MT.lcdTex`.
+- Entre duas superfícies paralelas, deixe ao menos 0,06 cm.
+- Peça apoiada em outra: some a altura do apoio. A proveta entrava 0,6 cm no suporte.
+
+**Poses:** cadastre o `kind` em `engine/poses.js` com `offset`, `rot`, `label`, `assay` e `catId`, e ajuste na aba "Poses na Mão" do estúdio. A frente da peça é `+x`.
+
+## 11. Animações
+
+| Função de `an` | Para quê |
+| :--- | :--- |
+| `anim(s, fn(u), fim)`, `seq([[s, fn], ...], fim)` | Uma etapa ou várias em sequência |
+| `glide`, `arcGlide(peça, destino, giro, s, fim, altura)` | Levar até um lugar, reto ou em arco |
+| `pourTo`, `scoopFrom`, `squirt` | Despejar, encher a concha, esguichar |
+| `pourStream`, `hideStream`, `grainsFlow`, `vaporPlume` | Filete, grãos caindo, vapor |
+| `yawTo`, `carry` | Virar a peça para o alvo sem salto de giro |
+| `sm(u)`, `lerp` | Suavizar e interpolar |
+| `isBusy()` | Há animação correndo; a casca ignora cliques enquanto isso |
+
+- Interpole posição **e** giro (`quaternion.slerp`). Trocar só o ângulo dá tranco.
+- Gesto contínuo tem velocidade própria, que cresce e cai. Nunca volte à posição inicial num quadro só.
+- Uma peça dentro de outra (cápsula no pegador) é filha dela só enquanto durar, e volta para `root3` com `attach`.
+- Partículas e filetes já existem na cena. Não crie objeto a cada quadro.
+
+## 12. Solos, sons e tempo
+
+- **Solos** em `engine/soil.js`: `areia_argilosa`, `argila_mole`, `pedregulho`, `arenoso`, `siltoso`, `argiloso`. Só a areia argilosa foi ajustada com uso; os outros são exemplos a conferir. No registro, `modo: 'padrao'` usa um solo e `modo: 'conjunto'` usa vários.
+- **Lote de solo:** `lot`, `mass`, `mix`, `take`, `airDry`. O lote lembra da umidade (`w`), dos torrões (`br`), da peneira por onde passou (`sv`) e daquela em que ficou retido (`ret`).
+- **Sons** pelo `cb.sound(nome, tipo)`: `put`, `agua`, `solo`, `rub` e `stop`, `vidro`, `ceramica`, `gota`, `beep`, `porta`, `fosforo`, `fogo`, `rosca`, `esferas`, `agitar`. Som novo entra em `engine/sound.js`.
+- **`tickReal(dt)`** corre em segundos de verdade (balança, chama, gesto). **`advance(horas)`** corre no relógio do ensaio (estufa, repouso). Não misture: o mesmo processo num só dos dois.
+
+## 13. A sala e as bancadas
+
+O laboratório da página inicial (`world.js`) e a sala em primeira pessoa usam a mesma planta: `x_ensaio = 860 − Y`, `y_ensaio = X`. Os quatro ensaios de hoje usam a bancada da frente (`x` de 0 a 450, `y` de 0 a 90).
+
+| Zona | Ensaios | Lugar na sala |
+| :--- | :--- | :--- |
+| `prep` | `amo`, `tat`, `umi` | Bancada da frente |
+| `car` | `pic` (hoje na bancada da frente), `lim`, `pen`, `sed` | `x` 770 a 860, `y` 60 a 480 |
+| `com` | `pc`, `cbr` | Ilha, `x` 470 a 560, `y` 560 a 790 |
+| `agu` | `per`, `ade`, `exp`, `cis` | `x` 770 a 860, `y` 500 a 905 |
+| `cam` | `spt`, `fra`, `ins` | Pátio, `LR.YARD`; a porta é `LR.DOOR` |
+
+- `active` tira da sala os aparelhos que o ensaio monta. `zone` e `zones` escolhem o que fica no balcão extra e o que fica parado. `staticOven: false` tira a estufa fixa, se o ensaio tiver a dele.
+- `LR.walk.mark(x0, y0, x1, y1)` impede atravessar a bancada e os equipamentos de chão.
+- `frame: 'lab'` faz a sala usar as coordenadas do `world.js`. Existe no motor, mas nenhum ensaio atual usa: teste antes de depender.
+
+## 14. Desempenho
+
+O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por ensaio: 500 a 740 malhas à vista, 265 a 285 mil triângulos (uns 85 % são da sala), 360 a 380 materiais e 32 a 34 MB de textura.
+
+- Peça nova: até 3 mil triângulos; até 8 mil se for a estrela do ensaio.
+- Muitas peças iguais: `InstancedMesh`, como em `recipientes.graos`.
+- Não use `MeshPhysicalMaterial`: a compilação trava em vídeo integrado.
+- Texturas e materiais compartilhados têm `userData.shared` e não podem ser descartados.
+- Simulação própria para sozinha quando ninguém mexe, como a placa do ensaio 2.
+
+## 15. Conferir antes de entregar
+
+1. `node scripts/validate-catalog.js` termina com "TODOS OS CHECKS PASSARAM!". Ele tem uma lista das cenas: inclua a nova.
+2. Seguindo só a dica e a seta, o ensaio chega ao fim.
+3. Fazendo na ordem errada, toda recusa tem explicação, e o erro permitido aparece nos pontos a rever.
+4. Reiniciar no meio devolve tudo: peças, porta, tampa, chama, solo e caderno.
+5. Nenhuma peça atravessa outra em repouso, e cada uma volta ao lugar com Q.
+6. Sair e entrar três vezes não deixa som tocando nem fica mais lento.
+7. Na tela: a ferramenta não cobre o alvo, o rótulo cabe, o mostrador some no fim.
+8. Os textos seguem a seção 9, e os valores de exemplo estão marcados.
+9. Anote a mudança no histórico do `DOCUMENTACAO.md`.
