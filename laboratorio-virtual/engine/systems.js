@@ -1,4 +1,6 @@
 // Motor dos ensaios do EduSolos: sistemas que qualquer ensaio usa nas regras e na cena.
+//   labScene   o começo de toda cena: materiais, luz, câmera, a sala em volta e o sceneKit
+//   soilGrains grãos que caem ao despejar
 //   sceneKit   itens (IT), estações (ST), posições, material e monte de solo
 //   soilView   solo dentro de um recipiente: camada pela massa e grãos soltos quando é pouco ou ficou na peneira
 //   balance    balança que oscila 0,85 s, estabiliza e só então anota
@@ -57,6 +59,34 @@
     const q = Math.min(1, r), sy = 0.42 + 0.58 * q;
     mesh.scale.set(0.80 + 0.20 * q, sy, 0.72 + 0.28 * q);
     mesh.position.y = (1 - sy) * 2.15;
+  }
+
+  // ---- o começo de toda cena de bancada. opt é o que a casca passa; o = { active, BL, staticOven, mark: [[x0, y0, x1, y1], ...],
+  // fundo (cor sem a sala), target e shadow (luz), fov, room: { box, windows, xs }, pillars }
+  function labScene(opt, o) {
+    const T = opt.T, K = opt.kit, MT = root.EduSolosMats(T), M = MT.M, P = root.EduSolosModels(T, K, M), Z = 90, BL = o.BL;
+    const scene = new T.Scene(), root3 = new T.Group(), cam = new T.PerspectiveCamera(o.fov || 58, 1.6, 2, 3000);
+    scene.background = MT.col(o.fundo || '#cfc5b3'); scene.add(root3);
+    P.lights(scene, MT, { target: o.target || [170, 60, 60], shadow: o.shadow });
+    // o laboratório inteiro em volta do balcão; sem ele (testes de cena, estúdio), uma sala simples
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, staticOven: o.staticOven, c: 860, front: 940 }) : null;
+    if (LR) {
+      root3.add(LR.g); LR.env(scene, cam);
+      [[-2, 0, BL + 2, 94]].concat(o.mark || []).forEach(function (q) { LR.walk.mark(q[0], q[1], q[2], q[3]); });
+    } else {
+      const r = o.room || {}, box = r.box || { x0: -70, x1: BL + 80, y0: -16, y1: 260, h: 290 };
+      P.room(root3, box, { windows: r.windows || [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: r.xs || [60, 200, 330], ys: [60, 170] } })
+        .traverse(function (m) { if (m.isMesh) m.castShadow = false; });
+      P.bench(root3, BL, Z, { pillars: o.pillars });
+    }
+    const kit = sceneKit({ T: T, K: K, MT: MT });
+    return Object.assign({ T: T, K: K, MT: MT, M: M, P: P, Z: Z, BL: BL, scene: scene, root3: root3, cam: cam, LR: LR,
+      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 }, BLOCKED: LR ? LR.walk.blocked : null }, kit);
+  }
+  function soilGrains(L, n, r, mat) {
+    const l = [];
+    for (let i = 0; i < n; i++) { const g = L.P.rock(L.root3, 0, 0, r, mat); g.visible = false; l.push(g); }
+    return l;
   }
 
   // ---- solo num recipiente. o = { g, layer (malha de altura 1), mat, r (raio dos grãos), y (fundo), n, lvl(malha, h) }
@@ -425,5 +455,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

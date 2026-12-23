@@ -56,6 +56,9 @@
     n: 'Amostragem e preparação',
     files: [
       'ensaios/amostragem/scene.js',
+      'ensaios/amostragem/estufa.js',
+      'ensaios/amostragem/preparo.js',
+      'ensaios/amostragem/guia.js',
       'ensaios/amostragem/rules.js',
       'ensaios/amostragem/notebook.js',
       'ensaios/amostragem/index.js'
@@ -81,6 +84,10 @@
     n: 'Umidade por métodos rápidos',
     files: [
       'ensaios/umidade/scene.js',
+      'ensaios/umidade/espatula.js',
+      'ensaios/umidade/speedy.js',
+      'ensaios/umidade/fogo.js',
+      'ensaios/umidade/guia.js',
       'ensaios/umidade/rules.js',
       'ensaios/umidade/notebook.js',
       'ensaios/umidade/index.js'

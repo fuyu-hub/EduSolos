@@ -6,20 +6,11 @@
   'use strict';
 
   function buildPicScene(opt) {
-    const T = opt.T, K = opt.kit;
     const SOIL = Array.isArray(opt.soils) ? opt.soils[0] : opt.soils;
-    const BL = 450, Z = 90;
-    const ROOM = { x0: -250, x1: 690, y0: -50, y1: 650, H: 310 };
-    const scene = new T.Scene();
-    scene.background = new T.Color('#c8d4dc');
-
-    const cam = new T.PerspectiveCamera(56, 16 / 9, 0.5, 2200);
-    cam.position.set(160, 152, 200);
-
-    const MT = root.EduSolosMats(T);
-    const M = MT.M;
-    const P = root.EduSolosModels(T, K, M);
-    const bx = P.bx, cyl = P.cyl, put = P.put, lathe = P.lathe, rock = P.rock;
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['pic'], BL: 450, target: [210, 60, 60], shadow: { left: -280, right: 280, top: 220, bottom: -220, near: 100, far: 2600 }, pillars: [0, 150, 300, 440] });
+    const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
+    const IT = L0.IT, ST = L0.ST, item = L0.item, station = L0.station, grp = L0.grp, posOf = L0.posOf, setPos = L0.setPos;
+    const bx = P.bx, cyl = P.cyl, put = P.put, lathe = P.lathe;
 
     const MODELS = root.EduSolosModels || {};
     const CAR = MODELS.car || MODELS.ensaiosCar;
@@ -27,22 +18,7 @@
     const BAL = MODELS.balancas;
     if (!CAR) throw new Error('EduSolosModels.ensaiosCar ausente. Carregue models/ensaios-car.js.');
 
-    P.lights(scene, MT, { target: [210, 60, 60], shadow: { left: -280, right: 280, top: 220, bottom: -220, near: 100, far: 2600 } });
-    const root3 = new T.Group();
-    scene.add(root3);
-
-    // Laboratório real (bancada principal 450 cm + bancada lateral esquerda intacta)
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom
-      ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: ['pic'], c: 860, front: 940 })
-      : null;
-    if (LR) { root3.add(LR.g); LR.env(scene, cam); LR.walk.mark(-2, 0, BL + 2, 94); }
-    const room = LR ? LR.room : P.room(root3, ROOM, { windows: [[0, 128, 154, 236], [190, 318, 154, 236]], lamps: { xs: [60, 200, 340], ys: [60, 170] } });
-    if (!LR) P.bench(root3, BL, Z, { pillars: [0, 150, 300, 440] });
-
-    const kit = root.EduSolosSystems.sceneKit({ T: T, K: K, MT: MT });
-    const IT = kit.IT, ST = kit.ST, item = kit.item, station = kit.station, grp = kit.grp, posOf = kit.posOf, setPos = kit.setPos;
-
-    function soilM() { return kit.soilMat(MT.col(SOIL.cor)); }
+    function soilM() { return L0.soilMat(MT.col(SOIL.cor)); }
 
     const dCar = { T: T, M: M, MT: MT, P: P };
 
@@ -254,12 +230,7 @@
       });
     }
 
-    const grains = [];
-    const grM = soilM();
-    for (let i = 0; i < 14; i++) {
-      const gr = rock(root3, 0, 0, 0.42, grM);
-      gr.visible = false; grains.push(gr);
-    }
+    const grM = soilM(), grains = root.EduSolosSystems.soilGrains(L0, 14, 0.42, grM);
     const drops = [];
     const dropGeo = new T.SphereGeometry(0.32, 8, 6);
     const dropMat = MT.lamShared ? MT.lamShared('#cfefff') : MT.lam('#cfefff');
@@ -268,12 +239,7 @@
       dr.visible = false; root3.add(dr); drops.push(dr);
     }
 
-    const ringM = new T.MeshBasicMaterial({ color: '#3ecf6e', transparent: true, opacity: 0.9, depthTest: false });
-    const ring = new T.Mesh(new T.RingGeometry(0.84, 1, 48), ringM);
-    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 10; ring.visible = false; scene.add(ring);
-
     root3.traverse(function (m) { if (m.isMesh) m.receiveShadow = true; });
-    if (!LR) room.traverse(function (m) { if (m.isMesh) m.castShadow = false; });
 
     // =========================================================================
     // HELPERS DE ANIMAÇÃO (2 DISPERSORES, VÁCUO 88 kPa COM PULSO NA BOMBA + BOLHAS)
@@ -329,9 +295,8 @@
     };
 
     return {
-      T: T, Z: Z, BL: BL, ROOM: ROOM, SOIL: SOIL, LR: LR,
-      BOUNDS: LR ? LR.bounds : { x0: -40, x1: BL + 50, y0: 108, y1: 240 },
-      BLOCKED: LR ? LR.walk.blocked : null,
+      T: T, Z: Z, BL: BL, SOIL: SOIL, LR: LR,
+      BOUNDS: L0.BOUNDS, BLOCKED: L0.BLOCKED,
       SPOTS: [
         { n: 'Amostra e balança', x: 66, y: 148, yaw: 0, pitch: -0.52 },
         { n: 'Imersão e dispersores', x: 172, y: 148, yaw: 0, pitch: -0.48 },
@@ -354,7 +319,7 @@
       scene: scene, cam: cam, root3: root3,
       IT: IT, ST: ST,
       pic1: pic1, pic2: pic2, balTex: balTex,
-      grains: grains, drops: drops, ring: ring, ringM: ringM,
+      grains: grains, drops: drops,
       animHelpers: animHelpers,
       redraw: P.redraw, paint: function () {}, posOf: posOf, setPos: setPos, mats: MT
     };
