@@ -17,12 +17,6 @@
       if (want === sh.sc.ST_EST.open) return;
       sh.rules.setDoor(want); sh.sound('porta');
     }
-    function fillOven() {
-      door(true);
-      let h, why = null;
-      while ((h = sh.held()) && h.kind === 'capsula' && !(why = sh.rules.estCheck(h))) { sh.nextHeld(); sh.rules.placeEst(h); }
-      if (why) sh.hud.toast(why);
-    }
     function btnAt(nd) {
       const hs = sh.io.cast(nd[0], nd[1], sh.sc.BTN.map(function (b) { return b.pick; }), 240);
       let n = hs.length ? hs[0].object : null;
@@ -45,17 +39,23 @@
       coffee: { gx: -48, gy: 492, px: -24, py: 476 },
       wideCad: false, freeCad: true, leaveOnPick: true,
       scene: root.EduSolosAmoScene, notebook: root.EduSolosAmoNotebook,
-      rules: function (s, cb) { sh = s; cb.onEst = fillOven; return root.EduSolosAmoRules(s.sc, s.an, s.hud, cb); },
+      rules: function (s, cb) { sh = s; return root.EduSolosAmoRules(s.sc, s.an, s.hud, cb); },
       hand: { kind: 'capsula', max: 3 },
       // a mão de gral dentro do almofariz; a cápsula atrás do vidro do dessecador ou dentro da estufa aberta
       inside: function (id, held) {
         const IT = sh.sc.IT;
         if (id === 'almofariz' && !held && (IT.maoB.inMor || IT.maoP.inMor)) return { ids: [IT.maoB.inMor ? 'maoB' : 'maoP'], near: 8.5 };
+        if (held && (held.kind === 'capsula' || held.cap)) return null;   // com uma cápsula na mão, vale o equipamento
         if (id === 'des' || (id === 'est' && sh.sc.ST_EST.open)) return { ids: inSlot(id).map(function (c) { return c.id; }) };
         return null;
       },
+      // mirar numa cápsula que já está na estufa (ou no dessecador, com o pegador) é mirar no equipamento
+      redirect: function (tg, held) {
+        const t = sh.sc.IT[tg], sid = t && t.kind === 'capsula' && t.slot && t.slot[0];
+        return (sid === 'des' && held.cap) || (sid === 'est' && held.kind === 'capsula') ? sid : tg;
+      },
       label: function (tg, it, st) {
-        if (tg === 'est') return sh.sc.ST_EST.open ? 'Fechar a estufa' : 'Abrir a estufa';
+        if (tg === 'est' || tg === 'porta') return sh.sc.ST_EST.open ? 'Fechar a estufa' : 'Abrir a estufa';
         if (!it) return null;
         if (it.kind === 'mao' && it.inMor) return 'Mão de gral · segure para destorroar · clique para pegar';
         if (it.kind === 'tampa' && it.onS) return 'Retirar a tampa da peneira';
@@ -99,27 +99,32 @@
       on: {
         pickUp: function (it) { sh.rules.lift(it); },
         land: function (it) { sh.rules.land(it); },
-        // da estufa e do dessecador vêm todas as que cabem na mão, a clicada primeiro
+        // do dessecador vêm todas as já frias que cabem na mão, a clicada primeiro; da estufa, uma por vez
         grab: function (it) {
-          const sid = it.slot && it.slot[0];
-          if (sid !== 'des' && sid !== 'est') return false;
-          const list = [it].concat(inSlot(sid).filter(function (c) { return c !== it; })).slice(0, Math.max(1, 3 - sh.hand().length));
-          if (sid === 'est') { list.forEach(sh.pickUp); return true; }
+          if (!it.slot || it.slot[0] !== 'des' || sh.rules.quente(it)) return false;
+          const list = [it].concat(inSlot('des').filter(function (c) { return c !== it && !sh.rules.quente(c); })).slice(0, Math.max(1, 3 - sh.hand().length));
           sh.rules.takeManyFromDes(list, function () { list.forEach(sh.pickUp); });
           return true;
         },
+        // a porta abre e fecha também com algo na mão
         use: function (tg, it) {
+          const op = sh.sc.ST_EST.open;
+          if (tg === 'porta' || (tg === 'est' && !op)) { door(); return true; }
           const n = sh.hand().length;
-          if (it.kind === 'capsula' && tg === 'est') { const why = sh.rules.estCheck(it); if (why) sh.hud.toast(why); else fillOven(); return true; }
           if (it.kind !== 'capsula' || tg !== 'des' || n < 2) return false;
           const vagas = sh.sc.ST.des.slots.filter(function (s) { return !s.it; }).length;
-          const list = sh.hand().filter(function (c) { return c.M1 != null && c.estH > 0.01; }).slice(0, vagas);
+          const list = sh.hand().filter(function (c) { return c.M1 != null && c.estH > 0.1; }).slice(0, vagas);
           if (!list.length) return false;
           sh.hand().forEach(function () { sh.nextHeld(); });
           sh.rules.putInDesMany(list); sh.sound('vidro');
           return true;
         },
+        useLabel: function (tg) { const op = sh.sc.ST_EST.open; return tg === 'porta' || (tg === 'est' && !op) ? { label: op ? 'Fechar a estufa' : 'Abrir a estufa', go: true } : null; },
         sendHome: function (it, done) {
+          if (it.kind === 'pegador') {
+            if (it.cap) sh.rules.guardaPeg(it, sh.homeSpot(it.cap), done); else sh.an.glide(it, it.home0.slice(0, 3), it.restRot, 0.4, done);
+            return true;
+          }
           const h = it.home0, slot = h[3] != null && !sh.sc.ST[h[3]].slots[h[4]].it ? [h[3], h[4]] : null, rot = it.restRot || [0, 0, 0];
           const p = slot ? h.slice(0, 3) : sh.homeSpot(it);
           sh.rules.returnHome(it, { p: p, slot: slot, rot: rot }, done);
@@ -128,7 +133,7 @@
         press: function (tg, sx, sy) {
           const b = btnAt([sx, sy]);
           if (b) { const d = b.k === 'mais' ? 1 : -1; sh.sound('beep'); sh.rules.estAdjust(d); btnHold = { d: d, t: 0, n: 0 }; return true; }
-          if (tg === 'est') { door(); return true; }
+          if (tg === 'est' || tg === 'porta') { door(); return true; }
           const it = sh.sc.IT[tg];
           if (it && it.kind === 'sieve' && it.onF && it.tampa) { sh.hud.toast('Retire a tampa antes, ou clique no fundo para pegar o conjunto.', 'info'); return true; }
           return false;
@@ -144,7 +149,7 @@
           btnHold.t += dt;
           if (btnHold.t > 0.45) for (btnHold.n += dt; btnHold.n > 0.07; btnHold.n -= 0.07) sh.rules.estAdjust(btnHold.d);
         },
-        focus: function (tg) { if (tg !== 'est') return false; door(); return true; },
+        focus: function (tg) { if (tg !== 'est' && tg !== 'porta') return false; door(); return true; },
         q: function (tg) {
           const m = sh.sc.IT[tg];
           if (!m || m.kind !== 'mao' || !m.inMor) return false;

@@ -154,10 +154,9 @@
 .ens-read .ok:hover{background:#ffd970}
 .ens-gauge .fx .g-liq,.ens-gauge .fx .g-cur,.ens-gauge .fx .g-tr,.ens-gauge svg:not(.fx) .g-fx{display:none}
 @media (max-width:560px){.ens-read .rd{flex-wrap:wrap;justify-content:center}}
-/* seta-guia fora da tela: aparece devagar, para não piscar enquanto se vira */
-.ens-edge{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;border-radius:50%;background:rgba(16,26,34,.55);color:#7be0a4;opacity:0;pointer-events:none;transition:opacity .2s}
-.ens-edge.on{opacity:.9;transition:opacity .5s .6s}
-.ens-edge svg{display:block}
+/* seta-guia fora da tela: a borda daquele lado acende em verde, devagar, para não piscar enquanto se vira */
+.ens-edge{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none!important;opacity:0;transition:opacity .2s;background:radial-gradient(ellipse 34% 46% at var(--ex,100%) var(--ey,50%),rgba(62,207,110,.6),rgba(62,207,110,.24) 45%,rgba(62,207,110,0) 100%)}
+.ens-edge.on{opacity:1;transition:opacity .6s .5s}
 /* mostrador da vista de perto: menisco ampliado e temperatura */
 .ens-gauge{position:absolute;left:calc(50% + 150px);top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:center;gap:4px;min-width:184px;padding:14px 16px;border-radius:16px;background:#101a22;color:#f1f4fb;pointer-events:none}
 .ens-gauge[hidden]{display:none}

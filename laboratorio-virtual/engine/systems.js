@@ -1,5 +1,6 @@
 // Motor dos ensaios do EduSolos: sistemas que qualquer ensaio usa nas regras e na cena.
 //   sceneKit   itens (IT), estações (ST), posições, material e monte de solo
+//   soilView   solo dentro de um recipiente: camada pela massa e grãos soltos quando é pouco ou ficou na peneira
 //   balance    balança que oscila 0,85 s, estabiliza e só então anota
 //   dropper    pingar segurando o clique e soltar no ponto certo (menisco, umedecer aos poucos etc.)
 //   pourer     despejar segurando o clique (líquido ou solo), vendo o quanto já foi
@@ -10,6 +11,7 @@
 //   scoopLoad  quanto solo aparece na concha
 //   column     decantação numa coluna de água, por faixas de tamanho de grão
 //   match      riscar o fósforo perto da vista e levar o palito aceso até o alvo
+//   gripper    pegador: segura uma peça quente por vez, leva e solta no lugar
 //   guide      dica e seta-guia tiradas da mesma função next(na mão) -> [texto, peça a pegar, onde usar]
 //   steps      etapas no formato do painel, com a atual marcada
 //   num        número com vírgula
@@ -55,6 +57,20 @@
     const q = Math.min(1, r), sy = 0.42 + 0.58 * q;
     mesh.scale.set(0.80 + 0.20 * q, sy, 0.72 + 0.28 * q);
     mesh.position.y = (1 - sy) * 2.15;
+  }
+
+  // ---- solo num recipiente. o = { g, layer (malha de altura 1), mat, r (raio dos grãos), y (fundo), n, lvl(malha, h) }
+  // devolve show(lote, altura da camada, massa em kg): camada fina demais vira grãos; o retido na peneira, sempre
+  const GRAO = { '4,8 mm': 0.46, '2,0 mm': 0.27, '0,42 mm': 0.16 };
+  function soilView(T, o) {
+    const gr = root.EduSolosModels.recipientes.graos({ T: T }, o.g, { soilMat: o.mat, r: o.r, y: o.y, n: o.n || 130 });
+    return function (l, h, m) {
+      if (h < 0.12) h = 0;
+      o.lvl(o.layer, h);
+      const solto = l && m > 1e-4 && (l.ret || !h);
+      gr.mesh.position.y = h * 0.92;
+      gr.set(solto ? Math.min(1, 0.22 + m / 0.3) : 0, l && GRAO[l.ret] || 0.2);
+    };
   }
 
   // ---- balança: o = { read(st) massa, over(st)?, show(st, valor, oscilando), done(st, item) }
@@ -323,6 +339,53 @@
     };
   }
 
+  // ---- pegador. o = { T, an, sc, onRegrab(pegador), onGrip(peça) }; a peça pega fica em h.cap e anda junto, sempre em pé.
+  // via: 'frente' entra na horizontal (estufa, prateleira) e 'cima' desce sobre a peça (dessecador, balança, bancada)
+  function gripper(o) {
+    const T = o.T, an = o.an, sc = o.sc, TIP = root.EduSolosModels.recipientes.PEGA, ALT = 2.3;   // altura da garra na peça
+    const _q = new T.Quaternion(), _y = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _v = new T.Vector3();
+    function pose(h, p, via) {
+      const frente = via === 'frente', yaw = frente ? Math.PI / 2 : an.yawTo(sc.posOf(h), p);
+      const q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw, frente ? -0.28 : -0.95));
+      const g = new T.Vector3(p[0], p[2] + ALT, p[1]).sub(_v.set(TIP, 0.6, 0).applyQuaternion(q));
+      const fora = g.clone(); if (frente) { fora.z += 22; fora.y += 1; } else fora.y += 11;
+      return { q: q, g: g, fora: fora };
+    }
+    function vai(h, a, b, qa, qb) { return function (u) { const e = an.sm(u); h.g.position.lerpVectors(a, b, e); h.g.quaternion.copy(qa).slerp(qb, e); emPe(h); }; }
+    // a peça pega acompanha a garra sem tombar
+    function emPe(h) {
+      const c = h.cap;
+      if (!c) return;
+      _q.copy(h.g.quaternion).invert();
+      _e.setFromQuaternion(h.g.quaternion, 'YXZ');
+      c.g.position.set(0, -ALT, 0).applyQuaternion(_q).add(_v.set(TIP, 0.6, 0));
+      c.g.quaternion.copy(_q).multiply(_y.setFromEuler(_e.set(0, _e.y - Math.PI / 2, 0, 'YXZ')));
+    }
+    function pegar(h, it, via, done) {
+      const P = pose(h, sc.posOf(it), via), a = h.g.position.clone(), q = h.g.quaternion.clone();
+      an.seq([
+        [0.40, function (u) { h.abre(0.45 * u); vai(h, a, P.fora, q, P.q)(u); }],
+        [0.30, vai(h, P.fora, P.g, P.q, P.q)],
+        [0.16, function (u) { h.abre(0.45 * (1 - u)); }]
+      ], function () {
+        h.g.attach(it.g); h.cap = it; h.noDrop = true;
+        if (o.onGrip) o.onGrip(it);
+        an.anim(0.34, vai(h, P.g, P.fora, P.q, P.q), function () { if (done) done(); o.onRegrab(h); });
+      });
+    }
+    // fim: 'mao' devolve o pegador à mão; done roda assim que a peça fica no lugar
+    function soltar(h, p, via, done, depois) {
+      const P = pose(h, p, via), a = h.g.position.clone(), q = h.g.quaternion.clone(), it = h.cap;
+      an.seq([[0.42, vai(h, a, P.fora, q, P.q)], [0.32, vai(h, P.fora, P.g, P.q, P.q)]], function () {
+        largar(h); sc.setPos(it, p[0], p[1], p[2]); it.g.rotation.set(0, 0, 0);
+        if (done) done(it);
+        an.seq([[0.14, function (u) { h.abre(0.45 * u); }], [0.30, vai(h, P.g, P.fora, P.q, P.q)]], function () { h.abre(0.3); if (depois) depois(); else o.onRegrab(h); });
+      });
+    }
+    function largar(h) { if (!h.cap) return; sc.root3.attach(h.cap.g); h.cap = null; h.noDrop = false; }
+    return { pegar: pegar, soltar: soltar, largar: largar, tick: function (h) { emPe(h); } };
+  }
+
   function sessions(list) {
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
     function call(fn) { return function (a) { const s = cur(); if (s && s[fn]) s[fn](a); }; }
@@ -362,5 +425,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, match: match, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

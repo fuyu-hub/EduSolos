@@ -151,13 +151,15 @@
       station('dest:' + d.k, g, [], { name: 'Bandeja de ' + d.n.toLowerCase(), dest: d, anchor: [x0 + 13, 12, 150] });
     });
 
+    function soloEm(g, layer, mat, r, y, n) { return root.EduSolosSystems.soilView(T, { g: g, layer: layer, mat: mat, r: r, y: y, n: n, lvl: lvl }); }
     // ================================================= equipamentos e objetos
     // ---- bacia de alumínio com a amostra (perfil fiel à foto: fundo curvo, aba larga virada para fora e borda virolada)
     const sacoG = grp(root3, 24, 48, Z);
     root.EduSolosModels.recipientes.bacia({ M: M, lathe: lathe }, sacoG, { scale: 1, segs: 56 });
     const bcM = soilM();
     const bcSoil = new T.Mesh(makeOrganicCylGeo(13.6, 10.0, 40, 4, 0.42), bcM);
-    bcSoil.position.set(0, 0.52, 0); sacoG.add(bcSoil); lvl(bcSoil, 0);
+    bcSoil.position.set(0, 0.52, 0); sacoG.add(bcSoil);
+    const bcView = soloEm(sacoG, bcSoil, bcM, 8.5, 0.55, 220);
     const bcRocks = [];
     [
       [-5.2, -3.5, 2.0, [1.22, 0.68, 0.92]], [4.4, 2.6, 2.2, [0.95, 0.72, 1.18]],
@@ -176,7 +178,7 @@
       name: 'Bacia com a amostra', tare: 0.62, lip: 7.9, hw: 17, tilt: 0.85, holdOffset: [18, -18, -45],
       show: function () {
         const m = mass(this.lot), h = Math.min(4.6, m / 7.5 * 4.4);
-        lvl(bcSoil, h); paint(bcM, this.lot);
+        bcView(this.lot, h, m); paint(bcM, this.lot);
         bcRocks.forEach(function (r, i) { r.visible = m > 0.7 + i * 0.45; r.position.y = 0.58 + h * 1.06; });
       }
     });
@@ -250,6 +252,12 @@
       name: 'Estufa', accepts: 'capsula', open: false, ang: 0,
       info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C; as cápsulas secam de 16 h a 24 h. Clique nela para abrir: os botões − e + do painel mudam a temperatura.'
     });
+    station('porta', door, [], { name: 'Porta da estufa', info: 'A estufa só seca com a porta fechada.' });
+    // pegador de cápsulas, deitado em cima da estufa
+    const pegG = grp(root3, 118, 31, Z + EH + 6.2);
+    const _peg = root.EduSolosModels.recipientes.pegador({ T: T, M: M, K: K }, pegG);
+    _peg.abre(0.3); pegG.rotation.y = Math.PI;
+    item('pegador', 'pegador', pegG, { name: 'Pegador de cápsulas', lip: 1, hw: 13, restRot: [0, Math.PI, 0], snd: 'concha', abre: _peg.abre, cap: null, noDrop: false });
     const estFocus = { eye: [EX + EW / 2, 108, Z + 30], at: [EX + EW / 2, 18, Z + 26] };
 
     // ---- dessecador de vidro borossilicato (M31: aproximado para frente da bancada)
@@ -291,7 +299,7 @@
     );
     const bdSoil = _band.soil;
     if (bdSoil && bdSoil.geometry) { bdSoil.geometry.dispose(); bdSoil.geometry = makeOrganicBoxGeo(63.4, 37.4, 14, 10); }
-    lvl(bdSoil, 0);
+    const bdView = soloEm(bandG, bdSoil, bdM, 15, 0.5, 220);
     const clods = [];
     [[-22, -5, 3], [-8, 12, 3.6], [8, -2, 2.8], [20, 13, 3.2], [-16, 6, 2.4], [24, -8, 2.6], [2, 10, 2.2], [14, 4, 3], [-26, 10, 2.2], [-4, -11, 2.6]].forEach(function (c) {
       const m = rock(bandG, c[0], c[1], c[2], bdM); m.visible = false; clods.push(m);
@@ -300,7 +308,7 @@
       name: 'Bandeja grande', tare: 1.85, lip: 6, hw: 33, tilt: 0.75, holdOffset: [18, -18, -46],
       show: function () {
         const m = mass(this.lot), h = Math.min(4, m / 8 * 4);
-        lvl(bdSoil, h); paint(bdM, this.lot);
+        bdView(this.lot, h, m); paint(bdM, this.lot);
         const br = this.lot ? this.lot.br : 1;
         clods.forEach(function (c, i) {
           const k = Math.max(0, Math.min(1, (1 - br) * 1.4 - i * 0.06));
@@ -316,7 +324,8 @@
     root.EduSolosModels.recipientes.almofariz({ T: T, M: M, put: put }, morG, { segs: 48 });
     const moM = soilM();
     const moSoil = new T.Mesh(makeOrganicCylGeo(9.4, 5.6, 32, 3, 0.28), moM);
-    moSoil.position.set(0, 1.8, 0); morG.add(moSoil); lvl(moSoil, 0);
+    moSoil.position.set(0, 1.8, 0); morG.add(moSoil);
+    const moView = soloEm(morG, moSoil, moM, 4.6, 1.8);
     const mclods = [], crumbs = [];
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * 6.28 + 0.4, r = 2 + (i % 3) * 1.6, s = 1.4 + (i % 3) * 0.5;
@@ -333,7 +342,7 @@
       name: 'Almofariz', tare: 3.1, lip: 11, hw: 13.5, tilt: 1.2, soilMesh: moSoil,
       show: function () {
         const m = mass(this.lot), h = Math.min(4.5, m / 0.6 * 3.5);
-        lvl(moSoil, h); paint(moM, this.lot);
+        moView(this.lot, h, m); paint(moM, this.lot);
         const br = this.lot ? this.lot.br : 1;
         mclods.forEach(function (c, i) {
           const th = i / mclods.length * 0.8;
@@ -418,10 +427,10 @@
         { T: T, M: M, K: K, bx: bx, put: put }, g,
         { w: 30, d: 12, h: 6, handles: 'front', soil: true, soilMat: m }
       );
-      const s = _pan.soil; lvl(s, 0);
+      const s = _pan.soil, view = soloEm(g, s, m, 5, 0.5);
       PANS.push(item('pan' + (i + 1), 'pan', g, {
         name: 'Bandeja pequena', tare: 0.38, lip: 6, hw: 15, tilt: 0.95, soilMesh: s,
-        show: function () { lvl(s, Math.min(4.6, mass(this.lot) / 3.6 * 4.2)); paint(m, this.lot); }
+        show: function () { const k = mass(this.lot); view(this.lot, Math.min(4.6, k / 3.6 * 4.2), k); paint(m, this.lot); }
       }));
     });
 
@@ -440,13 +449,15 @@
       const so = new T.Mesh(new T.CylinderGeometry(9.8, 9.8, 1, 32).translate(0, 0.5, 0), m);
       so.position.set(0, 1.7, 0); g.add(so); lvl(so, 0);
       // o retido: grãos soltos maiores que a malha
-      const gr = root.EduSolosModels.recipientes.graos({ T: T }, g, { soilMat: m, r: 9.2, y: 1.75, n: [70, 130, 220][i] }), tam = [0.42, 0.24, 0.14][i];
+      const gr = root.EduSolosModels.recipientes.graos({ T: T }, g, { soilMat: m, r: 9.2, y: 1.75, n: [70, 130, 220][i] }), tam = root.EduSolosSystems.GRAO[s];
       const it = item('pen' + (i + 1), 'sieve', g, {
         name: 'Peneira de ' + s, size: s, tare: 0.46, lip: 6, un: null, ret: 0, tampa: null, soilMesh: so,
         show: function () {
-          const md = this.un ? this.un.md : 0;
-          lvl(so, md > 0.002 ? Math.max(0.18, Math.min(3.5, md / 1.6 * 2.5)) : 0);
-          gr.set(this.ret > 1e-5 ? Math.min(1, 0.35 + this.ret / 0.4) : 0, tam);
+          // o solo baixa e recua aos poucos, e os grãos retidos vão aparecendo por cima dele
+          const md = this.un ? this.un.md : 0, tot = md + this.ret + (this.passed || 0), q = tot ? md / tot : 0, h = md > 1e-5 ? Math.max(0.05, Math.min(3.5, md / 1.6 * 2.5)) : 0;
+          lvl(so, h); so.scale.x = so.scale.z = 0.45 + 0.55 * Math.min(1, q * 2.2);
+          gr.mesh.position.y = h * 0.95;
+          gr.set(this.ret > 1e-5 ? Math.min(1, 0.35 + this.ret / 0.4) * Math.min(1, (1 - q) * 1.15) : 0, tam);
           if (this.un) this.wRet = this.un.w;   // o retido guarda a cor (e a umidade) do solo que veio
           paint(m, { w: this.wRet != null ? this.wRet : WH });
         }
@@ -472,10 +483,11 @@
     }
     const fuM = soilM();
     const fuSoil = new T.Mesh(new T.CylinderGeometry(10, 10, 1, 32).translate(0, 0.5, 0), fuM);
-    fuSoil.position.set(0, 0.55, 0); fundoG.add(fuSoil); lvl(fuSoil, 0);
+    fuSoil.position.set(0, 0.55, 0); fundoG.add(fuSoil);
+    const fuView = soloEm(fundoG, fuSoil, fuM, 9, 0.6, 200);
     item('fundo', 'fundo', fundoG, {
       name: 'Fundo de peneira', tare: 0.39, lip: 4, hw: 10, tilt: 1.1, sieve: null, soilMesh: fuSoil,
-      show: function () { lvl(fuSoil, Math.min(3.4, mass(this.lot) / 3.2 * 3)); paint(fuM, this.lot); }
+      show: function () { const k = mass(this.lot); fuView(this.lot, Math.min(3.4, k / 3.2 * 3), k); paint(fuM, this.lot); }
     });
     // ---- tampa de latão para peneiramento manual (encaixa sobre a peneira)
     const tampaG = grp(root3, 434, 32, Z);
@@ -523,7 +535,7 @@
           : []
       ),
       W0: W0, WH: WH, DRY0: DRY0, MAO_X: MAO_X, PASS: PASS,
-      scene: scene, cam: cam, root3: root3,
+      T: T, scene: scene, cam: cam, root3: root3,
       IT: IT, ST: ST, CAPS: CAPS, PANS: PANS, SIEVES: SIEVES, DEST: DEST,
       ST_EST: ST_EST, ST_DES: ST_DES, door: door, lid: lid, lidPose: lidPose,
       estPick: estPick, estFocus: estFocus, estTex: estTex, BTN: BTN, btnHi: btnHi,

@@ -473,6 +473,14 @@ Desempenho (6.1): sem mapa de ambiente nem luzes pontuais (só hemisférica, amb
    - **Ensaio 2:** vista da placa mais longe, com pisseta e espátula de lado. Sacudir mostra a placa de frente e diz o que falta. Com proveta decantando, o relógio anda a 10 s por segundo e os saltos de até 12 h são vistos acontecer. A proveta não entra mais no apoio do suporte.
    - **Ensaio 3:** fósforo refeito, entrando de lado. A espátula é exigida antes de acender, a vista abre direto para mexer e a chama dura 0,8 s por mL.
 
+42. Versão 20 (23/12/2026), estufa e peneira:
+   - **Estufa:** a porta abre e fecha no clique, e só com ela aberta as cápsulas entram, uma por clique. Seca só fechada. Depois de 6 min de estufa a cápsula queima a mão e sai com o pegador (`SYS.gripper`), que fica em cima da estufa e leva uma por vez. A dica só manda ao dessecador depois de 16 h entre 103 °C e 112 °C.
+   - **Seta fora da tela:** a borda daquele lado acende em verde, no lugar do botão com a setinha.
+   - **Peneira:** o solo some em ritmo constante e os grãos retidos aparecem por cima. O retido guarda a peneira em que ficou (`ret`): vai para a bacia e aparece lá, para descarte, para o almofariz (`moido`, volta a passar) ou para uma malha mais grossa (`passa`).
+   - **Pouco solo** aparece como grãos em qualquer recipiente (`SYS.soilView`).
+   - **Punhado:** esfregar, mesmo pouco, já registra o tato.
+   - **Frigideira:** mexer ou olhar mostra como está o solo e avisa quando esquenta demais. O cabo da espátula sai para a direita.
+
 ## 7.0.16 Observações dos testes (versão 14)
 
 - `pen_test.js`, `fps_test.js`, `tat_test.js` e `umi_test.js` ok. A cena do ensaio 6 tem 881 malhas e 212 mil triângulos, perto do ensaio 1. No caminho certo a curva sai a menos de 0,2 ponto da referência; sem desmanchar e sem lavar, o Mg sobe de 155 g para 250 g e os dois problemas aparecem no resumo.
