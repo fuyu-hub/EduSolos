@@ -68,8 +68,8 @@
       title: 'ENSAIO 5: LIMITES DE LIQUIDEZ E DE PLASTICIDADE',
       sub: 'ABNT NBR 6459:2025 e NBR 7180:2025',
       lines: [
-        '1. Juntar água e espatular a pasta',
-        '2. Encher a concha e abrir a ranhura',
+        '1. Juntar água ao solo seco e misturar',
+        '2. Espalhar na concha e abrir a ranhura',
         '3. Golpear até fechar em 13 mm (5 pontos, de 35 a 15)',
         '4. Rolar a bolinha até quebrar com 3 mm (3 vezes)',
         '5. Pesar, secar na estufa e pesar de novo',
@@ -393,7 +393,9 @@
   }
 
   // ---- 5. Conjunto de lixeiras (comum cinza + resíduo de solo verde) com tampa articulada, pedal antiderrapante e rótulo curvo
-  function buildLixeirasLab(ctx, g) {
+  // opt.so: 'solo' ou 'comum' monta só aquela, no centro; opt.aberta: sem tampa
+  function buildLixeirasLab(ctx, g, opt) {
+    const o = opt || {};
     const T = ctx.T, B = ctx.K.box, K = ctx.K, MT = ctx.MT, M = ctx.M;
     const chromeM = M.chrome || MT.phoShared('#dce2e8', 120, '#ffffff');
     const lidM = MT.phoShared('#262c32', 46, '#6b7785');
@@ -420,16 +422,16 @@
       return tx;
     }
 
-    [[-24, '#586370', 'RESÍDUO', 'COMUM'], [24, '#446e52', 'DESCARTE', 'SOLO']].forEach(function (q) {
+    [[-24, '#586370', 'RESÍDUO', 'COMUM'], [24, '#446e52', 'DESCARTE', 'SOLO']].filter(function (q) { return !o.so || q[3].toLowerCase() === o.so; }).forEach(function (q) {
       const m = MT.phoShared(q[1], 42);
-      const bx = q[0];
+      const bx = o.so ? 0 : q[0];
       // anel de base antiderrapante + corpo cônico + colar superior reforçado
       K.cyl(g, bx, 0, 0, 15.8, 1.4, darkM, 26);
       K.cyl(g, bx, 0, 1.4, 15.5, 48.6, m, 26, 18.2);
       K.cyl(g, bx, 0, 49.4, 19.3, 3.0, m, 26);
       // tampa abaulada com aba frontal + dobradiça traseira + haste do pedal
-      K.lathe(g, bx, 0, 52.2, [[18.9, 0], [18.9, 0.2], [17.8, 1.2], [13.5, 2.5], [0.01, 2.8]], lidM, 26);
-      B(g, bx - 4.5, 18.2, 52.0, 9.0, 1.8, 0.9, lidM, false); // puxador frontal da tampa
+      if (o.aberta) K.cyl(g, bx, 0, 51.6, 17.4, 0.9, darkM, 26); else K.lathe(g, bx, 0, 52.2, [[18.9, 0], [18.9, 0.2], [17.8, 1.2], [13.5, 2.5], [0.01, 2.8]], lidM, 26);
+      if (!o.aberta) B(g, bx - 4.5, 18.2, 52.0, 9.0, 1.8, 0.9, lidM, false); // puxador frontal da tampa
       B(g, bx - 3.5, -19.8, 49.2, 7.0, 2.2, 4.2, darkM, false); // dobradiça traseira
       K.rod(g, [bx, -17.6, 4.5], [bx, -18.8, 49.5], 0.55, chromeM, 8); // tirante traseiro do pedal
       // alças laterais moldadas

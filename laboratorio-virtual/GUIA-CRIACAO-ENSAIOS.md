@@ -319,7 +319,8 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Mexer dentro de um recipiente | `stirrer` |
 | Espátula que fica e mexe dentro de peças | `spatula` |
 | Manter uma cadência, à mão ou com motor | `ritmo` |
-| Pôr e tirar até uma medida | `ajuste` |
+| Mostrar um trabalho demorado, sem gesto | `assistir` |
+| Pôr peças em outra bancada, virada | `lugar` e `FRENTE`, com `labScene({ leva })` para os equipamentos parados |
 | Reunir os gestos acima | `sessions([...])`, devolvido como `session` |
 | Pegar peça quente, uma por vez | `gripper` (o pegador da estufa) |
 | Acender com fósforo | `match` |

@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
-  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', concha_lim: 'a', bola: 'a', band_cap: 'a' };
+  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', bola: 'a', band_cap: 'a' };
 
   function create(o, cfg) {
     const T = o.T, renderer = o.renderer, stage = o.stage, reduce = o.reduce, cv = renderer.domElement, doc = document;

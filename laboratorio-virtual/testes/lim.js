@@ -9,12 +9,15 @@ function ate(cond, s) { t.aperta(); for (let k = 0; k < s && !cond(); k += 0.016
 // o que fazer em cada vista de trabalho, pelo texto da barra
 function trabalha() {
   const barra = t.q('.ens-focus p').textContent; t.corre(1);
-  if (/despejar|pôr a pasta/.test(barra)) { ate(t.noPonto, 40); return 'dose'; }
-  if (/espatular/.test(barra)) { ate(t.noPonto, 20); t.direito(); return 'espátula'; }
-  if (/cinzel/.test(barra)) {
-    const P = sc.RANHURA;
-    for (let k = 0; k < 4 && r.session.active(); k++) { aponta(P[0], P[1] - 4.5, P[2] + 1); t.corre(0.5); t.aperta(); for (let u = 0; u <= 1; u += 0.04) { aponta(P[0], P[1] - 4.5 + 9 * u, P[2] + 1); t.corre(0.03); } t.corre(0.2); t.solta(); t.corre(0.5); }
-    return 'ranhura';
+  if (/despejar/.test(barra)) { ate(t.noPonto, 40); return 'água: ' + t.S().porc.LL.mw.toFixed(1); }
+  if (/Misturando/.test(barra)) { t.corre(5); return 'mistura'; }
+  if (/passe a espátula/.test(barra)) {
+    const id = ['casM', 'casE'].filter(function (k) { return ST[k].sol && !ST[k].sol.liso; })[0], C = ST[id].centro; let k = 0;
+    t.aperta(); for (; k < 25 && !t.noPonto(); k += 0.03) { const q = k * 4, m = 2.7 * Math.abs(Math.sin(k * 0.7)); aponta(C[0] + Math.cos(q) * m, C[1] + Math.sin(q) * m, C[2]); t.corre(0.03); } t.solta(); t.corre(2); return 'espalhou em ' + k.toFixed(0) + ' s';
+  }
+  if (/puxe o cinzel/.test(barra)) {
+    const id = ['casM', 'casE'].filter(function (k) { return ST[k].sol && ST[k].sol.passo < 1; })[0], C = ST[id].centro;
+    aponta(C[0], C[1] - 5, C[2]); t.corre(0.4); t.aperta(); for (let u = 0; u < 1.6 && r.session.active(); u += 0.03) { aponta(C[0], C[1] - 5 + 11 * Math.min(1, u), C[2]); t.corre(0.03); } t.solta(); t.corre(0.8); return 'ranhura';
   }
   if (/manivela/.test(barra)) {
     let n = 0, liga = false; while (r.session.active() && n++ < 3000) { const v = parseFloat(((t.mostrador() || '').match(/([\d,]+) voltas/) || [0, '0'])[1].replace(',', '.')); if (v < 2.0 !== liga) { liga = !liga; if (liga) t.aperta(); else t.solta(); } t.corre(0.016); if (/13 mm\. Pare/.test(t.q('.ens-focus p').textContent)) break; }
@@ -36,7 +39,7 @@ function enche(l, n) {   // cápsulas prontas e já pesadas, para começar do me
 let ultima = '', passos = 0, parado = 0, marca = '';
 function joga(fim) {
   while (!fim() && passos++ < 260) {
-    const h = t.naMao() ? I[t.naMao()] : null, q = r.next(h, 0).slice(), dica = q[0], agora = JSON.stringify([S.logs.length, S.porc, Math.round(S.h * 100), t.naMao()]);
+    const h = t.naMao() ? I[t.naMao()] : null, q = r.next(h, 0).slice(), dica = q[0], agora = JSON.stringify([S.logs.length, S.porc, I.esp.carga, Math.round(S.h * 100), t.naMao()]);
     if (mostra && dica !== ultima) console.log('   ' + passos + '. ' + dica); ultima = dica;
     parado = agora === marca ? parado + 1 : 0; marca = agora; if (parado > 12) { ok(false, 'parado em: ' + dica + ' | mira: ' + t.rotulo()); return; }
     if (r.session.active()) { const f = trabalha(); if (/\?\?/.test(f)) { ok(false, f); return; } if (mostra) console.log('        ' + f); continue; }
@@ -44,7 +47,7 @@ function joga(fim) {
     if (/Ajuste a estufa/.test(dica)) { r.estAdjust(47); r.advance(1); t.corre(0.1); continue; }
     if (/Traga a bandeja/.test(dica)) { if (t.naMao() !== 'band') { t.mira('band'); t.clica(1.6); } t.tecla('q', 1.2); continue; }
     // um ponto em cada aparelho
-    if (/^Pegue a concha/.test(dica) && sc.CAPS.filter(function (c) { return c.de === 'LL'; }).length % 2) q[1] = 'conE';
+    if (/^Leve a pasta/.test(dica) && sc.CAPS.filter(function (c) { return c.de === 'LL'; }).length % 2) q[2] = 'casE';
     if (q[1] && t.naMao() !== q[1]) { if (t.naMao()) t.tecla('q', 1.4); for (let k = 0; k < 2 && t.naMao() !== q[1]; k++) { t.mira(q[1]); t.clica(1.2); } if (t.naMao() !== q[1]) { ok(false, 'não pegou ' + q[1] + ': ' + t.dica() + ' | mira: ' + t.rotulo()); return; } continue; }
     if (!q[1] && t.naMao()) { t.tecla('q', 1.4); continue; }
     if (q[2] === 'caderno') { ok(false, 'chegou ao caderno sem concluir'); return; }
@@ -58,8 +61,8 @@ if (parte === 'tudo') {
   qs.forEach(function (p) { cp.execFile(process.execPath, [__filename, p], function (e, out, err) { process.stdout.write(out + err); if (e) process.exitCode = 1; faltam--; }); });
 } else if (/^ll/.test(parte)) {
   // dos cinco pontos, os três primeiros aqui e os dois últimos na outra parte
-  const ate_ = parte === 'll1' ? 3 : 5; if (ate_ === 5) { enche('LL', 3); Object.assign(S.porc.LL, { mw: 32, primeira: false, mist: 5 }); }
-  joga(function () { return tem('LL').length >= ate_ && [I.conM, I.conE].every(function (c) { return !c.sol; }) && !t.naMao(); });
+  const ate_ = parte === 'll1' ? 3 : 5; if (ate_ === 5) { enche('LL', 3); Object.assign(S.porc.LL, { ms: 130, mw: 130 * 0.32, primeira: false, mexido: true }); }
+  joga(function () { return tem('LL').length >= ate_ && !ST.casM.sol && !ST.casE.sol && !I.esp.carga; });
   const c = tem('LL'), N = c.map(function (q) { return q.N; });
   ok(c.length === ate_, ate_ + ' pontos pela dica, em ' + passos + ' passos: ' + c.map(function (q) { return q.N + ' golpes/' + (q.mw / q.ms * 100).toFixed(1) + '%'; }).join(', '));
   if (ate_ === 5) ok(Math.max.apply(null, N) >= 30 && Math.min.apply(null, N) <= 20, 'os pontos cobrem o intervalo de 35 a 15 golpes');
@@ -71,8 +74,8 @@ if (parte === 'tudo') {
   ok(c.every(function (q) { return Math.abs(q.mw / q.ms * 100 - sc.SOIL.LP) < 1.2; }), 'as umidades ficam perto do LP da amostra');
   ok(!r.issues().length, 'nada a rever ' + r.issues().join(' | '));
 } else if (parte === 'erros') {
-  const c = I.conM, p = S.porc.LL, cheia = new Float32Array(24).fill(1);
-  const pronta = function (w) { c.sol = { t: 10, w: w, corte: cheia.slice(), n: 0, p: 0, real: r.golpes(w), fim: false, colhido: false, fora: 0, vs: [] }; c.c.set({ t: 1, corte: c.sol.corte, p: 0 }); };
+  const p = S.porc.LL, cheia = new Float32Array(24).fill(1);
+  const pronta = function (id, w) { const st = ST[id]; st.sol = { w: w, excesso: 0, liso: true, corte: cheia.slice(), passo: 1, n: 0, p: 0, real: r.golpes(w), fim: false, colhido: false, vs: [] }; st.con.set({ t: 1, corte: st.sol.corte, p: 0 }); };
   // o que não tapa a vista: raio da câmera ao ponto olhado, com o aparelho e a placa em foco
   const livre = function (nome, pode) {
     const R = new T.Raycaster(), d = new T.Vector3(0, 0, -1).transformDirection(sc.cam.matrixWorld), donos = Object.assign({}, I, ST); sc.scene.updateMatrixWorld(true); R.set(sc.cam.position, d); R.camera = sc.cam;
@@ -80,21 +83,32 @@ if (parte === 'tudo') {
     let dono = 'nada'; Object.keys(donos).forEach(function (k) { for (let o = hit && hit.object; o; o = o.parent) if (o === donos[k].g) dono = k; });
     ok(pode.indexOf(dono) >= 0, 'vista livre: ' + nome + ' (no centro: ' + dono + ')');
   };
-  t.mira('casM'); t.clica(1); ok(!r.session.active(), 'concha vazia não se golpeia'); if (t.naMao()) t.tecla('q', 1.4);
-  // água demais: a borda acusa e a dica ensina a esperar
-  p.mw = p.ms * 0.4; ok(r.estado('LL').z === 'alto' && /passou do ponto/.test(r.next(null, 0)[0]) && r.timeSugs().length === 1, 'pasta mole demais: a dica manda esperar');
-  const m0 = p.mw; for (let k = 0; k < 20; k++) r.advance(0.5); ok(p.mw < m0 - 2, 'e com o tempo ela perde água: ' + (m0 - p.mw).toFixed(1) + ' mL em 10 h');
+  t.mira('casM'); t.clica(1); ok(!r.session.active() && !t.naMao(), 'concha vazia não se golpeia, e não sai do aparelho');
+  t.usa('esp', 'porcL', 1); ok(!r.session.active() && /pisseta/.test(t.dica()), 'solo seco não se mistura: ' + t.dica()); t.tecla('q', 1.2);
+  // a água fica por cima e entra aos poucos; o solo escurece junto
+  const lum = function () { const c = ST.porcL.mat.color; return c.r + c.g + c.b; }, cor0 = lum(), poca = function () { return ST.porcL.g.getObjectByName('agua'); };
+  t.usa('pisseta', 'porcL', 1.2); t.segura(3); const cor1 = lum(), sup1 = p.sup; ok(poca().visible && p.sup > 3 && cor1 < cor0 - 0.01, 'água acumula por cima (' + p.sup.toFixed(1) + ' mL) e o solo escurece');
+  t.corre(4); ok(p.sup < sup1 && lum() < cor1 - 0.005 && r.session.active(), 'ela entra aos poucos, e a vista não fecha antes do ponto'); 
+  // passou do ponto: a lixeira troca por solo seco
+  t.segura(16); t.corre(1); if (r.session.active()) t.direito(); if (t.naMao()) t.tecla('q', 1.2);
+  ok(r.estado('LL').z === 'alto' && r.next(null, 0)[2] === 'lixo', 'pasta mole demais: a dica manda à lixeira');
+  t.mira('lixo'); t.clica(4); ok(S.porc.LL.primeira && S.porc.LL.ms === 200 && r.estado('LL').t === 'Solo seco', 'a lixeira devolve a cápsula com solo seco');
   // manivela sempre apertada: rápido demais
-  p.mw = p.ms * 0.32; pronta(0.32); t.mira('casM'); t.clica(1.2); ok(r.session.active(), 'concha pronta: o clique abre a manivela'); livre('manivela', ['casM', 'conM']);
-  t.aperta(); for (let k = 0; k < 1500 && c.c.comprimento(c.sol.p) < 1.3; k++) t.corre(0.016); t.solta(); t.direito(); t.corre(0.5);
-  ok(c.sol.fim && r.issues().some(function (q) { return /voltas por segundo/.test(q); }), 'rápido demais vira ponto a rever, com ' + c.sol.N + ' golpes em vez de 25');
+  Object.assign(S.porc.LL, { mw: 64, mexido: true, primeira: false });
+  pronta('casM', 0.32); t.mira('casM'); t.clica(1.2); ok(r.session.active(), 'concha pronta: o clique abre a manivela'); livre('manivela', ['casM']);
+  t.aperta(); for (let k = 0; k < 1500 && !(ST.casM.con.comprimento(ST.casM.sol.p) >= 1.3); k++) t.corre(0.016); t.solta(); t.direito(); t.corre(0.5);
+  ok(ST.casM.sol.fim && r.issues().some(function (q) { return /voltas por segundo/.test(q); }), 'rápido demais vira ponto a rever, com ' + ST.casM.sol.N + ' golpes em vez de 25');
   // motor esquecido ligado
-  t.pega('conM'); r.onPick(c); pronta(0.32); t.mira('casE'); t.clica(1.2); if (ST.casE.slots[0].it !== c) { t.tecla('q', 1.4); }
-  const e = I.conE; e.sol = c.sol; c.sol = null; e.c.set({ t: 1, corte: e.sol.corte, p: 0 }); t.mira('casE'); t.clica(1.2); livre('motor', ['casE', 'conE']); t.aperta(); t.solta(); t.corre(17); t.direito(); t.corre(0.5);
-  ok(e.sol.N >= 30 && r.issues().some(function (q) { return /depois de a ranhura fechar/.test(q); }), 'motor esquecido ligado: ' + e.sol.N + ' golpes, e o aviso');
+  pronta('casE', 0.32); t.mira('casE'); t.clica(1.2); livre('motor', ['casE']); t.aperta(); t.solta(); t.corre(17); t.direito(); t.corre(0.5);
+  ok(ST.casE.sol.N >= 30 && r.issues().some(function (q) { return /depois de a ranhura fechar/.test(q); }), 'motor esquecido ligado: ' + ST.casE.sol.N + ' golpes, e o aviso');
+  // sair no meio de espalhar guarda o monte; voltar continua
+  ST.casM.sol = null; ST.casM.con.set({ t: 0, p: 0 }); t.usa('esp', 'porcL', 1.6); t.mira('casM'); t.clica(1.6); livre('espalhar', ['casM', 'esp']); t.direito(); t.corre(0.5);
+  ok(ST.casM.sol && !ST.casM.sol.liso && ST.casM.con.volume() > 18 && /espalhar/.test(r.next(I.esp, 0)[0]), 'sair no meio guarda o monte de pasta (' + ST.casM.con.volume().toFixed(1) + ' cm³)');
+  t.tecla('q', 1.2); t.usa('cinzel', 'casM', 1); ok(!r.session.active(), 'sem alisar, o cinzel não entra'); t.tecla('q', 1.2);
   // LP: pasta seca não vira bolinha; bolinha seca quebra antes e volta à cápsula
-  const lp = S.porc.LP; lp.mist = 20; lp.mw = lp.ms * 0.15; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /seca/.test(t.dica()), 'pasta seca não vira bolinha');
-  lp.mw = lp.ms * 0.192; t.mira('porcP'); t.clica(1); I.bola.st.w = 0.165; t.mira('vidro'); t.clica(1); livre('placa', ['vidro', 'bola']);
+  const lp = S.porc.LP; Object.assign(lp, { mexido: true, primeira: false }); lp.mw = lp.ms * 0.27; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /gruda/.test(t.dica()), 'pasta mole gruda na mão');
+  lp.mw = lp.ms * 0.15; t.mira('porcP'); t.clica(1); ok(t.naMao() !== 'bola' && /desfaz/.test(t.dica()), 'pasta seca não vira bolinha');
+  lp.mw = lp.ms * 0.2; t.mira('porcP'); t.clica(1); I.bola.st.w = 0.165; t.mira('vidro'); t.clica(1); livre('placa', ['vidro', 'bola']);
   const C = ST.vidro.anchor; t.aperta(); for (let k = 0; k < 6 && !I.bola.st.quebrou; k += 0.03) { aponta(C[0], C[1] + 7 * Math.sin(k * 7), 91); t.corre(0.03); } t.solta(); t.corre(1.5);
   ok(I.bola.st.cedo && /Devolva os pedaços/.test(r.next(I.bola, 0)[0]), 'quebrou antes de 3 mm: a dica manda devolver');
   t.mira('band'); t.clica(1); ok(t.naMao() === 'bola', 'esses pedaços não entram na cápsula'); t.mira('porcP'); t.clica(1.4); ok(!t.naMao() && !I.bola.st, 'voltam à pasta');

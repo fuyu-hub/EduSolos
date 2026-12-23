@@ -171,12 +171,14 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 **Objetivo.** Achar LL (NBR 6459:2025) e LP (NBR 7180:2025) e, com eles, IP = LL − LP.
 
-**Trechos:** Amostra e balança; Aparelhos de Casagrande; Placa de vidro; Dessecador e estufa.
+**Trechos:** Pasta do LL; Aparelhos de Casagrande; Placa de vidro; Estufa e dessecador.
+
+**Lugar.** A bancada de Caracterização fica só para este ensaio. Picnômetro com a bomba, peneiramento, sedimentação, estufa, dessecador e café vão para a bancada da frente.
 
 **Etapas**
-1. Juntar água à cápsula do LL e espatular de 15 a 30 min. Nas vezes seguintes, pelo menos 3 min.
-2. Encher a concha com 10 mm no centro, abrir a ranhura com o cinzel e golpear a 2 voltas por segundo até fechar 13 mm.
-3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Devolver o resto e limpar a concha.
+1. Juntar água ao solo seco e misturar: 20 min na primeira vez e 3 min nas outras. A norma pede de 15 a 30 min e pelo menos 3 min.
+2. Levar uma porção na espátula, espalhar na concha até 10 mm no centro, puxar o cinzel uma vez e golpear a 2 voltas por segundo até fechar 13 mm.
+3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Limpar a concha com a espátula e descartar o resto na lixeira.
 4. Repetir até cinco pontos, de cerca de 35 a 15 golpes.
 5. Preparar a pasta do LP, fazer bolinhas de 10 g e rolar na placa até quebrar com 3 mm. São três valores a até 5 % da média.
 6. Levar a bandeja à estufa por 16 h, esfriar no dessecador e pesar tudo seco.
@@ -189,16 +191,21 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 | Erro possível | Ritmo fora do pedido | Demorar a desligar |
 
 **Mecânica própria**
-- **Água:** a borda fica verde quando a pasta serve para o próximo ponto (35, 30, 25, 20 e 16 golpes). Passou: esperar ou espatular, que ela perde água.
-- **Ranhura:** o cinzel corre pelo meio da concha. O solo do jogo, arenoso, pede duas passadas; um argiloso pediria uma.
-- **Rolinho:** mover o mouse para a frente e para trás afina e seca o solo. Com 3 mm e inteiro, soltar amassa; quebrou antes, volta à cápsula.
+- **Concha:** fica presa ao aparelho, pelo pino. Todo o trabalho é feito ali.
+- **Água:** acumula por cima do solo e entra aos poucos, e o solo escurece junto. O mostrador diz quantos mL já há. Passou do ponto: um clique na lixeira troca a pasta por solo seco.
+- **Mistura:** é uma animação; a pessoa manda e assiste.
+- **Espalhar:** a porção tem 30 % a mais. A espátula alisa o monte e, já liso, tira o que passa de 10 mm.
+- **Ranhura:** o cinzel, curvo, entra junto do pino e é puxado para baixo, uma vez só.
+- **Rolinho:** mover o mouse para a frente e para trás afina e seca o solo. Com 3 mm e inteiro, soltar amassa; quebrou antes, volta à cápsula. O mostrador diz como está a pasta (mole e lisa, trincas finas, trincando), e as trincas aparecem no rolinho. Pasta seca ou mole demais nem vira bolinha.
 - **Bandeja:** dez cápsulas com massa já conhecida. Vai inteira à estufa e ao dessecador. Depois de duas pesagens secas, um clique na balança pesa as outras.
 
-**Erros que contam:** espatular pouco; girar fora do ritmo; golpear depois de fechar; pontos que não cobrem o intervalo; estufa fora da faixa ou por pouco tempo.
+**Erros que contam:** girar fora do ritmo; golpear depois de fechar; pontos que não cobrem o intervalo; estufa fora da faixa ou por pouco tempo.
 
 **Contas.** Reta da umidade pelo logaritmo dos golpes, lida em 25. LP é a média dos valores a até 5 % dela. Tudo arredondado ao inteiro.
 
 **Inventado para o jogo:** a relação entre umidade e golpes vem do método de um ponto do DNER-ME 122/94 (expoente 0,156). A velocidade de secagem do rolinho, as massas de pasta e as taras são exemplos.
+
+**Diferenças da norma, a pedido:** o resto da pasta vai para a lixeira (a NBR 6459 manda devolver à cápsula, e o jogo também aceita); o cinzel é o curvo, e não o da figura 2; a ranhura sai numa passada em qualquer solo.
 
 **Ficou de fora:** calibrar a queda de 10 mm com o cabo do cinzel; o solo que não dá LL ou LP (NL e NP); trocar o solo.
 
@@ -222,8 +229,9 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 O ensaio 5 abriu esta bancada, sem mudar os ensaios 1 a 4. A granulometria usa o mesmo começo.
 
+- `leva: { pic: -40, ... }` passa equipamentos parados para a bancada da frente, e `SYS.FRENTE` posiciona lá os que se usam.
 - `labScene(opt, { bench: 'car', active, hide })` põe a sala nas coordenadas do laboratório. `active` tira da vista geral as estações do ensaio, e `hide` esconde o resto que atrapalhar.
-- A bancada vai de `x` 60 a 480 e `y` 0 a 90. O ensaio 5 usa de 150 a 476, com a estufa em 430 e o dessecador em 404.
+- A bancada vai de `x` 60 a 480 e `y` 0 a 90. O ensaio 5 usa a bancada toda.
 - A prateleira de cima (`x` 170 a 400, altura de 126 a 181 cm) já tem a série toda: 50, 38, 25, 19, 9,5, 4,8, 2,0, 1,2, 0,6, 0,42, 0,25, 0,15 e 0,075 mm, tampa e fundo.
 - O tanque de lavagem está em `x` 570 a 666, `y` 844 a 940, a uns 7 m: 4 s andando, 2 s correndo.
 

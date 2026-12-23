@@ -10,7 +10,7 @@
     function vaga(c) { const q = band.vagas[c.vaga]; band.g.updateMatrixWorld(true); V.set(q[0], q[2], q[1]).applyMatrix4(band.g.matrixWorld); return [V.x, V.z, V.y]; }
     function segue() { CAPS.forEach(function (c) { if (c.com !== band) return; const p = vaga(c); sc.setPos(c, p[0], p[1], p[2]); c.g.quaternion.copy(band.g.quaternion); }); }
     function guardaCap(c, done) { an.arcGlide(c, vaga(c), [0, 0, 0], 0.36, function () { c.com = band; cb.sound('put', 'capsula'); if (done) done(); }); }
-    function mostraCap(c) { const m = c.de ? c.ms + c.mw : 0; c.soilMesh.visible = m > 0.3; c.soilMesh.scale.y = Math.max(0.15, m / 11 * 1.5); if (c.de) sc.pinta(c.mat, (c.mw / c.ms - WH) / (LL * 1.05 - WH)); }
+    function mostraCap(c) { const m = c.de ? c.ms + c.mw : 0; c.soilMesh.visible = m > 0.3; c.soilMesh.scale.y = Math.max(0.15, m / 11 * 1.5); if (c.de) sc.pinta(c.mat, (c.mw / c.ms - WH) / (LL * 1.08 - WH)); }
     function livre() { return CAPS.filter(function (c) { return !c.de && c.com === band; })[0]; }
     function usadas() { return CAPS.filter(function (c) { return c.de; }); }
 
@@ -23,7 +23,7 @@
         const p = vaga(c), p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), esp = h.kind === 'esp', y = an.yawTo(p0, p) + Math.PI, em = esp ? [p[0] + 6.6 * Math.cos(y), p[1] - 6.6 * Math.sin(y), p[2] + 5.5] : [p[0], p[1], p[2] + 4.5];
         an.anim(0.45, function (u) { an.carry(h, p0, q0, em, esp ? y : 0, esp ? 0.35 : 0, an.sm(u), 5); }, function () {
           Object.assign(c, { de: d.de, N: d.N || null, ms: 11 / (1 + d.w), estH: 0, estOk: 0, estLow: 0, estHigh: 0 }); c.mw = c.ms * d.w; mostraCap(c); cb.sound('solo');
-          if (esp) { h.carga = null; h.solo.visible = false; regrab(h); } else x.someBola();
+          if (esp) { x.carrega(null); regrab(h); } else x.someBola();
           hud.toast('Pese logo a cápsula C-' + c.n + ', antes que o solo seque.', 'info'); cb.onCad();
         });
       } };
@@ -62,9 +62,9 @@
       }
       if (tg === 'des' && !band.hot) return { label: 'A bandeja já está fria' };
       const p = s.slots[0].p;
-      return { label: tg === 'est' ? 'Pôr a bandeja na estufa' : 'Pôr no dessecador', fit: [p, [0, 0, 0]], go: function () {
+      return { label: tg === 'est' ? 'Pôr a bandeja na estufa' : 'Pôr no dessecador', fit: [p, [0, sc.GIRO, 0]], go: function () {
         s.slots[0].it = band; band.slot = [tg, 0];
-        const poe = function (fim) { an.arcGlide(band, p, [0, 0, 0], 0.5, function () { cb.sound('put', 'bandeja'); if (tg === 'est') forno.avisa(); band.coolH = 0; if (fim) fim(); }, 3); };
+        const poe = function (fim) { an.arcGlide(band, p, [0, sc.GIRO, 0], 0.5, function () { cb.sound('put', 'bandeja'); if (tg === 'est') forno.avisa(); band.coolH = 0; if (fim) fim(); }, 3); };
         if (tg === 'des') portaDes(1, function () { poe(function () { portaDes(0); }); }); else poe();
       } };
     }

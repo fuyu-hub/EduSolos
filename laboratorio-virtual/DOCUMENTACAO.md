@@ -270,3 +270,12 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Na engine:** a estufa do ensaio 1 virou `engine/oven.js` e a espátula do ensaio 3 virou `SYS.spatula`; os dois ensaios passaram a usar as versões comuns. Novos: `ritmo`, `ajuste` e `grafico`.
    - **Casca:** `redirect` vale também de mão vazia, e a peça com `com` acompanha a que está na mão.
    - Umidade por golpes simulada com o método de um ponto do DNER-ME 122/94.
+
+45. Versão 23 (23/12/2026), limites revistos pelos prints:
+   - **Aparelho:** a concha não sai mais; manivela e excêntrico giram para o outro lado; o solo da concha perdeu os cantos que apareciam por fora.
+   - **Cinzel** curvo, como na foto enviada, puxado uma vez no próprio aparelho.
+   - **Pasta:** pote maior no LL, partindo de solo seco. A água acumula por cima e entra aos poucos, a cor muda sem salto e o jato é contínuo. A mistura virou animação. Pasta que passou do ponto é trocada na lixeira, agora ao lado.
+   - **Espátula:** pega a porção, espalha na concha, tira o excesso, colhe o solo da ranhura e limpa.
+   - **LP:** o mostrador e as trincas dizem como está a pasta, e cada passada avisa quanto falta.
+   - **Sala:** no ensaio 5, picnômetro, bomba, peneiramento, sedimentação, estufa, dessecador e café ficam na bancada da frente (`leva`, `SYS.lugar`, `SYS.FRENTE`).
+   - **Na engine:** entrou `assistir`; saiu `ajuste`, que ficou sem uso. `pourer` aceita `min` como função.

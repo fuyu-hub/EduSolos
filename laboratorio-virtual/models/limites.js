@@ -1,6 +1,6 @@
 // Peças dos limites de liquidez e de plasticidade (EduSolosModels.limites), pelas figuras da NBR 6459:2025:
 //   casagrande         base, suporte, excêntrico e manivela, ou motor com botão e contador
-//   conchaCasagrande   concha de latão que sai do aparelho, com o solo e a ranhura
+//   conchaCasagrande   concha de latão presa ao aparelho pelo pino, com o solo e a ranhura
 //   cinzel, capsulaPorcelana, placaVidro, gabarito, rolinho, bandejaCapsulas, dessecadorGabinete
 // As medidas são as da norma, em cm, aumentadas por ESC para se verem bem na bancada.
 (function (root) {
@@ -37,7 +37,7 @@
     // excêntrico no eixo da manivela, a 30 mm da base
     const roda = new T.Group(); roda.position.set(0, BASE + 3, -5.0); w.add(roda);
     eixo(T, roda, 0.36, o.motor ? 6.6 : 12.4, aco, o.motor ? 0.6 : -2.6, 0, 0, 'x');
-    const came = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; came.push([Math.cos(a) * (1.0 + 0.55 * i / 28), Math.sin(a) * (1.0 + 0.55 * i / 28)]); }
+    const came = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; came.push([Math.cos(a) * (1.0 + 0.55 * i / 28), -Math.sin(a) * (1.0 + 0.55 * i / 28)]); }
     const cg = extrude(T, came, 0.9); cg.rotateZ(Math.PI / 2); mesh(T, roda, cg, latao, 0.45, 0, 0);
     let tex = null, luz = null;
     if (o.motor) {
@@ -59,9 +59,18 @@
     }
     tex.userData.paint('0', true);
     const k = w.scale.x, braco = [TOQUE - PINO[1], -PINO[0]];   // do pino ao ponto de contato: z e y
-    return {
-      g: g, corpo: w,
+    // a concha vem junto quando há material de solo: con.solo, con.set... e golpe(n) move tudo por n voltas
+    let con = null, cgr = null;
+    if (o.soilMat) { cgr = new T.Group(); g.add(cgr); con = LIM.conchaCasagrande(d, cgr, { soilMat: o.soilMat, scale: o.scale }); }
+    const api = {
+      g: g, corpo: w, con: con, conG: cgr,
       manivela: function (a) { roda.rotation.x = a; },
+      // n voltas: a parte inteira são golpes dados; a concha sobe devagar e cai no fim de cada volta. alto (0 a 1) reduz a subida
+      golpe: function (n, alto) {
+        const f = n - Math.floor(n), u = f < 0.82 ? f / 0.82 : Math.max(0, 1 - (f - 0.82) / 0.05), q = api.concha(u * (alto == null ? 1 : alto));
+        roda.rotation.x = n * 2 * Math.PI;
+        if (cgr) { cgr.position.set(q.pos[0], q.pos[2], q.pos[1]); cgr.rotation.x = q.rot[0]; }
+      },
       concha: function (u) {
         const t = -u * Math.asin(1 / braco[0]), c = Math.cos(t), s = Math.sin(t);
         return { pos: [0, (PINO[1] + braco[0] * c + braco[1] * s) * k, (BASE + PINO[0] + braco[1] * c - braco[0] * s) * k], rot: [t, 0, 0] };
@@ -69,10 +78,13 @@
       conta: function (n) { tex.userData.paint(String(Math.min(999, Math.floor(n))), true); },
       luz: function (on) { if (luz) { luz.material.color.copy(MT.col(on ? '#d93829' : '#2f9e4f')); luz.material.emissive.copy(MT.col(on ? '#5a1009' : '#000000')); } }
     };
+    api.golpe(0);
+    return api;
   };
 
   // ---- concha. A origem é o ponto de contato com a base; a articulação fica para −z e a ranhura corre ao longo de z.
-  // solo.set({ t, corte, p }): t espessura no centro (cm), corte[i] de 0 a 1 ao longo da ranhura, p golpes dados ÷ golpes para fechar
+  // set({ t, corte, p }): t espessura no centro (cm), corte[i] de 0 a 1 ao longo da ranhura, p golpes dados ÷ golpes para fechar
+  // monte(v) larga uma porção v vezes a de 10 mm; espalha(x, z, dt) alisa sob a espátula e devolve o excesso que ela tirou
   LIM.BINS = 24;
   LIM.conchaCasagrande = function (d, g, opt) {
     const T = d.T, M = d.M, o = opt || {}, w = new T.Group(); w.scale.setScalar(o.scale || ESC); g.add(w);
@@ -85,59 +97,118 @@
     [-1.15, 1.15].forEach(function (x) { const h = Math.hypot(z1 - z0, y1 - y0), b = caixa(T, w, 0.4, h + 0.5, 0.6, M.brass, x, (y0 + y1) / 2, (z0 + z1) / 2); b.rotation.x = Math.atan2(z1 - z0, y1 - y0); });
     caixa(T, w, 2.7, 0.7, 0.5, M.brass, 0, y0, z0 - 0.05); eixo(T, w, 0.42, 2.7, M.steelDark, 0, y1, z1, 'x');
 
-    // solo: malha de altura sobre o fundo esférico
-    const N = 57, L = 3.9, geo = new T.PlaneGeometry(L * 2, L * 2, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position, solo = new T.Mesh(geo, o.soilMat); solo.receiveShadow = true; solo.visible = false; solo.name = 'solo_concha'; w.add(solo);
-    function piso(r) { return R + ESP - Math.sqrt(Math.max(0, R * R - r * r)); }
-    const est = { t: 0, corte: new Float32Array(LIM.BINS), p: 0 };
+    // solo: o topo da pasta (lev, em cm acima do fundo) numa grade, recortada em círculo para não sobrar canto fora da concha
+    const N = 61, L = 4.4, PASSO = 2 * L / (N - 1), geo = new T.PlaneGeometry(L * 2, L * 2, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position, RM = L - PASSO, ix = [], g0 = geo.index.array, raios = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) raios[i] = Math.hypot(pos.getX(i), pos.getZ(i));
+    for (let i = 0; i < g0.length; i += 3) if (raios[g0[i]] <= RM && raios[g0[i + 1]] <= RM && raios[g0[i + 2]] <= RM) ix.push(g0[i], g0[i + 1], g0[i + 2]);
+    geo.setIndex(ix);
+    const solo = new T.Mesh(geo, o.soilMat); solo.receiveShadow = true; solo.visible = false; solo.name = 'solo_concha'; w.add(solo);
+    function fundo(r) { return R - Math.sqrt(Math.max(0, R * R - r * r)); }
+    function piso(r) { return ESP + fundo(r); }
+    const est = { t: 0, corte: new Float32Array(LIM.BINS), p: 0 }, lev = new Float32Array(pos.count), tmp = new Float32Array(pos.count);
     // quanto a ranhura fechou num ponto z: passa de 1 onde as bordas já se tocaram; em p = 1, em 13 mm
     function fecho(z, p) { return p <= 0 ? 0 : Math.pow(p, 1.2) * (1.25 - 0.25 * Math.pow(z / 0.65, 2)); }
     function comprimento(p) { const q = p <= 0 ? 0 : 1.25 - Math.pow(p, -1.2); return q <= 0 ? 0 : 1.3 * Math.sqrt(q / 0.25); }
     function redesenha() {
       solo.visible = est.t > 0.02;
       if (!solo.visible) return;
-      const topo = ESP + est.t, raio = Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2)));
+      const raio = Math.max(0.5, Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2))));
       for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), f = piso(Math.min(r, BOCA));
-        if (r > raio + 0.1) { pos.setY(i, f - 0.12); continue; }
-        let y = topo + 0.06 * Math.max(0, 1 - r / raio) + 0.012 * Math.sin(x * 9 + z * 5) * Math.cos(z * 7 - x * 3);
-        const b = (z / raio * 0.5 + 0.5) * (LIM.BINS - 1), k = est.corte[Math.max(0, Math.min(LIM.BINS - 1, Math.round(b)))];
-        if (k > 0) {
+        const x = pos.getX(i), z = pos.getZ(i), r = raios[i], f = piso(Math.min(r, BOCA));
+        // fora da pasta a malha some logo abaixo do latão: a borda é o encontro das duas superfícies
+        let y = Math.max(ESP + lev[i] + 0.012 * Math.sin(x * 9 + z * 5) * Math.cos(z * 7 - x * 3), f - 0.14);
+        const k = est.corte[Math.max(0, Math.min(LIM.BINS - 1, Math.round((z / raio * 0.5 + 0.5) * (LIM.BINS - 1))))];
+        if (k > 0 && y > f) {
           const q = fecho(z, est.p), meio = 0.1 * Math.max(0, 1 - q), sobe = q > 1 ? Math.min(0.4, 0.1 + (q - 1) * 1.6) : 0;
           const v = Math.abs(x) < meio ? f - 0.12 : f + Math.max(sobe, (Math.abs(x) - meio) * 1.78);
           y = Math.min(y, Math.max(v, y - k * (y - f + 0.12)));
         }
-        pos.setY(i, Math.max(y, f - 0.12));
+        pos.setY(i, y);
       }
       pos.needsUpdate = true; geo.computeVertexNormals();
     }
-    return { g: g, solo: solo, estado: est, BOCA: BOCA * w.scale.x, raioSolo: function () { return Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2))) * w.scale.x; },
-      comprimento: comprimento, set: function (q) { if (q.t != null) est.t = q.t; if (q.p != null) est.p = q.p; if (q.corte) est.corte.set(q.corte); redesenha(); } };
+    function plano(t) { for (let i = 0; i < lev.length; i++) lev[i] = t; }
+    // volume de pasta acima do latão, em cm³
+    function volume() { let v = 0; for (let i = 0; i < lev.length; i++) if (raios[i] <= RM) v += Math.max(0, lev[i] - fundo(raios[i])); return v * PASSO * PASSO; }
+    function monte(v) {
+      const alvo = v * Math.PI * (R - 1 / 3), rm = 2.5; let a = 0.5, b = 6;
+      for (let n = 0; n < 24; n++) { const h = (a + b) / 2; for (let i = 0; i < lev.length; i++) { const r = raios[i]; lev[i] = r < rm ? fundo(rm) * 0.9 + h * Math.pow(Math.cos(r / rm * Math.PI / 2), 1.3) : 0; } if (volume() < alvo) a = h; else b = h; }
+      est.t = 1; redesenha();
+    }
+    // a espátula em (x, z), em cm: empurra o alto para o baixo à volta; onde já está liso e passa de 10 mm, raspa
+    function espalha(x, z, dt) {
+      const RA = 1.9; let s = 0, n = 0, hi = -9, lo = 9;
+      for (let i = 0; i < lev.length; i++) { const d2 = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z); tmp[i] = d2 < RA && raios[i] < 3.95 ? 1 - d2 / RA : 0; if (tmp[i] > 0) { const h = Math.max(lev[i], fundo(raios[i])); s += h * tmp[i]; n += tmp[i]; hi = Math.max(hi, lev[i]); lo = Math.min(lo, h); } }
+      if (!n) return 0;
+      const m = s / n, k = Math.min(1, dt * 9); let v0 = 0, v1 = 0, tirou = 0;
+      for (let i = 0; i < lev.length; i++) if (tmp[i] > 0) {
+        const f = fundo(raios[i]), a = Math.max(lev[i], f); v0 += a - f;
+        lev[i] = a + (Math.max(m, f) - a) * k * Math.min(1, tmp[i] * 2); tmp[i] = lev[i] - f; v1 += Math.max(0, tmp[i]);
+        if (hi - lo < 0.7 && lev[i] > 1.0) { const c = Math.min(lev[i] - 1.0, dt * 1.6); lev[i] -= c; if (lev[i] > f) tirou += c; }
+      }
+      // alisar não cria nem some com pasta: a diferença volta por igual em quem ainda tem solo
+      const falta = v0 - v1; let q = 0; for (let i = 0; i < lev.length; i++) if (raios[i] < 3.95 && lev[i] > fundo(raios[i]) + 0.02) q++;
+      if (q && Math.abs(falta) > 1e-6) for (let i = 0; i < lev.length; i++) if (raios[i] < 3.95 && lev[i] > fundo(raios[i]) + 0.02) lev[i] += falta / q;
+      redesenha();
+      return tirou * PASSO * PASSO;
+    }
+    // como está: espessura no centro (cm) e o quanto falta alisar (cm entre o ponto mais alto e o mais baixo)
+    function medida() { let c = 0, n = 0, hi = -9, lo = 9; for (let i = 0; i < lev.length; i++) { const r = raios[i], h = Math.max(lev[i], fundo(r)); if (r < 0.8) { c += h; n++; } if (r < 2.7) { hi = Math.max(hi, h); lo = Math.min(lo, h); } } return { t: c / n, desnivel: hi - lo }; }
+    return { g: g, solo: solo, estado: est, k: w.scale.x, R: R, ESP: ESP, BOCA: BOCA * w.scale.x, raioSolo: function () { return Math.sqrt(Math.max(0, R * R - Math.pow(R - est.t, 2))) * w.scale.x; },
+      // altura do latão a r cm (já na escala da peça) do centro
+      piso: function (r) { return piso(Math.min(BOCA, r / w.scale.x)) * w.scale.x; },
+      // topo da pasta (ou o latão) em (x, z), na escala da peça
+      topo: function (x, z) { const k = w.scale.x, i = Math.round((z / k + L) / PASSO) * N + Math.round((x / k + L) / PASSO), r = Math.hypot(x, z) / k; return Math.max(piso(Math.min(BOCA, r)), est.t > 0.02 && lev[i] != null && r < RM ? ESP + lev[i] : 0) * k; },
+      comprimento: comprimento, monte: monte, espalha: espalha, medida: medida, volume: volume,
+      set: function (q) { if (q.t != null) { est.t = q.t; plano(q.t); } if (q.p != null) est.p = q.p; if (q.corte) est.corte.set(q.corte); redesenha(); } };
   };
 
-  // ---- cinzel da figura 2: cabo de 10 e 20 mm, cabeça que abre a 23,5° e ponta de 2 mm. A ponta fica na origem, para −x
+  // ---- cinzel curvo: lâmina em meia-lua, de 2 mm na borda de fora a 11 mm na de dentro, com cabo e contrapeso.
+  // Descansa deitado. em(posição do corte, inclinação): deixa em g a pose de quem corta puxando para +z
   LIM.cinzel = function (d, g, opt) {
     const T = d.T, M = d.M, k = (opt && opt.scale) || ESC, w = new T.Group(); w.scale.setScalar(k); g.add(w);
-    const p = [[0, 0.1], [0.8, 0.55], [0.95, 1.0], [1.25, 2.05], [3.5, 1.0], [7.2, 1.0]];
-    for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push([7.2 + 0.9 * Math.sin(a), 1.0 - 0.5 * (1 - Math.cos(a))]); }
-    p.push([11.8, 0.5]);
-    const pts = p.concat(p.slice().reverse().map(function (q) { return [q[0], -q[1]]; }));
-    const c = mesh(T, w, extrude(T, pts, 0.16, 0.02), M.brass, 0, 0.02, 0);
-    mesh(T, w, new T.TorusGeometry(0.2, 0.05, 8, 18), M.steelDark, 11.2, 0.21, 0).rotation.x = Math.PI / 2;
-    return { g: g, corpo: c };
+    const RE = 2.2, RI = 1.15, a0 = -Math.PI * 0.98, a1 = -0.06, n = 30, p = [];
+    // a meia-lua fica no plano xy, com o ponto mais baixo na origem; seção em cunha, com a ponta para fora
+    function ponto(a) { const c = Math.cos(a), s = Math.sin(a); return [[RE * c, RE + RE * s, 0.1], [RE * c, RE + RE * s, -0.1], [RI * c, RE + RI * s, -0.55], [RI * c, RE + RI * s, 0.55]]; }
+    function quad(a, b, c, e) { [a, b, c, a, c, e].forEach(function (v) { p.push(v[0], v[1], v[2]); }); }
+    for (let i = 0; i < n; i++) { const A = ponto(a0 + (a1 - a0) * i / n), B = ponto(a0 + (a1 - a0) * (i + 1) / n); for (let j = 0; j < 4; j++) quad(A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]); }
+    const I = ponto(a0), E = ponto(a1); quad(I[3], I[2], I[1], I[0]); quad(E[0], E[1], E[2], E[3]);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); geo.computeVertexNormals();
+    mesh(T, w, geo, M.brass).name = 'lamina';
+    const yc = RE - 0.28; eixo(T, w, 0.42, 10.2, M.brass, 1.7 + 5.1, yc, 0, 'x'); mesh(T, w, new T.CylinderGeometry(0.42, 0.68, 0.5, 18), M.brass, 11.7, yc, 0).rotation.z = Math.PI / 2;
+    eixo(T, w, 0.95, 2.0, M.brass, 12.6, yc, 0, 'z');
+    const alto = 1.0 * k, Qi = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), Qw = Qi.clone().invert(), b = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3();
+    w.quaternion.copy(Qi); w.position.y = alto;   // deitado: o contrapeso apoia na bancada
+    return { g: g, em: function (P, inc) {
+      const c = Math.cos(inc), s = Math.sin(inc);
+      b.makeBasis(new T.Vector3(0, s, c), new T.Vector3(0, c, -s), new T.Vector3(-1, 0, 0)); q.setFromRotationMatrix(b);
+      g.quaternion.copy(q).multiply(Qw);
+      // o corte é o ponto mais baixo da meia-lua, qualquer que seja a inclinação do cabo
+      v.set(0, alto, 0).applyQuaternion(g.quaternion);
+      g.position.set(P[0], P[2] + RE * k - RE * k * c, P[1] + RE * k * s).sub(v);
+    } };
   };
 
-  // ---- cápsula de porcelana de 12 cm, com o solo que vai de pó a pasta
-  LIM.capsulaPorcelana = function (d, g, opt) {
-    const T = d.T, M = d.M, o = opt || {};
+  // ---- cápsula de porcelana de 12 cm, com o solo que vai de pó a pasta; scale faz a grande, de preparo
+  LIM.capsulaPorcelana = function (d, g0, opt) {
+    const T = d.T, M = d.M, MT = d.MT, o = opt || {}, g = new T.Group(); g.scale.setScalar(o.scale || 1); g0.add(g);
     d.lathe(g, [[0.01, 0.35], [2.6, 0.35], [2.7, 0], [3.1, 0], [3.2, 0.5], [5.4, 2.4], [6.7, 4.7], [7.2, 5.3], [7.05, 5.5], [6.6, 5.2], [5.1, 2.7], [3.0, 0.95], [0.01, 0.8]], M.porc, 0, 0, 0, 52);
-    const geo = new T.CylinderGeometry(4.7, 2.9, 1, 34, 1); geo.translate(0, 0.5, 0);
-    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.9) { const x = p.getX(i), z = p.getZ(i); p.setY(i, 1 + 0.16 * (1 - Math.hypot(x, z) / 4.7) + 0.05 * Math.sin(x * 2.3 + z) * Math.cos(z * 1.9)); }
-    geo.computeVertexNormals();
+    // raio de dentro na altura y
+    function dentro(y) { const P = [[0.8, 0], [0.95, 3.0], [2.7, 5.1], [5.2, 6.6]]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * Math.max(0, y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 6.6; }
+    const geo = new T.CylinderGeometry(1, 0.62, 1, 40, 1), gt = new T.CircleGeometry(1, 40); geo.translate(0, 0.5, 0);
+    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.9) { const x = p.getX(i) * 4.7, z = p.getZ(i) * 4.7; p.setY(i, 1 + 0.12 * (1 - Math.hypot(x, z) / 4.7) + 0.05 * Math.sin(x * 2.3 + z) * Math.cos(z * 1.9)); }
+    geo.computeVertexNormals(); gt.rotateX(-Math.PI / 2);
     const solo = new T.Mesh(geo, o.soilMat); solo.position.y = 0.82; solo.visible = false; solo.receiveShadow = true; g.add(solo);
+    const agM = MT.pho ? MT.pho('#9fc4d6', 120, '#ffffff', { transparent: true, opacity: 0.55, depthWrite: false }) : new T.MeshPhongMaterial({ color: MT.col('#9fc4d6'), shininess: 120, transparent: true, opacity: 0.55, depthWrite: false });
+    const agua = new T.Mesh(gt, agM); agua.visible = false; agua.castShadow = false; agua.renderOrder = 2; agua.name = 'agua'; g.add(agua);
     if (o.label) { const e = new T.Mesh(new T.CylinderGeometry(6.35, 5.15, 1.7, 30, 1, true, -0.34, 0.68), new T.MeshLambertMaterial({ map: d.MT.plateTex([o.label], { w: 128, h: 72, bg: '#fffdf4', fg: '#14213d' }), side: T.DoubleSide })); e.position.y = 3.35; g.add(e); }
-    // q de 0 a 1: quanto há
-    return { g: g, solo: solo, nivel: function (q) { solo.visible = q > 0.01; solo.scale.set(0.72 + 0.28 * Math.min(1, q), Math.max(0.05, 1.9 * q), 0.72 + 0.28 * Math.min(1, q)); } };
+    // q de 0 a 1: quanto solo há; a: altura da água solta por cima dele, em cm
+    return { g: g0, solo: solo, agua: agua, nivel: function (q, a) {
+      const h = 1.95 * q, r = Math.min(5.6, dentro(0.82 + h) * 0.97), la = 0.82 + h * 1.02 + (a || 0);
+      solo.visible = q > 0.01; solo.scale.set(r, Math.max(0.05, h), r);
+      agua.visible = (a || 0) > 0.03; agua.position.y = Math.min(4.7, la); agua.scale.setScalar(dentro(Math.min(4.7, la)) * 0.99); agM.opacity = Math.min(0.62, 0.25 + (a || 0) * 0.9);
+    } };
   };
 
   // ---- placa de vidro esmerilhado de 30 cm
@@ -206,9 +277,8 @@
   function terra(ctx) { return new ctx.T.MeshStandardMaterial({ color: ctx.MT.col('#8a5a3a'), roughness: 0.7 }); }
   function aparelho(motor) {
     return function (ctx, g) {
-      const a = LIM.casagrande(dc(ctx), g, { motor: motor }), cg = new ctx.T.Group(); g.add(cg);
-      const c = LIM.conchaCasagrande(dc(ctx), cg, { soilMat: terra(ctx) }), um = new Float32Array(LIM.BINS).fill(1); c.set({ t: 1, corte: um, p: 0 });
-      return { g: g, animate: function (t) { const f = t * 2 % 1, q = a.concha(f < 0.85 ? f / 0.85 : 0); a.manivela(-t * Math.PI * 4); cg.position.set(q.pos[0], q.pos[2], q.pos[1]); cg.rotation.set(q.rot[0], 0, 0); c.set({ p: Math.min(1, t % 14 / 12) }); } };
+      const a = LIM.casagrande(dc(ctx), g, { motor: motor, soilMat: terra(ctx) }), um = new Float32Array(LIM.BINS).fill(1); a.con.set({ t: 1, corte: um, p: 0 });
+      return { g: g, animate: function (t) { a.golpe(t * 2); a.con.set({ p: Math.min(1, t % 14 / 12) }); } };
     };
   }
   reg('casagrande_manual', 'Aparelho de Casagrande manual', aparelho(false));
