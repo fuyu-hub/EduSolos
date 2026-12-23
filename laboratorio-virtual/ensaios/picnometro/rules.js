@@ -216,6 +216,9 @@
       ['bal', 'disp1', 'disp2'].forEach(function (k) { ST[k].slots[0].it = null; });
       IT.cap1.massG = 0; IT.cap2.massG = 0; IT.concha.load = false;
       IT.contagotas.ref.parts.bulbo.scale.set(1, 1, 1);
+      const col = IT.termometro.g.getObjectByName('coluna');
+      if (col) { col.scale.y = 1; col.position.y = 6.6; }
+      REPS.forEach(function (n) { IT['pic' + n].ref.parts.markRing.material.color.set(COR_TRACO); });
       snd('stopBombaVacuo'); snd('stopRub');
       const H = sc.animHelpers;
       H.setVacuumHoses(false); H.tickDispersor(1, 0.016, false); H.tickDispersor(2, 0.016, false); H.tickVacuum(0.5, false);
@@ -423,13 +426,22 @@
         if (r.M2 == null) return { label: 'Pese antes', msg: 'Pese o picnômetro (M2) antes de medir a temperatura.' };
         if (r.T != null) return { label: 'Temperatura já medida' };
         return { label: 'Medir a temperatura', go: function () {
-          const p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t), top = [p[0], p[1], p[2] + 30];
+          // entra devagar pelo gargalo, a coluna sobe até estabilizar e a leitura acompanha
+          const p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t), top = [p[0], p[1], p[2] + 28.5], fundo = p[2] + 9;
+          const col = h.g.getObjectByName('coluna'), T1 = simular(r).T, T0 = T1 - 3.4;
+          const ler = function (v) {
+            if (col) { const k = 0.55 + 0.45 * (v - T0) / (T1 - T0); col.scale.y = k; col.position.y = 2.2 + 4.4 * k; }
+            gauge({ t: fmtNum(v, 1) + ' °C', label: 'Temperatura do P-' + t.num });
+          };
+          if (cb && cb.onFocus) cb.onFocus({ eye: [p[0] + 6, p[1] + 44, p[2] + 30], at: [p[0], p[1], p[2] + 23], label: 'Medindo a temperatura' });
           an.seq([
-            [0.34, function (u) { an.carry(h, p0, q0, top, 0, 0, an.sm(u), 3); }],
-            [0.38, function (u) { setPos(h, p[0], p[1], an.lerp(top[2], p[2] + 15, an.sm(u))); }],
-            [0.55, function () {}],
-            [0.34, function (u) { setPos(h, p[0], p[1], an.lerp(p[2] + 15, top[2], an.sm(u))); }]
+            [0.55, function (u) { an.carry(h, p0, q0, top, 0, 0, an.sm(u), 3); }],
+            [0.9, function (u) { setPos(h, p[0], p[1], an.lerp(top[2], fundo, an.sm(u))); }],
+            [2.2, function (u) { ler(T0 + (T1 - T0) * (1 - Math.exp(-u * 5)) / (1 - Math.exp(-5))); }],
+            [0.6, function () { ler(T1); }],
+            [0.6, function (u) { gauge(null); setPos(h, p[0], p[1], an.lerp(fundo, top[2], an.sm(u))); }]
           ], function () {
+            if (cb && cb.onFocus) cb.onFocus(null);
             const cal = PIC_CALIB[t.num];
             r.T = simular(r).T; r.rhoW = getRhoAgua(r.T); r.M1 = getM1Calibrado(r.T, cal.massaVazio, cal.vol20);
             snd('beep');
@@ -447,7 +459,7 @@
       const r = S.reps[t.num], p0 = posOf(h), q0 = h.g.quaternion.clone(), p = posOf(t);
       if (r.rep < REPOUSO) addIssue('O menisco do P-' + t.num + ' foi acertado sem esperar a temperatura igualar à do ambiente.');
       const over = [p[0] + 0.95, p[1], p[2] + 34.6];
-      if (cb && cb.onDrop) cb.onDrop(sc.animHelpers.meniscusFocusFor(t));
+      if (cb && cb.onDrop) cb.onDrop(Object.assign({ label: 'Segure o clique para pingar' }, sc.animHelpers.meniscusFocusFor(t)));
       drop = { h: h, t: t, r: r, on: false, dir: 1, acc: 0, fall: 1, ready: false };
       an.anim(0.5, function (u) {
         const e = an.sm(u);
@@ -456,6 +468,8 @@
       }, function () { if (drop) { drop.ready = true; hud.toast('Segure o clique para pingar e solte quando a base do menisco tocar o traço.', 'info'); } });
     }
     const QV = new sc.T.Quaternion().setFromAxisAngle(new sc.T.Vector3(0, 0, 1), Math.PI / 2);
+    const COR_TRACO = '#2f7bff';
+    function gauge(g) { if (cb && cb.onGauge) cb.onGauge(g); }
     function dropActive() { return !!drop; }
     function dropHold(on) {
       if (!drop || !drop.ready) return;
@@ -475,7 +489,8 @@
     }
     function closeDrop() {
       if (!drop) return;
-      const h = drop.h; drop = null;
+      const h = drop.h, ring = drop.t.ref.parts.markRing; drop = null;
+      ring.material.color.set(COR_TRACO); gauge(null);
       h.ref.parts.bulbo.scale.set(1, 1, 1);
       sc.drops.forEach(function (q) { q.visible = false; });
       if (cb && cb.onDrop) cb.onDrop(null);
@@ -494,6 +509,9 @@
         }
         d.t.ref.setY(d.r.nivel, true);
       }
+      const dy = d.r.nivel - Y.traco;
+      gauge({ dy: dy, tol: TOL });
+      d.t.ref.parts.markRing.material.color.set(Math.abs(dy) <= TOL ? '#22c55e' : COR_TRACO);
       d.fall = Math.min(1, d.fall + dt / 0.13);
       dr.visible = d.fall < 1;
       dr.scale.setScalar(0.6);

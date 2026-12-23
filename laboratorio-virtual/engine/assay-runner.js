@@ -61,11 +61,18 @@
     return (day > 1 ? 'Dia ' + day + ' · ' : '') + hh + ':' + mm;
   }
 
+  function spanText(dh) {
+    const m = Math.round(dh * 60), h = Math.floor(m / 60), r = m % 60;
+    if (!h) return 'Passaram ' + r + ' minutos';
+    if (!r) return h === 1 ? 'Passou 1 hora' : 'Passaram ' + h + ' horas';
+    return (h === 1 ? 'Passou ' : 'Passaram ') + h + ' h ' + r + ' min';
+  }
+
   // Cria gerenciador compartilhado de tempo (dia virtual = 20 min reais + tecla T exponencial + fila de saltos)
   const AMBIENT_RATE = 24 / 1200; // 24 h in-game em 20 min reais (10 min in-game a cada ~8,33 s reais)
   function createClock(opts) {
     const hud = opts.hud, rules = opts.rules, onResume = opts.onResume;
-    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0;
+    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false;
 
     return {
       win: function (on) {
@@ -79,11 +86,21 @@
           if (onResume) onResume();
         }
       },
-      queue: function (dh) { queue += dh; },
+      // saltos de 10 min ou mais: a tela escurece, o tempo passa e a cena volta já mudada
+      queue: function (dh) {
+        if (dh < 0.16 || !hud.timeFade) { queue += dh; return; }
+        if (skipping) return;
+        skipping = true;
+        hud.timeFade(spanText(dh), function () {
+          for (let i = 0; i < 24; i++) rules.advance(dh / 24);
+          if (opts.onSkipped) opts.onSkipped(dh);
+          return fmtRealClock(rules.clockInfo().h);
+        }, function () { skipping = false; });
+      },
       setHold: function (v) { holdKey = !!v; },
       isHold: function () { return holdKey; },
       speed: function () { return speed; },
-      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; },
+      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; },
       step: function (dt, paused) {
         speed = 0;
         if (!paused && !holdKey && dt > 0) {
@@ -352,7 +369,7 @@
       if (!open) return;
       const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
       lastT = now;
-      fps.update(dt);
+      if (!hud.isCovered()) fps.update(dt);   // tela coberta: ninguém anda
       if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       if (SND && fps.state.bobAmt > 0.35) {
         const sn = Math.floor(fps.state.bobPhase / Math.PI);

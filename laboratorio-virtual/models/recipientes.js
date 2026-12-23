@@ -679,7 +679,7 @@
     const bulb = new T.Mesh(new T.CylinderGeometry(0.46, 0.42, 1.9, 16), redM); bulb.position.y = 1.25; tg.add(bulb);
     const bulbTip = new T.Mesh(new T.SphereGeometry(0.42, 14, 10), redM); bulbTip.position.y = 0.32; tg.add(bulbTip);
     const bulbTop = new T.Mesh(new T.SphereGeometry(0.46, 14, 10), redM); bulbTop.position.y = 2.2; tg.add(bulbTop);
-    const cap = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 8.8, 10), redM); cap.position.set(0, 6.6, 0.08); tg.add(cap);
+    const cap = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 8.8, 10), redM); cap.position.set(0, 6.6, 0.08); cap.name = 'coluna'; tg.add(cap);
     const tTex = getTermScaleTex(T);
     const backStrip = new T.Mesh(new T.BoxGeometry(0.48, 19.6, 0.08), new T.MeshLambertMaterial({ color: tTex ? 0xffffff : 0xf8f9fa, map: tTex }));
     backStrip.position.set(0, 13.4, -0.06); tg.add(backStrip);
@@ -1078,13 +1078,19 @@
       const th = new T.Mesh(new T.TorusGeometry(3.07, 0.085, 6, 26), beigeDarkM);
       th.rotation.x = Math.PI / 2; th.position.y = ty; corpo.add(th);
     });
-    // bico direcionador de despejo (-X)
-    const spoutGeo = new T.CylinderGeometry(0.45, 0.92, 1.35, 12, 1, false, 0, Math.PI);
-    const spout = new T.Mesh(spoutGeo, beigeM);
-    spout.position.set(-3.05, 23.62, 0);
-    spout.rotation.z = 0.62;
-    spout.rotation.y = -Math.PI / 2;
-    addMesh(corpo, spout, ctx, false);
+    // borda do gargalo com o bico puxado na própria borda (-X): sobe e avança aos poucos, sem peça solta
+    const lipGeo = new T.LatheGeometry([
+      [3.0, 22.75], [3.12, 23.1], [3.16, 23.45], [3.1, 23.72], [2.94, 23.8], [2.78, 23.7], [2.72, 23.3], [2.7, 22.9]
+    ].map(function (q) { return new T.Vector2(q[0], q[1]); }), 72);
+    const lp = lipGeo.attributes.position;
+    for (let i = 0; i < lp.count; i++) {
+      const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i), r = Math.hypot(x, z);
+      const a = Math.atan2(z, -x), w = Math.exp(-Math.pow(a / 0.34, 2)), k = Math.max(0, Math.min(1, (y - 22.75) / 1.0));
+      const r2 = r + 1.05 * w * k * k;
+      lp.setXYZ(i, x / r * r2, y + 0.3 * w * k * k, z / r * r2);
+    }
+    lipGeo.computeVertexNormals();
+    addMesh(corpo, new T.Mesh(lipGeo, beigeM), ctx, false);
 
     // 4. Alça lateral fina e ergonômica em D (lado +X, fiel à referência)
     const hShape = new T.Shape();
@@ -1155,7 +1161,7 @@
     const sockBico = new T.Object3D();
     sockBico.name = 'socket_bico';
     sockBico.userData = { socket: 'bico' };
-    sockBico.position.set(-3.45, 24.05, 0);
+    sockBico.position.set(-4.1, 24.08, 0);
     corpo.add(sockBico);
 
     return { g: g, parts: { corpo: corpo, tampa: tampa, rolha: rolha }, sockets: { bico: sockBico } };

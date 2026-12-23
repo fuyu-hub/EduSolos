@@ -148,6 +148,12 @@
       flipTo(!!onSaucer && xItem.coffeeLevel <= 0.02, 0.36);
     }
 
+    // a xícara aparece cheia (quem chama põe na mão); não mexe se já há café ou algo em curso
+    function gift() {
+      if (isBusy() || xItem.coffeeLevel > 0.05) return false;
+      setCoffeeLevel(1);
+      return true;
+    }
     function isBusy() { return !!(anim || drinkAnim); }
 
     function labelFor(tg, held) {
@@ -646,6 +652,7 @@
     }
 
     return {
+      gift: gift,
       xItem: xItem,
       garState: function () { return garState; },
       isBusy: isBusy,
