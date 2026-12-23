@@ -39,7 +39,7 @@
       '<div class="ens-glow" aria-hidden="true"></div><div class="ens-dose" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
       '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
-      '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      '<div class="ens-edge" aria-hidden="true"></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
@@ -511,14 +511,14 @@
     q('.ens-read .ok').addEventListener('click', confirmReading);
     function confirmReading() { if (!rd) return; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
 
-    // seta-guia fora da tela: um sinal na borda, na direção dela (ângulo em radianos, para cima positivo)
+    // seta-guia fora da tela: a borda acende do lado dela (ângulo em radianos, para cima positivo)
     const elEdge = q('.ens-edge');
     function setEdge(a) {
       elEdge.classList.toggle('on', a != null);
       if (a == null) return;
-      elEdge.style.left = (50 + Math.cos(a) * 36).toFixed(1) + '%';
-      elEdge.style.top = (50 - Math.sin(a) * 38).toFixed(1) + '%';
-      elEdge.firstChild.style.transform = 'rotate(' + (-a * 180 / Math.PI).toFixed(0) + 'deg)';
+      const c = Math.cos(a), s = Math.sin(a), m = Math.max(Math.abs(c), Math.abs(s));
+      elEdge.style.setProperty('--ex', (50 + 50 * c / m).toFixed(1) + '%');
+      elEdge.style.setProperty('--ey', (50 - 50 * s / m).toFixed(1) + '%');
     }
 
     // passagem de tempo: escurece, mid() faz o tempo andar e devolve a hora nova, e a cena volta

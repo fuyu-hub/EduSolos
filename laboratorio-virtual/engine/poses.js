@@ -26,6 +26,8 @@
     mao:       { offset: [12, -12, -30], rot: [0.22,  0.00, -0.32], label: 'Mão de gral',              assay: 'amo',   catId: 'mao_gral' },
     capsula:   { offset: [15, -15, -39], rot: [0.10, -0.18,  0.00], label: 'Cápsula de alumínio',      assay: 'amo',   catId: 'capsula_aluminio' },
 
+    pegador:   { offset: [11, -11, -25], rot: [0.10,  1.57,  0.00], label: 'Pegador de cápsulas',       assay: 'amo',   catId: 'pegador_capsula' },
+
     // ---- Ensaio 2: Identificação Tátil-Visual (tat)
     pisseta:   { offset: [15, -20, -46], rot: [0.06,  1.85, -0.05], label: 'Pisseta de água destilada', assay: 'tat',   catId: 'pisseta' },
     placa:     { offset: [12, -16, -50], rot: [0.12,  0.08,  0.00], label: 'Placa de cerâmica',         assay: 'tat',   catId: 'placa_ceramica' },

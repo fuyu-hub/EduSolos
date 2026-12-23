@@ -835,6 +835,26 @@
     return { g: g, heap: heap, soilMat: sm };
   };
 
+  // ---- Pegador (tenaz) de cápsulas: dois bracos cruzados, garras em arco na ponta (+x) e argolas no cabo.
+  // abre(k): 0 fechado na cápsula, 1 aberto. A garra fecha em volta de (PEGA, 0,6)
+  REC.PEGA = 13;
+  REC.pegador = function (ctx, g) {
+    const T = ctx.T, K = ctx.K, m = ctx.M.inoxD || ctx.M.steel, R = 3.62, bracos = [];
+    [1, -1].forEach(function (k) {
+      const a = new T.Group(); g.add(a); bracos.push(a);
+      const y = 0.6 + k * 0.16;
+      K.rod(a, [-11.6, k * 2.3, y], [0, 0, y], 0.34, m, 10);
+      K.rod(a, [0, 0, y], [7.4, -k * 2.2, y], 0.34, m, 10);
+      K.rod(a, [7.4, -k * 2.2, y], [REC.PEGA - R * 0.82, -k * R * 0.58, 0.6], 0.3, m, 10);
+      const arg = new T.Mesh(new T.TorusGeometry(1.7, 0.3, 8, 22), m); arg.rotation.x = Math.PI / 2; arg.position.set(-13, y, k * 2.6); a.add(arg);
+      const arco = new T.TorusGeometry(R, 0.26, 8, 24, Math.PI * 0.76); arco.rotateZ(Math.PI * 0.12); arco.rotateX(-k * Math.PI / 2); arco.scale(1, 2.2, 1);
+      const j = new T.Mesh(arco, m); j.position.set(REC.PEGA, 0.6, 0); a.add(j);
+    });
+    const pino = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 1, 14), ctx.M.steelDark || m); pino.position.y = 0.6; g.add(pino);
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return { g: g, abre: function (k) { bracos[0].rotation.y = 0.13 * k; bracos[1].rotation.y = -0.13 * k; } };
+  };
+
   // ---- Grãos soltos sobre um disco (o que fica retido na peneira). set(q, tam): q de 0 a 1 diz quantos aparecem
   REC.graos = function (ctx, g, opt) {
     const T = ctx.T, o = opt || {}, n = o.n || 90, r = o.r || 9, y = o.y || 0;
@@ -1387,6 +1407,11 @@
       const g = new ctx.T.Group();
       return REC.bandeja(ctx, g, { w: 30, d: 12, h: 6, handles: 'front', soil: true, soilH: 1.5 });
     }
+  });
+
+  C.register('pegador_capsula', {
+    name: 'Pegador de cápsulas (tenaz)', cat: CAT,
+    build: function (ctx) { const g = new ctx.T.Group(); REC.pegador(ctx, g).abre(0.3); return { g: g }; }
   });
 
   C.register('fundo_peneira', {

@@ -94,7 +94,7 @@
           },
           end: function (h) {
             LUPA.close(); sh.fps.state.paused = false;
-            if (!h.done) sh.hud.toast('Esfregue um pouco mais: segure o clique e mova o mouse para os lados.');
+            if (!h.done) sh.rules.rubDone(sh.held());   // esfregar, mesmo pouco, já vale como observação
           }
         }
       },

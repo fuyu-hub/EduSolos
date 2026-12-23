@@ -11,12 +11,13 @@
 //   hand                             { kind, max }: a peça que se leva em grupo
 //   label(tg, it, st)                rótulo próprio de mão vazia, ou null para o padrão
 //   inside(id, held)                 peças dentro de outra, com prioridade na mira: { ids, near } ou null
+//   redirect(tg, held)               troca o alvo da mira com algo na mão (a peça já guardada vale pelo equipamento)
 //   gestures                         { tipo: { start(h), step(dt, h), end(h), pose } }; step devolve 'fim' para acabar
 //   on                               ganchos: press, pickUp, grab, use, sendHome, land, focus, hover, release, frame, reset, close
 //   lookPose, freeCad                vista de perto própria; caderno aberto sem soltar a câmera
 //
-// resolve(h, tg) devolve { label, go, msg, fit }: go faz, msg explica a recusa e fit ([x, y, z], [rx, ry, rz]) é onde a peça
-// encaixa. O holograma só aparece com fit, e uma estação com vaga (slots) atrai a peça solta perto dela.
+// resolve(h, tg) devolve { label, go, msg, fit }: go faz, msg explica a recusa e fit ([x, y, z], [rx, ry, rz], peça) é onde a
+// peça encaixa (a da mão, se não disser outra). O holograma só aparece com fit, e uma estação com vaga (slots) atrai a peça solta perto dela.
 // Contrato das regras: reset, getState, resolve(h, tg), next(h, posto), steps, issues, infoText(id), clockInfo, timeSugs,
 // advance(h), tickReal(dt) e, se houver: tap(tg), holdKind(tg), heldHoldKind(h), onPick(it) (devolve a recusa),
 // onDrop(it, aoLugar), rate(ritmo) e lapse(horas) (o tempo à vista), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
@@ -168,7 +169,8 @@
 
     // o que a peça na mão tem na mira: a estação com vaga ao lado do ponto apontado também vale
     function target(sx, sy) {
-      const tg = pick(sx, sy);
+      let tg = pick(sx, sy);
+      if (tg && held && cfg.redirect) tg = cfg.redirect(tg, held);
       if (tg || !held || isCup(held)) return tg;
       const dp = dropPoint(held, sx, sy, true) || io.rawDropPos();
       if (!dp) return null;
@@ -425,7 +427,8 @@
       if (!held || hold || an.isBusy() || (isCup(held) && coffee.isBusy())) { ghost.hide(); return; }
       if (tg) {
         const fit = tg === 'pires' && isCup(held) ? [held.home0, [0, 0, 0]] : lb.fit;
-        if (fit) ghost.showFit(held, fit[0], fit[1] || layRot(held)); else ghost.hide();
+        const q = fit && fit[2] || held;   // o pegador mostra a peça que ele segura
+        if (fit) ghost.showFit(q, fit[0], fit[1] || layRot(q)); else ghost.hide();
         return;
       }
       if (held.noDrop) { ghost.hide(); return; }
@@ -455,7 +458,7 @@
       const ok = retFilter.push(lb.text, dt);
       hud.setReticle(ok || lb.text ? lb.kind : '', ok ? lb.text : '');
     }
-    // alvo da seta fora do campo de visão: um sinal discreto na borda diz para que lado virar
+    // alvo da seta fora do campo de visão: a borda acende do lado para onde virar
     function updateEdge(tg) {
       const p = tg ? arrow.position() : null;
       if (!p || focusOn || quiet) { hud.setEdge(null); return; }

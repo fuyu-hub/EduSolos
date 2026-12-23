@@ -37,10 +37,16 @@
       if (it.slot[0] === 'balC') bal.cancel('balC');
       const s = ST[it.slot[0]];
       s.slots[it.slot[1]].it = null;
-      if (it.slot[0] === 'est' && it.estH > 0) it.hot = true;
+      // saiu da estufa: quente, a não ser que mal tenha entrado
+      if (it.slot[0] === 'est') { if (it.estH >= ESQUENTA) it.hot = true; else it.estH = it.estOk = it.estLow = it.estHigh = 0; }
       it.slot = null;
       it.show();
     }
+    const ESQUENTA = 0.1;   // h na estufa fechada até a cápsula queimar a mão
+    function quente(c) { return !!c.hot || !!(c.slot && c.slot[0] === 'est' && c.estH >= ESQUENTA); }
+    // devolve a recusa, ou null se dá para pegar com a mão
+    function onPick(it) { return it.kind === 'capsula' && quente(it) ? 'A cápsula C-' + it.n + ' está quente. Use o pegador que fica em cima da estufa.' : null; }
+    const pinca = SYS.gripper({ T: sc.T, an: an, sc: sc, onRegrab: function (h) { cb.onRegrab(h); readouts(); }, onGrip: function (c) { unseat(c); if (cb.sound) cb.sound('put', 'capsula'); } });
     function freeSlot(sid) {
       const s = ST[sid].slots;
       for (let i = 0; i < s.length; i++) if (!s[i].it) return i;
@@ -53,9 +59,11 @@
         bandeja: [205, 50, Z], almofariz: [320, 46, Z], maoB: [MAO_X, 80, Z + 3], maoP: [MAO_X, 88, Z + 3],
         pan1: [qx, qy - 16, RZ, 'rep', 0], pan2: [qx, qy + 16, RZ, 'rep', 1], pan3: [qx - 18, qy + 38, RZ], pan4: [qx + 18, qy + 38, RZ],
         fundo: [434, 62, Z, null, 0],
-        tampa: [434, 32, Z]
+        tampa: [434, 32, Z],
+        pegador: [118, 31, Z + 52.2]
       };
       SIEVES.forEach(function (s) { H0[s.id] = s.home; });
+      pinca.largar(IT.pegador); IT.pegador.abre(0.3);
       Object.keys(ST).forEach(function (k) { if (ST[k].slots) ST[k].slots.forEach(function (s) { s.it = null; }); });
       Object.keys(IT).forEach(function (k) {
         const it = IT[k], h = H0[k];
@@ -117,9 +125,9 @@
       const c = ST.balC.slots[0].it;
       if (!c || c.hot || pourer.active()) return;
       const r = Math.round(reading('balC') * 100) / 100;
-      if (empty(c) && c.M3 == null) { c.M3 = r; note('cápsula ' + c.n + ' vazia, ' + num(r, 2) + ' g.'); }
-      else if (!empty(c) && c.M3 != null && c.M1 == null && c.estH === 0) { c.M1 = r; c.hM1 = S.h; note('cápsula ' + c.n + ' com solo úmido, ' + num(r, 2) + ' g.'); }
-      else if (!empty(c) && c.M1 != null && c.M2 == null && c.estH > 0) { c.M2 = r; c.estAt = c.estOk; note('cápsula ' + c.n + ' com solo seco, ' + num(r, 2) + ' g.'); }
+      if (empty(c) && c.M3 == null) { c.M3 = r; note('cápsula C-' + c.n + ' vazia, ' + num(r, 2) + ' g.'); }
+      else if (!empty(c) && c.M3 != null && c.M1 == null && c.estH === 0) { c.M1 = r; c.hM1 = S.h; note('cápsula C-' + c.n + ' com solo úmido, ' + num(r, 2) + ' g.'); }
+      else if (!empty(c) && c.M1 != null && c.M2 == null && c.estH > 0) { c.M2 = r; c.estAt = c.estOk; note('cápsula C-' + c.n + ' com solo seco, ' + num(r, 2) + ' g.'); }
     }
 
     function wCap(c) { const d = c.M2 - c.M3; return d > 1e-6 ? (c.M1 - c.M2) / d : 0; }
@@ -132,16 +140,44 @@
     function destRule(l, d) {
       if (S.dest[d.k]) return 'A bandeja de ' + d.n.toLowerCase() + ' já está pronta.';
       if (l.br < 0.99) return 'Esta porção ainda tem torrões.';
+      if (l.ret) return 'Estes grãos ficaram retidos na peneira de ' + l.ret + ': não representam a amostra.';
       if (d.s && l.sv !== d.s) return d.n + ' usa só o que passa na peneira de ' + d.s + '.';
-      if (!d.s && l.sv) return 'A granulometria usa a amostra inteira, sem peneirar.';
+      if (!d.s && (l.sv || l.moido)) return 'A granulometria usa a amostra inteira, sem peneirar.';
       const ja = S.parc[d.k] ? S.parc[d.k].md : 0;
       if (l.md + ja > d.need * 2.2) return 'Com esta porção seriam ' + fmtG(l.md + ja) + '; ' + d.n.toLowerCase() + ' precisa de cerca de ' + fmtG(d.need) + '. Reparta de novo.';
       return null;
     }
 
+    // o pegador: vazio, pega uma cápsula; com ela, faz o que a cápsula faria no equipamento
+    function resolvePeg(h, tg, t, s) {
+      const c = h.cap;
+      if (!c) {
+        if (!t || t.kind !== 'capsula') return s && s.accepts === 'capsula' ? { label: 'Aponte para uma cápsula', msg: 'O pegador segura uma cápsula por vez.' } : null;
+        const via = t.slot && t.slot[0] === 'est' ? 'frente' : 'cima', des = t.slot && t.slot[0] === 'des';
+        return { label: 'Pegar a cápsula C-' + t.n + ' com o pegador', go: function () {
+          if (des) lidTo(1, 0.55, function () { pinca.pegar(h, t, via, function () { lidTo(0, 0.55); }); }); else pinca.pegar(h, t, via);
+        } };
+      }
+      if (t && t.kind === 'capsula') return { label: 'Uma por vez', msg: 'O pegador já está com a cápsula C-' + c.n + '. Leve ao dessecador antes de pegar outra.' };
+      if (!s || s.accepts !== 'capsula') return { label: 'Leve ao dessecador', msg: 'O pegador está com a cápsula C-' + c.n + '. Ponha no dessecador ou na estufa; Q deixa na bancada.' };
+      const r = resolve(c, tg);
+      if (!r || !r.go) return r;
+      const i = freeSlot(tg), p = slotPos(tg, i);
+      return { label: r.label, fit: [p, [0, 0, 0], c], go: function () {
+        s.slots[i].it = c; c.slot = [tg, i];
+        const pousa = function (fim) {
+          pinca.soltar(h, p, tg === 'est' ? 'frente' : 'cima', function () { if (cb.sound) cb.sound('put', 'capsula'); c.coolH = 0; if (tg === 'balC') bal.start('balC', c); else readouts(); if (tg === 'est') avisaTemp(); }, fim);
+        };
+        if (tg === 'des') lidTo(1, 0.55, function () { pousa(function () { cb.onRegrab(h); lidTo(0, 0.55); }); }); else pousa();
+      } };
+    }
+    // Q com uma cápsula no pegador: ela fica na bancada e o pegador volta para cima da estufa
+    function guardaPeg(h, p, done) { pinca.soltar(h, p, 'cima', null, function () { glide(h, h.home0.slice(0, 3), h.restRot, 0.4, done); }); }
+
     function resolve(h, tg) {
       if (!tg) return null;
       const t = IT[tg], s = ST[tg];
+      if (h.kind === 'pegador') return resolvePeg(h, tg, t, s);
       const hm = mass(h.lot);
       const full = !empty(h) && !(h.kind === 'sieve');
       if (s) {
@@ -167,15 +203,16 @@
         }
         if (aceita(s, h)) {
           if (tg === 'est') {
+            if (!ST_EST.open) return { label: 'Abra a estufa antes', msg: 'Clique na estufa para abrir a porta.' };
             const why = estCheck(h);
             if (why) return { label: 'Não dá', msg: why };
-            return { label: 'Pôr na estufa', fit: [slotPos('est', freeSlot('est')), [0, 0, 0]], go: function () { if (cb && cb.onEst) cb.onEst(h); } };
+            return { label: 'Pôr na estufa', fit: [slotPos('est', freeSlot('est')), [0, 0, 0]], go: function () { placeEst(h); } };
           }
           if (tg === 'balC' && h.hot) return { label: 'Ainda quente', msg: 'Deixe esfriar no dessecador antes de pesar.' };
           const i = freeSlot(tg);
           if (i < 0) return { label: 'Não cabe', msg: s.name + ' já está ocupada.' };
           if (tg === 'des') {
-            if (h.M1 == null || h.estH < 0.01) return { label: 'Passe na estufa antes', msg: 'Pese a cápsula com solo úmido e seque na estufa antes de levar ao dessecador.' };
+            if (h.M1 == null || h.estH < ESQUENTA) return { label: 'Passe na estufa antes', msg: 'Pese a cápsula com solo úmido e seque na estufa antes de levar ao dessecador.' };
             return { label: 'Pôr no dessecador', fit: [slotPos('des', i), [0, 0, 0]], go: function () { putInDes(h, i); } };
           }
           if (tg === 'rack' && sieveAll(h)) return { label: 'Ainda tem solo', msg: 'Esta peneira ainda tem solo. Devolva à bacia ou à bandeja grande antes de guardar.' };
@@ -230,8 +267,8 @@
       if (t.kind === 'capsula') {
         if (h.kind !== 'concha') return { label: 'Grande demais', msg: 'Use a concha para pôr solo na cápsula.' };
         if (t.slot && (t.slot[0] === 'est' || t.slot[0] === 'des')) return { label: 'Não vai aí' };
-        if (t.M3 == null) return { label: 'Pese antes', msg: 'Pese a cápsula ' + t.n + ' vazia primeiro.' };
-        if (t.M1 != null) return { label: 'Já pesada', msg: 'A cápsula ' + t.n + ' já foi pesada com solo.' };
+        if (t.M3 == null) return { label: 'Pese antes', msg: 'Pese a cápsula C-' + t.n + ' vazia primeiro.' };
+        if (t.M1 != null) return { label: 'Já pesada', msg: 'A cápsula C-' + t.n + ' já foi pesada com solo.' };
         if (mass(t.lot) >= 0.03) return { label: 'Já tem solo' };
         const capIdx = Math.max(0, Math.min(2, (parseInt(t.n, 10) || 1) - 1));
         const capWOff = [-0.004, 0.001, 0.003][capIdx];   // pequena diferença de umidade entre as três
@@ -250,7 +287,7 @@
         if (['concha', 'pan', 'fundo'].indexOf(h.kind) < 0) return { label: 'Grande demais', msg: 'Use a concha para pôr uma porção no almofariz.' };
         if (mass(t.lot) > 0.9) return { label: 'Cheio' };
         if (IT.maoB.inMor || IT.maoP.inMor) return { label: 'Não dá', msg: 'Tire a mão de gral do almofariz antes.' };
-        return { label: 'Pôr no almofariz', go: function () { pour(h, t, function () { moveSoil(h, t, Math.min(hm, 0.9 - mass(t.lot))); }); } };
+        return { label: 'Pôr no almofariz', go: function () { pour(h, t, function () { moveSoil(h, t, Math.min(hm, 0.9 - mass(t.lot))); if (t.lot && t.lot.ret) { t.lot.br = 0; t.show(); } }); } };
       }
       const nm = ['bandeja', 'pan', 'saco', 'fundo', 'almofariz'].indexOf(t.kind) >= 0 ? naoMistura(h.lot, t) : null;
       if (nm) return nm;
@@ -259,7 +296,7 @@
         return { label: 'Despejar na bandeja', go: function () { pour(h, t, function () { moveSoil(h, t, hm); afterMor(h); if (h.kind === 'saco' && S.sacoH == null) startAir(); }); } };
       }
       if (t.kind === 'saco') {
-        if (h.kind !== 'concha' || (h.lot.sv !== 'retido' && (h.lot.br > 0 || h.lot.w < W0 - 0.005))) return { label: 'Não vai aí', msg: 'Este solo já foi preparado. Devolva à bandeja grande.' };
+        if (h.kind !== 'concha' || (!h.lot.ret && (h.lot.br > 0 || h.lot.w < W0 - 0.005))) return { label: 'Não vai aí', msg: 'Este solo já foi preparado. Devolva à bandeja grande.' };
         return { label: 'Devolver à bacia', go: function () { pour(h, t, function () { moveSoil(h, t, hm); }); } };
       }
       if (t.kind === 'pan') {
@@ -272,20 +309,30 @@
         if (t.tampa) return { label: 'Tire a tampa', msg: 'Tire a tampa da peneira antes de despejar o solo.' };
         if (['concha', 'pan'].indexOf(h.kind) < 0) return { label: 'Não vai aí', msg: h.kind === 'bandeja' ? 'Reparta antes; a peneira recebe uma porção por vez.' : null };
         if (h.lot.br < 0.99) return { label: 'Não dá', msg: 'Desfaça os torrões antes de peneirar.' };
-        if (h.lot.sv && !(PASS[t.size] < PASS[h.lot.sv])) return { label: 'Já peneirada', msg: 'Esta porção já passou por esta peneira ou por uma mais fina.' };
+        const f = passa(h.lot, t.size);
+        if (f > 0.999) return { label: 'Já peneirada', msg: 'Esta porção já passou por esta peneira ou por uma mais fina.' };
+        if (f < 0.001) return { label: 'Não passa nesta malha', msg: 'Estes grãos ficaram retidos numa malha igual ou mais grossa. Destorroe no almofariz ou use uma peneira mais grossa.' };
         return { label: 'Despejar na peneira', go: function () { pour(h, t, function () { t.un = mix(t.un, take(h.lot, hm)); h.show(); t.show(); }); } };
       }
       if (t.kind === 'fundo') {
         if (t.sieve) return { label: 'Despeje na peneira' };
         if (['concha', 'pan'].indexOf(h.kind) < 0) return { label: 'Não vai aí' };
-        if (!empty(t) && t.lot.sv !== h.lot.sv) return { label: 'Não misture', msg: 'O fundo tem solo de outra peneira.' };
+        if (!empty(t) && (t.lot.sv !== h.lot.sv || t.lot.ret !== h.lot.ret)) return { label: 'Não misture', msg: 'O fundo tem solo de outra peneira.' };
         return { label: 'Devolver ao fundo', go: function () { pour(h, t, function () { moveSoil(h, t, hm); }); } };
       }
       return { label: 'Não vai aí' };
     }
 
     // o retido na peneira não volta a se misturar com a amostra
-    function naoMistura(l, t) { return l && l.sv === 'retido' && !empty(t) && t.lot.sv !== 'retido' ? { label: 'Não misture', msg: 'Estes grãos não passaram na peneira. Ponha num recipiente vazio, como a bacia.' } : null; }
+    function naoMistura(l, t) { 
+      if (!l || empty(t) || (l.ret || null) === (t.lot.ret || null)) return null;
+      return { label: 'Não misture', msg: l.ret ? 'Estes grãos não passaram na peneira. Ponha num recipiente vazio, como a bacia.' : 'Aqui estão os grãos que sobraram na peneira. Use um recipiente vazio.' };
+    }
+    // que parte de um lote passa numa malha, sabendo por onde ele já passou e onde ficou retido
+    function passa(l, size) {
+      const hi = l.sv ? PASS[l.sv] || 1 : 1, lo = l.ret ? PASS[l.ret] : 0;
+      return hi - lo > 1e-6 ? Math.max(0, Math.min(1, (Math.min(PASS[size], hi) - lo) / (hi - lo))) : 0;
+    }
     function moveSoil(a, b, m) {
       if (!a.lot || m <= 0) return;
       const p = take(a.lot, m);
@@ -340,26 +387,26 @@
       });
     }
     // o que está na peneira: o que falta peneirar (un) e o retido (ret, em kg de solo seco)
-    function sieveAll(t) { return (t.un && t.un.md > 1e-5) || t.ret > 1e-5 ? mix(t.un, t.ret > 1e-5 ? lot(t.ret, t.un ? t.un.w : t.wRet != null ? t.wRet : WH, { br: 1, sv: t.un ? t.un.sv : 'retido' }) : null) : null; }
+    function sieveAll(t) { return (t.un && t.un.md > 1e-5) || t.ret > 1e-5 ? mix(t.un, t.ret > 1e-5 ? lot(t.ret, t.un ? t.un.w : t.wRet != null ? t.wRet : WH, { br: 1, sv: t.un ? t.un.sv : t.svRet || null, ret: t.un ? t.un.ret : t.size, moido: t.moRet }) : null) : null; }
     // tirar solo da peneira (concha ou devolver): o que sobra nela volta a ser solo por peneirar
     function sieveTake(t, m) {
       const all = sieveAll(t);
       if (!all) return null;
       const out = take(all, Math.min(m, mass(all)));
-      t.un = all.md > 1e-5 ? all : null; t.ret = 0; t.passed = 0;
+      t.un = all.md > 1e-5 ? all : null; t.ret = 0; t.passed = 0; t.q0 = 0;
       return out;
     }
     // solo seco que ainda dá para usar nas bandejas que faltam (separando o não peneirado para granulometria)
     function soilLeft() {
       let md = 0;
-      ['saco', 'bandeja', 'almofariz', 'concha', 'pan1', 'pan2', 'pan3', 'pan4', 'fundo'].forEach(function (k) { if (IT[k].lot && IT[k].lot.sv !== 'retido') md += IT[k].lot.md; });
+      ['saco', 'bandeja', 'almofariz', 'concha', 'pan1', 'pan2', 'pan3', 'pan4', 'fundo'].forEach(function (k) { if (IT[k].lot && !IT[k].lot.ret) md += IT[k].lot.md; });
       SIEVES.forEach(function (s2) { if (s2.un) md += s2.un.md; });
       return md;
     }
     function unsievedSoilLeft() {
       let md = 0;
       ['saco', 'bandeja', 'almofariz', 'concha', 'pan1', 'pan2', 'pan3', 'pan4', 'fundo'].forEach(function (k) {
-        if (IT[k].lot && !IT[k].lot.sv) md += IT[k].lot.md;
+        if (IT[k].lot && !IT[k].lot.sv && !IT[k].lot.ret && !IT[k].lot.moido) md += IT[k].lot.md;
       });
       SIEVES.forEach(function (s2) { if (s2.un && !s2.un.sv) md += s2.un.md; });
       return md;
@@ -400,7 +447,7 @@
         else if (tgt.kind === 'fundo') targetH = Math.min(3.2, ((mass(tgt.lot) + hm0) / 3.2) * 2.9);
       }
       an.pourTo(h, a, {
-        lot: h.lot ? Object.assign({}, h.lot) : null,
+        lot: h.kind === 'sieve' ? sieveAll(h) : h.lot ? Object.assign({}, h.lot) : null,
         onProgress: targetH > baseH && tgtSoil ? function (p) {
           tgtSoil.visible = p > 0.04;
           tgtSoil.scale.y = Math.max(0.05, baseH + (targetH - baseH) * p);
@@ -469,7 +516,7 @@
     }
     function holdKind(tg) { const m = IT[tg]; return m && m.kind === 'mao' && m.inMor ? { k: 'destorroar', dur: 5 } : null; }
     function heldHoldKind(h) { return h.kind === 'fundo' && h.sieve && h.sieve.un && h.sieve.un.md > 1e-5 ? { k: 'peneirar', dur: 5, label: 'peneirar' } : null; }
-    function isPlaced(it) { return !!(it.slot || it.inMor || it.onF || it.onS || (it.kind === 'fundo' && it.sieve)); }
+    function isPlaced(it) { return !!(it.slot || it === IT.pegador.cap || it.inMor || it.onF || it.onS || (it.kind === 'fundo' && it.sieve)); }
 
     const MOR_R = 4.2;
     function morC() { return posOf(IT.almofariz); }
@@ -498,7 +545,10 @@
           hud.toast('Os grãos estão quebrando: a ponta de porcelana tritura o solo. A norma pede mão revestida de borracha.');
         }
       }
-      if (b0 < 1 && mo.lot.br >= 1) { S.morDone = true; hud.toast('Torrões desfeitos.', 'ok'); }
+      if (b0 < 1 && mo.lot.br >= 1) {
+        // o retido destorroado volta a passar pela peneira como solo solto
+        if (mo.lot.ret) { mo.lot.ret = null; mo.lot.moido = true; } else S.morDone = true;
+        hud.toast('Torrões desfeitos.', 'ok'); }
       mo.show();
     }
 
@@ -515,16 +565,18 @@
     function shake(h, ds) {
       if (!h.un || h.un.md < 1e-6) return;
       const f = IT.fundo;
-      const k = Math.min(1, ds / 45);
-      let mv = h.un.md * k;
+      // ritmo constante: a mesma porção some por segundo até acabar
+      h.q0 = Math.max(h.q0 || 0, h.un.md);
+      let mv = Math.min(h.un.md, h.q0 * ds / 130);
       if (h.un.md - mv < 0.002) mv = h.un.md;
       const part = take(h.un, mv * (1 + h.un.w));
-      const pass = Object.assign({}, part, { md: part.md * PASS[h.size] / (PASS[part.sv] || 1), sv: h.size });
+      const pass = Object.assign({}, part, { md: part.md * passa(part, h.size), sv: PASS[h.size] < (PASS[part.sv] || 1) ? h.size : part.sv });
+      h.svRet = part.sv; h.moRet = part.moido;
       h.ret += part.md - pass.md;
       h.passed = (h.passed || 0) + pass.md;
       f.lot = mix(f.lot, pass);
       if (h.un.md < 1e-6) {
-        h.un = null;
+        h.un = null; h.q0 = 0;
         const pr = h.ret / Math.max(1e-9, h.ret + h.passed);
         let t = 'peneira de ' + h.size + ': passaram ' + fmtG(h.passed) + ', ficaram retidos ' + fmtG(h.ret) + ' (' + pct(pr) + ').';
         if (h.size === '4,8 mm') t += pr < 0.07 ? ' Menos de 7 % retido em 4,8 mm: pela Tabela 1 da NBR 6457, o retido pode ser descartado.' : ' Mais de 7 % retido em 4,8 mm: veja na Tabela 1 da NBR 6457 como tratar o material grosso.';
@@ -554,7 +606,7 @@
       if (!ST_DES.open) ST.des.slots.forEach(function (s) {
         const c = s.it; if (!c || !c.hot) return;
         c.coolH = (c.coolH || 0) + dh;
-        if (c.coolH >= 0.49) { c.hot = false; c.show(); hud.toast('A cápsula ' + c.n + ' esfriou no dessecador.', 'ok'); }
+        if (c.coolH >= 0.49) { c.hot = false; c.show(); hud.toast('A cápsula C-' + c.n + ' esfriou no dessecador.', 'ok'); }
       });
       readouts();
       if (cb && cb.onCad && S.sacoH != null) cb.onCad();
@@ -618,8 +670,11 @@
       if (i == null || i < 0) i = freeSlot('est');
       if (i < 0 || ST.est.slots[i].it) return false;
       seatGlide(h, 'est', i);
-      if (S.estSP < 105 || S.estSP > 110) hud.toast('Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).');
+      avisaTemp();
       return true;
+    }
+    function avisaTemp() {
+      if (S.estSP < 105 || S.estSP > 110) hud.toast('Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).');
     }
     // botões − e + da estufa: o visor mostra a temperatura escolhida, piscando, e depois volta à de dentro
     function estAdjust(d) {
@@ -629,7 +684,7 @@
       if (sc.estTex) sc.redraw(sc.estTex, String(S.estSP));
     }
     function tickReal(dt) {
-      bal.tick(dt); session.tick(dt);
+      bal.tick(dt); session.tick(dt); pinca.tick(IT.pegador);
       if (S.spShow <= 0 || !sc.estTex) return;
       S.spShow -= dt; S.spBlink += dt;
       if (S.spShow <= 0) { S.spShow = 0; sc.redraw(sc.estTex, String(Math.round(S.estT))); return; }
@@ -679,37 +734,44 @@
     function next(held) {
       if (S.done) return ['A amostra está pronta para os ensaios.', null, null];
       const fase = function (c) {
-        if (c.M3 == null) return 0; if (empty(c)) return 1; if (c.M1 == null) return 2;
-        if (c.slot && c.slot[0] === 'est') return 4; if (c.estH === 0) return 3; if (c.hot) return 5; if (c.M2 == null) return 6; return 7;
+        if (c.M3 == null) return 0; if (empty(c)) return 1; if (c.M1 == null) return 2; if (c.M2 != null) return 7;
+        if (c.slot && c.slot[0] === 'est') return 4;
+        return c.estOk < 16 ? 3 : c.hot ? 5 : 6;   // menos de 16 h ainda pede estufa
       };
-      const st = CAPS.map(fase), hc = held && held.kind === 'capsula' ? held : null;
+      const st = CAPS.map(fase), peg = IT.pegador, hc = held && held.kind === 'capsula' ? held : peg.cap;
       // com uma cápsula na mão, a vez é dela; senão, a da primeira que está nessa fase
       const vez = function (k) { return hc && fase(hc) === k ? hc : CAPS.filter(function (c, i) { return st[i] === k; })[0]; };
-      const quente = S.estSP < 105 || S.estSP > 110, inEst = st.some(function (s) { return s >= 4; });
+      // a cápsula quente vai no pegador; a fria, na mão
+      const leva = function (c, msg, alvo) {
+        if (peg.cap === c) return [msg, 'pegador', alvo];
+        return quente(c) ? ['A cápsula C-' + c.n + ' está quente. Pegue com o pegador, em cima da estufa.', 'pegador', c.id] : [msg, c.id, alvo];
+      };
+      const abra = ['Clique na estufa para abrir a porta.', null, 'est'];
+      const foraT = S.estSP < 105 || S.estSP > 110, inEst = st.some(function (s) { return s >= 4; });
       if (st.some(function (s) { return s >= 2 && s < 7; }) || (S.sacoH == null && IT.saco.lot && IT.saco.lot.md > 0.05 && st.every(function (s) { return s < 2; }))) {
         if (!inEst) {
           const s = Math.min.apply(null, st), c = vez(s);
-          if (s === 0) return ['Leve a cápsula ' + c.n + ' vazia à balança de precisão.', c.id, 'balC'];
-          if (s === 1) return empty(IT.concha) ? ['Pegue a concha e encha na bacia.', 'concha', 'saco'] : ['Ponha o solo na cápsula ' + c.n + '.', 'concha', c.id];
-          if (s === 2) return ['Leve a cápsula ' + c.n + ' com solo à balança de precisão.', c.id, 'balC'];
-          if (quente) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
-          return ['Leve a cápsula ' + c.n + ' à estufa.', c.id, 'est'];
+          if (s === 0) return ['Leve a cápsula C-' + c.n + ' vazia à balança de precisão.', c.id, 'balC'];
+          if (s === 1) return empty(IT.concha) ? ['Pegue a concha e encha na bacia.', 'concha', 'saco'] : ['Ponha o solo na cápsula C-' + c.n + '.', 'concha', c.id];
+          if (s === 2) return ['Leve a cápsula C-' + c.n + ' com solo à balança de precisão.', c.id, 'balC'];
+          if (foraT) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
+          return ST_EST.open ? leva(c, 'Ponha a cápsula C-' + c.n + ' na estufa.', 'est') : abra;
         }
         const fora = vez(3);
-        if (fora) return ['Ponha também a cápsula ' + fora.n + ' na estufa.', fora.id, 'est'];
-        if (hc && fase(hc) === 5) return ['Ponha a cápsula ' + hc.n + ' no dessecador para esfriar.', hc.id, 'des'];
-        const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
-        if (ins.length) {
-          if (quente) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
-          if (Math.min.apply(null, ins.map(function (c) { return c.estOk; })) < 16) return ['Passe o tempo (R) até as cápsulas ficarem de 16 h a 24 h na estufa.', null, null];
-          return ['Tire as cápsulas da estufa e leve ao dessecador.', null, 'est'];
-        }
+        if (fora) return ST_EST.open ? leva(fora, 'Ponha também a cápsula C-' + fora.n + ' na estufa.', 'est') : abra;
+        if (hc && fase(hc) === 5) return leva(hc, 'Ponha a cápsula C-' + hc.n + ' no dessecador para esfriar.', 'des');
         const hot = CAPS.filter(function (c, i) { return st[i] === 5; });
         const solta = hot.filter(function (c) { return !(c.slot && c.slot[0] === 'des'); })[0];
-        if (solta) return ['Ponha a cápsula ' + solta.n + ' no dessecador para esfriar.', solta.id, 'des'];
+        if (solta) return leva(solta, 'Ponha a cápsula C-' + solta.n + ' no dessecador para esfriar.', 'des');
+        const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
+        if (ins.length) {
+          if (foraT) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
+          if (Math.min.apply(null, ins.map(function (c) { return c.estOk; })) < 16) return ST_EST.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até as cápsulas ficarem de 16 h a 24 h na estufa.', null, null];
+          return ST_EST.open ? leva(ins[0], '', 'des') : abra;
+        }
         if (hot.length) return ['Passe uns 30 min (R) para as cápsulas esfriarem.', null, null];
         const fria = vez(6);
-        if (fria) return ['Leve a cápsula ' + fria.n + ' fria à balança de precisão.', fria.id, 'balC'];
+        if (fria) return ['Leve a cápsula C-' + fria.n + ' fria à balança de precisão.', fria.id, 'balC'];
       }
       const co = IT.concha.lot, sacoCheio = S.sacoH == null && IT.saco.lot && IT.saco.lot.md > 0.05;
       if (co && co.md > 0.001 && co.w > W0 - 0.005 && sacoCheio) return ['Devolva à bacia o solo que sobrou na concha.', 'concha', 'saco'];
@@ -736,7 +798,7 @@
       };
       const fl = IT.fundo.lot;
       if (fl && fl.md > 0.005) {
-        const d = DEST.filter(function (q) { return q.s === fl.sv && !S.dest[q.k]; })[0];
+        const d = DEST.filter(function (q) { return q.s === fl.sv && !fl.ret && !S.dest[q.k]; })[0];
         if (d && fl.md > d.need * 2.2) return repartir('Há solo demais no fundo para ' + d.n.toLowerCase() + '. Leve ao repartidor para dividir.', 'fundo');
         const vazia = pans.filter(empty)[0];
         return d ? ['Despeje o fundo na bandeja de ' + d.n.toLowerCase() + ', na prateleira.', 'fundo', 'dest:' + d.k] : ['Despeje o fundo numa bandeja pequena vazia.', 'fundo', vazia ? vazia.id : null];
@@ -745,13 +807,13 @@
       if (!d) return ['', null, null];
       // porção já peneirada, numa bandeja pequena, para uma das bandejas que faltam
       for (let i = 0; i < DEST.length; i++) {
-        const q = DEST[i], b = q.s && !S.dest[q.k] ? pans.filter(function (x) { return !empty(x) && x.lot.sv === q.s && x.lot.md >= q.need * 0.995; })[0] : null;
+        const q = DEST[i], b = q.s && !S.dest[q.k] ? pans.filter(function (x) { return !empty(x) && !x.lot.ret && x.lot.sv === q.s && x.lot.md >= q.need * 0.995; })[0] : null;
         if (b && b.lot.md > q.need * 2.2) return repartir('Há solo demais para ' + q.n.toLowerCase() + '. Reparta de novo.', b.id);
         if (b) return ['Despeje a porção na bandeja de ' + q.n.toLowerCase() + ', na prateleira.', b.id, 'dest:' + q.k];
       }
       const p = pans.filter(function (q) { 
-        if (empty(q)) return false;
-        if (!d.s) return !q.lot.sv && q.lot.md >= d.need * 0.995;
+        if (empty(q) || q.lot.ret) return false;
+        if (!d.s) return !q.lot.sv && !q.lot.moido && q.lot.md >= d.need * 0.995;
         const antes = q.lot.sv ? PASS[q.lot.sv] || 0 : 1;   // já passou numa mais grossa: rende mais na fina
         return PASS[d.s] < antes && q.lot.md * PASS[d.s] / antes >= d.need * 0.995;
       }).sort(function (a, b) { return a.lot.md - b.lot.md; })[0];
@@ -813,7 +875,7 @@
       if (!it) return null;
       const m = mass(it.lot);
       switch (it.kind) {
-        case 'saco': return ['Bacia com a amostra SP-01', S.sacoH != null ? (m > 0.005 ? 'Com ' + fmtG(m) + ' de solo separado.' : 'Vazia.') : 'Amostra A3 (1,00 a 1,45 m). ' + (m > 0.05 ? 'Cerca de ' + num(m, 1) + ' kg com torrões.' : 'Vazia.')];
+        case 'saco': return ['Bacia com a amostra SP-01', S.sacoH != null ? (m > 0.005 ? 'Com ' + fmtG(m) + (it.lot.ret ? ' de grãos retidos na peneira de ' + it.lot.ret + '. Pode ficar aqui para descarte, ir ao almofariz ou a uma peneira mais grossa.' : ' de solo.') : 'Vazia.') : 'Amostra A3 (1,00 a 1,45 m). ' + (m > 0.05 ? 'Cerca de ' + num(m, 1) + ' kg com torrões.' : 'Vazia.')];
         case 'concha': return ['Concha', 'Leva cerca de 600 g. ' + (m > 0.0005 ? 'Agora tem ' + fmtG(m) + '.' : 'Vazia.')];
         case 'capsula': {
           let t = it.M3 == null ? 'Ainda não foi pesada vazia.' : 'Vazia: ' + num(it.M3, 2) + ' g.';
@@ -824,6 +886,7 @@
         }
         case 'bandeja': return ['Bandeja grande', (m > 0.05 ? num(m, 1) + ' kg de solo. ' : 'Sem solo. ') + 'Vazia pesa ' + num(it.tare, 2) + ' kg.'];
         case 'almofariz': return ['Almofariz', m > 0.01 ? (it.lot.br < 1 ? 'Com torrões.' : 'Solo destorroado.') : 'Vazio.'];
+        case 'pegador': return [it.name, it.cap ? 'Com a cápsula C-' + it.cap.n + '. Q deixa na bancada.' : 'Tira da estufa uma cápsula quente por vez.'];
         case 'mao': return [it.name, it.rubber ? 'Ponta revestida de borracha.' : 'Ponta de porcelana.'];
         case 'pan': return ['Bandeja pequena', m > 0.005 ? fmtG(it.lot.md) + ' seco' + (it.lot.sv && it.lot.sv !== 'mist' ? ', < ' + it.lot.sv : '') + '.' : 'Vazia.'];
         case 'sieve': return [it.name, it.ret > 1e-5 ? 'Com ' + fmtG(it.ret) + ' de grãos retidos. Devolva à bacia antes de guardar.' : it.onF ? 'Sobre o fundo.' : 'Ponha sobre o fundo para peneirar.'];
@@ -877,7 +940,7 @@
       timeSugs: timeSugs,
       hm: hm,
       session: session, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget,
-      lift: lift, land: land, holdKind: holdKind, heldHoldKind: heldHoldKind, isPlaced: isPlaced, boardSteps: boardSteps,
+      lift: lift, land: land, onPick: onPick, quente: quente, guardaPeg: guardaPeg, holdKind: holdKind, heldHoldKind: heldHoldKind, isPlaced: isPlaced, boardSteps: boardSteps,
       readings: function () { return lastR; },
       issues: issues,
       steps: steps,

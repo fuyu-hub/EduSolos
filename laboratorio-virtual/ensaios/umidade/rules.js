@@ -189,7 +189,7 @@
       const d = new T3.Vector3(sc.cam.position.x - w.x, 0, sc.cam.position.z - w.z);
       if (d.length() < 12) d.set(0, 0, 1);
       d.normalize().applyQuaternion(q);
-      return Math.atan2(-d.z, d.x);
+      return Math.atan2(-d.z, d.x) + 0.9;   // o cabo sai para a direita da pessoa, sem cobrir o solo
     }
     let espAng = -Math.PI / 2, espAlvo = espAng;
     // mexer: a velocidade e o raio crescem e caem aos poucos, sem salto ao apertar ou soltar o clique
@@ -693,6 +693,18 @@
       if (S.stir !== hk.c) espAlvo = handleAng(IT[hk.c]);
       stir(hk.c, true);
     }
+    // frigideira no fogo: como está o solo, sem dispensar a conferência com o vidro
+    function frigGauge() {
+      const f = S.frig, c = IT.frig.c, u = c.mw / Math.max(1e-6, c.mw0), seco = u <= 0.015;
+      if (!(S.fog.lit && IT.frig.on === 'fog')) return { t: IT.frig.on === 'fog' ? 'Fogareiro apagado' : 'Fora do fogo', label: 'Assim o solo não seca', k: 0, z: '' };
+      const g = { t: u > 0.5 ? 'Solo úmido' : u > 0.12 ? 'Secando' : seco ? 'Parece seco' : 'Quase seco', label: seco ? (f.glassOk ? 'Apague o fogo e pese' : 'Confira com o vidro') : S.stir === 'frig' ? 'Mexendo' : 'Segure na espátula para mexer', k: 1 - u, z: seco ? 'ok' : '' };
+      if (f.idleStir > 4 && !seco) { g.z = 'alto'; g.label = 'Mexa: o fundo está esquentando demais'; }
+      if (f.dryT > 5) { g.z = 'alto'; g.label = 'Apague o fogo para não queimar os grãos'; }
+      return g;
+    }
+    function mexerGauge(c) { return c === 'frig' ? frigGauge() : { t: 'Mexendo', label: S.alc.burning ? 'A chama dura mais ' + Math.ceil(S.alc.dur - S.alc.burnT) + ' s' : '', k: 0, z: '' }; }
+    // olhar a frigideira acesa também mostra
+    function peek(tg) { return S.fog.lit && IT.frig.on === 'fog' && hasSoil(IT.frig) && (tg === 'frig' || tg === 'fog' || (tg === 'esp' && IT.esp.inC === 'frig')) ? frigGauge() : null; }
     function holdEnd(tg, hk) { if (hk.k === 'mexer') stir(null, false); }
 
     // ================================================= tempo
@@ -834,7 +846,7 @@
     reset();
     return {
       cadAction: cadAction,
-      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, holdStep: holdStep, holdEnd: holdEnd,
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, holdKind: holdKind, holdStep: holdStep, holdEnd: holdEnd, mexerGauge: mexerGauge, peek: peek,
       onPick: onPick, onDrop: onDrop, reading: reading, advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
       steps: steps, issues: issues, session: session, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, readings: function () { return lastR; }, infoText: infoText, conclude: conclude, results: results, speedyResult: speedyResult,
       fmt: fmt, FRIG_MIN: FRIG_MIN, W0: W0, KSP: KSP
