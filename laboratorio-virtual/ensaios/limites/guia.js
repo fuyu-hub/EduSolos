@@ -16,14 +16,12 @@
     }
     function passoLL(held) {
       const c = esp.carga, id = x.APS.filter(function (k) { return ST[k].sol; })[0], s = id && ST[id].sol;
-      if (c && c.de === 'resto') return ['Descarte na lixeira o solo já golpeado.', 'esp', 'lixo'];
       if (c && c.de === 'pasta') { const v = x.APS.filter(function (k) { return !ST[k].sol; })[0]; return v ? ['Leve a pasta à concha de um dos aparelhos.', 'esp', v] : ['Devolva a pasta à cápsula do LL.', 'esp', 'porcL']; }
       if (!s) return preparo('LL') || ['Com a espátula, pegue uma porção da pasta do LL.', 'esp', 'porcL'];
-      if (!s.liso) return ['Termine de espalhar a pasta na concha, até 10 mm no centro.', 'esp', id];
       if (!x.aberta(s)) return ['Com o cinzel, clique no aparelho e puxe para baixo, uma vez.', 'cinzel', id];
       if (!s.fim && s.n > 60) return ['A pasta está seca demais. Limpe a concha com a espátula.', 'esp', id];
       if (!s.fim) return [ST[id].motor ? 'Com a mão vazia, clique no aparelho elétrico e desligue quando fechar 13 mm.' : 'Com a mão vazia, clique no aparelho e golpeie até fechar 13 mm.', null, id];
-      return s.colhido ? ['Limpe a concha com a espátula.', 'esp', id] : ['Com a espátula, tire solo de junto da ranhura que fechou.', 'esp', id];
+      return s.colhido ? ['Devolva o resto da pasta à cápsula do LL e limpe a concha.', 'esp', id] : ['Com a espátula, tire solo de junto da ranhura que fechou.', 'esp', id];
     }
     function passoLP(held) {
       if (held && held.kind === 'bola') return held.st.quebrou && held.st.cedo ? ['Devolva os pedaços à cápsula do LP e junte água.', 'bola', 'porcP'] : ['Role a bolinha na placa de vidro até quebrar com 3 mm.', 'bola', 'vidro'];
@@ -74,13 +72,13 @@
       ]);
     }
     function boardSteps() { const s = steps(), d = function (a, b) { return { done: s[a].done && s[b == null ? a : b].done }; }; return [d(0), d(1), d(1), d(3), d(4, 5), d(6)]; }
-    function conchaTxt(st) { const s = st.sol; return !s ? 'Concha vazia. Leve a pasta com a espátula.' : !s.liso ? 'Falta espalhar a pasta.' : s.fim ? 'A ranhura fechou com ' + s.N + ' golpes.' : x.aberta(s) ? 'Ranhura aberta. Golpeie com a mão vazia.' : 'Pasta lisa. Abra a ranhura com o cinzel.'; }
+    function conchaTxt(st) { const s = st.sol; return !s ? 'Concha vazia. Leve a pasta com a espátula.' : s.fim ? 'A ranhura fechou com ' + s.N + ' golpes.' : x.aberta(s) ? 'Ranhura aberta. Golpeie com a mão vazia.' : 'Pasta lisa. Abra a ranhura com o cinzel.'; }
     function infoText(id) {
       const it = IT[id], st = ST[id];
       if (st) return [st.name, id === 'porcL' || id === 'porcP' ? x.estado(st.lim).t + '.' : x.APS.indexOf(id) >= 0 ? conchaTxt(st) : st.info || ''];
       switch (it.kind) {
         case 'pisseta': return ['Pisseta', 'Água destilada para as duas cápsulas de porcelana.'];
-        case 'esp': return ['Espátula', !it.carga ? 'Mistura a pasta, leva à concha e espalha.' : it.carga.de === 'LL' ? 'Com solo do ponto de ' + it.carga.N + ' golpes. Ponha numa cápsula.' : it.carga.de === 'resto' ? 'Com solo já golpeado. Descarte na lixeira.' : 'Com uma porção de pasta. Leve à concha.'];
+        case 'esp': return ['Espátula', !it.carga ? 'Mistura a pasta, leva à concha e espalha.' : it.carga.de === 'LL' ? 'Com solo do ponto de ' + it.carga.N + ' golpes. Ponha numa cápsula.' : 'Com uma porção de pasta. Leve à concha.'];
         case 'cinzel': return ['Cinzel', 'Abre a ranhura. Clique no aparelho com a pasta já lisa.'];
         case 'bola': return [it.name, it.st && it.st.quebrou ? (it.st.cedo ? 'Quebrou antes da hora. Devolva à cápsula do LP.' : 'Ponha numa cápsula da bandeja.') : 'Uns 10 g. Role na placa de vidro.'];
         case 'band_cap': return [it.name, (it.hot ? 'Quente; as alças são isoladas. ' : '') + x.usadas().length + ' de 10 cápsulas com solo.'];

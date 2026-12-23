@@ -155,7 +155,7 @@
 .ens-gauge .fx .g-liq,.ens-gauge .fx .g-cur,.ens-gauge .fx .g-tr,.ens-gauge svg:not(.fx) .g-fx{display:none}
 @media (max-width:560px){.ens-read .rd{flex-wrap:wrap;justify-content:center}}
 /* seta-guia fora da tela: a borda daquele lado acende em verde, devagar, para não piscar enquanto se vira */
-.ens-edge{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none!important;opacity:0;transition:opacity .2s;background:radial-gradient(ellipse 34% 46% at var(--ex,100%) var(--ey,50%),rgba(62,207,110,.6),rgba(62,207,110,.24) 45%,rgba(62,207,110,0) 100%)}
+.ens-edge{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none!important;opacity:0;transition:opacity .2s;background:radial-gradient(ellipse 13% 30% at var(--ex,100%) var(--ey,50%),rgba(62,207,110,.42),rgba(62,207,110,.14) 50%,rgba(62,207,110,0) 100%)}
 .ens-edge.on{opacity:1;transition:opacity .6s .5s}
 /* mostrador da vista de perto: menisco ampliado e temperatura */
 .ens-gauge{position:absolute;left:calc(50% + 150px);top:50%;transform:translateY(-50%);z-index:3;display:grid;justify-items:center;gap:4px;min-width:184px;padding:14px 16px;border-radius:16px;background:#101a22;color:#f1f4fb;pointer-events:none}
@@ -178,8 +178,8 @@
 .ens-dose span{font-size:14px;color:rgba(241,244,251,.8)}
 .ens-dose span:empty{display:none}
 .ens-dose.ok b{color:#5ef296}.ens-dose.alto b{color:#ffa17c}
-.ens-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none!important;opacity:0;transition:opacity .15s linear;background:linear-gradient(90deg,rgba(62,207,110,.62),rgba(62,207,110,0) 13%,rgba(62,207,110,0) 87%,rgba(62,207,110,.62)),linear-gradient(0deg,rgba(62,207,110,.5),rgba(62,207,110,0) 15%,rgba(62,207,110,0) 85%,rgba(62,207,110,.5))}
-.ens-glow.alto{background:linear-gradient(90deg,rgba(255,122,61,.62),rgba(255,122,61,0) 13%,rgba(255,122,61,0) 87%,rgba(255,122,61,.62)),linear-gradient(0deg,rgba(255,122,61,.5),rgba(255,122,61,0) 15%,rgba(255,122,61,0) 85%,rgba(255,122,61,.5))}
+.ens-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none!important;opacity:0;transition:opacity .15s linear;background:linear-gradient(90deg,rgba(62,207,110,.4),rgba(62,207,110,0) 9%,rgba(62,207,110,0) 91%,rgba(62,207,110,.4)),linear-gradient(0deg,rgba(62,207,110,.3),rgba(62,207,110,0) 15%,rgba(62,207,110,0) 85%,rgba(62,207,110,.3))}
+.ens-glow.alto{background:linear-gradient(90deg,rgba(255,122,61,.4),rgba(255,122,61,0) 9%,rgba(255,122,61,0) 91%,rgba(255,122,61,.4)),linear-gradient(0deg,rgba(255,122,61,.3),rgba(255,122,61,0) 15%,rgba(255,122,61,0) 85%,rgba(255,122,61,.3))}
 .ens-focus.ok button{background:#3ecf6e}
 /* trabalhando com a mão: só a peça, o mostrador e o que fazer */
 .quieto .ens-steps,.quieto .ens-clk,.quieto .ens-cadi,.quieto .ens-runi,.quieto .ens-held,.quieto .ens-tl,.quieto .ens-lcd,.quieto .ens-dica,.quieto .ens-hint:not(.warn):not(.ok){display:none}

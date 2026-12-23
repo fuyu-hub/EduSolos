@@ -17,14 +17,14 @@
     // ================================================= trecho 1: amostra, água, balança e bandeja de cápsulas
     const cad = grp(root3, 78, 72, Z); K.caderno(cad, 0, 0, 0);
     station('caderno', cad, [], { name: 'Caderno', anchor: [78, 72, Z + 2] });
-    // as duas metades da amostra, uma para cada limite. A do LL é maior: cada ponto gasta uma concha de pasta
+    // as duas metades da amostra, uma para cada limite. A do LL é maior, para misturar com folga
     [['porcL', 'LL', 122, 54, 1.45], ['porcP', 'LP', 392, 56, 1]].forEach(function (q) {
       const g = grp(root3, q[2], q[3], Z), m = soilM(false), c = LIM.capsulaPorcelana(d, g, { soilMat: m, label: q[1], scale: q[4] });
       station(q[0], g, [], { name: 'Cápsula de porcelana do ' + q[1], lip: 5.5 * q[4], k: q[4], anchor: [q[2], q[3], Z + 5.5 * q[4]], lim: q[1], nivel: c.nivel, mat: m });
     });
     // lixeira de solo, trazida para o lado da bancada
     const lixG = grp(root3, 32, 48, 0); root.EduSolosModels.mobiliario.lixeirasLab({ T: T, K: K, M: M, MT: MT }, lixG, { so: 'solo', aberta: true });
-    station('lixo', lixG, [], { name: 'Lixeira de solo', anchor: [32, 48, 53], info: 'Recebe a pasta já golpeada. Com a mão vazia, troca uma pasta que passou do ponto por solo seco.' });
+    station('lixo', lixG, [], { name: 'Lixeira de solo', anchor: [32, 48, 53], info: 'Com a mão vazia, um clique troca a pasta que passou do ponto por solo seco.' });
     const pisG = grp(root3, 150, 40, Z), pis = REC.pisseta({ T: T, M: M, MT: MT, put: P.put, lathe: P.lathe }, pisG, { label: 'Água destilada' });
     item('pisseta', 'pisseta', pisG, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.5, home0: [150, 40, Z], sockets: pis.sockets });
     const espG = grp(root3, 172, 74, Z); REC.espatula({ T: T, M: M, put: P.put }, espG, { scale: 1 }).position.y = 0.14;

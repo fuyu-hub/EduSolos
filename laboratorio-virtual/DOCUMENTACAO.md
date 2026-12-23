@@ -279,3 +279,10 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **LP:** o mostrador e as trincas dizem como está a pasta, e cada passada avisa quanto falta.
    - **Sala:** no ensaio 5, picnômetro, bomba, peneiramento, sedimentação, estufa, dessecador e café ficam na bancada da frente (`leva`, `SYS.lugar`, `SYS.FRENTE`).
    - **Na engine:** entrou `assistir`; saiu `ajuste`, que ficou sem uso. `pourer` aceita `min` como função.
+
+46. Versão 24 (23/12/2026), ajustes pelos prints:
+   - **Exterior:** no ensaio 5 o pátio sumia. As aberturas eram calculadas antes de a sala girar para a bancada de Caracterização. `testes/comum.js` agora confere isso em todos os ensaios.
+   - **Luz verde:** a borda de quem procura a seta ficou menor e mais fraca; a do ponto, mais fraca.
+   - **Pasta:** o resto da concha volta à cápsula do LL. A lixeira só troca a pasta que passou do ponto.
+   - **Concha:** espalhar virou animação. O solo escondido sob o latão não fura mais a concha com pontinhos.
+   - **Cinzel:** seguro pelo cabo, com a lâmina para longe.

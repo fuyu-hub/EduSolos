@@ -696,7 +696,7 @@
     function tickOutside(x, y) {
       if (!viewCam) return;
       if (!openings) {
-        g.updateMatrixWorld(true);
+        g.updateWorldMatrix(true, false);   // com os pais: na bancada de caracterização a sala inteira está girada
         openings = WIN.map(function (wy) { return new T.Box3(new T.Vector3(R.x1 - 20, 130, wy - 5), new T.Vector3(R.x1 + 20, 230, wy + WW + 5)); });
         openings.push(new T.Box3(new T.Vector3(d0 - 5, 0, R.y0 - 20), new T.Vector3(d1 + 5, DH + 5, R.y0 + 20)));
         openings.forEach(function (b) { b.applyMatrix4(g.matrixWorld); });
