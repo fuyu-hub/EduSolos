@@ -169,6 +169,13 @@ O `index.js` de um ensaio novo tem poucas linhas: chama `EduSolosShell.create(o,
 | Dica, seta-guia e aviso na borda da tela | `EduSolosSystems.guide` | uma função `next(held, posto)` que devolve `[dica, peça, alvo]` |
 | Balança que estabiliza e anota | `EduSolosSystems.balance` | `start`, `cancel`, `tick`, `disp` |
 | Pingar até o ponto certo | `EduSolosSystems.dropper` | `open({ tool, level, set, target, tol, ... })` |
+| Despejar aos poucos (líquido ou solo) | `EduSolosSystems.pourer`, `scoopPour` | `open({ tool, at, rate, min, max, level, add, gauge, ok, msg })` |
+| Ferramenta sobre uma superfície, guiada pelo cursor | `EduSolosSystems.surface` | `open({ tool, center, R, focus, pose, act, gauge, msg })` |
+| Juntar os gestos acima | `EduSolosSystems.sessions` | as regras devolvem `session` |
+| Solo e água numa malha | `engine/soil-plate.js` | `addSoil`, `addWater`, `stir`, `shake`, `wash`, `step`, `stats` |
+| Decantação por tamanho de grão | `EduSolosSystems.column` | `at(profundidade, h)`, `mean`, `clearTime` |
+| Leitura feita pelo aluno | `cb.onRead` | `{ title, unit, max, step, value, ok(lido) }` |
+| Mostrador ao olhar uma peça | regras | `peek(alvo, mão)` |
 | Itens, estações e solo da cena | `EduSolosSystems.sceneKit` | `item`, `station`, `soilMat` |
 | Mostrador ao lado da mira | `cb.onGauge` | `{ t, label }` ou `{ dy, tol }` |
 | Etapas | `EduSolosSystems.steps` | linhas `[texto, feitas, total]` |

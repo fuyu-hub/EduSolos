@@ -13,7 +13,6 @@
       plast: 'Não forma pasta: os grãos se soltam e escorrem com a água',
       plastDil: 'A água entrou no solo na hora; os grãos não fizeram pasta e escorrem', lavagem: 'saiu toda com a água', res: 0, pano: false,
       torrao: false, forca: 0, secoTxt: 'Não forma torrão seco: os grãos escorrem entre os dedos',
-      proTau: 1.2 / 3600,
       dilat: 'A água entrou no solo na hora; a superfície só escureceu', dilatK: 'entra',
       resumo: 'grãos visíveis e ásperos, a água entra e não faz pasta, não forma torrão seco e decanta em segundos'
     },
@@ -23,7 +22,6 @@
       plast: 'Pasta pouco plástica, que racha e se esfarela ao espalhar',
       plastDil: 'A água aflorou na superfície, brilhante; pasta pouco plástica, que racha', lavagem: 'saiu com a água, deixando um resíduo leve', res: 0.25, pano: false,
       torrao: true, forca: 0.3, secoTxt: 'Quebrou com pouca força e virou pó',
-      proTau: 3 / 60,
       dilat: 'A água aflorou na superfície, brilhante, e o solo desmanchou mais líquido', dilatK: 'aflora',
       resumo: 'sedoso ao tato, pasta que racha, torrão seco que vira pó, a água aflora e clareia em minutos'
     },
@@ -33,17 +31,22 @@
       plast: 'Pasta lisa e plástica, que se espalha como massa',
       plastDil: 'A água ficou por cima, turva nas bordas; pasta lisa e plástica, como massa', lavagem: 'a água não tirou; só saiu com o pano', res: 0.85, pano: true,
       torrao: true, forca: 0.92, secoTxt: 'Resistiu à pressão dos dedos sem quebrar (resistência seca muito alta)',
-      proTau: 2.5,
       dilat: 'A água ficou por cima, turva nas bordas; o solo quase não mudou', dilatK: 'fica',
       resumo: 'fino como talco, pasta plástica que só sai com o pano, torrão seco muito resistente e proveta turva por horas'
     }
+  };
+  // tamanhos de grão na proveta: [fração, velocidade de queda em cm/h]
+  const QUEDA = {
+    arenoso: [[0.88, 30000], [0.12, 9000]],
+    siltoso: [[0.4, 900], [0.5, 270], [0.1, 150]],
+    argiloso: [[0.1, 300], [0.35, 6], [0.55, 0.9]]
   };
   const TESTES = ['Cor e aspecto', 'Tato, a seco', 'Plasticidade e dilatância', 'Resistência a seco', 'Sedimentação na proveta'];
 
   function createTatRules(sc, an, hud, cb) {
     const L = sc.L, IT = sc.IT;
     const S = {};
-    let order = null, mixJob = null;
+    let order = null;
     function shuffle() {
       const ids = ['arenoso', 'siltoso', 'argiloso'];
       if (order) return order.slice();
@@ -52,12 +55,13 @@
     }
     function reset() {
       const ids = shuffle();
-      mixJob = null;   // uma mistura em curso não pode anotar no ensaio seguinte
+      sc.placa.prato.reset();
       Object.assign(S, {
         slots: { A: ids[0], B: ids[1], C: ids[2] }, h: 0, logs: [], issues: [], done: false,
         obs: { A: {}, B: {}, C: {} },
-        // placa: limpa; molhada; com solo seco; mistura (observar); pasta; com resíduo (pede o pano)
-        placa: { st: 'limpa', s: null, k: 0, ordem: null, agua: 0, pend: false },
+        // placa: limpa; molhada (só água); solo (em trabalho); pronta (já observada); residuo (pede o pano)
+        // sac: segundos sacudindo com a água no ponto; aviso: já avisou que encharcou
+        placa: { st: 'limpa', s: null, sac: 0, aviso: false, pend: false },
         pro: { A: {}, B: {}, C: {} },
         cls: { A: null, B: null, C: null }, warnLow: false
       });
@@ -90,92 +94,75 @@
     function regrab(it) { cb.onRegrab(it); }
 
     // ================================================= a placa de cerâmica
-    // estados: limpa; molhada (só água); seco (solo seco); mistura (a água e o solo se encontrando, só observar);
-    // pasta (o que ficou da mistura, mostra a plasticidade); residuo (argila grudada depois da pia, pede o pano)
-    function showPlaca() {
-      const pl = S.placa, v = sc.placa, id = pl.s ? S.slots[pl.s] : null;
-      v.dry.visible = pl.st === 'seco' || pl.st === 'mistura';
-      v.heap.visible = false;
-      v.wet.visible = pl.st === 'pasta' || (pl.st === 'mistura' && pl.ordem === 'soloNaAgua');
-      v.water.visible = pl.st === 'molhada' || pl.st === 'mistura' || (pl.st === 'pasta' && pl.agua > 0);
-      v.turb.visible = pl.st === 'mistura' || (pl.st === 'pasta' && pl.agua > 0);
-      v.res.visible = pl.st === 'residuo';
-      if (id) {
-        sc.paint(v.dry.material, id);
-        v.wetM.map = sc.wetTex[id]; v.wetM.needsUpdate = true;
-        v.resM.color.copy(sc.soilCol(id));
-        v.turbM.color.copy(sc.soilCol(id));
-        v.wetM.shininess = id === 'argiloso' ? 60 : id === 'siltoso' ? 14 : 4;
-        v.wetM.specular.setScalar(id === 'argiloso' ? 0.35 : 0.06);
-      }
-      if (pl.st === 'seco') { v.dry.material.color.setScalar(1); const r = 2 + 7.5 * pl.k; v.dry.scale.set(r, 1, r * 0.85); }
-      if (pl.st === 'pasta') { v.wet.scale.set(9, 1, 7.2); if (pl.agua > 0) { v.waterM.opacity = pl.agua; v.water.scale.set(9.4, 1, 8); } }
-      if (pl.st === 'molhada') { v.water.scale.set(9, 1, 9); v.waterM.opacity = 0.45; }
-    }
-    // solo seco na placa: o monte que caiu da concha se abre (é o primeiro passo da plasticidade e dilatância)
-    function spreadDry(k, done) {
+    // O solo e a água são simulados (engine/soil-plate.js). A pessoa molha onde e quanto quer, amassa com a espátula e
+    // sacode a placa. A observação sai quando o solo foi molhado, amassado no ponto e sacudido.
+    const PR = sc.placa.prato, PLT = root.EduSolosSoilPlate, SYS = root.EduSolosSystems;
+    const MIN = { sat: 0.45, pasta: 0.45, sac: 1.2 };
+    function showPlaca() { sc.placa.res.visible = S.placa.st === 'residuo'; }
+    function placaCentro() { const p = sc.posOf(IT.placa); return [p[0], p[1], p[2] + sc.placa.topZ]; }
+    function porSolo(k, x, z, v) {
       const pl = S.placa;
-      pl.st = 'seco'; pl.s = k; pl.k = 0; showPlaca();
-      if (cb.sound) cb.sound('rub', P(k).som);
-      an.anim(1.4, function (u) { pl.k = an.sm(u); showPlaca(); sc.placa.dry.rotation.y = u * 0.8; }, function () {
-        if (cb.sound) cb.sound('stop');
-        hud.toast('Solo seco da amostra ' + k + ' na placa. Jogue água com a pisseta e observe.', 'ok');
-        if (done) done();
+      if (!pl.s) { const id = S.slots[k]; pl.s = k; PR.setSoil(id, sc.soilCol(id), sc.soilTex[id]); sc.placa.resM.color.copy(sc.soilCol(id)); }
+      pl.st = 'solo'; PR.addSoil(x, z, v); showPlaca();
+    }
+    function feito() { const q = PR.stats(), pl = S.placa; return { agua: q.sat >= MIN.sat || q.livre > 0.35 * q.solo, pasta: q.pasta >= MIN.pasta, sac: pl.sac >= MIN.sac, q: q }; }
+    function placaGauge() { const q = PR.stats(); return { t: PLT.estado(q), label: q.solo < 5 ? 'Água na placa' : q.pasta < 0.05 ? 'Solo na placa' : 'Amassado: ' + Math.round(Math.min(1, q.pasta / 0.8) * 100) + ' %' }; }
+    function tickPlaca(dt) {
+      PR.step(dt);
+      const pl = S.placa;
+      if (pl.st !== 'solo') return;
+      const f = feito();
+      if (!pl.aviso && f.q.excesso > 0.6 && f.q.pasta > 0.1) { pl.aviso = true; hud.toast('Água demais: o solo virou lama. Ponha mais solo da mesma amostra ou continue amassando.'); }
+      if (!f.agua || !f.pasta || !f.sac) return;
+      const p = P(pl.s);
+      pl.st = 'pronta'; pl.pend = true;
+      hud.showInfo(['Amostra ' + pl.s + ': plasticidade e dilatância', p.plastDil + '. Leve a placa à pia para lavar.'], 8);
+      rec(pl.s, 3, p.plastDil);
+    }
+    const surf = SYS.surface({ T: sc.mats.T, an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
+      onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: regrab });
+    const session = SYS.sessions([surf]);
+    function vista(label) { const c = placaCentro(); return { label: label, eye: [c[0], c[1] + 25, c[2] + 31], at: [c[0], c[1] + 1, c[2]] }; }
+    // pisseta: o frasco fica do lado da pessoa e o jato cai onde está o cursor
+    function molhar(it) {
+      const c = placaCentro(), TILT = 0.5;
+      surf.open({
+        tool: it, center: c, R: PR.R - 1, focus: vista('Segure o clique para molhar'), height: PR.height, snd: 'rub', sndA: 'suave', gauge: placaGauge,
+        pose: function (h, p) { h.g.rotation.set(0, Math.PI / 2, -TILT); h.g.position.set(p[0] + 2, Math.max(sc.Z + 2.4, c[2] - 9), p[1] + 21); },
+        act: function (x, z, vx, vz, dt) {
+          an.pourStream(an.lipW(it), [c[0] + x, c[1] + z, c[2] + PR.height(x, z)], 0.5, { color: '#bce4ff', radius: 0.16, opacity: 0.6, arc: 1.2 });
+          PR.addWater(x, z, 7 * dt);
+          if (S.placa.st === 'limpa') { S.placa.st = 'molhada'; showPlaca(); }
+        },
+        msg: { start: 'Segure o clique para jogar água aos poucos. O cursor escolhe onde.' }
       });
     }
-    // a água e o solo se encontram na placa, em qualquer ordem: a pessoa só observa (uns 6 s).
-    // Areia: a água entra logo e os grãos não fazem pasta. Silte: a água aflora, brilhante. Argila: a água fica
-    // por cima, turva, e a pasta é lisa. No fim fica a pasta, que vai à pia.
-    function stepMistura(dt) {
-      if (!mixJob) return;
-      const j = mixJob, pl = S.placa, v = sc.placa, kind = j.kind;
-      j.t += dt;
-      const u = Math.min(1, j.t / j.dur);
-      if (j.ordem === 'soloNaAgua') {
-        const r = 2 + 7.5 * an.sm(Math.min(1, u * 2.5));
-        v.dry.scale.set(r, 1, r * 0.85); v.wet.scale.set(r * 0.9, 1, r * 0.72);
-        v.water.scale.set(9.4, 1, 8.6);
-      } else {
-        const spreadW = 3 + 6.5 * Math.min(1, u * 2);
-        v.water.scale.set(spreadW, 1, spreadW * 0.85);
-      }
-      let op;
-      if (kind === 'entra') op = 0.55 * Math.max(0, 1 - u * 4);
-      else if (kind === 'aflora') op = u < 0.3 ? 0.5 * (1 - u / 0.3) : 0.7 * Math.min(1, (u - 0.3) / 0.4);
-      else op = 0.6;
-      const shinePulse = kind === 'aflora' && u > 0.3 ? 0.12 * Math.sin((u - 0.3) * 18) : 0;
-      v.waterM.opacity = Math.min(0.85, Math.max(0, op + shinePulse));
-      v.waterM.shininess = kind === 'aflora' ? 175 : 90;
-      v.turbM.opacity = kind === 'fica' ? 0.52 * u : kind === 'aflora' ? 0.35 * Math.max(0, u - 0.3) : 0;
-      if (kind === 'fica') v.wet.scale.y = 1 + 0.35 * an.sm(u);
-      const wetK = kind === 'entra' ? Math.min(1, u * 4) : kind === 'aflora' ? Math.min(1, u * 1.6) : 0.25 * u;
-      v.dry.material.color.setScalar(1 - 0.4 * wetK);
-      if (kind === 'aflora') v.dry.scale.set(9.5 * (1 + 0.15 * u), 1, 8 * (1 + 0.15 * u));
-      if (u >= 1) {
-        mixJob = null;
-        pl.st = 'pasta'; pl.agua = kind === 'entra' ? 0 : kind === 'aflora' ? 0.5 : 0.55;
-        showPlaca();
-        hud.showInfo(['Amostra ' + j.k + ': plasticidade e dilatância', j.p.plastDil + '. Leve a placa à pia para lavar.'], 8);
-        rec(j.k, 3, j.p.plastDil);
-        pl.pend = true;
-      }
+    // espátula: a ponta segue o cursor; segurando, amassa
+    function amassar(it) {
+      const c = placaCentro();
+      surf.open({
+        tool: it, center: c, R: PR.R - 1.4, focus: vista('Segure o clique e mova para amassar'), height: function () { return 0; }, snd: 'rub', sndA: 'suave', gauge: placaGauge,
+        pose: function (h, p, on) {
+          const y = on ? 0.25 : 2.2, L = 7.6, tl = 0.5;   // cabo (+x) virado para a pessoa
+          h.g.rotation.set(0, -Math.PI / 2, tl);
+          h.g.position.set(p[0], c[2] + y + L * Math.sin(tl) - 0.5, p[1] + L * Math.cos(tl));
+        },
+        act: function (x, z, vx, vz, dt) { PR.stir(x, z, vx, vz, dt); },
+        msg: { start: 'Segure o clique e mova o mouse para amassar o solo com a água.' }
+      });
     }
-    function mistura(k, ordem) {
-      const pl = S.placa, p = P(k), v = sc.placa, kind = p.dilatK;
-      pl.st = 'mistura'; pl.s = k; pl.ordem = ordem; pl.k = 1; showPlaca();
-      v.dry.material.color.setScalar(1);
-      if (ordem === 'soloNaAgua') { v.dry.scale.set(2, 1, 1.7); v.wet.scale.set(1, 1, 0.8); }
-      else v.dry.scale.set(9.5, 1, 8.1);
-      hud.toast('Observe o que a água faz com o solo.', 'info');
-      // Executa em segundo plano sem travar o jogador (fim do soft-lock)
-      mixJob = { k: k, p: p, kind: kind, ordem: ordem, t: 0, dur: 3.2 };
+    // sacudir a placa na mão: no silte a água aflora, brilhante
+    function sacudir(dt) {
+      PR.shake(dt);
+      const f = feito();
+      if (f.agua && f.pasta) S.placa.sac += dt;
+      return placaGauge();
     }
     // lavar a placa na pia: sobe acima da cuba em arco limpo, inclina sob o jato com zoom suave e volta à bancada
     function lavar(it) {
       const pl = S.placa, k = pl.s, p = k ? P(k) : null;
       const a = sc.ST.pia.anchor, p0 = sc.posOf(it);
       const pos = [a[0], a[1] + 2.5, sc.Z + 6.5];
-      const v = sc.placa;
       let aguaTocou = false;
       an.seq([
         [0.42, function (u) {
@@ -188,11 +175,7 @@
           if (!aguaTocou && cb.sound) { aguaTocou = true; cb.sound('agua', 'torneira'); }
           sc.setPos(it, pos[0] + Math.sin(u * 10) * 1.4, pos[1] + Math.cos(u * 8) * 0.8, pos[2]);
           it.g.rotation.set(0.28, 0, Math.sin(u * 12) * 0.08);
-          const fade = Math.max(0, 1 - u * 1.6);
-          v.dry.visible = v.dry.visible && fade > 0.05;
-          v.wet.visible = v.wet.visible && fade > 0.05;
-          v.heap.visible = false; v.turb.visible = v.turb.visible && fade > 0.05;
-          v.water.visible = false;
+          PR.wash(0.016);
         }],
         [0.26, function (u) {
           sc.jet.visible = false;
@@ -202,7 +185,8 @@
         }]
       ], function () {
         sc.jet.visible = false;
-        const wet = pl.st === 'pasta' || pl.st === 'molhada';
+        const wet = PR.stats().livre + PR.stats().poros > 1 || pl.pend;
+        PR.reset();
         if (p && wet && p.pano) {
           pl.st = 'residuo'; showPlaca(); sc.placa.resM.opacity = 0.65;
           hud.toast('A água não tirou: a argila ficou grudada na placa. Pegue o pano e passe na placa.', 'ok');
@@ -213,6 +197,7 @@
         }
         if (k && pl.pend) { rec(k, 3, p.plastDil + '; na lavagem, ' + p.lavagem); pl.pend = false; }
         if (pl.st === 'limpa') pl.s = null;
+        pl.sac = 0; pl.aviso = false;
         an.glide(it, it.home0, [0, 0, 0], 0.38, function () { if (cb.sound) cb.sound('ceramica'); });
       });
     }
@@ -243,16 +228,15 @@
     }
 
     // ================================================= provetas
-    function proTurb(k) {
-      const st = S.pro[k];
-      if (st.t0 == null) return st.shaking ? 1 : 0;
-      return Math.exp(-(S.h - st.t0) / P(k).proTau);
-    }
+    const COL = {}; Object.keys(QUEDA).forEach(function (id) { COL[id] = SYS.column(QUEDA[id], sc.PROV[0].wH); });
+    function col(k) { return COL[S.slots[k]]; }
+    function tempo(k) { const st = S.pro[k]; return st.t0 == null ? 0 : S.h - st.t0; }
+    function proTurb(k) { const st = S.pro[k]; return st.t0 == null ? (st.shaking ? 1 : 0) : col(k).mean(tempo(k)); }
     function proText(k) {
       const st = S.pro[k];
       if (st.t0 == null) return null;
-      const tau = P(k).proTau, tc = tau * Math.log(1 / 0.08), dt = S.h - st.t0;
-      if (dt >= tc) return 'Clareou em ' + hm(tc) + (tc < 0.002 ? ': os grãos foram logo para o fundo' : '');
+      const tc = col(k).clearTime(0.08), dt = tempo(k);
+      if (dt >= tc) return 'Clareou em ' + hm(tc) + (tc < 0.003 ? ': os grãos foram logo para o fundo' : '');
       return 'Ainda turva depois de ' + hm(dt);
     }
     function showPro() {
@@ -260,15 +244,9 @@
         const st = S.pro[pv.k];
         pv.sed.visible = !!st.soil;
         const tb = proTurb(pv.k);
-        const settled = 1 - tb;
-        const kind = P(pv.k).dilatK; // 'entra'=areia, 'aflora'=silte, 'fica'=argila
-        pv.turbM.opacity = 0.88 * tb;
-        if (pv.turbLowM && pv.turbLow) {
-          // faixa inferior mais densa assenta primeiro em areia/silte e permanece em suspensão na argila
-          const lowTb = Math.min(1, tb * 1.25);
-          pv.turbLowM.opacity = st.soil && (st.shaking || st.t0 != null) ? 0.55 * lowTb : 0;
-          pv.turbLow.scale.y = Math.max(0.15, 0.35 + 0.65 * lowTb);
-        }
+        const settled = 1 - tb, kind = P(pv.k).dilatK, c = col(pv.k), t = tempo(pv.k), ativa = st.shaking || st.t0 != null;
+        const ck = !ativa ? 'x' : st.shaking ? 's' : Math.round(t * 7200);   // só redesenha quando muda
+        if (pv.ck !== ck) { pv.ck = ck; pv.setTurb(function (z) { return !ativa ? 0 : st.shaking ? 1 : c.at(z, t); }); }
         const baseH = st.t0 == null && !st.shaking ? 1.6 : (kind === 'entra' ? 1.6 + 1.55 * settled : kind === 'aflora' ? 1.2 + 0.95 * settled : 0.85 + 0.65 * settled);
         pv.sed.scale.y = baseH;
         pv.sed.position.y = 1.05 + baseH * 0.5;
@@ -283,7 +261,7 @@
         }
         pv.stop.visible = !!st.shaking;
         if (st.t0 != null) {
-          const dt = S.h - st.t0, tc = P(pv.k).proTau * Math.log(1 / 0.08);
+          const dt = S.h - st.t0, tc = col(pv.k).clearTime(0.08);
           if (dt >= Math.min(tc, 0.25)) {
             const tx = proText(pv.k);
             if (S.obs[pv.k][5] !== tx) rec(pv.k, 5, tx);   // só quando o texto muda, não a cada quadro
@@ -412,6 +390,7 @@
 
     // ================================================= o que acontece ao usar um objeto num alvo
     function placaState() { return S.placa.st; }
+    function podeSolo(k) { const pl = S.placa; return pl.st === 'limpa' || pl.st === 'molhada' || (pl.st === 'solo' && pl.s === k && PR.stats().solo < 140); }
     function resolve(it, tg) {
       if (!it || !tg) return null;
       const st = sc.ST[tg], ti = IT[tg];
@@ -423,10 +402,8 @@
       if (it.kind === 'punhado') {
         if ((tg.indexOf('band:') === 0 || tg.indexOf('tor:') === 0) && k === it.letter) return { label: 'Devolver o punhado à bacia ' + k, go: function () { returnPun(it); } };
         if (tg === 'placa') {
-          const ps = placaState(), kk = it.letter;
-          if (ps === 'limpa' || ps === 'molhada') return { label: ps === 'limpa' ? 'Pôr o punhado seco na placa' : 'Pôr o punhado na placa molhada', go: function () {
-            dropPun(it, function () { if (ps === 'limpa') spreadDry(kk); else mistura(kk, 'soloNaAgua'); });
-          } };
+          const kk = it.letter;
+          if (podeSolo(kk)) return { label: 'Pôr o punhado na placa', go: function () { dropPun(it, function () { porSolo(kk, 0, 0, 55); }); } };
           return { label: 'Lave a placa antes', msg: 'A placa está suja. Leve a placa à pia para lavar antes de pôr outra amostra.' };
         }
         if (tg.indexOf('pro:') === 0) return { label: 'Use a concha', msg: 'Para levar solo à proveta, use a concha.' };
@@ -446,12 +423,9 @@
         }
         if (!c) return tg === 'placa' || tg.indexOf('pro:') === 0 ? { label: 'A concha está vazia', msg: 'Pegue antes um punhado de uma das amostras (A, B ou C).' } : null;
         if (tg === 'placa') {
-          const ps = placaState();
-          if (ps === 'limpa') return { label: 'Pôr o solo seco na placa', go: function () {
-            an.pourTo(it, top('placa'), { lot: S.slots[c], dur: 0.55, mid: function () { it.load = null; it.show(); spreadDry(c); }, done: function () { regrab(it); } });
-          } };
-          if (ps === 'molhada') return { label: 'Pôr o solo na placa molhada', go: function () {
-            an.pourTo(it, top('placa'), { lot: S.slots[c], dur: 0.55, mid: function () { it.load = null; it.show(); mistura(c, 'soloNaAgua'); }, done: function () { regrab(it); } });
+          if (podeSolo(c)) return { label: S.placa.s ? 'Pôr mais solo na placa' : 'Pôr solo na placa', go: function () {
+            let v0 = 0;
+            an.pourTo(it, top('placa'), { lot: S.slots[c], dur: 0.8, onProgress: function (u) { porSolo(c, 0, 0, 55 * (u - v0)); v0 = u; }, mid: function () { it.load = null; it.show(); }, done: function () { regrab(it); } });
           } };
           return { label: 'Lave a placa antes', msg: 'A placa está suja. Leve a placa à pia para lavar antes de pôr outra amostra.' };
         }
@@ -469,12 +443,8 @@
       }
       if (it.kind === 'pisseta') {
         if (tg === 'placa') {
-          const ps = placaState(), pl = S.placa;
-          if (ps === 'limpa') return { label: 'Molhar a placa', go: function () { an.squirt(it, top('placa'), { mid: function () { pl.st = 'molhada'; showPlaca(); }, done: function () { if (cb.onReturn) cb.onReturn(it); else regrab(it); hud.toast('Placa molhada. Ponha um punhado de uma amostra com a concha e observe.', 'ok'); } }); } };
-          if (ps === 'seco') return { label: 'Jogar água no solo seco', go: function () { an.squirt(it, top('placa'), { dur: 1.1, mid: function () { mistura(pl.s, 'aguaNoSolo'); }, done: function () { if (cb.onReturn) cb.onReturn(it); else regrab(it); } }); } };
-          if (ps === 'molhada') return { label: 'A placa já está molhada', msg: 'Agora ponha um punhado de uma amostra com a concha.' };
-          if (ps === 'mistura') return { label: 'Observe a placa', msg: 'Espere e observe o que a água faz com o solo.' };
-          return { label: 'Lave a placa na pia', msg: 'A placa está suja. Leve a placa à pia.' };
+          if (placaState() === 'residuo') return { label: 'Passe o pano', msg: 'A placa está com argila grudada. Passe o pano antes.' };
+          return { label: 'Molhar aos poucos', go: function () { molhar(it); } };
         }
         if (tg.indexOf('pro:') === 0) return { label: 'A proveta já tem água', msg: 'As provetas já estão com 200 mL de água.' };
         if (tg.indexOf('band:') === 0 || tg.indexOf('tor:') === 0) return { label: 'Não molhe a amostra', msg: 'A água vai na placa. As amostras ficam secas.' };
@@ -484,10 +454,14 @@
         if (tg === 'pia') {
           if (S.placa.st === 'limpa') return { label: 'A placa já está limpa', msg: 'A placa já está limpa. Devolva ao lugar (Q) ou solte na bancada.' };
           if (S.placa.st === 'residuo') return { label: 'Passe o pano', msg: 'A água não tira essa película. Pegue o pano e passe na placa.' };
-          if (S.placa.st === 'mistura') return { label: 'Observe antes', msg: 'Espere a água e o solo se acomodarem antes de lavar.' };
           return { label: 'Lavar a placa na pia', go: function () { lavar(it); } };
         }
         return null;
+      }
+      if (it.kind === 'esp') {
+        if (tg !== 'placa') return null;
+        if (S.placa.st !== 'solo' && S.placa.st !== 'pronta') return { label: 'Ponha solo antes', msg: 'Ponha solo na placa antes de amassar.' };
+        return { label: 'Amassar o solo', go: function () { amassar(it); } };
       }
       if (it.kind === 'pano') {
         if (tg === 'placa') {
@@ -526,8 +500,9 @@
       return false;
     }
     // segurar o clique com algo na mão
-    function heldHoldKind(it) {
+    function heldHoldKind(it, tg) {
       if (!it) return null;
+      if (it.kind === 'placa' && tg !== 'pia' && (S.placa.st === 'solo' || S.placa.st === 'pronta')) return { k: 'sacudir', dur: 2 };
       if (it.kind === 'proveta' && S.pro[it.letter].soil) return { k: 'agitar', dur: 1.2, label: '' };
       if (it.kind === 'torrao' && it.tor && !it.tor.broken) return { k: 'apertar', dur: 2.4, label: '' };
       if (it.kind === 'punhado') return { k: 'esfregar', dur: 2.2, label: '' };
@@ -536,7 +511,7 @@
 
     // ================================================= tempo
     function advance(dh) { S.h += dh; showPro(); }
-    function tickReal(dt) { stepMistura(dt); advance(dt / 3600); }
+    function tickReal(dt) { tickPlaca(dt); session.tick(dt); advance(dt / 3600); }
     function clockInfo() {
       const rows = [];
       L.forEach(function (k) { if (S.pro[k].t0 != null) rows.push(['Proveta ' + k, proTurb(k) < 0.08 ? 'clara' : 'turva']); });
@@ -551,30 +526,44 @@
     // ================================================= passo a passo, dica e problemas
     function count(n) { return L.filter(function (k) { return S.obs[k][n]; }).length; }
     const STEPS = ['Pegar um punhado de cada bacia e observar cor e aspecto', 'Esfregar o punhado entre os dedos',
-      'Misturar solo e água na placa e lavar na pia', 'Apertar um torrão seco de cada amostra', 'Pôr solo nas provetas, agitar e esperar decantar'];
+      'Molhar, amassar e sacudir o solo na placa e lavar na pia', 'Apertar um torrão seco de cada amostra', 'Pôr solo nas provetas, agitar e esperar decantar'];
     function steps() {
       return root.EduSolosSystems.steps(STEPS.map(function (t, i) { return [t, count(i + 1), 3]; })
         .concat([['Classificar as amostras no caderno', S.done ? 3 : Math.min(2, L.filter(function (k) { return S.cls[k]; }).length), 3]]));
     }
     function issues() { return S.issues.slice(); }
     // o próximo passo: [dica, peça a pegar, onde usar]
+    // olhar a proveta agitada mostra a coluna ampliada
+    function peek(tg, held) {
+      const id = held && held.kind === 'proveta' ? held.id : tg, k = id && id.indexOf('pro:') === 0 ? id.slice(4) : null;
+      if (!k || S.pro[k].t0 == null) return null;
+      const c = col(k), t = tempo(k), H = sc.PROV[0].wH, fx = [];
+      for (let i = 0; i < 16; i++) fx.push(c.at((i + 0.5) / 16 * H, t));
+      const s = root.EduSolosSoil.get(S.slots[k]);
+      return { bands: fx, fundo: 4 + 30 * (1 - c.mean(t)), cor: s.cor, t: 'Proveta ' + k, label: hm(t) + ' depois de agitar' };
+    }
     function next(held) {
       if (S.done) return ['Identificação concluída. Esc abre o menu para sair ou refazer.', null, null];
       const pl = S.placa, falta = function (n) { return L.filter(function (q) { return !S.obs[q][n]; })[0]; };
       const comSolo = function (k, alvo) { return IT.concha.load ? alvo : 'band:' + k; };
       if (held && held.kind === 'torrao') return ['Segure o clique para apertar o torrão.', null, null];
       if (held && held.kind === 'punhado') return S.obs[held.letter][2] ? ['Clique na bacia ' + held.letter + ' (ou Q) para devolver o punhado.', null, 'band:' + held.letter] : ['Segure o clique e mova o mouse para os lados para esfregar.', null, null];
-      if (pl.st === 'mistura') return ['Observe o que a água faz com o solo na placa.', null, 'placa'];
-      if (pl.st === 'pasta') return ['Leve a placa à pia para lavar e ver se a amostra ' + pl.s + ' gruda.', 'placa', 'pia'];
+      if (session.active()) return ['Segure o clique e mova o mouse sobre a placa. Esc ou botão direito sai.', null, null];
+      if (pl.st === 'pronta') return ['Leve a placa à pia para lavar e ver se a amostra ' + pl.s + ' gruda.', 'placa', 'pia'];
       if (pl.st === 'residuo') return ['Passe o pano na placa para tirar a argila grudada.', 'pano', 'placa'];
-      if (pl.st === 'seco') return ['Com a pisseta, jogue água no solo seco da placa.', 'pisseta', 'placa'];
       if (pl.st === 'molhada') return ['Com a concha, ponha solo na placa molhada.', 'concha', comSolo(falta(3) || 'A', 'placa')];
+      if (pl.st === 'solo') {
+        const f = feito();
+        if (!f.agua) return ['Com a pisseta, molhe o solo aos poucos.', 'pisseta', 'placa'];
+        if (!f.pasta) return ['Com a espátula, amasse o solo com a água.', 'esp', 'placa'];
+        return ['Pegue a placa e segure o clique para sacudir. Veja se a água aflora.', 'placa', null];
+      }
       if (L.some(function (k) { return S.pro[k].shaken && !S.obs[k][5]; }) && !(held && held.kind === 'proveta')) return ['Passe o tempo (R) e veja a proveta clarear.', null, null];
       for (let n = 1; n <= TESTES.length; n++) {
         const k = falta(n);
         if (!k) continue;
         if (n < 3) return ['Pegue um punhado da bacia ' + k + ' e segure o clique para esfregar.', null, 'band:' + k];
-        if (n === 3) return ['Ponha solo da amostra ' + k + ' na placa e jogue água com a pisseta, em qualquer ordem.', 'concha', comSolo(k, 'placa')];
+        if (n === 3) return ['Com a concha, ponha solo da amostra ' + k + ' na placa.', 'concha', comSolo(k, 'placa')];
         if (n === 4) return ['Clique no pote da amostra ' + k + ' para testar a resistência a seco.', null, 'pot:' + k];
         if (S.pro[k].soil) return ['Pegue a proveta ' + k + ' e segure o clique para agitar.', null, 'pro:' + k];
         return ['Com a concha, leve solo da amostra ' + k + ' à proveta ' + k + '.', 'concha', IT.concha.load === k ? 'pro:' + k : 'band:' + k];
@@ -586,10 +575,11 @@
       const it = IT[id], st = sc.ST[id];
       if (it && it.kind === 'concha') return ['Concha', it.load ? 'Com um punhado da amostra ' + it.load + '.' : 'Vazia. Pega um punhado de uma amostra.'];
       if (it && it.kind === 'pisseta') return ['Pisseta', 'Água destilada para a placa.'];
+      if (it && it.kind === 'esp') return ['Espátula', 'Leve à placa para amassar o solo com a água.'];
       if (it && it.kind === 'pano') return ['Pano', 'Tira da placa o que a água não tira.'];
       if (it && it.kind === 'torrao') return ['Torrão seco da amostra ' + it.letter, 'Segure o clique para apertar.'];
       if (it && it.kind === 'punhado') return ['Punhado da amostra ' + it.letter, 'Segure o clique para esfregar e ver os grãos de perto.'];
-      if (it && it.kind === 'placa') return ['Placa de cerâmica', ({ limpa: 'Limpa e seca.', molhada: 'Molhada. Ponha um punhado com a concha.', seco: 'Com solo seco da amostra ' + S.placa.s + '. Jogue água com a pisseta.', mistura: 'A água e o solo se acomodando. Observe.', pasta: 'Com a pasta da amostra ' + S.placa.s + '. Lave na pia.', residuo: 'Com argila grudada. Passe o pano.' })[S.placa.st]];
+      if (it && it.kind === 'placa') return ['Placa de cerâmica', ({ limpa: 'Limpa e seca.', molhada: 'Molhada. Ponha solo com a concha.', solo: 'Com a amostra ' + S.placa.s + '. Molhe, amasse e segure o clique para sacudir.', pronta: 'Com a amostra ' + S.placa.s + ' já observada. Lave na pia.', residuo: 'Com argila grudada. Passe o pano.' })[S.placa.st]];
       if (it && it.kind === 'proveta') return ['Proveta ' + it.letter, S.pro[it.letter].soil ? 'Com solo e 200 mL de água. Segure o clique para agitar.' : '200 mL de água. Ponha um punhado da amostra ' + it.letter + '.'];
       if (st && id.indexOf('pot:') === 0) return [st.name, P(st.letter).torrao ? 'Torrões secos da amostra ' + st.letter + '. Clique para pegar e segure para apertar.' : 'Grãos soltos da amostra ' + st.letter + ' (sem torrões). Clique para registrar.'];
       if (st && st.letter) return [st.name, 'Clique para pegar um punhado; a concha também pega.'];
@@ -627,7 +617,7 @@
       shakeStart: shakeStart, shakeEnd: shakeEnd,
       pickTor: pickTor, returnTor: returnTor, squeeze: squeeze, squeezeEnd: squeezeEnd, pickPun: pickPun, rubOpen: rubOpen, rubDone: rubDone, putBack: putBack,
       advance: advance, tickReal: tickReal, clockInfo: clockInfo, timeSugs: timeSugs, hm: hm,
-      steps: steps, issues: issues, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, setCls: setCls, conclude: conclude,
+      steps: steps, issues: issues, session: session, sacudir: sacudir, peek: peek, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, setCls: setCls, conclude: conclude,
       proText: proText, nDone: nDone, setOrder: function (o) { order = o; }, PROPS: PROPS, TESTES: TESTES, NOMES: NOMES
     };
   }

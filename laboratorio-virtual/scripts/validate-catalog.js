@@ -56,6 +56,7 @@ const CORE_SCRIPTS = [
   'engine/coffee.js',
   'engine/assay-runner.js',
   'engine/systems.js',
+  'engine/soil-plate.js',
   'engine/assay-shell.js',
   'scenes/labroom.layout.js',
   'engine/labroom.js',

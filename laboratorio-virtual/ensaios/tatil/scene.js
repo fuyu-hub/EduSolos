@@ -150,39 +150,17 @@
     const placaG = grp(root3, 156, 50, Z);
     const _placa = root.EduSolosModels.recipientes.placaCeramica({ T: T, M: M, MT: MT, cyl: cyl, put: put }, placaG);
     const PZ = _placa.topZ;
-    // Geometria orgânica irregular para solo espalhado e pasta na placa cerâmica (sem disco geométrico perfeito)
-    function makeIrregularPlateSoil(h, sSeed) {
-      const geo = new T.CylinderGeometry(1, 1.06, h, 36, 3);
-      geo.translate(0, h * 0.5, 0);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const r = Math.hypot(x, z);
-        const ang = Math.atan2(z, x);
-        const lobe = 1.0 + 0.17 * Math.sin(ang * 3 + sSeed) + 0.11 * Math.cos(ang * 5 - sSeed * 1.4) + 0.06 * Math.sin(ang * 7 + sSeed * 0.7);
-        pos.setX(i, x * lobe);
-        pos.setZ(i, z * lobe);
-        if (y > h * 0.2) {
-          const dome = Math.max(0.15, 1 - 0.55 * r * r);
-          const bump = 0.28 * h * (Math.sin(x * 5.2 + z * 3.8 + sSeed) * Math.cos(x * 3.1 - z * 6.4));
-          pos.setY(i, Math.max(0.05, y * (0.65 + 0.75 * dome) + bump));
-        }
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
-    const plDry = new T.Mesh(makeIrregularPlateSoil(0.55, 1.1), soilM()); plDry.position.y = PZ; plDry.visible = false; put(placaG, plDry);
-    const plHeapM = soilM();
-    const plHeap = new T.Mesh(makeIrregularPlateSoil(2.15, 2.3), plHeapM); plHeap.scale.set(4.5, 1, 4.1); plHeap.position.y = PZ; plHeap.visible = false; put(placaG, plHeap);
-    const plWetM = new T.MeshPhongMaterial({ color: MT.col('#ffffff'), map: soilTex[SOILS[0].id], shininess: 10, specular: MT.col('#000000') });
-    const plWet = new T.Mesh(makeIrregularPlateSoil(0.65, 3.7), plWetM); plWet.position.y = PZ; plWet.visible = false; put(placaG, plWet);
-    const plWaterM = new T.MeshPhongMaterial({ color: MT.col('#d5ecf7'), transparent: true, opacity: 0.55, shininess: 120, specular: MT.col('#ffffff'), depthWrite: false });
-    const plWater = new T.Mesh(new T.CylinderGeometry(1, 1, 0.3, 32).translate(0, 0.15, 0), plWaterM); plWater.position.y = PZ + 0.02; plWater.visible = false; placaG.add(plWater);
-    const plTurbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), transparent: true, opacity: 0, depthWrite: false });
-    const plTurb = new T.Mesh(new T.RingGeometry(3.4, 7.5, 40), plTurbM); plTurb.rotation.x = -Math.PI / 2; plTurb.position.y = PZ + 0.34; plTurb.visible = false; placaG.add(plTurb);
+    // o solo e a água em cima dela são simulados numa malha (engine/soil-plate.js)
+    const prato = root.EduSolosSoilPlate.create({ T: T, MT: MT, R: 9.6 });
+    prato.g.position.y = PZ; placaG.add(prato.g);
     const plResM = new T.MeshLambertMaterial({ color: MT.col('#9c5b3f'), transparent: true, opacity: 0.5, depthWrite: false });
     const plRes = new T.Mesh(new T.CircleGeometry(8.5, 30), plResM); plRes.rotation.x = -Math.PI / 2; plRes.position.y = PZ + 0.03; plRes.visible = false; placaG.add(plRes);
     item('placa', 'placa', placaG, { name: 'Placa de cerâmica', lip: 3, hw: 0, tilt: 0.9, home0: [156, 50, Z] });
+
+    // espátula para amassar o solo na placa
+    const espG = grp(root3, 158, 80, Z);
+    root.EduSolosModels.recipientes.espatula({ T: T, M: M, put: put }, espG, { scale: 1 }).position.y = 0.14;
+    item('esp', 'esp', espG, { name: 'Espátula', lip: 0.5, hw: -6, home0: [158, 80, Z], snd: 'concha' });
 
     // pia de apoio em inox com a torneira (modelo canônico models/ensaios-prep.js)
     const PX = 208, PY = 42;
@@ -219,11 +197,18 @@
       const wMesh = cyl(g, 0, 0, 1.05, R * 0.91, wH, wM, 24); wMesh.castShadow = false; wMesh.renderOrder = 1;
       const menR = new T.Mesh(new T.TorusGeometry(R * 0.88, 0.08, 8, 24), new T.MeshPhongMaterial({ color: MT.col('#e2f5ff'), transparent: true, opacity: 0.7, shininess: 160, depthWrite: false }));
       menR.rotation.x = Math.PI / 2; menR.position.y = 1.05 + wH; menR.renderOrder = 2; g.add(menR);
-      const turbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), transparent: true, opacity: 0, depthWrite: false });
-      const tMesh = cyl(g, 0, 0, 1.1, R * 0.89, wH - 0.1, turbM, 24); tMesh.castShadow = false; tMesh.renderOrder = 2;
-      // faixa inferior mais densa de suspensão (mostra o clareamento gradual de cima para baixo)
-      const turbLowM = new T.MeshLambertMaterial({ color: MT.col('#8e6042'), transparent: true, opacity: 0, depthWrite: false });
-      const turbLow = cyl(g, 0, 0, 1.1, R * 0.885, wH * 0.48, turbLowM, 24); turbLow.castShadow = false; turbLow.renderOrder = 2;
+      // suspensão: um cilindro em faixas, cada anel com a sua opacidade (a água clareia de cima para baixo)
+      const FX = 26;
+      const turbM = new T.MeshLambertMaterial({ color: MT.col('#a07050'), vertexColors: true, transparent: true, depthWrite: false });
+      const tGeo = new T.CylinderGeometry(R * 0.89, R * 0.89, wH - 0.1, 24, FX, true);
+      tGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(tGeo.attributes.position.count * 4), 4));
+      const tMesh = new T.Mesh(tGeo, turbM); tMesh.position.y = 1.1 + (wH - 0.1) / 2; tMesh.renderOrder = 2; tMesh.castShadow = false; g.add(tMesh);
+      // conc(profundidade em cm) de 0 a 1
+      const setTurb = function (conc) {
+        const p = tGeo.attributes.position, c = tGeo.attributes.color, topo = (wH - 0.1) / 2;
+        for (let v = 0; v < p.count; v++) c.setXYZW(v, 1, 1, 1, 0.9 * conc(topo - p.getY(v)));
+        c.needsUpdate = true;
+      };
       const sedM = soilM();
       const sed = cyl(g, 0, 0, 1.05, R * 0.89, 1, sedM, 24);
       sed.visible = false;
@@ -261,7 +246,7 @@
       stop.visible = false;
       const lb = new T.MeshLambertMaterial({ map: MT.plateTex([k], { w: 96, h: 96, bg: '#fffdf4', fg: '#14213d' }) });
       const lab = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 2.6, 16, 1, true, Math.PI - 0.65, 1.3), lb); lab.position.y = H - 3.0; g.add(lab);
-      PROV.push({ k: k, g: g, turbM: turbM, turbLow: turbLow, turbLowM: turbLowM, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
+      PROV.push({ k: k, g: g, turbM: turbM, setTurb: setTurb, sed: sed, sedM: sedM, sedTop: sedTop, sedTopM: sedTopM, stop: stop, H: H, wH: wH });
       item('pro:' + k, 'proveta', g, { name: 'Proveta ' + k, letter: k, lip: H + 1, hw: 0, tilt: 1.4, home0: [x, y, Z + 1.6], holdOffset: [16, -25, -45] });
     });
     station('suporte', rack, { name: 'Suporte das provetas', anchor: [276, 34, Z + 2] });
@@ -301,9 +286,8 @@
       PROV.forEach(function (p) {
         const id = slots[p.k];
         p.sedM.map = soilTex[id]; p.sedM.needsUpdate = true; p.turbM.color.copy(soilCol(id));
-        if (p.turbLowM) { p.turbLowM.color.copy(soilCol(id)).multiplyScalar(0.82); p.turbLowM.opacity = 0; }
         if (p.sedTopM) { p.sedTopM.map = soilTex[id]; p.sedTopM.color.set('#ffffff').lerp(soilCol(id), 0.25); p.sedTopM.needsUpdate = true; p.sedTop.visible = false; }
-        p.sed.visible = false; p.turbM.opacity = 0; p.stop.visible = false; p.g.rotation.set(0, 0, 0);
+        p.sed.visible = false; p.ck = null; p.stop.visible = false; p.g.rotation.set(0, 0, 0);
       });
     }
 
@@ -326,7 +310,7 @@
       FOC: {},
       scene: scene, cam: cam, root3: root3, IT: IT, ST: ST,
       BAS: BAS, TORR: TORR, POTS: POTS, PROV: PROV, bits: bits,
-      placa: { g: placaG, dry: plDry, heap: plHeap, heapM: plHeapM, wet: plWet, wetM: plWetM, water: plWater, waterM: plWaterM, turb: plTurb, turbM: plTurbM, res: plRes, resM: plResM },
+      placa: { g: placaG, prato: prato, topZ: PZ, res: plRes, resM: plResM },
       jet: jet, drops: drops, soilTex: soilTex, wetTex: wetTex, soilCol: soilCol,
       grains: grains, grM: grM, ring: ring, ringM: ringM,
       paint: function (m, id) { if (id && soilTex[id]) { m.map = soilTex[id]; m.needsUpdate = true; } },

@@ -11,6 +11,7 @@
     const SO = root.EduSolosSoil, num = SO.fmt.num, fmtG = SO.fmt.fmtG, pct = SO.fmt.pct;
     const SPLIT = [0.006, -0.004, 0.008, -0.005, 0.003, -0.007, 0.004, -0.003];
 
+    const SYS = root.EduSolosSystems;
     let S = fresh();
 
     function fresh() {
@@ -20,10 +21,12 @@
         estSP: 60, estT: 60, spShow: 0, spBlink: 0 };
     }
     const lot = SO.lot, mass = SO.mass, mix = SO.mix, take = SO.take;
+    const pourer = SYS.pourer({ an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
+      onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: function (h) { cb.onRegrab(h); readouts(); } });
+    const session = SYS.sessions([pourer]);
     const empty = function (it) { return !it.lot || it.lot.md < 1e-5; };
 
     function slotPos(sid, i) { const p = ST[sid].slots[i].p; return [p[0], p[1], p[2]]; }
-    const SYS = root.EduSolosSystems;
     const bal = SYS.balance({
       read: function () { return Math.round(reading('balC') * 100) / 100; },
       show: function () { readouts(); },
@@ -114,7 +117,7 @@
 
     function logCap() {
       const c = ST.balC.slots[0].it;
-      if (!c || c.hot) return;
+      if (!c || c.hot || pourer.active()) return;
       const r = Math.round(reading('balC') * 100) / 100;
       if (empty(c) && c.M3 == null) { c.M3 = r; note('cápsula ' + c.n + ' vazia, ' + num(r, 2) + ' g.'); }
       else if (!empty(c) && c.M3 != null && c.M1 == null && c.estH === 0) { c.M1 = r; c.hM1 = S.h; note('cápsula ' + c.n + ' com solo úmido, ' + num(r, 2) + ' g.'); }
@@ -222,11 +225,19 @@
         if (t.slot && (t.slot[0] === 'est' || t.slot[0] === 'des')) return { label: 'Não vai aí' };
         if (t.M3 == null) return { label: 'Pese antes', msg: 'Pese a cápsula ' + t.n + ' vazia primeiro.' };
         if (t.M1 != null) return { label: 'Já pesada', msg: 'A cápsula ' + t.n + ' já foi pesada com solo.' };
-        if (mass(t.lot) > 0.03) return { label: 'Já tem solo' };
+        if (mass(t.lot) >= 0.03) return { label: 'Já tem solo' };
         const capIdx = Math.max(0, Math.min(2, (parseInt(t.n, 10) || 1) - 1));
-        const capTarget = [0.0436, 0.0452, 0.0464][capIdx];
-        const capWOff = [-0.004, 0.001, 0.003][capIdx];
-        return { label: 'Pôr na Cápsula C-' + t.n, go: function () { pour(h, t, function () { moveSoil(h, t, Math.min(hm, Math.max(0.005, capTarget - mass(t.lot)))); if (t.lot) t.lot.w = Math.max(0.05, t.lot.w + capWOff); }); } };
+        const capWOff = [-0.004, 0.001, 0.003][capIdx];   // pequena diferença de umidade entre as três
+        return { label: 'Pôr solo na cápsula', go: function () {
+          const p = posOf(t);
+          pourer.open(SYS.scoopPour(an, h, [p[0], p[1], p[2] + t.lip + 0.5], Object.assign({}, h.lot), {
+            rate: 0.022, min: 0.03, max: 0.065, level: function () { return mass(t.lot); },
+            add: function (dv) { moveSoil(h, t, dv); },
+            gauge: function (v) { return { t: num(v * 1000, 0) + ' g', label: 'Uns 45 g bastam' }; },
+            ok: function () { if (t.lot) t.lot.w = Math.max(0.05, t.lot.w + capWOff); t.show(); if (t.slot && t.slot[0] === 'balC') bal.start('balC', t); },
+            msg: { start: 'Segure o clique para pôr o solo e solte perto de 45 g.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'A cápsula encheu.' }
+          }));
+        } };
       }
       if (t.kind === 'almofariz') {
         if (['concha', 'pan', 'fundo'].indexOf(h.kind) < 0) return { label: 'Grande demais', msg: 'Use a concha para pôr uma porção no almofariz.' };
@@ -597,7 +608,7 @@
       if (sc.estTex) sc.redraw(sc.estTex, String(S.estSP));
     }
     function tickReal(dt) {
-      bal.tick(dt);
+      bal.tick(dt); session.tick(dt);
       if (S.spShow <= 0 || !sc.estTex) return;
       S.spShow -= dt; S.spBlink += dt;
       if (S.spShow <= 0) { S.spShow = 0; sc.redraw(sc.estTex, String(Math.round(S.estT))); return; }
@@ -839,7 +850,7 @@
       clockInfo: clockInfo,
       timeSugs: timeSugs,
       hm: hm,
-      next: G.next, hintText: G.hintText, guideTarget: G.guideTarget,
+      session: session, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget,
       lift: lift, land: land, holdKind: holdKind, heldHoldKind: heldHoldKind, isPlaced: isPlaced, boardSteps: boardSteps,
       readings: function () { return lastR; },
       issues: issues,

@@ -309,15 +309,16 @@
         if (!t || t.kind !== 'capsula') return null;
         if (!h.load) return { label: 'A concha está vazia', msg: 'Encha a concha na bacia antes.' };
         if (moved(r)) return { label: 'Cápsula já usada', msg: 'O solo desta cápsula já foi para o ensaio.' };
-        if (t.massG > 1) return { label: 'Já tem solo' };
+        if (t.massG > MS_ALVO * (1 + WH) - 8) return { label: 'Já tem solo' };
         return { label: 'Pôr solo na cápsula', go: function () {
-          const m = Number((MS_ALVO * (1 + WH) + (rnd() * 1.8 - 0.9)).toFixed(2));
-          an.pourTo(h, topOf(t.id, 0.5), {
-            lot: SOIL.id, dur: 0.65,
-            onProgress: function (p) { t.massG = m * p; t.show(); },
-            mid: function () { t.massG = m; h.load = false; h.show(); t.show(); },
-            done: function () { if (S.balItem === t.id) bal.start('bal', t); regrab(h); }
-          });
+          const alvo = MS_ALVO * (1 + WH);
+          pourer.open(SYS.scoopPour(an, h, topOf(t.id, 0.5), SOIL.id, {
+            rate: 26, min: alvo - 8, max: alvo + 12, level: function () { return t.massG || 0; },
+            add: function (dv) { t.massG = (t.massG || 0) + dv; t.show(); readouts(); },
+            gauge: function (v) { return { t: fmtNum(v, 0) + ' g', label: 'O método pede uns ' + MS_ALVO + ' g' }; },
+            ok: function () { t.massG = Number(t.massG.toFixed(2)); h.load = false; h.show(); t.show(); if (S.balItem === t.id) bal.start('bal', t); },
+            msg: { start: 'Segure o clique para pôr o solo e solte perto de ' + MS_ALVO + ' g.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'A cápsula encheu.' }
+          }));
         } };
       }
       if (h.kind === 'capsula' && t && t.kind === 'bequer') {
@@ -448,6 +449,8 @@
       T: sc.T, an: an, sc: sc, sound: snd, toast: function (t, k) { hud.toast(t, k); },
       onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: regrab
     });
+    const pourer = SYS.pourer({ an: an, sc: sc, sound: snd, toast: function (t, k) { hud.toast(t, k); }, onFocus: function (p) { cb.onFocus(p); }, onGauge: function (g) { cb.onGauge(g); }, onEnd: regrab });
+    const session = SYS.sessions([dropper, pourer]);
     function openDrop(h, t) {
       const r = S.reps[t.num], p = posOf(t);
       if (r.rep < REPOUSO) addIssue('O menisco do P-' + t.num + ' foi acertado sem esperar a temperatura igualar à do ambiente.');
@@ -511,7 +514,7 @@
           cad();
         }
       } else sc.animHelpers.tickVacuum(dt, false);
-      dropper.tick(dt);
+      session.tick(dt);
     }
 
     // ================================================= o próximo passo: a mesma conta serve à dica e à seta-guia.
@@ -546,7 +549,7 @@
       if (first(function (r) { return !r.vac2 && !r.menisco; })) return ['Clique na bomba para o ' + (first(function (r) { return !r.vac1; }) ? '1º' : '2º') + ' vácuo.', null, 'bomba'];
       if ((n = first(function (r) { return !r.agua3; }))) return ['Com a pisseta, ponha água no P-' + n + ' até perto do traço.', 'pisseta', 'pic' + n];
       if (first(function (r) { return !r.menisco && r.rep < REPOUSO; })) return ['Passe uns 30 min (R) até a temperatura igualar à do ambiente.', null, null];
-      if (dropper.active()) return ['Segure o clique para pingar e solte quando a base do menisco tocar o traço.', null, null];
+      if (session.active()) return ['Segure o clique para pingar e solte quando a base do menisco tocar o traço.', null, null];
       if ((n = first(function (r) { return !r.menisco; }))) return ['Com o conta-gotas, acerte o menisco do P-' + n + ' no traço.', 'contagotas', 'pic' + n];
       if ((n = first(function (r) { return r.M2 == null; }))) return ['Leve o picnômetro P-' + n + ' à balança de precisão.', 'pic' + n, 'bal'];
       if ((n = first(function (r) { return r.T == null; }))) return ['Meça a temperatura do P-' + n + ' com o termômetro.', 'termometro', 'pic' + n];
@@ -607,7 +610,7 @@
     return {
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: unseat, 
       advance: advance, tickReal: tickReal, readouts: readouts, readings: function () { return lastR; },
-      dropper: dropper, isPlaced: isPlaced,
+      session: session, isPlaced: isPlaced,
       steps: steps, next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, infoText: infoText, issues: function () { return S.issues.slice(); },
       clockInfo: clockInfo, timeSugs: timeSugs, validarEnsaio: validarEnsaio, getRhoAgua: getRhoAgua, getM1Calibrado: getM1Calibrado,
       PIC_CALIB: PIC_CALIB, WH: WH, Y: Y, setRandom: function (fn) { rnd = fn; }

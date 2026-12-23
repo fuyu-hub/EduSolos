@@ -36,7 +36,8 @@
       '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
-      '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
+      '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
+      '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
       '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
@@ -437,12 +438,20 @@
     }
 
     // mostrador ao lado da vista de perto: o menisco ampliado ({ dy: cm acima do traço }) ou a temperatura ({ t, label })
-    const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
+    const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gX = q('.ens-gauge .g-fx'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
     function setGauge(g) {
       elG.hidden = !g;
       if (!g) return;
-      const men = g.dy != null;
-      gS.style.display = men ? '' : 'none';
+      const men = g.dy != null, fx = g.bands;
+      gS.style.display = men || fx ? '' : 'none';
+      gS.setAttribute('class', fx ? 'fx' : '');
+      if (fx) {   // coluna em faixas: quanto mais grão em suspensão, mais escura; embaixo, o que já assentou
+        const n = fx.length, hz = (172 - g.fundo) / n;
+        gX.innerHTML = '<rect x="40" y="8" width="80" height="176" fill="#cfe9f6"/>' + fx.map(function (c, i) { return '<rect x="40" y="' + (8 + i * hz).toFixed(1) + '" width="80" height="' + (hz + 0.6).toFixed(1) + '" fill="' + g.cor + '" opacity="' + (0.92 * c).toFixed(2) + '"/>'; }).join('') +
+          '<rect x="40" y="' + (184 - g.fundo).toFixed(1) + '" width="80" height="' + g.fundo.toFixed(1) + '" fill="' + g.cor + '"/>';
+        gB.textContent = g.t; gT.textContent = g.label || '';
+        return;
+      }
       elG.classList.toggle('ok', men && Math.abs(g.dy) <= g.tol);
       elG.classList.toggle('alto', men && g.dy > g.tol);
       if (!men) { gB.textContent = g.t; gT.textContent = g.label || ''; return; }
@@ -452,6 +461,29 @@
       gB.textContent = Math.abs(g.dy) <= g.tol ? 'No traço: solte' : g.dy > 0 ? 'Passou do traço' : 'Abaixo do traço';
       gT.textContent = '';
     }
+
+    // ler um mostrador: o ponteiro está no valor real, sem número; a pessoa diz quanto leu
+    const elRd = q('.ens-read'), rdV = q('.ens-read output');
+    let rd = null;
+    function askReading(o) {
+      rd = { o: o, v: 0 };
+      const ang = function (v) { return (-135 + 270 * v / o.max) * Math.PI / 180; }, pt = function (a, r) { return (110 + Math.sin(a) * r).toFixed(1) + ' ' + (110 - Math.cos(a) * r).toFixed(1); };
+      let h = '<circle cx="110" cy="110" r="104" fill="#fbfcfd" stroke="#2b3a44" stroke-width="6"/>';
+      const n = Math.round(o.max / o.step);
+      for (let i = 0; i <= n; i++) {
+        const a = ang(i * o.step), maior = i % 5 === 0;
+        h += '<path d="M' + pt(a, maior ? 80 : 88) + 'L' + pt(a, 96) + '" stroke="#14213d" stroke-width="' + (maior ? 3 : 1.4) + '"/>';
+        if (maior) { const p = pt(a, 64).split(' '); h += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="600" fill="#14213d">' + (i * o.step).toFixed(1).replace('.', ',') + '</text>'; }
+      }
+      h += '<text x="110" y="158" text-anchor="middle" font-size="13" fill="#4a566e">' + esc(o.unit) + '</text><path d="M' + pt(ang(o.value) + Math.PI, 18) + 'L' + pt(ang(o.value), 84) + '" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="110" r="7" fill="#14213d"/>';
+      q('.ens-read svg').innerHTML = h; q('.ens-read h2').textContent = o.title;
+      showRd(); elRd.hidden = false;
+      if (opt.onMenu) opt.onMenu(true);
+    }
+    function showRd() { rdV.textContent = rd.v.toFixed(2).replace('.', ',') + ' ' + rd.o.unit; }
+    [].forEach.call(ui.querySelectorAll('.ens-read [data-d]'), function (b) { b.addEventListener('click', function () { rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + parseFloat(b.getAttribute('data-d'))) * 100) / 100)); showRd(); }); });
+    q('.ens-read .ok').addEventListener('click', confirmReading);
+    function confirmReading() { if (!rd) return; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
 
     // seta-guia fora da tela: um sinal na borda, na direção dela (ângulo em radianos, para cima positivo)
     const elEdge = q('.ens-edge');
@@ -506,7 +538,7 @@
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       if (elIntro) elIntro.hidden = true;
-      setCursor(false); setGauge(null);
+      setCursor(false); setGauge(null); rd = null; elRd.hidden = true;
       toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = ''; guideKey = '';
       setReticle('', '');
     }
@@ -548,6 +580,8 @@
       isCovered: function () { return covered; },
       setGauge: setGauge,
       setEdge: setEdge,
+      askReading: askReading,
+      isReading: function () { return !elRd.hidden; },
       scrollCad: function (dy) { elCadB.scrollTop += dy; },
       reset: reset,
       isResultOpen: function () { return !elRes.hidden; },
@@ -567,7 +601,7 @@
       },
       openIntro: openIntro,
       closeIntro: closeIntro,
-      isMenuOpen: function () { return covered || !elMenu.hidden || (elIntro && !elIntro.hidden); }
+      isMenuOpen: function () { return covered || !elRd.hidden || !elMenu.hidden || (elIntro && !elIntro.hidden); }
     };
   }
 

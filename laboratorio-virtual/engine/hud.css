@@ -141,6 +141,19 @@
 .ens-fade[hidden]{display:none}
 .ens-fade b{font-size:34px;font-weight:600}
 .ens-fade span{min-height:26px;font-size:18px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+/* leitura do mostrador pela pessoa */
+.ens-read{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(10,16,24,.58)}
+.ens-read[hidden]{display:none}
+.ens-read>div{display:grid;justify-items:center;gap:14px;max-height:100%;overflow:auto;padding:22px 24px;border-radius:18px;background:#101a22;color:#f1f4fb}
+.ens-read h2{margin:0;font-size:19px;font-weight:600;text-align:center}
+.ens-read .rd{display:flex;align-items:center;gap:8px}
+.ens-read output{min-width:128px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.ens-read button{min-height:44px;min-width:56px;padding:6px 12px;border:0;border-radius:11px;background:rgba(255,255,255,.12);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;cursor:pointer}
+.ens-read button:hover{background:rgba(255,255,255,.2)}
+.ens-read .ok{width:100%;background:#ffc83d;color:#14213d}
+.ens-read .ok:hover{background:#ffd970}
+.ens-gauge .fx .g-liq,.ens-gauge .fx .g-cur,.ens-gauge .fx .g-tr,.ens-gauge svg:not(.fx) .g-fx{display:none}
+@media (max-width:560px){.ens-read .rd{flex-wrap:wrap;justify-content:center}}
 /* seta-guia fora da tela: aparece devagar, para não piscar enquanto se vira */
 .ens-edge{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;border-radius:50%;background:rgba(16,26,34,.55);color:#7be0a4;opacity:0;pointer-events:none;transition:opacity .2s}
 .ens-edge.on{opacity:.9;transition:opacity .5s .6s}
