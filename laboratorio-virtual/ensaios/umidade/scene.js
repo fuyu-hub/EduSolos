@@ -105,10 +105,11 @@
     }
 
     // ================================================= posto 1: amostra e balança de precisão
-    const bacia = grp(root3, 28, 50, Z);
+    // a mesma bacia do ensaio 1: uma peça, que se pega e se leva
+    const bacia = grp(root3, 24, 46, Z);
     const baciaM = soilM();
-    root.EduSolosModels.recipientes.baciaComSolo({ M: M, lathe: lathe }, bacia, { scale: 0.72, segs: 52, soilMat: baciaM });
-    station('bacia', bacia, { name: 'Amostra úmida (' + SOIL.n.toLowerCase() + ')', anchor: [28, 50, Z + 7] });
+    root.EduSolosModels.recipientes.baciaComSolo({ M: M, lathe: lathe }, bacia, { scale: 1, segs: 56, soilMat: baciaM });
+    item('bacia', 'saco', bacia, { name: 'Bacia com a amostra úmida', lip: 8.5, hw: 17, tilt: 0.85, home0: [24, 46, Z], holdOffset: [18, -18, -45] });
     const balP = new T.Group(); root3.add(balP);
     const BALP = balancaBancada(balP, 52, 24, 24, 30, Z + 6.8, 0, { digits: 6, unit: 'g' });
     station('bal', balP, { name: 'Balança de precisão', readout: { key: 'bal', post: 0 }, anchor: [BALP.pan[0], BALP.pan[1], BALP.pan[2]], pan: BALP.pan, cap: 200, d: 0.01, tex: BALP.tex });
@@ -121,8 +122,8 @@
       { T: T, M: M, K: K, put: put }, conchaG, { scale: 0.78, soilMat: coM }
     ).soil;
     item('concha', 'concha', conchaG, {
-      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: false, home0: [40, 78, Z], restRot: [0, Math.PI / 2, 0], snd: 'concha',
-      show: function () { coSoil.visible = !!this.load; }
+      name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: 0, home0: [40, 78, Z], restRot: [0, Math.PI / 2, 0], snd: 'concha',
+      show: function () { root.EduSolosSystems.scoopLoad(coSoil, this.load / root.EduSolosSystems.CONCHA); }
     });
     const cad = grp(root3, 90, 76, Z);
     K.caderno(cad, 0, 0, 0);

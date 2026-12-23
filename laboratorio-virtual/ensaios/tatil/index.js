@@ -38,7 +38,6 @@
         LUPA = root.EduSolosTatLupa({ doc: document, parent: s.hud.ui, onSlip: function () { if (s.SND) s.SND.hit('torrao'); } });
         return root.EduSolosTatRules(s.sc, s.an, s.hud, cb);
       },
-      snap: function (tg, h) { return tg === 'suporte' && h.kind === 'proveta'; },
       // o raio bateu na borda do potinho: vale o torrão que está atrás dela
       inside: function (id, held) { return !held && id.indexOf('pot:') === 0 ? { ids: Object.keys(sh.sc.ST).filter(function (k) { return k.indexOf('tor:' + id.slice(4)) === 0; }) } : null; },
       label: function (tg, it, st) {
@@ -53,8 +52,10 @@
           step: function (dt, h) {
             const it = sh.held();
             _e.setFromQuaternion(sh.sc.cam.quaternion, 'YXZ');
-            it.g.quaternion.slerp(_q.setFromEuler(_e.set(0, _e.y, Math.sin(h.t * 26) * 0.03, 'YXZ')), 0.4);
-            it.g.position.lerp(_o.set(Math.sin(h.t * 26) * 1.3, -15, -34).applyMatrix4(sh.sc.cam.matrixWorld), 0.5);
+            // de frente para a pessoa, indo e voltando de lado: dá para ver a água na superfície
+            const w = Math.sin(h.t * 17);
+            it.g.quaternion.slerp(_q.setFromEuler(_e.set(0.72, _e.y, w * 0.07, 'YXZ')), 0.35);
+            it.g.position.lerp(_o.set(w * 3, -9 + Math.abs(w) * 0.5, -42).applyMatrix4(sh.sc.cam.matrixWorld), 0.4);
             sh.hud.setGauge(sh.rules.sacudir(dt));
           },
           end: function () { sh.hud.setGauge(null); }
@@ -69,7 +70,7 @@
           start: function () { if (sh.SND) sh.SND.rub('suave'); },
           step: function (dt, h) {
             const it = sh.held(), r = sh.rules.squeeze(it, dt, h.u, h.t);
-            sh.hud.setGauge({ t: h.u < 0.34 ? 'Leve' : h.u < 0.7 ? 'Média' : 'Forte', label: 'Força dos dedos' });
+            sh.hud.setGauge({ t: h.u < 0.34 ? 'Leve' : h.u < 0.7 ? 'Média' : 'Forte', label: 'Força dos dedos', k: h.u, z: '' });
             if (!r) return;
             sh.hud.setGauge(null); sh.setHeld(null);
             if (sh.SND) { if (r === 'broke') sh.SND.crack('tor'); else sh.SND.hit('torrao'); }

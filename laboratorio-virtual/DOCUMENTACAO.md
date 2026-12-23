@@ -465,6 +465,14 @@ Desempenho (6.1): sem mapa de ambiente nem luzes pontuais (só hemisférica, amb
    - **Ensaio 3:** álcool aos poucos (12 mL cobrem a amostra; acima de 26 mL é demais, e a chama dura conforme o volume). O manômetro é lido pela pessoa, e a umidade sai da leitura dela.
    - **Ensaios 1, 3 e 4:** o solo entra aos poucos na cápsula, no recipiente do speedy e no pote, com a massa na tela.
 
+41. Versão 19 (23/12/2026), revisão pelos prints:
+   - **Tela:** durante os gestos e as vistas de trabalho somem etapas, relógio, caderno e seta. O mostrador virou uma linha embaixo e a borda da tela acende em verde ao chegar ao ponto (laranja se passar). No ponto, a barra diz o próximo passo e o botão vira "Continuar".
+   - **Encaixes:** o holograma usa a posição final da peça (`fit`) e só aparece quando ela encaixa. O repartidor aceita de volta qualquer bandeja pequena, vazia ou com solo.
+   - **Solo:** a concha guarda a massa que sobra. Cápsula, recipiente, pote e frigideira devolvem à bacia o solo ainda não usado. As bacias dos ensaios 3 e 4 são a mesma peça do ensaio 1.
+   - **Ensaio 1:** as balanças de 20 kg e de 10 kg mostram o peso com o recipiente (taras de exemplo). O retido aparece como grãos e só sai da peneira quando é devolvido; guardar não descarta mais. O fundo aceita o solo de volta, e as bandejas dos ensaios enchem em partes, também com a concha. Tampa, fundo e balança ganharam folga.
+   - **Ensaio 2:** vista da placa mais longe, com pisseta e espátula de lado. Sacudir mostra a placa de frente e diz o que falta. Com proveta decantando, o relógio anda a 10 s por segundo e os saltos de até 12 h são vistos acontecer. A proveta não entra mais no apoio do suporte.
+   - **Ensaio 3:** fósforo refeito, entrando de lado. A espátula é exigida antes de acender, a vista abre direto para mexer e a chama dura 0,8 s por mL.
+
 ## 7.0.16 Observações dos testes (versão 14)
 
 - `pen_test.js`, `fps_test.js`, `tat_test.js` e `umi_test.js` ok. A cena do ensaio 6 tem 881 malhas e 212 mil triângulos, perto do ensaio 1. No caminho certo a curva sai a menos de 0,2 ponto da referência; sem desmanchar e sem lavar, o Mg sobe de 155 g para 250 g e os dois problemas aparecem no resumo.

@@ -111,7 +111,7 @@
       each(x, z, 1.5, function (a, q) {
         if (s[a] < 0.02) return;
         const sat = w[a] / (P.n * s[a]);
-        if (sat > 0.4 && f[a] < 0.6 * s[a]) k[a] = Math.min(1, k[a] + q * dt * 0.8 * Math.min(1, sp / 6));
+        if (sat > 0.4 && f[a] < 0.6 * s[a]) k[a] = Math.min(1, k[a] + q * dt * 1.1 * Math.min(1, sp / 6));
         if (f[a] > EPS) t[a] = Math.min(1, t[a] + q * dt * P.turva * 2);
         const b = a + (Math.abs(ux) > Math.abs(uz) ? (ux > 0 ? 1 : -1) : (uz > 0 ? N : -N));
         if (move > 0 && b >= 0 && b < NN && inside[b]) carry(a, b, s[a] * move * q);
@@ -193,7 +193,7 @@
         const temW = f[a] > 0.006, tb = Math.min(1, t[a]);
         wp[a * 3 + 1] = h + f[a] + 0.015;
         wc[a * 4] = limpa.r + (turvaC.r - limpa.r) * tb; wc[a * 4 + 1] = limpa.g + (turvaC.g - limpa.g) * tb; wc[a * 4 + 2] = limpa.b + (turvaC.b - limpa.b) * tb;
-        wc[a * 4 + 3] = temW ? Math.min(0.88, 0.22 + f[a] * 1.1 + tb * 0.5) : 0;
+        wc[a * 4 + 3] = temW ? Math.min(0.88, 0.34 + f[a] * 1.2 + tb * 0.45) : 0;
         anyS = anyS || temS; anyW = anyW || temW;
       }
       normals(sp, sn); normals(wp, wn);

@@ -14,7 +14,6 @@
       coffee: { gx: 354, gy: 58, px: 372, py: 68 },
       scene: root.EduSolosUmiScene, notebook: root.EduSolosUmiNotebook,
       rules: function (s, cb) { sh = s; return root.EduSolosUmiRules(s.sc, s.an, s.hud, cb); },
-      snap: function (tg, h) { return tg === 'bal' || tg === 'balG' || tg === 'fog' || tg === 'supA'; },
       // a espátula dentro do pote ou da frigideira vem antes do recipiente; com o pote em chamas, sempre
       inside: function (id, held) {
         if (held || (id !== 'pote' && id !== 'frig') || sh.sc.IT.esp.inC !== id) return null;

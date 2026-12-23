@@ -9,16 +9,17 @@
 //   scene(ctx), notebook             a cena e o caderno do ensaio
 //   rules(sh, cb)                    cria as regras; cb são os avisos que elas dão à casca
 //   hand                             { kind, max }: a peça que se leva em grupo
-//   snap(tg, held)                   true se a peça encaixa no alvo (holograma)
 //   label(tg, it, st)                rótulo próprio de mão vazia, ou null para o padrão
 //   inside(id, held)                 peças dentro de outra, com prioridade na mira: { ids, near } ou null
 //   gestures                         { tipo: { start(h), step(dt, h), end(h), pose } }; step devolve 'fim' para acabar
 //   on                               ganchos: press, pickUp, grab, use, sendHome, land, focus, hover, release, frame, reset, close
 //   lookPose, freeCad                vista de perto própria; caderno aberto sem soltar a câmera
 //
+// resolve(h, tg) devolve { label, go, msg, fit }: go faz, msg explica a recusa e fit ([x, y, z], [rx, ry, rz]) é onde a peça
+// encaixa. O holograma só aparece com fit, e uma estação com vaga (slots) atrai a peça solta perto dela.
 // Contrato das regras: reset, getState, resolve(h, tg), next(h, posto), steps, issues, infoText(id), clockInfo, timeSugs,
 // advance(h), tickReal(dt) e, se houver: tap(tg), holdKind(tg), heldHoldKind(h), onPick(it) (devolve a recusa),
-// onDrop(it, aoLugar), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
+// onDrop(it, aoLugar), rate(ritmo) e lapse(horas) (o tempo à vista), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
@@ -36,7 +37,7 @@
     const isCup = function (it) { return !!(coffee && it && it === coffee.xItem); };
 
     let open = false, held = null, stack = [], hold = null, capturing = false;
-    let focusOn = false, focusT = 0, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
+    let focusOn = false, focusT = 0, quiet = false, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
     let timers = [], rubT = 0, peeking = false;
     const retFilter = AR.createReticleFilter(0.3), arrow = AR.createGuideArrow(T, sc), ghost = AR.createGhost(T, sc);
     const hands = Object.assign({ kind: null, max: 1 }, cfg.hand);
@@ -128,6 +129,7 @@
     const clock = AR.createClock({
       hud: hud, rules: rules, onResume: resume,
       // de vez em quando, de mão vazia, a pessoa volta da espera com um café
+      onLapse: function (L) { enterFocus(L.focus); }, onLapseEnd: function () { leaveFocus(); },
       onSkipped: function (dh) {
         if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
         pickUp(coffee.xItem);
@@ -162,6 +164,22 @@
         return id;
       }
       return null;
+    }
+
+    // o que a peça na mão tem na mira: a estação com vaga ao lado do ponto apontado também vale
+    function target(sx, sy) {
+      const tg = pick(sx, sy);
+      if (tg || !held || isCup(held)) return tg;
+      const dp = dropPoint(held, sx, sy, true) || io.rawDropPos();
+      if (!dp) return null;
+      let best = null, bd = 13;
+      Object.keys(sc.ST).forEach(function (k) {
+        (sc.ST[k].slots || []).forEach(function (s) {
+          const d = s.it ? 99 : Math.hypot(s.p[0] - dp[0], s.p[1] - dp[1]);
+          if (d < bd && Math.abs(s.p[2] - dp[2]) < 22) { const r = rules.resolve(held, k); if (r && r.fit) { bd = d; best = k; } }
+        });
+      });
+      return best;
     }
 
     // ---- mão
@@ -344,7 +362,7 @@
       if (e.button === 2) { if (focusOn) leaveFocus(); else if (!free) enterFocus(pick(0, 0)); return; }
       if (e.button !== 0 || an.isBusy()) return;
       const had = held;
-      press(pick(nd[0], nd[1]), nd[0], nd[1]);
+      press(target(nd[0], nd[1]), nd[0], nd[1]);
       if (cfg.leaveOnPick && focusOn && held && held !== had) leaveFocus();
     });
     on(doc, 'mousemove', function (e) { if (open && hold && hold.t >= HOLD_MIN && GEST[hold.hk.k] && GEST[hold.hk.k].move) GEST[hold.hk.k].move(e.movementX || 0, e.movementY || 0); });
@@ -388,7 +406,10 @@
       if (held) {
         if (canStack(sc.IT[tg])) return { kind: 'ok', text: 'Pegar também a ' + low(sc.IT[tg].name) };
         const r = isCup(held) ? null : (H.useLabel && H.useLabel(tg, held)) || rules.resolve(held, tg);
-        if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, ring: true };
+        if (r) return { kind: r.go ? 'ok' : 'no', text: r.label, fit: r.go && r.fit };
+        // o gesto que a peça aceita aparece sempre, para não depender da dica
+        const hk = !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held, tg) : null;
+        if (hk && hk.label) return { kind: 'ok', text: 'Segure o clique para ' + hk.label };
         if (held.noDrop) return { kind: '', text: '' };
         const dp = dropPoint(held, sx, sy, true);
         if (!dp && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
@@ -403,7 +424,8 @@
     function updateGhost(tg, lb, sx, sy) {
       if (!held || hold || an.isBusy() || (isCup(held) && coffee.isBusy())) { ghost.hide(); return; }
       if (tg) {
-        if (lb.ring && lb.kind === 'ok' && ((tg === 'pires' && isCup(held)) || (cfg.snap && cfg.snap(tg, held)))) ghost.showSnapped(held, tg, true); else ghost.hide();
+        const fit = tg === 'pires' && isCup(held) ? [held.home0, [0, 0, 0]] : lb.fit;
+        if (fit) ghost.showFit(held, fit[0], fit[1] || layRot(held)); else ghost.hide();
         return;
       }
       if (held.noDrop) { ghost.hide(); return; }
@@ -418,7 +440,7 @@
         if (sig === hoverSig) return;
         hoverSig = sig;
         if (!live) { ghost.hide(); hud.setReticle('', ''); if (H.hover) H.hover(null, false); return; }
-        const nd = io.ndc(curX, curY), tg = pick(nd[0], nd[1]), own = H.hover ? H.hover(tg, true, nd) : null, lb = own || labelFor(tg, nd[0], nd[1]);
+        const nd = io.ndc(curX, curY), tg = target(nd[0], nd[1]), own = H.hover ? H.hover(tg, true, nd) : null, lb = own || labelFor(tg, nd[0], nd[1]);
         updateGhost(tg, lb, nd[0], nd[1]);
         hud.setReticle(lb.kind, tg || own ? lb.text : '', [curX, curY]);
         return;
@@ -426,7 +448,7 @@
       hoverSig = '';
       hud.setReticleShown(!needCursor());
       if ((hold && hold.t >= HOLD_MIN) || an.isBusy()) { retFilter.reset(); ghost.hide(); hud.setReticle('', ''); if (H.hover) H.hover(null, false); return; }
-      const tg = pick(0, 0), own = H.hover ? H.hover(tg, true, [0, 0]) : null, lb = own || labelFor(tg);
+      const tg = target(0, 0), own = H.hover ? H.hover(tg, true, [0, 0]) : null, lb = own || labelFor(tg);
       lastTarget = tg;
       if (own) ghost.hide(); else updateGhost(tg, lb);
       // o rótulo espera um instante no mesmo alvo, para não piscar
@@ -436,7 +458,7 @@
     // alvo da seta fora do campo de visão: um sinal discreto na borda diz para que lado virar
     function updateEdge(tg) {
       const p = tg ? arrow.position() : null;
-      if (!p || focusOn) { hud.setEdge(null); return; }
+      if (!p || focusOn || quiet) { hud.setEdge(null); return; }
       _v.copy(p).project(sc.cam);
       const behind = _v.z > 1;
       if (!behind && Math.abs(_v.x) < 0.94 && Math.abs(_v.y) < 0.94) { hud.setEdge(null); return; }
@@ -458,6 +480,9 @@
       if (focusT > 0) { focusT -= dt; if (focusT <= 0) leaveFocus(); }
       if (drop && drop.active()) drop.aim(fps.state.cursor || !fps.state.locked ? io.ndc(curX, curY) : [0, 0]);
       if (H.frame) H.frame(dt);
+      // trabalhando com a mão: só a peça e o mostrador na tela
+      quiet = !!((drop && drop.active()) || (hold && hold.t >= HOLD_MIN));
+      hud.setQuiet(quiet);
       const pk = rules.peek && !blocked() && !focusOn && !(hold && hold.t >= HOLD_MIN) ? rules.peek(lastTarget, held) : null;
       if (pk || peeking) hud.setGauge(pk); peeking = !!pk;
       updateReticle(dt);
@@ -467,14 +492,14 @@
       const ck = rules.clockInfo();
       hud.updateClock(ck, speed);
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(ck.h);
-      arrow.update(dt, tg);
+      arrow.update(dt, quiet ? null : tg);
       updateEdge(tg);
     }
 
     function reset() {
       stopTimers();
       if (SND) SND.stopRub();
-      an.reset(); hold = null; capturing = false;
+      an.reset(); hold = null; capturing = false; quiet = false;
       if (drop) drop.reset();
       leaveFocus(); hud.reset(); hud.setEdge(null);
       if (H.reset) H.reset();

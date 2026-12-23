@@ -830,8 +830,32 @@
     const lathe = ctx.lathe || P.lathe;
     REC.bacia({ M: ctx.M, lathe: lathe }, g, { scale: o.scale || 0.72, segs: o.segs || 52 });
     const sm = o.soilMat || makeSoilMat(ctx, o.soilId || 'areia_argilosa', '#8b5a3c', o.wet ? 0.55 : 1);
-    const heap = lathe(g, [[0.01, 0.45], [8.2, 0.45], [10.8, 3.6], [9.5, 4.4], [5.4, 5.05], [0.01, 5.25]], sm, 0, 0, 0, 40);
+    const k = (o.scale || 0.72) / 0.72;   // o monte acompanha o tamanho da bacia
+    const heap = lathe(g, [[0.01, 0.45], [8.2, 0.45], [10.8, 3.6], [9.5, 4.4], [5.4, 5.05], [0.01, 5.25]].map(function (q) { return [Math.max(0.01, q[0] * k), q[1] * k]; }), sm, 0, 0, 0, 40);
     return { g: g, heap: heap, soilMat: sm };
+  };
+
+  // ---- Grãos soltos sobre um disco (o que fica retido na peneira). set(q, tam): q de 0 a 1 diz quantos aparecem
+  REC.graos = function (ctx, g, opt) {
+    const T = ctx.T, o = opt || {}, n = o.n || 90, r = o.r || 9, y = o.y || 0;
+    const m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), o.soilMat, n);
+    const M4 = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3();
+    m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false;
+    m.raycast = function () {}; m.userData.ns = true;
+    g.add(m);
+    return {
+      mesh: m,
+      set: function (k, tam) {
+        const c = Math.min(n, Math.ceil(n * k));
+        m.visible = c > 0; m.count = c;
+        for (let i = 0; i < c; i++) {
+          const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / n), z = tam * (0.7 + 0.6 * ((i * 7) % 10) / 10);
+          M4.compose(p.set(Math.cos(a) * d, y + z * 0.6, Math.sin(a) * d), q.setFromEuler(e.set(i * 1.3, i * 2.1, i * 0.7)), s.set(z * 1.15, z * 0.8, z));
+          m.setMatrixAt(i, M4);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      }
+    };
   };
 
   // ---- Torrão de solo seco (pedra irregular facetada apoiada em y = 0)
