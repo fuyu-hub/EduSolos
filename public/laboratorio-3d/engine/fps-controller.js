@@ -9,6 +9,7 @@
     const THREE = opt.T;
 
     const EYE_Z = opt.eyeZ || 162;      // altura dos olhos em cm
+    const CROUCH_Z = opt.crouchZ || 108;// altura agachado em cm (Ctrl)
     const SPEED = opt.speed || 175;     // cm/s
     const RUN = opt.run || 1.9;         // Shift ou espaço seguros: corre
     const SENS = 0.0022;
@@ -17,6 +18,8 @@
 
     // Limites da área caminhável no mundo (x, y) - mantém a pessoa na frente da bancada
     const BOUNDS = opt.bounds || { x0: -55, x1: 585, y0: 108, y1: 235 };
+    const ROOM_RECT = opt.roomRect || null;
+    let lastZoneKey = 'spot:0';
 
     // Trechos da bancada (título, começo do ensaio e barra de toque); sem atalhos de teclado
     const SPOTS = (opt.spots || [{ n: 'Bancada', x: 200, y: 158, yaw: 0, pitch: -0.46 }]).map(function (s) {
@@ -40,7 +43,9 @@
       zoom: 1,          // 1 = normal (a roda não aproxima mais; o botão direito é que chega perto)
       cursor: false,    // cursor desenhado na tela: o mouse continua preso, mas move a seta em vez da câmera
       cx: 0, cy: 0,     // posição desse cursor, em pixels do palco
-      paused: false     // menu aberto: a pessoa não anda
+      paused: false,    // menu aberto: a pessoa não anda
+      crouch: 0,        // 0 = em pé, 1 = agachado (Ctrl)
+      inspecting: false // inspecionando item 3D: câmera e movimento congelados
     };
     const FOV = opt.fov || 58;
     const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -92,6 +97,7 @@
       const s = SPOTS[idx];
       if (!s) return;
       state.spotIndex = idx;
+      lastZoneKey = 'spot:' + idx;
       state.focus = null; state.blend = 0; state.zoom = 1;
       state.x = clamp(s.x, BOUNDS.x0, BOUNDS.x1);
       state.y = clamp(s.y, BOUNDS.y0, BOUNDS.y1);
@@ -143,7 +149,7 @@
         if (opt.onCursor) opt.onCursor(true, state.cx, state.cy);
         return;
       }
-      if (state.focus || state.paused) return;
+      if (state.focus || state.paused || state.inspecting) return;
       if (state.locked) {
         state.yaw -= mx * SENS;
         state.pitch = clamp(state.pitch - my * SENS, PITCH_MIN, PITCH_MAX);
@@ -194,7 +200,12 @@
       const tb = state.focus ? 1 : 0;
       state.blend += (tb - state.blend) * (1 - Math.exp(-dt * (reduce && reduce.matches ? 60 : 4.5)));
       if (Math.abs(tb - state.blend) < 0.002) state.blend = tb;
-      if (state.paused) { fwd = 0; str = 0; }
+      // altura padrão fixa (agachar por Ctrl removido para evitar conflito com atalhos do navegador)
+      state.crouch = 0;
+      const baseEye = (SPOTS[state.spotIndex] && SPOTS[state.spotIndex].z) || EYE_Z;
+      state.z = baseEye;
+
+      if (state.paused || state.inspecting) { fwd = 0; str = 0; }
       if (state.focus) {
         if ((fwd || str) && opt.onMoveInFocus) opt.onMoveInFocus();
         fwd = 0; str = 0;
@@ -209,10 +220,11 @@
         // forward em (x, y) = (-sin(yaw), -cos(yaw))
         // right   em (x, y) = (cos(yaw), -sin(yaw))
         const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
-        const run = (keys['shift'] || keys[' ']) ? RUN : 1;
+        const crouchMul = 1 - state.crouch * 0.38; // 0.62 quando agachado
+        const run = (state.crouch < 0.2 && (keys['shift'] || keys[' '])) ? RUN : 1;
         state.running = run > 1;
-        const dx = (-sy * fwd + cy * str) * SPEED * run * dt;
-        const dy = (-cy * fwd - sy * str) * SPEED * run * dt;
+        const dx = (-sy * fwd + cy * str) * SPEED * run * crouchMul * dt;
+        const dy = (-cy * fwd - sy * str) * SPEED * run * crouchMul * dt;
         // opt.blocked(x, y): a sala diz onde não se pode pisar (bancadas, móveis); cada eixo anda sozinho, para a
         // pessoa deslizar rente à bancada em vez de parar
         // em passos de no máximo 4 cm: com poucos quadros por segundo, um passo grande atravessaria a grade (8 cm)
@@ -229,15 +241,27 @@
         state.bobAmt = Math.max(0, state.bobAmt - dt * 8);
       }
 
-      // Atualiza o índice do posto mais próximo para o HUD
+      // Atualiza o posto / zona atual para o HUD (diferencia bancada, sala geral e pátio externo)
       let best = 0, bd = 1e9;
       for (let i = 0; i < SPOTS.length; i++) {
         const d = Math.hypot(state.x - SPOTS[i].x, state.y - SPOTS[i].y);
         if (d < bd) { bd = d; best = i; }
       }
-      if (best !== state.spotIndex) {
-        state.spotIndex = best;
-        if (opt.onSpot) opt.onSpot(best, SPOTS[best]);
+      state.spotIndex = best;
+      const outside = !!(ROOM_RECT && (state.x < ROOM_RECT.x0 || state.x > ROOM_RECT.x1 || state.y < ROOM_RECT.y0 || state.y > ROOM_RECT.y1));
+      let zoneKey, zoneSpot, zoneIdx;
+      if (outside) {
+        zoneKey = 'outdoor'; zoneSpot = { n: 'Pátio externo' }; zoneIdx = -1;
+      } else if (bd > 260) {
+        zoneKey = 'lab'; zoneSpot = { n: 'Laboratório' }; zoneIdx = -1;
+      } else {
+        zoneKey = 'spot:' + best; zoneSpot = SPOTS[best]; zoneIdx = best;
+      }
+      if (zoneKey !== lastZoneKey) {
+        lastZoneKey = zoneKey;
+        const snd = root.EduSolosSound && root.EduSolosSound.get();
+        if (snd && snd.setOutdoor) snd.setOutdoor(outside);
+        if (opt.onSpot) opt.onSpot(zoneIdx, zoneSpot);
       }
 
       applyCamera();
@@ -258,7 +282,7 @@
       state.enabled = !!on;
       clearKeys();
       dragLook = false;
-      if (!on) { state.cursor = false; state.paused = false; exitLock(); }
+      if (!on) { state.cursor = false; state.paused = false; state.inspecting = false; state.crouch = 0; exitLock(); }
       else applyCamera();
     }
 

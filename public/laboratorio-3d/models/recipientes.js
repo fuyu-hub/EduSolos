@@ -112,21 +112,22 @@
     const coM = o.soilMat || new T.MeshLambertMaterial({ color: 0x8b5a3c });
     const coSoilGeo = new T.SphereGeometry(1, 22, 14);
     const csPos = coSoilGeo.attributes.position;
-    const rIn = SC.r - 0.22;
+    const rIn = SC.r - 0.68;
+    const rCurve = SC.r - 0.55;
     for (let i = 0; i < csPos.count; i++) {
       const ux = csPos.getX(i), uy = csPos.getY(i), uz = csPos.getZ(i);
-      const x = -0.85 + ux * 3.95;
-      const zScale = rIn * (0.90 - 0.14 * Math.max(0, ux));
+      const x = -0.95 + ux * 3.55;
+      const zScale = rIn * (0.86 - 0.16 * Math.max(0, ux));
       const z = uz * zScale;
-      const yFloor = SC.r - Math.sqrt(Math.max(0.01, rIn * rIn - z * z)) + 0.14;
+      const yFloor = SC.r - Math.sqrt(Math.max(0.04, rCurve * rCurve - z * z)) + 0.45;
       let y;
       if (uy < 0) {
-        y = yFloor + (1 + uy) * 0.06;
+        y = yFloor + (1 + uy) * 0.08;
       } else {
-        const archX = Math.sqrt(Math.max(0.02, 1 - 0.76 * ux * ux));
-        const archZ = Math.max(0.05, 1 - 0.55 * (z / rIn) * (z / rIn));
-        const lump = 0.12 * Math.sin(ux * 7.5 + uz * 5.2) * Math.cos(ux * 4.1 - uz * 6.3);
-        y = yFloor + Math.max(0.04, uy * 3.15 * archX * archZ + lump * uy);
+        const archX = Math.sqrt(Math.max(0.02, 1 - 0.78 * ux * ux));
+        const archZ = Math.max(0.06, 1 - 0.58 * (z / rIn) * (z / rIn));
+        const lump = 0.10 * Math.sin(ux * 7.5 + uz * 5.2) * Math.cos(ux * 4.1 - uz * 6.3);
+        y = yFloor + Math.max(0.05, uy * 2.75 * archX * archZ + lump * uy);
       }
       csPos.setXYZ(i, x, y, z);
     }
@@ -134,6 +135,7 @@
     const coSoil = new T.Mesh(coSoilGeo, coM);
     coSoil.name = 'concha_solo';
     coSoil.visible = !!o.filled;
+    coSoil.userData.semGhost = true;
     wrap.add(coSoil);
     return { soil: coSoil, soilMat: coM };
   };
@@ -218,6 +220,30 @@
       addMesh(g, mound, ctx, false);
     }
     return g;
+  };
+
+  // ---- Cápsula numerada dos ensaios (1 e 4): a mesma peça, com o número virado para a pessoa
+  REC.capsulaNumerada = function (ctx, g, opt) {
+    const T = ctx.T, MT = ctx.MT, o = opt || {};
+    ctx.lathe(g, [
+      [0.01, 0.08], [2.1, 0.08], [2.35, 0], [2.78, 0], [3.02, 0.18], [3.1, 0.55],
+      [3.1, 3.42], [3.28, 3.62], [3.26, 3.86], [3.04, 3.92], [2.92, 3.72], [2.88, 3.4],
+      [2.88, 0.42], [2.6, 0.36], [0.01, 0.36]
+    ], ctx.M.aluD, 0, 0, 0, 44);
+    const tex = MT.draw(512, 96, function (q, W, H) {
+      q.fillStyle = '#eef2f6'; q.fillRect(0, 0, W, H);
+      q.fillStyle = '#24303c'; q.fillRect(0, 0, W, 6); q.fillRect(0, H - 6, W, 6);
+      q.fillStyle = '#111827'; q.font = '800 62px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+      // o meio da faixa é a frente da cápsula; a emenda (0 e W) é a parte de trás
+      [0, 0.5, 1].forEach(function (u) { q.fillText(o.label || 'C-1', W * u, H / 2 + 2); });
+    });
+    tex.anisotropy = 4;
+    const band = new T.Mesh(new T.CylinderGeometry(3.14, 3.14, 2.0, 44, 1, true, Math.PI, Math.PI * 2),
+      new T.MeshPhongMaterial({ map: tex, shininess: 48, specular: MT.col('#c4cacf') }));
+    band.position.y = 1.95; g.add(band);
+    const s = new T.Mesh(new T.CylinderGeometry(2.8, 2.6, 1, 24).translate(0, 0.5, 0), o.soilMat);
+    s.position.y = 0.4; s.scale.y = 0.05; s.visible = false; g.add(s);
+    return { g: g, soil: s };
   };
 
   // ---- Proveta graduada refinada em borossilicato (base hexagonal + bico vertedor + escala mL)
@@ -563,8 +589,8 @@
     const o = opt || {};
     const T = ctx.T, M = ctx.M || {}, K = ctx.K;
     const W = o.w || 66, D = o.d || 40, H = o.h || 6;
-    const mat = o.mat || M.steel || new T.MeshStandardMaterial({ color: 0xccd3d8, metalness: 0.6, roughness: 0.36 });
-    const chrome = M.chrome || mat;
+    const mat = o.mat || M.aluD || M.steel || new T.MeshStandardMaterial({ color: 0xb2bbc3, metalness: 0.84, roughness: 0.30 });
+    const chrome = M.inoxD || M.chrome || mat;
     const dark = M.steelDark || mat;
     const bx = ctx.bx || (ctx.P && ctx.P.bx) || function (p, x, y, z, w, d, h, m, sh) {
       const me = new T.Mesh(new T.BoxGeometry(w, h, d), m);
@@ -653,7 +679,7 @@
     const bulb = new T.Mesh(new T.CylinderGeometry(0.46, 0.42, 1.9, 16), redM); bulb.position.y = 1.25; tg.add(bulb);
     const bulbTip = new T.Mesh(new T.SphereGeometry(0.42, 14, 10), redM); bulbTip.position.y = 0.32; tg.add(bulbTip);
     const bulbTop = new T.Mesh(new T.SphereGeometry(0.46, 14, 10), redM); bulbTop.position.y = 2.2; tg.add(bulbTop);
-    const cap = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 8.8, 10), redM); cap.position.set(0, 6.6, 0.08); tg.add(cap);
+    const cap = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 8.8, 10), redM); cap.position.set(0, 6.6, 0.08); cap.name = 'coluna'; tg.add(cap);
     const tTex = getTermScaleTex(T);
     const backStrip = new T.Mesh(new T.BoxGeometry(0.48, 19.6, 0.08), new T.MeshLambertMaterial({ color: tTex ? 0xffffff : 0xf8f9fa, map: tTex }));
     backStrip.position.set(0, 13.4, -0.06); tg.add(backStrip);
@@ -782,8 +808,8 @@
     const cyl = ctx.cyl || P.cyl;
     const dx = o.x || 0, dy = o.y || 0, dz = o.z || 0;
     const col = function (h) { return MT ? MT.col(h) : h; };
-    const desGlass = new T.MeshPhongMaterial({ color: col('#d4ecf0'), transparent: true, opacity: 0.42, shininess: 145, specular: col('#ffffff'), side: T.DoubleSide, depthWrite: false });
-    const desFrost = new T.MeshPhongMaterial({ color: col('#e4eef0'), transparent: true, opacity: 0.72, shininess: 22, specular: col('#cfdadd') });
+    const desGlass = new T.MeshPhysicalMaterial({ color: col('#eef8fc'), metalness: 0.04, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.9, transparent: true, opacity: 0.24, side: T.FrontSide, depthWrite: false });
+    const desFrost = new T.MeshStandardMaterial({ color: col('#e4eef0'), metalness: 0.0, roughness: 0.65, transparent: true, opacity: 0.54 });
     lathe(g, [[0.01, 0], [7.2, 0], [8.1, 0.45], [8.8, 1.6], [9.1, 3.1], [10.4, 4.6], [10.75, 10.7], [12.7, 11.05], [12.7, 12.15], [10.35, 12.15], [10.1, 11.0], [10.05, 4.8], [8.45, 2.8], [7.6, 1.0], [0.01, 1.0]], desGlass, dx, dy, dz, 48);
     lathe(g, [[10.4, 12.16], [12.72, 12.16], [12.72, 12.3], [10.4, 12.3]], desFrost, dx, dy, dz, 48);
     const silTex = getSilicaTex(T);
@@ -804,8 +830,52 @@
     const lathe = ctx.lathe || P.lathe;
     REC.bacia({ M: ctx.M, lathe: lathe }, g, { scale: o.scale || 0.72, segs: o.segs || 52 });
     const sm = o.soilMat || makeSoilMat(ctx, o.soilId || 'areia_argilosa', '#8b5a3c', o.wet ? 0.55 : 1);
-    const heap = lathe(g, [[0.01, 0.45], [8.2, 0.45], [10.8, 3.6], [9.5, 4.4], [5.4, 5.05], [0.01, 5.25]], sm, 0, 0, 0, 40);
+    const k = (o.scale || 0.72) / 0.72;   // o monte acompanha o tamanho da bacia
+    const heap = lathe(g, [[0.01, 0.45], [8.2, 0.45], [10.8, 3.6], [9.5, 4.4], [5.4, 5.05], [0.01, 5.25]].map(function (q) { return [Math.max(0.01, q[0] * k), q[1] * k]; }), sm, 0, 0, 0, 40);
     return { g: g, heap: heap, soilMat: sm };
+  };
+
+  // ---- Pegador (tenaz) de cápsulas: dois bracos cruzados, garras em arco na ponta (+x) e argolas no cabo.
+  // abre(k): 0 fechado na cápsula, 1 aberto. A garra fecha em volta de (PEGA, 0,6)
+  REC.PEGA = 13;
+  REC.pegador = function (ctx, g) {
+    const T = ctx.T, K = ctx.K, m = ctx.M.inoxD || ctx.M.steel, R = 3.62, bracos = [];
+    [1, -1].forEach(function (k) {
+      const a = new T.Group(); g.add(a); bracos.push(a);
+      const y = 0.6 + k * 0.16;
+      K.rod(a, [-11.6, k * 2.3, y], [0, 0, y], 0.34, m, 10);
+      K.rod(a, [0, 0, y], [7.4, -k * 2.2, y], 0.34, m, 10);
+      K.rod(a, [7.4, -k * 2.2, y], [REC.PEGA - R * 0.82, -k * R * 0.58, 0.6], 0.3, m, 10);
+      const arg = new T.Mesh(new T.TorusGeometry(1.7, 0.3, 8, 22), m); arg.rotation.x = Math.PI / 2; arg.position.set(-13, y, k * 2.6); a.add(arg);
+      const arco = new T.TorusGeometry(R, 0.26, 8, 24, Math.PI * 0.76); arco.rotateZ(Math.PI * 0.12); arco.rotateX(-k * Math.PI / 2); arco.scale(1, 2.2, 1);
+      const j = new T.Mesh(arco, m); j.position.set(REC.PEGA, 0.6, 0); a.add(j);
+    });
+    const pino = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 1, 14), ctx.M.steelDark || m); pino.position.y = 0.6; g.add(pino);
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return { g: g, abre: function (k) { bracos[0].rotation.y = 0.13 * k; bracos[1].rotation.y = -0.13 * k; } };
+  };
+
+  // ---- Grãos soltos sobre um disco (o que fica retido na peneira). set(q, tam): q de 0 a 1 diz quantos aparecem
+  REC.graos = function (ctx, g, opt) {
+    const T = ctx.T, o = opt || {}, n = o.n || 90, r = o.r || 9, y = o.y || 0;
+    const m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), o.soilMat, n);
+    const M4 = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3();
+    m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false;
+    m.raycast = function () {}; m.userData.ns = true;
+    g.add(m);
+    return {
+      mesh: m,
+      set: function (k, tam) {
+        const c = Math.min(n, Math.ceil(n * k));
+        m.visible = c > 0; m.count = c;
+        for (let i = 0; i < c; i++) {
+          const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / n), z = tam * (0.7 + 0.6 * ((i * 7) % 10) / 10);
+          M4.compose(p.set(Math.cos(a) * d, y + z * 0.6, Math.sin(a) * d), q.setFromEuler(e.set(i * 1.3, i * 2.1, i * 0.7)), s.set(z * 1.15, z * 0.8, z));
+          m.setMatrixAt(i, M4);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      }
+    };
   };
 
   // ---- Torrão de solo seco (pedra irregular facetada apoiada em y = 0)
@@ -1052,13 +1122,19 @@
       const th = new T.Mesh(new T.TorusGeometry(3.07, 0.085, 6, 26), beigeDarkM);
       th.rotation.x = Math.PI / 2; th.position.y = ty; corpo.add(th);
     });
-    // bico direcionador de despejo (-X)
-    const spoutGeo = new T.CylinderGeometry(0.45, 0.92, 1.35, 12, 1, false, 0, Math.PI);
-    const spout = new T.Mesh(spoutGeo, beigeM);
-    spout.position.set(-3.05, 23.62, 0);
-    spout.rotation.z = 0.62;
-    spout.rotation.y = -Math.PI / 2;
-    addMesh(corpo, spout, ctx, false);
+    // borda do gargalo com o bico puxado na própria borda (-X): sobe e avança aos poucos, sem peça solta
+    const lipGeo = new T.LatheGeometry([
+      [3.0, 22.75], [3.12, 23.1], [3.16, 23.45], [3.1, 23.72], [2.94, 23.8], [2.78, 23.7], [2.72, 23.3], [2.7, 22.9]
+    ].map(function (q) { return new T.Vector2(q[0], q[1]); }), 72);
+    const lp = lipGeo.attributes.position;
+    for (let i = 0; i < lp.count; i++) {
+      const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i), r = Math.hypot(x, z);
+      const a = Math.atan2(z, -x), w = Math.exp(-Math.pow(a / 0.34, 2)), k = Math.max(0, Math.min(1, (y - 22.75) / 1.0));
+      const r2 = r + 1.05 * w * k * k;
+      lp.setXYZ(i, x / r * r2, y + 0.3 * w * k * k, z / r * r2);
+    }
+    lipGeo.computeVertexNormals();
+    addMesh(corpo, new T.Mesh(lipGeo, beigeM), ctx, false);
 
     // 4. Alça lateral fina e ergonômica em D (lado +X, fiel à referência)
     const hShape = new T.Shape();
@@ -1129,7 +1205,7 @@
     const sockBico = new T.Object3D();
     sockBico.name = 'socket_bico';
     sockBico.userData = { socket: 'bico' };
-    sockBico.position.set(-3.45, 24.05, 0);
+    sockBico.position.set(-4.1, 24.08, 0);
     corpo.add(sockBico);
 
     return { g: g, parts: { corpo: corpo, tampa: tampa, rolha: rolha }, sockets: { bico: sockBico } };
@@ -1331,6 +1407,11 @@
       const g = new ctx.T.Group();
       return REC.bandeja(ctx, g, { w: 30, d: 12, h: 6, handles: 'front', soil: true, soilH: 1.5 });
     }
+  });
+
+  C.register('pegador_capsula', {
+    name: 'Pegador de cápsulas (tenaz)', cat: CAT,
+    build: function (ctx) { const g = new ctx.T.Group(); REC.pegador(ctx, g).abre(0.3); return { g: g }; }
   });
 
   C.register('fundo_peneira', {

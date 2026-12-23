@@ -6,7 +6,7 @@
 // fill: o palco ocupa a altura do pai, sem proporção fixa, e o ensaio aberto cobre a janela.
 // page: procura também os controles de fora do palco pela id (sombras, repetir a entrada, quadros por segundo).
 (function (root) {
-const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div class=\"pins\" data-lab=\"labels\"></div>\n  <div class=\"dock off\" data-lab=\"dock\" role=\"navigation\" aria-label=\"Setores e ensaios\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
+const MARKUP = "<p class=\"sr\">Laboratório de Mecânica dos Solos com quatro bancadas e uma porta para o campo. Preparação da amostra, na bancada encostada na parede da esquerda: amostragem, identificação tátil-visual e umidade por métodos rápidos (speedy, álcool e frigideira). Caracterização: massa específica dos grãos, limites de liquidez e plasticidade, peneiramento e sedimentação. Compactação: Proctor e Índice de Suporte Califórnia. Água, deformação e resistência: permeabilidade, adensamento, expansão e colapso, cisalhamento direto. No campo, fora do prédio e com o corte do terreno à mostra: sondagem SPT, frasco de areia sobre um aterro e instrumentação de campo.</p>\n  <div class=\"msg\" data-lab=\"msg\">Carregando o laboratório 3D…</div>\n  <div class=\"tt\" data-lab=\"tt\" aria-live=\"polite\"><small data-lab=\"tt-s\"></small><b data-lab=\"tt-b\">Laboratório de ensaios</b></div>\n  <div class=\"pins\" data-lab=\"labels\"></div>\n  <div class=\"dock off\" data-lab=\"dock\" role=\"navigation\" aria-label=\"Setores e ensaios\"></div>\n  <div class=\"nav\"><button data-lab=\"back\" type=\"button\" hidden>Voltar</button><div class=\"snd-w\" data-lab=\"snd-w\" hidden><button data-lab=\"snd\" class=\"snd\" type=\"button\" aria-label=\"Som do laboratório\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"Som\"><svg class=\"i-on\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg><svg class=\"i-off\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg></button><div class=\"snd-p\" data-lab=\"snd-p\" hidden role=\"region\" aria-label=\"Opções de som\"><button type=\"button\" data-lab-som=\"musica\" aria-pressed=\"true\">Música</button><button type=\"button\" data-lab-som=\"sala\" aria-pressed=\"true\">Ambiente</button><button type=\"button\" data-lab-som=\"sons\" aria-pressed=\"true\">Efeitos</button></div></div></div>\n  <button class=\"arr prev\" data-lab=\"zprev\" type=\"button\" hidden><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 5-7 7 7 7\"/></svg></button>\n  <button class=\"arr next\" data-lab=\"znext\" type=\"button\" hidden><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 5 7 7-7 7\"/></svg></button>\n  <div class=\"steps\" data-lab=\"steps\" hidden>\n    <button data-lab=\"fazer\" class=\"go\" type=\"button\" hidden>Fazer o ensaio</button>\n    <button data-lab=\"prev\" type=\"button\">Ensaio anterior</button>\n    <button data-lab=\"next\" type=\"button\">Próximo ensaio</button>\n  </div>";
 function mount(stage, opt) {
   opt = opt || {};
   stage.classList.add('stage', 'lab3d');
@@ -104,7 +104,7 @@ function start() {
   const S = B(T, LABOPT);
 
   const renderer = new T.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   // para medir o custo das sombras: abrir a página com ?sombras=0 desliga todas (laboratório e ensaios)
@@ -203,6 +203,7 @@ function start() {
   const cam = new T.OrthographicCamera();
   const back = $('back');
   const steps = $('steps');
+  const zprev = $('zprev'), znext = $('znext');
   const fazer = $('fazer');
   const fpsEl = $('fps') || { textContent: '' };
   const ttS = $('tt-s'), ttB = $('tt-b');
@@ -379,9 +380,20 @@ function start() {
     }
     back.hidden = lv === 'lab' || lv === 'geral';
     steps.hidden = lv !== 'test';
+    [[zprev, -1, 'Bancada anterior: '], [znext, 1, 'Próxima bancada: ']].forEach(function (q) {
+      q[0].hidden = lv !== 'zone';
+      if (lv === 'zone') { const t = q[2] + zname[zoneAt(q[1])]; q[0].title = t; q[0].setAttribute('aria-label', t); }
+    });
     fazer.hidden = !(lv === 'test' && REG && REG.has(s.k));
     go(instant);
   }
+  // setas dos lados: andam entre as bancadas (e o campo), em volta
+  function zoneAt(d) {
+    const i = ZONES.findIndex(function (z) { return z[0] === st.z; });
+    return ZONES[(i + d + ZONES.length) % ZONES.length][0];
+  }
+  zprev.addEventListener('click', function () { goZone(zoneAt(-1)); });
+  znext.addEventListener('click', function () { goZone(zoneAt(1)); });
   function goZone(z) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'zone', z: z, k: null }); }
   function goTest(k) { if (SND && SND.nav) SND.nav(true); setState({ lv: 'test', z: S.zoneOf[k], k: k }); back.focus({ preventScroll: true }); }
   function goLab() { setState({ lv: 'lab', z: null, k: null }); }
@@ -408,21 +420,15 @@ function start() {
     // as etiquetas acompanham o tamanho da sala na tela (que cabe pela altura ou pela largura), não só a largura do palco
     stage.style.setProperty('--c', Math.min(1.1, Math.max(0.8, Math.min(W / 1256, H / 780))).toFixed(3));
     renderer.setSize(W, H, false);
-    sizes = {};
     view = null;
     go(true);
   }
   const ro = new ResizeObserver(resize); ro.observe(stage);
-  if (document.fonts) document.fonts.ready.then(function () { sizes = {}; kick(); });
+  if (document.fonts) document.fonts.ready.then(function () { kick(); });
 
   // etiquetas acompanham a câmera
   const pv = new T.Matrix4();
   const vv = new T.Vector3();
-  let sizes = {};
-  function size(id) {
-    if (!sizes[id]) { const el = lab[id]; sizes[id] = { w: el.offsetWidth || 0, h: el.offsetHeight || 0 }; }
-    return sizes[id];
-  }
   function setHide(el, hide) {
     if (el.classList.contains('off') === hide) return;
     el.classList.toggle('off', hide);
@@ -452,12 +458,18 @@ function start() {
     vv.set(a[0], a[2], a[1]).applyMatrix4(pv);
     return [(vv.x + 1) / 2 * W, (1 - vv.y) / 2 * H];
   }
-  let placeSig = '';
+  const prevPv = new Float32Array(16);
+  let prevPvOk = false, prevPlaceW = 0, prevPlaceH = 0, prevLv = '', prevZ = null, prevIntro = false, prevTv = -1, prevOver = undefined;
   function place() {
     pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    let sig = pv.elements.join(',') + '|' + W + 'x' + H + '|' + st.lv + '|' + st.z + '|' + (intro ? 1 : 0) + '|' + tv + '|' + over;
-    if (sig === placeSig) return;
-    placeSig = sig;
+    const e = pv.elements;
+    let same = prevPvOk && prevPlaceW === W && prevPlaceH === H && prevLv === st.lv && prevZ === st.z && prevIntro === !!intro && prevTv === tv && prevOver === over;
+    if (same) {
+      for (let i = 0; i < 16; i++) { if (e[i] !== prevPv[i]) { same = false; break; } }
+    }
+    if (same) return;
+    for (let i = 0; i < 16; i++) prevPv[i] = e[i];
+    prevPvOk = true; prevPlaceW = W; prevPlaceH = H; prevLv = st.lv; prevZ = st.z; prevIntro = !!intro; prevTv = tv; prevOver = over;
 
     const showDock = !intro && tv >= 0.85 && (st.lv === 'lab' || st.lv === 'zone');
     dock.hidden = st.lv === 'test';
@@ -505,7 +517,7 @@ function start() {
   }
 
   let raf = 0, frames = 0, fpsT = performance.now();
-  const bgLab = new T.Color('#26333b'), bgSky = new T.Color('#cfe6f3'), bg = new T.Color();
+  const bgLab = new T.Color('#8ea0ac'), bgSky = new T.Color('#cfe6f3'), bg = new T.Color();
   // tudo anda pelo relógio, não pelo número de quadros: a mesma animação leva
   // o mesmo tempo num monitor de 60 Hz ou de 144 Hz
   let lastT = 0, idle = true, extOn = null, paused = false;   // null: o primeiro quadro já aplica a visibilidade do campo
@@ -605,12 +617,13 @@ function start() {
 
   // mouse e toque
   const ray = new T.Raycaster();
+  const _pickV2 = new T.Vector2();
   const door = S.scene.children.filter(function (o) { return o.userData.pick === 'cam'; });
   const targets = Object.keys(S.zones).map(function (k) { return S.zones[k]; }).concat(door);
   function pick(e) {
     const r = renderer.domElement.getBoundingClientRect();
-    const p = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    ray.setFromCamera(p, cam);
+    _pickV2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(_pickV2, cam);
     const hits = ray.intersectObjects(targets, true);
     for (let i = 0; i < hits.length; i++) {
       let o = hits[i].object, vis = true, q = o;
@@ -646,14 +659,20 @@ function start() {
     if (h.z !== st.z) goZone(h.z);
   }
   const cv = renderer.domElement;
-  cv.addEventListener('pointermove', function (e) { if (!intro && !paused) setOver(overId(pick(e))); });
-  cv.addEventListener('pointerleave', function () { if (!paused) setOver(null); });
-  cv.addEventListener('click', function (e) { if (!paused) choose(pick(e)); });
-  if ($('sh')) $('sh').addEventListener('change', function (e) {
-    renderer.shadowMap.enabled = e.target.checked;
-    S.scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); });
-    kick();
+  let moveRaf = 0, lastMoveEv = null;
+  cv.addEventListener('pointermove', function (e) {
+    if (intro || paused) return;
+    lastMoveEv = e;
+    if (!moveRaf) {
+      moveRaf = requestAnimationFrame(function () {
+        moveRaf = 0;
+        if (!intro && !paused && !gone && lastMoveEv) setOver(overId(pick(lastMoveEv)));
+      });
+    }
   });
+  cv.addEventListener('pointerleave', function () { lastMoveEv = null; if (!paused) setOver(null); });
+  cv.addEventListener('click', function (e) { if (!paused) choose(pick(e)); });
+  if ($('sh')) $('sh').addEventListener('change', function (e) { setShadows(e.target.checked); });
   if ($('again')) $('again').addEventListener('click', function () { entrance(); });
   const onReduce = function () { kick(); };
   reduce.addEventListener('change', onReduce);
@@ -679,6 +698,10 @@ function start() {
   }
   document.addEventListener('keydown', onShadowKey);
   function enterTest(k) {
+    // cada ensaio traz uma sala inteira: só um fica na memória (o progresso já recomeçava a cada entrada)
+    stage._keepFull = true;
+    Object.keys(made).forEach(function (q) { if (q !== k && made[q]) { made[q].destroy(); delete made[q]; } });
+    stage._keepFull = false;
     if (!made[k]) made[k] = REG.create(k, ensCtx);
     ens = made[k];
     if (!ens) { paused = false; return; }
@@ -686,12 +709,18 @@ function start() {
     paused = true;
     closeSnd();
     ens.enter(function () {
-      paused = false; idle = true; sizes = {};
+      paused = false; idle = true;
       syncSnd();
       resize(); kick();
       fazer.focus({ preventScroll: true });
     });
   }
+  function openAssayById(k) {
+    if (!REG || !REG.has(k)) return;
+    if (REG.ready(k)) { enterTest(k); return; }
+    REG.load(k, function (ok) { if (ok) enterTest(k); });
+  }
+  ensCtx.openNext = openAssayById;
   fazer.addEventListener('click', function () {
     if (!REG || paused || st.lv !== 'test') return;
     const k = st.k;
@@ -727,6 +756,7 @@ function start() {
       if (gone) return;
       gone = true; paused = true;
       if (raf) cancelAnimationFrame(raf); raf = 0;
+      if (moveRaf) cancelAnimationFrame(moveRaf); moveRaf = 0;
       ro.disconnect();
       if (reduce.removeEventListener) reduce.removeEventListener('change', onReduce);
       clearTimeout(preT);
@@ -736,10 +766,21 @@ function start() {
       stage.removeEventListener('pointerdown', onStageSndClose);
       stage.removeEventListener('keydown', onStageKey);
       Object.keys(made).forEach(function (k) { const e = made[k]; if (e && e.destroy) try { e.destroy(); } catch (x) { /* o ensaio não tem destroy */ } });
+      const TEX_SLOTS = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'];
       S.scene.traverse(function (o) {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) [].concat(o.material).forEach(function (m) { if (m.userData && m.userData.shared) return; if (m.map && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); m.dispose(); });
+        if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared)) o.geometry.dispose();
+        if (o.material) [].concat(o.material).forEach(function (m) {
+          if (!m || (m.userData && m.userData.shared)) return;
+          for (let i = 0; i < TEX_SLOTS.length; i++) {
+            const tx = m[TEX_SLOTS[i]];
+            if (tx && !(tx.userData && tx.userData.shared) && tx.dispose) tx.dispose();
+          }
+          m.dispose();
+        });
       });
+      if (soil && soil.dispose) soil.dispose();
+      if (grass && grass.dispose) grass.dispose();
+      if (dial && dial.dispose) dial.dispose();
       renderer.dispose();
       stage.innerHTML = '';
       stage.classList.remove('ens-on', 'sky');

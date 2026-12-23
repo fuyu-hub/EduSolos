@@ -37,22 +37,13 @@
       info: 'Garrafa térmica com café quente. Clique para tirar a tampa e desenroscar a rolha.'
     };
 
-    // 2. Pires branco de porcelana (estação fixa + colisor invisível generoso para clique fácil)
+    // 2. Pires branco de porcelana (puramente decorativo, sem interação/raycast para não atrapalhar)
     const pWrap = new T.Group();
     pWrap.name = 'pires_cafe';
-    pWrap.userData = { st: 'pires' };
     pWrap.position.set(px, z, py);
     REC.piresCafe({ T: T, MT: MT }, pWrap, { segs: 36 });
-    const hitM = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
-    const pHit = new T.Mesh(new T.CylinderGeometry(7.6, 7.6, 4.8, 16), hitM);
-    pHit.position.y = 2.4;
-    pHit.castShadow = false;
-    pWrap.add(pHit);
+    pWrap.traverse(function (o) { if (o.isMesh) o.raycast = function () {}; });
     sc.root3.add(pWrap);
-    sc.ST.pires = {
-      id: 'pires', g: pWrap, name: 'Pires da xícara', anchor: [px, py, z + 2],
-      info: 'Pires de porcelana branca para apoiar a xícara de café.'
-    };
 
     // 3. Xícara branca de porcelana começando emborcada no pires
     const xWrap = new T.Group();
@@ -110,6 +101,22 @@
     // Pose padrão da xícara na mão (sincronizada com engine/poses.js)
     const HAND_OFF = [11, -13, -30];
     const HAND_ROT = [0.12, -1.25, 0.0];
+    let rubSndT = 0;
+    let lastSND = null;
+
+    // objetos temporários pré-alocados (zero alocações por quadro em step())
+    const _fwd = new T.Vector3(), _rgt = new T.Vector3(), _up = new T.Vector3();
+    const _curHandPos = new T.Vector3(), _curHandQuat = new T.Quaternion();
+    const _pourCupPos = new T.Vector3(), _pourCupQuat = new T.Quaternion();
+    const _camHRight = new T.Vector3(), _worldUp = new T.Vector3(0, 1, 0), _camHFwd = new T.Vector3();
+    const _xAxis = new T.Vector3(), _yAxis = new T.Vector3(), _zAxis = new T.Vector3();
+    const _basisM = new T.Matrix4(), _targetCorpoWorldQuat = new T.Quaternion();
+    const _desiredBicoWorld = new T.Vector3(), _bicoOffsetWorld = new T.Vector3(), _targetCorpoWorldPos = new T.Vector3();
+    const _gWrapWorldQuat = new T.Quaternion(), _targetCorpoLocalQuat = new T.Quaternion();
+    const _zeroPos = new T.Vector3(0, 0, 0), _idQuat = new T.Quaternion();
+    const _sp = new T.Vector3(), _steamBase = new T.Vector3();
+    const _tmpEuler = new T.Euler(), _tmpQuat = new T.Quaternion();
+    const _handRotQuat = new T.Quaternion().setFromEuler(new T.Euler(HAND_ROT[0], HAND_ROT[1], HAND_ROT[2]));
 
     // Escala horizontal acompanha o afunilamento interno da xícara — zero sobreposição/z-fighting!
     function setCoffeeLevel(lvl) {
@@ -141,6 +148,12 @@
       flipTo(!!onSaucer && xItem.coffeeLevel <= 0.02, 0.36);
     }
 
+    // a xícara aparece cheia (quem chama põe na mão); não mexe se já há café ou algo em curso
+    function gift() {
+      if (isBusy() || xItem.coffeeLevel > 0.05) return false;
+      setCoffeeLevel(1);
+      return true;
+    }
     function isBusy() { return !!(anim || drinkAnim); }
 
     function labelFor(tg, held) {
@@ -148,14 +161,14 @@
         if (garState === 'fechada') return { kind: 'hit', text: 'Tirar a tampa da garrafa de café' };
         if (garState === 'sem_tampa') {
           if (held === xItem && xItem.coffeeLevel < 0.98) {
-            return { kind: 'ok', text: 'Desenroscar a rolha e servir café na xícara', ring: true };
+            return { kind: 'ok', text: 'Desenroscar a rolha e servir café na xícara', ring: false };
           }
           if (closingLid && held !== xItem) return { kind: 'hit', text: 'Recolocar a tampa da garrafa' };
           return { kind: 'hit', text: 'Desenroscar a rolha da garrafa' };
         }
         if (held === xItem) {
           if (xItem.coffeeLevel >= 0.98) return { kind: 'no', text: 'A xícara já está cheia (segure o clique para beber)' };
-          return { kind: 'ok', text: 'Servir café na xícara', ring: true };
+          return { kind: 'ok', text: 'Servir café na xícara', ring: false };
         }
         return { kind: 'hit', text: 'Fechar a rolha da garrafa' };
       }
@@ -247,7 +260,7 @@
         const autoPour = (held === xItem && xItem.coffeeLevel < 0.98);
         anim = { type: 'openStopper', t: 0, dur: 0.88, autoPour: autoPour, hud: hud, SND: SND };
         if (SND && SND.rosca) SND.rosca(true);
-        else if (SND && SND.rub) { SND.rub('suave'); setTimeout(function () { if (SND.stopRub) SND.stopRub(); }, 380); }
+        else if (SND && SND.rub) { lastSND = SND; clearTimeout(rubSndT); SND.rub('suave'); rubSndT = setTimeout(function () { if (SND.stopRub) SND.stopRub(); }, 380); }
         if (!autoPour && hud && hud.toast) {
           hud.toast(held === xItem
             ? 'Garrafa aberta! A xícara já está cheia (segure o clique para beber).'
@@ -272,16 +285,14 @@
     }
 
     function handPoseWorld(cam, outPos, outQuat) {
-      const fwd = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-      const rgt = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-      const up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      _fwd.set(0, 0, -1).applyQuaternion(cam.quaternion);
+      _rgt.set(1, 0, 0).applyQuaternion(cam.quaternion);
+      _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
       outPos.copy(cam.position)
-        .addScaledVector(rgt, HAND_OFF[0])
-        .addScaledVector(up, HAND_OFF[1])
-        .addScaledVector(fwd, -HAND_OFF[2]);
-      outQuat.copy(cam.quaternion).multiply(
-        new T.Quaternion().setFromEuler(new T.Euler(HAND_ROT[0], HAND_ROT[1], HAND_ROT[2]))
-      );
+        .addScaledVector(_rgt, HAND_OFF[0])
+        .addScaledVector(_up, HAND_OFF[1])
+        .addScaledVector(_fwd, -HAND_OFF[2]);
+      outQuat.copy(cam.quaternion).multiply(_handRotQuat);
     }
 
     function step(dt, cam, held) {
@@ -435,67 +446,58 @@
           const kOut = easeInOut(pOut);
           const blend = kIn * (1 - kOut);
 
-          const fwd = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-          const rgt = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-          const up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-
           // 1) Xícara na mão direita (sempre vertical no mundo, bem enquadrada à frente)
-          const curHandPos = new T.Vector3(), curHandQuat = new T.Quaternion();
-          handPoseWorld(cam, curHandPos, curHandQuat);
+          handPoseWorld(cam, _curHandPos, _curHandQuat);
 
-          const pourCupPos = cam.position.clone()
-            .addScaledVector(rgt, 5.5)
-            .addScaledVector(up, -13.5)
-            .addScaledVector(fwd, 36.0);
-          const yawCam = Math.atan2(fwd.x, fwd.z);
-          const pourCupQuat = new T.Quaternion().setFromEuler(new T.Euler(0, yawCam + Math.PI * 0.55, 0));
+          _pourCupPos.copy(cam.position)
+            .addScaledVector(_rgt, 5.5)
+            .addScaledVector(_up, -13.5)
+            .addScaledVector(_fwd, 36.0);
+          const yawCam = Math.atan2(_fwd.x, _fwd.z);
+          _pourCupQuat.setFromEuler(_tmpEuler.set(0, yawCam + Math.PI * 0.55, 0));
 
           if (held === xItem) {
             if (u < 0.24) {
-              xWrap.position.lerpVectors(anim.cupStartPos, pourCupPos, kIn);
-              xWrap.quaternion.copy(anim.cupStartQuat).slerp(pourCupQuat, kIn);
+              xWrap.position.lerpVectors(anim.cupStartPos, _pourCupPos, kIn);
+              xWrap.quaternion.copy(anim.cupStartQuat).slerp(_pourCupQuat, kIn);
             } else if (u <= 0.78) {
               const sway = Math.sin((u - 0.24) * 12) * 0.09;
-              xWrap.position.set(pourCupPos.x, pourCupPos.y + sway, pourCupPos.z);
-              xWrap.quaternion.copy(pourCupQuat);
+              xWrap.position.set(_pourCupPos.x, _pourCupPos.y + sway, _pourCupPos.z);
+              xWrap.quaternion.copy(_pourCupQuat);
             } else {
-              xWrap.position.lerpVectors(pourCupPos, curHandPos, kOut);
-              xWrap.quaternion.copy(pourCupQuat).slerp(curHandQuat, kOut);
+              xWrap.position.lerpVectors(_pourCupPos, _curHandPos, kOut);
+              xWrap.quaternion.copy(_pourCupQuat).slerp(_curHandQuat, kOut);
             }
           }
 
           // 2) Orientação exata da garrafa (`corpo`) pela base ortonormal (xAxis, yAxis, zAxis)
-          const camHRight = new T.Vector3(rgt.x, 0, rgt.z);
-          if (camHRight.lengthSq() < 1e-4) camHRight.set(1, 0, 0);
-          camHRight.normalize();
-          const worldUp = new T.Vector3(0, 1, 0);
-          const camHFwd = new T.Vector3().crossVectors(worldUp, camHRight).normalize(); // ponta para frente (-Z da câmera)
+          _camHRight.set(_rgt.x, 0, _rgt.z);
+          if (_camHRight.lengthSq() < 1e-4) _camHRight.set(1, 0, 0);
+          _camHRight.normalize();
+          _camHFwd.crossVectors(_worldUp, _camHRight).normalize(); // ponta para frente (-Z da câmera)
 
           const tilt = 1.06 * blend; // ~60° inclinando o topo (+Y local) na direção da xícara (+camHRight)
-          const yAxis = camHRight.clone().multiplyScalar(Math.sin(tilt))
-            .addScaledVector(worldUp, Math.cos(tilt)).normalize();
-          const zAxis = camHFwd.clone();
-          const xAxis = new T.Vector3().crossVectors(yAxis, zAxis).normalize(); // aponta para a ESQUERDA (alça +X na mão esquerda, bico -X para a direita!)
+          _yAxis.copy(_camHRight).multiplyScalar(Math.sin(tilt))
+            .addScaledVector(_worldUp, Math.cos(tilt)).normalize();
+          _zAxis.copy(_camHFwd);
+          _xAxis.crossVectors(_yAxis, _zAxis).normalize(); // aponta para a ESQUERDA (alça +X na mão esquerda, bico -X para a direita!)
 
-          const basisM = new T.Matrix4().makeBasis(xAxis, yAxis, zAxis);
-          const targetCorpoWorldQuat = new T.Quaternion().setFromRotationMatrix(basisM);
+          _basisM.makeBasis(_xAxis, _yAxis, _zAxis);
+          _targetCorpoWorldQuat.setFromRotationMatrix(_basisM);
 
           // Posiciona `corpo` para que `socket_bico` fique exatamente 12.5 cm acima da base da xícara (4 cm acima da borda)
-          const desiredBicoWorld = pourCupPos.clone().add(new T.Vector3(0, 12.5, 0));
-          const bicoOffsetWorld = bicoLocal.clone().applyQuaternion(targetCorpoWorldQuat);
-          const targetCorpoWorldPos = desiredBicoWorld.clone().sub(bicoOffsetWorld);
+          _desiredBicoWorld.set(_pourCupPos.x, _pourCupPos.y + 12.5, _pourCupPos.z);
+          _bicoOffsetWorld.copy(bicoLocal).applyQuaternion(_targetCorpoWorldQuat);
+          _targetCorpoWorldPos.copy(_desiredBicoWorld).sub(_bicoOffsetWorld);
 
           // Converte mundo -> local de gWrap (tampa e rolha ficam 100% paradas na bancada!)
           gWrap.updateMatrixWorld(true);
-          const targetCorpoLocalPos = gWrap.worldToLocal(targetCorpoWorldPos.clone());
-          const gWrapWorldQuat = new T.Quaternion();
-          gWrap.getWorldQuaternion(gWrapWorldQuat);
-          const targetCorpoLocalQuat = gWrapWorldQuat.clone().invert().multiply(targetCorpoWorldQuat);
+          gWrap.worldToLocal(_targetCorpoWorldPos);
+          gWrap.getWorldQuaternion(_gWrapWorldQuat);
+          _targetCorpoLocalQuat.copy(_gWrapWorldQuat).invert().multiply(_targetCorpoWorldQuat);
 
-          const zeroPos = new T.Vector3(0, 0, 0);
-          const idQuat = new T.Quaternion();
-          corpo.position.lerpVectors(zeroPos, targetCorpoLocalPos, blend);
-          corpo.quaternion.copy(idQuat).slerp(targetCorpoLocalQuat, blend);
+          corpo.position.lerpVectors(_zeroPos, _targetCorpoWorldPos, blend);
+          corpo.quaternion.copy(_idQuat).slerp(_targetCorpoLocalQuat, blend);
           corpo.updateMatrixWorld(true);
 
           // 3) Jato de café + ondulação na crema + som de encher xícara
@@ -509,13 +511,12 @@
             }
             setCoffeeLevel(anim.startLvl + (1 - anim.startLvl) * ease(pk));
 
-            const sp = new T.Vector3();
-            garRes.sockets.bico.getWorldPosition(sp);
+            garRes.sockets.bico.getWorldPosition(_sp);
             const surfY = xWrap.position.y + 0.72 + 6.45 * xItem.coffeeLevel;
-            const hStream = Math.max(1.0, sp.y - surfY);
+            const hStream = Math.max(1.0, _sp.y - surfY);
             const pulse = 0.88 + 0.14 * Math.sin(anim.t * 30);
             stream.visible = true;
-            stream.position.set(sp.x, sp.y, sp.z);
+            stream.position.set(_sp.x, _sp.y, _sp.z);
             stream.scale.set(pulse, hStream, pulse);
 
             if (xItem.ripple) {
@@ -557,9 +558,9 @@
         const sipPh = u < 0.24 ? 0 : (u < 0.46 ? easeInOut((u - 0.24) / 0.22) : (u < 0.70 ? 1 : 1 - easeInOut((u - 0.70) / 0.26)));
         const sipMicro = (u >= 0.36 && u <= 0.68) ? Math.sin((u - 0.36) / 0.32 * Math.PI * 2) * 0.045 : 0;
 
-        const forward = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-        const right = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-        const up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+        _fwd.set(0, 0, -1).applyQuaternion(cam.quaternion);
+        _rgt.set(1, 0, 0).applyQuaternion(cam.quaternion);
+        _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
 
         // Mantém distância segura (-23.5 cm) para a xícara inclinar bastante sem invadir a câmera
         const ox = HAND_OFF[0] * (1 - liftPh) + 2.6 * liftPh;
@@ -567,15 +568,15 @@
         const oz = HAND_OFF[2] * (1 - liftPh) + (-23.5) * liftPh;
 
         xWrap.position.copy(cam.position)
-          .addScaledVector(right, ox)
-          .addScaledVector(up, oy)
-          .addScaledVector(forward, -oz);
+          .addScaledVector(_rgt, ox)
+          .addScaledVector(_up, oy)
+          .addScaledVector(_fwd, -oz);
 
         xWrap.quaternion.copy(cam.quaternion);
         const rx = HAND_ROT[0] + (0.92 * sipPh + sipMicro);
         const ry = HAND_ROT[1] * (1 - liftPh * 0.48);
         const rz = 0.28 * sipPh;
-        xWrap.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)));
+        xWrap.quaternion.multiply(_tmpQuat.setFromEuler(_tmpEuler.set(rx, ry, rz)));
 
         if (u >= 0.35 && u <= 0.72) {
           const sk = (u - 0.35) / 0.37;
@@ -605,17 +606,16 @@
       const hasHotCoffee = xItem.coffeeLevel > 0.05 && !(xItem.onSaucer && xItem.coffeeLevel <= 0.02);
       if (hasHotCoffee) {
         xWrap.updateMatrixWorld(true);
-        const base = new T.Vector3();
-        xicRes.sockets.boca.getWorldPosition(base);
+        xicRes.sockets.boca.getWorldPosition(_steamBase);
         steam.forEach(function (st) {
           st.m.visible = true;
           const p = (steamT + st.ph) % 1;
           const fade = Math.sin(p * Math.PI);
           st.mat.opacity = (isPouring ? 0.24 : 0.16) * fade;
           st.m.position.set(
-            base.x + Math.sin(p * 5.2 + st.ph * 9) * st.sway,
-            base.y + 0.6 + p * (isPouring ? 10.5 : 8.0),
-            base.z + Math.cos(p * 4.5 + st.ph * 7) * 0.42
+            _steamBase.x + Math.sin(p * 5.2 + st.ph * 9) * st.sway,
+            _steamBase.y + 0.6 + p * (isPouring ? 10.5 : 8.0),
+            _steamBase.z + Math.cos(p * 4.5 + st.ph * 7) * 0.42
           );
           const scS = 0.45 + p * 0.95;
           st.m.scale.set(scS, scS * 1.15, scS);
@@ -626,6 +626,8 @@
     }
 
     function reset() {
+      clearTimeout(rubSndT); rubSndT = 0;
+      if (lastSND && lastSND.stopRub) lastSND.stopRub();
       anim = null; flipAnim = null; drinkAnim = null; holdDrink = null;
       garState = 'fechada';
       closingLid = false;
@@ -650,6 +652,7 @@
     }
 
     return {
+      gift: gift,
       xItem: xItem,
       garState: function () { return garState; },
       isBusy: isBusy,

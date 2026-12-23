@@ -13,8 +13,12 @@
     const d0 = cfg.d0, d1 = cfg.d1, DH = cfg.DH;
     const WIN = cfg.WIN, WZ0 = cfg.WZ0, WZ1 = cfg.WZ1, WW = cfg.WW;
 
-    const FACH = MT.lamShared('#ece2cc', MT.tex.reboco);
-    const BARRA = MT.lamShared('#8f8473', MT.tex.reboco);
+    const FACH = MT.stdShared && MT.tex && MT.tex.rebocoBump
+      ? MT.stdShared({ color: '#ece2cc', map: MT.tex.reboco, bumpMap: MT.tex.rebocoBump, bumpScale: 0.55, metalness: 0.0, roughness: 0.92, envMapIntensity: 0.2 })
+      : MT.lamShared('#ece2cc', MT.tex.reboco);
+    const BARRA = MT.stdShared && MT.tex && MT.tex.rebocoBump
+      ? MT.stdShared({ color: '#8f8473', map: MT.tex.reboco, bumpMap: MT.tex.rebocoBump, bumpScale: 0.50, metalness: 0.0, roughness: 0.92, envMapIntensity: 0.2 })
+      : MT.lamShared('#8f8473', MT.tex.reboco);
 
     function pieces(a0, a1, h, holes) {
       const out = []; let cur = a0;

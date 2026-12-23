@@ -6,14 +6,18 @@
 (function (root) {
   'use strict';
 
+  const TEX_SLOTS = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'];
   function disposeScene(scene) {
     if (!scene || !scene.traverse) return;
     scene.traverse(function (o) {
-      if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+      if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared) && o.geometry.dispose) o.geometry.dispose();
       if (o.material) {
         [].concat(o.material).forEach(function (m) {
           if (!m || (m.userData && m.userData.shared)) return;
-          if (m.map && !(m.map.userData && m.map.userData.shared) && m.map.dispose) m.map.dispose();
+          for (let i = 0; i < TEX_SLOTS.length; i++) {
+            const tx = m[TEX_SLOTS[i]];
+            if (tx && !(tx.userData && tx.userData.shared) && tx.dispose) tx.dispose();
+          }
           if (m.dispose) m.dispose();
         });
       }
@@ -34,8 +38,9 @@
     const bb = new T.Box3().setFromObject(t.g);
     const c = [(bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, (bb.min.y + bb.max.y) / 2];
     const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-    const dist = Math.max(28, Math.min(80, size * 2.4));
-    return { eye: [c[0], c[1] + dist * 0.8, c[2] + dist * 0.6], at: c };
+    const dist = Math.max(36, Math.min(95, size * 2.3));
+    // de frente para a bancada (a pessoa fica do lado de +y), um pouco de cima
+    return { eye: [c[0], c[1] + (c[1] < 140 ? 1 : -1) * dist * 0.8, c[2] + dist * 0.6], at: c };
   }
 
   function aimAt(fps, p) {
@@ -46,36 +51,78 @@
     fps.applyCamera();
   }
 
-  // Cria gerenciador compartilhado de tempo (relógio virtual + tecla T exponencial + fila de saltos)
+  // Formata hora real do laboratório a partir das 08:00 em degraus de 10 em 10 minutos in-game
+  function fmtRealClock(elapsedH) {
+    const totalH = Math.max(0, 8 + (elapsedH || 0));
+    const totalMin = Math.floor(totalH * 6) * 10;
+    const day = Math.floor(totalMin / 1440) + 1;
+    const dayMin = totalMin % 1440;
+    const hh = String(Math.floor(dayMin / 60)).padStart(2, '0');
+    const mm = String(dayMin % 60).padStart(2, '0');
+    return (day > 1 ? 'Dia ' + day + ' · ' : '') + hh + ':' + mm;
+  }
+
+  function spanText(dh) {
+    const m = Math.round(dh * 60), h = Math.floor(m / 60), r = m % 60;
+    if (!h) return 'Passaram ' + r + ' minutos';
+    if (!r) return h === 1 ? 'Passou 1 hora' : 'Passaram ' + h + ' horas';
+    return (h === 1 ? 'Passou ' : 'Passaram ') + h + ' h ' + r + ' min';
+  }
+
+  // Cria gerenciador compartilhado de tempo (dia virtual = 20 min reais + tecla T exponencial + fila de saltos)
+  const AMBIENT_RATE = 24 / 1200; // 24 h in-game em 20 min reais (10 min in-game a cada ~8,33 s reais)
   function createClock(opts) {
     const hud = opts.hud, rules = opts.rules, onResume = opts.onResume;
-    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0;
+    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false, lapse = null;
 
     return {
       win: function (on) {
         if (on) {
           if (hud.isTimeOpen()) return;
           holdKey = false;
-          hud.openTime(rules.hm(rules.clockInfo().h + queue), rules.timeSugs());
+          hud.openTime(fmtRealClock(rules.clockInfo().h + queue), rules.timeSugs());
         } else {
           if (!hud.isTimeOpen()) return;
           hud.closeTime();
           if (onResume) onResume();
         }
       },
-      queue: function (dh) { queue += dh; },
+      // saltos de 10 min ou mais: a tela escurece, o tempo passa e a cena volta já mudada
+      // rules.lapse(dh) devolve { secs, focus } quando vale a pena ver acontecer: o tempo corre à vista, começando devagar
+      queue: function (dh) {
+        if (skipping) return;
+        const L = rules.lapse && rules.lapse(dh);
+        if (L) { skipping = true; lapse = { dh: dh, secs: L.secs, t: 0, u: 0 }; if (opts.onLapse) opts.onLapse(L); return; }
+        if (dh < 0.16 || !hud.timeFade) { queue += dh; return; }
+        skipping = true;
+        hud.timeFade(spanText(dh), function () {
+          for (let i = 0; i < 24; i++) rules.advance(dh / 24);
+          if (opts.onSkipped) opts.onSkipped(dh);
+          return fmtRealClock(rules.clockInfo().h);
+        }, function () { skipping = false; });
+      },
       setHold: function (v) { holdKey = !!v; },
       isHold: function () { return holdKey; },
       speed: function () { return speed; },
-      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; },
-      step: function (dt) {
+      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; lapse = null; },
+      step: function (dt, paused) {
         speed = 0;
+        if (!paused && !holdKey && dt > 0) {
+          rules.advance(dt * (rules.rate ? rules.rate(AMBIENT_RATE) : AMBIENT_RATE));
+        }
         if (holdKey) {
           holdT += dt;
           speed = 0.5 * Math.pow(24, Math.min(1, holdT / 2.5));
           rules.advance(dt * speed);
         } else {
           holdT = 0;
+        }
+        if (lapse && !hud.isMenuOpen()) {
+          const q = lapse, u0 = q.u;
+          q.t += dt; q.u = Math.pow(Math.min(1, q.t / q.secs), 2.2);
+          speed = Math.max(speed, q.dh * (q.u - u0) / dt);
+          rules.advance(q.dh * (q.u - u0));
+          if (q.t >= q.secs) { lapse = null; skipping = false; if (opts.onLapseEnd) opts.onLapseEnd(); }
         }
         if (queue > 1e-6) {
           const st = Math.min(queue, Math.max(queue * dt * 5, dt * 3));
@@ -98,31 +145,156 @@
     };
   }
 
-  // Cria controlador do anel de destaque no alvo (usado por tatil/umidade/amostragem)
-  function createRing(T, sc) {
-    let ringFor = null;
+  // Seta guia 3D verde translúcida flutuando e girando sobre o alvo do passo atual (tecla G)
+  function createGuideArrow(T, sc) {
+    const STORAGE_KEY = 'edusolos_guide3d';
+    let on = true;
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+      if (saved === '0' || saved === 'false') on = false;
+    } catch (e) { /* file:// ou privado */ }
+
+    const mat = new T.MeshBasicMaterial({
+      color: 0x22c55e,
+      transparent: true,
+      opacity: 0.84,
+      depthWrite: false
+    });
+    const cone = new T.ConeGeometry(4.2, 8.5, 14), haste = new T.CylinderGeometry(1.5, 1.5, 7.5, 12), setas = [];
+    // uma seta por alvo: quando mais de um lugar serve, cada um tem a sua
+    function nova() {
+      const g = new T.Group(), head = new T.Mesh(cone, mat), stem = new T.Mesh(haste, mat);
+      g.visible = false; g.scale.setScalar(0.5); g.userData.ns = true;
+      head.rotation.x = Math.PI; head.position.y = 4.25; stem.position.y = 12.2;
+      [head, stem].forEach(function (m) { m.castShadow = false; m.receiveShadow = false; m.userData.ns = true; m.raycast = function () {}; g.add(m); });
+      if (sc && sc.scene) sc.scene.add(g);
+      setas.push(g); return g;
+    }
+
+    const bb = new T.Box3();
+    let phase = 0;
+
+    function resolveTarget(tg) {
+      const t = tg && sc && ((sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]));
+      if (!t || !t.g || !t.g.visible) return null;
+      t.g.updateMatrixWorld(true);
+      bb.setFromObject(t.g);
+      if (bb.isEmpty() || bb.min.y < -40) return null;
+      return [(bb.min.x + bb.max.x) / 2, bb.max.y + 15, (bb.min.z + bb.max.z) / 2];
+    }
+    function hide() { setas.forEach(function (g) { g.visible = false; }); }
+
+    function setOn(v) {
+      on = !!v;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch (e) {}
+      if (!on) hide();
+    }
+
     return {
-      show: function (tg, ok) {
-        if (!sc.ring) return;
-        if (!tg) { sc.ring.visible = false; ringFor = null; return; }
-        if (ringFor !== tg) {
-          ringFor = tg;
-          const t = (sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]);
-          if (!t || !t.g) { sc.ring.visible = false; ringFor = null; return; }
-          const bb = new T.Box3().setFromObject(t.g);
-          const rr = Math.max(5, Math.min(30, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 2));
-          const a = t.anchor;
-          sc.ring.position.set(
-            a ? a[0] : (bb.min.x + bb.max.x) / 2,
-            (a ? Math.min(a[2], bb.min.y + 1) : bb.min.y) + 0.4,
-            a ? a[1] : (bb.min.z + bb.max.z) / 2
-          );
-          sc.ring.scale.set(rr, rr, rr);
+      isOn: function () { return on; },
+      // onde estão as setas à vista
+      positions: function () { return setas.filter(function (g) { return g.visible; }).map(function (g) { return g.position; }); },
+      setOn: setOn,
+      toggle: function () { setOn(!on); return on; },
+      reset: hide,
+      // alvos: lista de peças ou estações, ou null
+      update: function (dt, alvos) {
+        const l = on && alvos ? alvos : [];
+        phase += (dt || 0.016) * 3.2;
+        for (let i = 0; i < Math.max(l.length, setas.length); i++) {
+          const g = setas[i] || nova(), p = i < l.length ? resolveTarget(l[i]) : null;
+          g.visible = !!p; if (!p) continue;
+          g.position.set(p[0], p[1] + Math.sin(phase) * 3.2, p[2]); g.rotation.y = phase * 0.7;
         }
-        if (sc.ringM) sc.ringM.color.set(ok ? '#3ecf6e' : '#9aa5ab');
-        sc.ring.visible = true;
+      }
+    };
+  }
+
+  // Ghost translúcido (verde = livre, vermelho = bloqueado) girável com scroll ao pousar ou encaixar
+  function createGhost(T, sc) {
+    const matOk = new T.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.36, depthWrite: false, side: T.DoubleSide });
+    const matBad = new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.38, depthWrite: false, side: T.DoubleSide });
+    const host = new T.Group();
+    host.visible = false;
+    host.userData.ns = true;
+    if (sc && sc.scene) sc.scene.add(host);
+
+    const bb = new T.Box3();
+    let curItem = null, cloneG = null, yawOffset = 0, lastOk = null;
+
+    function clearClone() {
+      if (cloneG) { host.remove(cloneG); cloneG = null; }
+      curItem = null;
+      lastOk = null;
+    }
+
+    function ensureClone(item, ok) {
+      if (!item || !item.g) { clearClone(); return false; }
+      if (curItem !== item) {
+        clearClone();
+        curItem = item;
+        cloneG = item.g.clone(true);
+        cloneG.visible = true;
+        cloneG.position.set(0, 0, 0);
+        cloneG.rotation.set(0, 0, 0);
+        cloneG.scale.set(1, 1, 1);
+        const strip = [];
+        cloneG.traverse(function (o) {
+          if (o === cloneG) return;
+          if (!o.visible || (o.userData && (o.userData.ns || o.userData.semGhost))) {
+            strip.push(o);
+            return;
+          }
+          if (o.isMesh) {
+            o.castShadow = false;
+            o.receiveShadow = false;
+            o.userData = Object.assign({}, o.userData || {}, { ns: true });
+            o.raycast = function () {};
+            o.material = ok ? matOk : matBad;
+          }
+        });
+        strip.forEach(function (o) { if (o.parent) o.parent.remove(o); });
+        host.add(cloneG);
+        lastOk = !!ok;
+      } else if (lastOk !== !!ok) {
+        const m = ok ? matOk : matBad;
+        cloneG.traverse(function (o) { if (o.isMesh) o.material = m; });
+        lastOk = !!ok;
+      }
+      return true;
+    }
+
+    function placeGrounded(px, py, pz, rot) {
+      host.position.set(0, 0, 0);
+      host.rotation.set(rot[0], rot[1], rot[2]);
+      host.updateMatrixWorld(true);
+      bb.setFromObject(host);
+      const minY = bb.isEmpty() ? 0 : bb.min.y;
+      host.position.set(px, py - minY + 0.15, pz);
+      host.visible = true;
+    }
+
+    return {
+      showBench: function (item, pos, ok, yawOverride) {
+        if (!item || !pos || !ensureClone(item, ok)) { host.visible = false; return; }
+        const rr = item.restRot || (item.kind === 'mao' ? [0, 0, -Math.PI / 2] : [0, 0, 0]);
+        const ry = (yawOverride != null) ? yawOverride : (rr[1] + yawOffset);
+        placeGrounded(pos[0], pos[2], pos[1], [rr[0], ry, rr[2]]);
       },
-      reset: function () { ringFor = null; if (sc.ring) sc.ring.visible = false; }
+      // a peça encaixada: a mesma posição e o mesmo giro em que ela vai ficar
+      showFit: function (item, p, rot) {
+        if (!ensureClone(item, true)) { host.visible = false; return; }
+        host.position.set(p[0], p[2], p[1]); host.rotation.set(rot[0], rot[1], rot[2]); host.visible = true;
+      },
+      hide: function () { host.visible = false; },
+      rotate: function (d) { yawOffset += d; },
+      getYaw: function () { return yawOffset; },
+      resetYaw: function () { yawOffset = 0; },
+      destroy: function () {
+        clearClone();
+        if (host.parent) host.parent.remove(host);
+        matOk.dispose(); matBad.dispose();
+      }
     };
   }
 
@@ -147,20 +319,32 @@
     const reqFrame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return typeof setTimeout === 'function' ? setTimeout(function () { cb(Date.now()); }, 16) : 0; };
     const clrFrame = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : (typeof clearTimeout === 'function' ? clearTimeout : function () {});
 
-    let open = false, gone = false, raf = 0, lastT = 0, back = null, stepN = 0;
+    let open = false, gone = false, raf = 0, lastT = 0, back = null, stepN = 0, boardT = 0;
 
     function frame(now) {
       raf = 0;
       if (!open) return;
       const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
       lastT = now;
-      fps.update(dt);
+      if (!hud.isCovered()) fps.update(dt);   // tela coberta: ninguém anda
       if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       if (SND && fps.state.bobAmt > 0.35) {
         const sn = Math.floor(fps.state.bobPhase / Math.PI);
         if (sn !== stepN) { stepN = sn; SND.passo(); }
       }
       if (cfg.onFrame) cfg.onFrame(dt);
+      // quadro branco: risca as etapas já feitas, na ordem (o ensaio 1 cuida do dele)
+      if (cfg.steps && sc.LR && sc.LR.setBoardDone) {
+        boardT -= dt;
+        if (boardT <= 0) {
+          boardT = 0.4;
+          const st = cfg.steps(); let n = 0;
+          while (n < st.length && st[n].done) n++;
+          sc.LR.setBoardDone(n);
+        }
+      }
+      // sombra das luminárias: a cada quadro só com animação; parado, uma vez a cada três
+      if (sc.LR && sc.LR.tickShadow) sc.LR.tickShadow(an && an.isBusy());
       if (cfg.renderer) cfg.renderer.render(sc.scene, sc.cam);
       raf = reqFrame(frame);
     }
@@ -174,14 +358,19 @@
       if (!fps.state.locked) {
         fps.requestLock();
         if (!fps.state.locked) hud.toast('Clique na tela para voltar a olhar em volta.', 'info');
+        else if (hud.setHint) hud.setHint('');
       }
+    }
+
+    if (cfg.renderer && sc && sc.scene && !sc.scene.environment && sc.mats && sc.mats.labEnv) {
+      const envTex = sc.mats.labEnv(cfg.renderer);
+      if (envTex) sc.scene.environment = envTex;
     }
 
     function enter(onBack) {
       back = onBack;
       if (cfg.goFull) cfg.goFull(); else if (io.goFull) io.goFull();
       fps.enable(true);
-      fps.requestLock();
       hud.curtain(cfg.enterText || 'Preparando a bancada…', function () {
         stage.classList.add('ens-on');
         hud.ui.hidden = false;
@@ -194,26 +383,29 @@
         fps.enable(true);
         if (SND) SND.enter();
         if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches && cfg.onTouchPosts) cfg.onTouchPosts();
+        else if (hud.openIntro) hud.openIntro();
         else if (!fps.state.locked) hud.menu(true);
-        if (cfg.enterToast) hud.toast(cfg.enterToast, 'info');
         if (!raf) raf = reqFrame(frame);
       });
     }
 
-    function exit() {
+    function exit(after) {
       if (cfg.onBeforeExit) cfg.onBeforeExit();
-      hud.curtain('Voltando ao laboratório…', function () {
+      hud.curtain(after ? 'Abrindo próximo ensaio…' : 'Voltando ao laboratório…', function () {
         open = false;
         stopRaf();
         if (cfg.onLeaveFocus) cfg.onLeaveFocus();
         if (cfg.onSelfUnlock) cfg.onSelfUnlock(fps.state.locked);
         fps.enable(false);
-        if (cfg.leaveFull) cfg.leaveFull(); else if (io.leaveFull) io.leaveFull();
+        if (!after) {
+          if (cfg.leaveFull) cfg.leaveFull(); else if (io.leaveFull) io.leaveFull();
+        }
         if (io.setRender) io.setRender(false);
         hud.ui.hidden = true;
         stage.classList.remove('ens-on');
         if (SND) SND.leave();
-        if (back) back();
+        if (after) after();
+        else if (back) back();
       });
     }
 
@@ -257,8 +449,10 @@
     invalidateRoomShadow: invalidateRoomShadow,
     lookPose: lookPose,
     aimAt: aimAt,
+    fmtRealClock: fmtRealClock,
     createClock: createClock,
-    createRing: createRing,
+    createGuideArrow: createGuideArrow,
+    createGhost: createGhost,
     createReticleFilter: createReticleFilter,
     createLifecycle: createLifecycle
   };

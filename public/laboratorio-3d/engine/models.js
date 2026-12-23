@@ -125,7 +125,12 @@
       const RW = R.x1 - R.x0, RD = R.y1 - R.y0;
       // piso de cerâmica com rejunte, o mesmo da vista geral do laboratório (placas de 60 cm)
       let fm = M.concrete;
-      if (M.piso && M.piso.map) { fm = M.piso.clone(); fm.map = M.piso.map.clone(); fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true; if (M.piso.roughnessMap) { fm.roughnessMap = M.piso.roughnessMap.clone(); fm.roughnessMap.repeat.set(RW / 240, RD / 240); fm.roughnessMap.needsUpdate = true; } }
+      if (M.piso && M.piso.map) {
+        fm = M.piso.clone();
+        fm.map = M.piso.map.clone(); fm.map.userData = {}; fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true;
+        if (M.piso.roughnessMap) { fm.roughnessMap = M.piso.roughnessMap.clone(); fm.roughnessMap.userData = {}; fm.roughnessMap.repeat.set(RW / 240, RD / 240); fm.roughnessMap.needsUpdate = true; }
+        if (M.piso.bumpMap) { fm.bumpMap = M.piso.bumpMap.clone(); fm.bumpMap.userData = {}; fm.bumpMap.repeat.set(RW / 240, RD / 240); fm.bumpMap.needsUpdate = true; }
+      }
       bx(g, R.x0, R.y0, -2, RW, RD, 2, fm, false);
       bx(g, R.x0, R.y0, R.h, RW, RD, 3, M.forro, false);
       // o.noWalls: quem chama faz as paredes e o rodapé (a sala comum abre porta e janelas de verdade)
@@ -149,7 +154,7 @@
           o.lamps.ys.forEach(function (ly) {
             if (LM && LM.luminariaLED && MT0 && K && K.box) {
               const lg = new T.Group();
-              LM.luminariaLED({ T: T, K: K, M: M, MT: MT0 }, lg);
+              LM.luminariaLED({ T: T, K: K, M: M, MT: MT0, ledMat: o.ledMat || null }, lg);
               lg.position.set(lx, R.h - 5.4, ly);
               lamps.add(lg);
             } else {
@@ -196,10 +201,10 @@
       bx(g, 0, 0, Z, BL, 1.6, 9, M.graniteEdge, false);
       const pil = o.pillars || (function () { const n = Math.max(2, Math.round(BL / 148)), a = []; for (let i = 0; i <= n; i++) a.push(Math.min(BL - 10, i * (BL - 10) / n)); return a; })();
       pil.forEach(function (px) {
-        // pilar revestido de azulejo de 15 cm (como nas fotos), com as coordenadas de textura em cm reais
-        const q = bx(g, px, 4, 0, 10, 80, Z - 7, M.azulejo || M.masonry);
+        // pilar revestido de azulejo de 15 cm (começa acima do rodapé em z=7 para evitar Z-fighting)
+        const q = bx(g, px, 4, 7, 10, 80, Z - 14, M.azulejo || M.masonry);
         if (M.azulejo && q && q.geometry) {
-          const uv = q.geometry.attributes.uv, fs = [[80, Z - 7], [80, Z - 7], [10, 80], [10, 80], [10, Z - 7], [10, Z - 7]];
+          const uv = q.geometry.attributes.uv, fs = [[80, Z - 14], [80, Z - 14], [10, 80], [10, 80], [10, Z - 14], [10, Z - 14]];
           for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fs[f][0] / 60, uv.getY(i) * fs[f][1] / 60); }
         }
         bx(g, px - 0.3, 4, 0, 10.6, 80.4, 7, M.plinth);
