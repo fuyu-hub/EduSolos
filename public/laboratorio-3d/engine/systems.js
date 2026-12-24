@@ -13,11 +13,11 @@
 //   ritmo      gesto que gira numa cadência: segurar acelera, soltar freia (ou motor ligado no clique)
 //   pilha      peças que encaixam umas sobre as outras e andam juntas
 //   vagas      peças que moram numa bandeja e vão junto com ela
-//   escova     escovar a malha de uma peneira, por baixo e por cima
+//   escova     escovar a malha de uma peneira, por baixo e por cima, segurando o clique
 //   enxague    lavar uma peça sob a torneira, até a água sair limpa
 //   assistir   um trabalho demorado que se vê acontecer, sem gesto (a mistura da pasta)
 //   grafico    gráfico em SVG para o caderno, com eixo comum ou logarítmico
-//   dose       mostrador comum: valor, rótulo e o quanto falta (borda verde da tela)
+//   dose       mostrador comum: valor, rótulo e o quanto falta (barrinha)
 //   scoopLoad  quanto solo aparece na concha
 //   column     decantação numa coluna de água, por faixas de tamanho de grão
 //   match      riscar o fósforo perto da vista e levar o palito aceso até o alvo
@@ -213,7 +213,9 @@
   // open({ tool, at: [x, y, z], tilt, reach, lift, rate (número ou função), min, max, level(), left() (o que resta na ferramenta), add(dv),
   //        gauge(v) (veja dose), view: [atrás, de lado, acima], flow(from, at, fase), before(fim), after(fim), ok(v),
   //        msg: { start, below, over, empty } })
-  // Segurar inclina e despeja; soltar endireita. Com pelo menos min, soltar conclui; em max ou vazia, para sozinho.
+  //        mais: { de() ponto do solo, pega() enche a ferramenta e diz se conseguiu }
+  // Segurar inclina e despeja; soltar endireita. Com pelo menos min, soltar conclui; em max, para sozinho. Antes de min a vista
+  // nunca fecha sozinha: a ferramenta vazia busca mais com mais; sem ter de onde, espera a pessoa sair (Esc).
   function pourer(o) {
     const an = o.an, sc = o.sc;
     let d = null;
@@ -244,11 +246,21 @@
     // min: a quantidade que já serve, ou uma função que diz se já serve
     function basta() { return typeof d.min === 'function' ? d.min() : d.level() >= d.min; }
     function hold(on) {
+      if (d && d.buscando) { d.on = on; return; }
       if (!d || !d.ready || d.closing) return;
       if (on) { d.on = true; return; }
       if (!d.on) return;
       d.on = false; stopFlow();
       if (!basta()) o.toast(d.msg.below, 'info'); else if (!d.fica) finish(true);   // fica: só sai quando a pessoa quiser
+    }
+    // vazia antes do mínimo: vai ao solo, enche e volta, sem sair da vista
+    function busca() {
+      const me = d, h = d.tool; stopFlow(); if (d.seco) return;
+      const p = d.mais && d.mais.de(); if (!p) { d.seco = true; o.toast(d.msg.empty); return; }
+      d.ready = false; d.buscando = true; d.t = 0; an.arcGlide(h, [p[0], p[1], p[2] + 2], [0, d.yaw, -0.5], 0.5, function () {
+        if (d !== me) return; if (!me.mais.pega()) { me.seco = true; o.toast(me.msg.empty); } else if (o.sound) o.sound('solo'); me.a = 0; const p1 = sc.posOf(h), q1 = h.g.quaternion.clone();
+        an.anim(0.5, function (u) { an.carry(h, p1, q1, me.base, me.yaw, 0, an.sm(u), 5); }, function () { if (d !== me) return; me.ready = true; me.buscando = false; if (me.sair) finish(basta()); else if (!me.seco) o.toast('Concha cheia de novo. Continue segurando.', 'info'); });
+      }, 8);
     }
     function tick(dt) {
       if (!d || !d.ready || d.closing) return;
@@ -258,14 +270,14 @@
         if (!d.t && o.sound) o.sound(d.snd || 'agua', 'corre');
         d.t += dt;
         const resta = d.left ? d.left() : Infinity;
-        if (resta <= 1e-6) { const ok = basta(); if (!ok) o.toast(d.msg.empty); finish(ok); return; }
+        if (resta <= 1e-6) { if (basta()) finish(true); else busca(); return; }
         d.add(Math.min((typeof d.rate === 'function' ? d.rate() : d.rate) * dt, d.max - d.level(), resta));
         d.flow(an.lipW(d.tool), d.at, d.t);
         if (d.level() >= d.max - 1e-6) { o.toast(d.msg.over); finish(true); return; }
       } else d.t = 0;
       o.onGauge(d.gauge(d.level()));
     }
-    return { open: open, close: function () { finish(!!d && basta()); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
+    return { open: open, close: function () { if (d && d.buscando) d.sair = true; else finish(!!d && basta()); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
   }
 
   // o que muda pouco ao despejar com a concha; x completa (rate, min, max, level, add, gauge, ok, msg)
@@ -542,43 +554,52 @@
       guarda: function (c, done) { o.an.arcGlide(c, onde(c), [0, 0, 0], 0.36, function () { c.com = base; if (o.som) o.som(c); if (done) done(); }); } };
   }
 
-  // ---- escovar a malha de uma peneira. o = { T, an, sc, it (a escova, cerdas para +x), sound, lot }
-  //   embaixo(h, sobre, k, cai, done)  peneira de pé sobre a peça seguinte, cerdas para cima: solta o que ficou preso na malha
-  //   emcima(h, em, k, cai, done)      peneira virada sobre o recipiente: o retido cai, e a escova varre a face de cima
-  // k estica ou encolhe os tempos; cai(f) recebe quanto já caiu, de 0 a 1. A escova fica por perto até guarda()
+  // ---- escovar a malha de uma peneira, segurando o clique. o = { T, an, sc, it (a escova, cerdas para +x), sound, lot, toast, onVista(pose), onFocus, onGauge, onEnd(h, terminou) }
+  // open({ h, sobre, em, baixo(f), cima(f), comeca() }): primeiro por baixo da malha, com a peneira de pé sobre a peça seguinte
+  // (sobre), para soltar o que ficou preso; depois por cima, com ela virada sobre o recipiente (em). baixo e cima recebem
+  // quanto já caiu, de 0 a 1; comeca() avisa que o retido vai começar a cair, e sai(), que a pessoa largou antes disso
   function escova(o) {
-    const T = o.T, an = o.an, sc = o.sc, e = o.it, MALHA = 1.25, EIXO = 1.62, V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(); let L = 0;
+    const T = o.T, an = o.an, sc = o.sc, e = o.it, MALHA = 1.25, EIXO = 1.62, V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), DUR = [1.5, 1.9], A = 1.75, yaw = Math.PI + 0.5, dx = Math.cos(yaw), dy = -Math.sin(yaw), ca = Math.cos(A), sa = Math.sin(A); let L = 0, d = null;
     function comp() { if (!L) { const q = e.g.quaternion.clone(); e.g.quaternion.identity(); e.g.updateMatrixWorld(true); L = new T.Box3().setFromObject(e.g).max.x - e.g.getWorldPosition(V).x; e.g.quaternion.copy(q); } return L; }
     // onde fica a escova para a ponta das cerdas tocar em p (x, y, z)
-    function base(p, yaw, tilt) { V.set(comp(), EIXO, 0).applyQuaternion(Q.setFromEuler(E.set(0, yaw, tilt))); return [p[0] - V.x, p[1] - V.z, p[2] - V.y]; }
-    function toca(p, yaw, tilt) { const b = base(p, yaw, tilt); sc.setPos(e, b[0], b[1], b[2]); e.g.quaternion.setFromEuler(E.set(0, yaw, tilt)); }
-    function vai(p, yaw, tilt, d, done) { an.arcGlide(e, base(p, yaw, tilt), [0, yaw, tilt], d, done, 3); }
-    function some() { sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
-    function embaixo(h, sobre, k, cai, done) {
-      const p = [sobre[0], sobre[1], sobre[2] + 14], yaw = Math.PI / 2 + 0.55, tilt = 0.75, z = p[2] + MALHA - 0.15, ponta = function (u) { return [p[0] + Math.sin(u * 18.85) * 5, p[1] + Math.cos(u * 9.4) * 2.4, z]; };
-      vai([p[0], p[1] + 2.4, z - 4], yaw, tilt, 0.45 * k); an.arcGlide(h, p, [0, 0, 0], 0.45 * k, function () {
-        if (o.sound) o.sound('rub', 'aspero');
-        an.anim(0.95 * k, function (u) { const q = ponta(u); toca(q, yaw, tilt); an.grainsFlow([q[0], q[1], z - 0.4], sobre, o.lot, 0.05 + u * 0.9); cai(u); }, function () { some(); cai(1); done(); });
-      });
+    function base(p, y, t) { V.set(comp(), EIXO, 0).applyQuaternion(Q.setFromEuler(E.set(0, y, t))); return [p[0] - V.x, p[1] - V.z, p[2] - V.y]; }
+    function toca(p, y, t) { const b = base(p, y, t); sc.setPos(e, b[0], b[1], b[2]); e.g.quaternion.setFromEuler(E.set(0, y, t)); }
+    function vai(p, y, t, s, done) { an.arcGlide(e, base(p, y, t), [0, y, t], s, done, 3); }
+    function calado() { sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
+    const YB = Math.PI / 2 + 0.55, TB = 0.75, YC = yaw - Math.PI, TC = -0.35;
+    function pontoB(u) { const p = d.p; return [p[0] + Math.sin(u * 18.85) * 5, p[1] + Math.cos(u * 9.4) * 2.4, p[2] + MALHA - 0.15]; }
+    // ponto da malha a x do centro, para o lado que despeja, com a peneira virada
+    function malha(x, s) { const b = d.b, u = x * ca + (MALHA + 0.15) * sa; return [b[0] + dx * u - dy * s, b[1] + dy * u + dx * s, b[2] - x * sa + (MALHA + 0.15) * ca]; }
+    // três passadas de cima para baixo, cada uma numa faixa da malha
+    function pontoC(u) { const n = Math.min(2.999, u * 3), f = n % 1; return malha(f < 0.7 ? an.lerp(-3, 7, an.sm(f / 0.7)) : an.lerp(7, -3, an.sm((f - 0.7) / 0.3)), an.lerp(-4, 4, u)); }
+    function pronta(me) { if (d !== me) return; me.ready = true; if (me.sair) { encerra(false); return; } if (me.on) { if (o.sound) o.sound('rub', 'aspero'); return; } o.toast(me.fase ? 'Segure o clique para varrer o retido.' : 'Segure o clique para soltar os grãos presos embaixo da malha.', 'info'); }
+    function open(c) {
+      const p = [c.sobre[0], c.sobre[1], c.sobre[2] + 14]; o.onFocus({ label: 'Escovar por baixo', eye: [p[0] + 14, p[1] + 46, p[2] + 3], at: [p[0], p[1], p[2] - 2] });
+      d = Object.assign({ fase: 0, u: 0, on: false, ready: false, sair: false, p: p }, c); const me = d, q = pontoB(0);
+      vai([q[0], q[1], q[2] - 4], YB, TB, 0.45, function () { if (d === me) vai(q, YB, TB, 0.12); }); an.arcGlide(c.h, p, [0, 0, 0], 0.5, function () { an.anim(0.12, function () {}, function () { pronta(me); }); });
     }
-    function emcima(h, em, k, cai, done) {
-      const A = 1.75, yaw = Math.PI + 0.5, dx = Math.cos(yaw), dy = -Math.sin(yaw), ca = Math.cos(A), sa = Math.sin(A), b = [em[0] - dx * 2, em[1] - dy * 2, em[2] + 12.6], p0 = sc.posOf(h), q0 = h.g.quaternion.clone();
-      // ponto da malha a x do centro, para o lado que despeja
-      const malha = function (x, lado) { const u = x * ca + (MALHA + 0.15) * sa, s = lado * 1; return [b[0] + dx * u - dy * s, b[1] + dy * u + dx * s, b[2] - x * sa + (MALHA + 0.15) * ca]; }, borda = [b[0] + dx * 2.6, b[1] + dy * 2.6, b[2] - 11], eyaw = yaw - Math.PI, et = -0.35;
-      const fora = malha(-3, 0); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8;
+    function vira() {
+      const me = d, h = d.h, em = d.em; calado(); me.ready = false; me.fase = 1; me.u = 0; o.onGauge(null); if (me.comeca) me.comeca();
+      o.onVista({ label: 'Escovar por cima', eye: [em[0] - 24, em[1] + 42, em[2] + 26], at: [em[0], em[1], em[2] + 9] });
+      const b = me.b = [em[0] - dx * 2, em[1] - dy * 2, em[2] + 12.6], p0 = sc.posOf(h), q0 = h.g.quaternion.clone(); me.borda = [b[0] + dx * 2.6, b[1] + dy * 2.6, b[2] - 11];
+      const fora = malha(-3, 0), s0 = sc.posOf(e); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8;
       // a escova sai pela frente, sem atravessar o aro, e segue atrás da peneira
-      const s0 = sc.posOf(e), perto = Math.hypot(s0[0] - p0[0], s0[1] - p0[1]) < 25, sai = perto ? [s0[0] + 3, s0[1] + 14, s0[2] - 5] : s0; an.anim(0.2 * k, function (u) { const q = an.sm(u); sc.setPos(e, an.lerp(s0[0], sai[0], q), an.lerp(s0[1], sai[1], q), an.lerp(s0[2], sai[2], q)); }, function () { vai(fora, eyaw, et, 0.6 * k, entra); });
-      an.anim(0.65 * k, function (u) { an.carry(h, p0, q0, b, yaw, -A, an.sm(u), 4); if (u > 0.62) { an.grainsFlow(borda, em, o.lot, 0.05 + (u - 0.62) * 2.3); cai((u - 0.62) / 0.38 * 0.75); } });
-      function entra() {
-        vai(malha(-3, -4), eyaw, et, 0.32 * k, function () {
-          if (o.sound) o.sound('rub', 'aspero');
-          // três passadas de cima para baixo, cada uma numa faixa da malha
-          an.anim(1.05 * k, function (u) { const n = Math.min(2.999, u * 3), f = n % 1, x = f < 0.7 ? an.lerp(-3, 7, an.sm(f / 0.7)) : an.lerp(7, -3, an.sm((f - 0.7) / 0.3)); toca(malha(x, an.lerp(-4, 4, u)), eyaw, et); an.grainsFlow(borda, em, o.lot, 0.05 + u * 0.9); cai(0.75 + 0.25 * u); }, function () { some(); cai(1); done(); });
-        });
-      }
+      an.anim(0.2, function (u) { const q = an.sm(u); sc.setPos(e, s0[0] + 3 * q, s0[1] + 14 * q, s0[2] - 5 * q); }, function () { vai(fora, YC, TC, 0.6, function () { vai(malha(-3, -4), YC, TC, 0.32, function () { pronta(me); }); }); });
+      an.anim(0.65, function (u) { an.carry(h, p0, q0, b, yaw, -A, an.sm(u), 4); if (u > 0.62) { an.grainsFlow(me.borda, em, o.lot, 0.05 + (u - 0.62) * 2.3); me.cima((u - 0.62) / 0.38 * 0.75); } }, calado);
     }
-    function guarda(done) { const c = e.home0, p = sc.posOf(e); if (Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.5) { if (done) done(); return; } an.arcGlide(e, c, [0, 0, 0], 0.4, function () { if (o.sound) o.sound('put', e.kind); if (done) done(); }); }
-    return { embaixo: embaixo, emcima: emcima, guarda: guarda };
+    function encerra(fim) { const me = d; calado(); d = null; if (!fim && !me.fase && me.sai) me.sai(); o.onGauge(null); o.onFocus(null); guarda(); an.anim(0.2, function () { me.h.g.quaternion.slerp(Q.set(0, 0, 0, 1), 0.3); }, function () { o.onEnd(me.h, fim); }); }
+    function hold(on) { if (!d) return; d.on = on; if (!on) calado(); else if (d.ready && o.sound) o.sound('rub', 'aspero'); }
+    function tick(dt) {
+      if (!d || !d.ready) return;
+      if (d.on && dt > 0) {
+        d.u = Math.min(1, d.u + dt / DUR[d.fase]); const k = 0.05 + (d.u * 3 % 1) * 0.9;
+        if (!d.fase) { const q = pontoB(d.u); toca(q, YB, TB); an.grainsFlow([q[0], q[1], q[2] - 0.4], d.sobre, o.lot, k); d.baixo(d.u); if (d.u >= 1) { vira(); return; } }
+        else { toca(pontoC(d.u), YC, TC); an.grainsFlow(d.borda, d.em, o.lot, k); d.cima(0.75 + 0.25 * d.u); if (d.u >= 1) { encerra(true); return; } }
+      }
+      o.onGauge(d.fase ? { t: 'Varrendo o retido', label: 'Em cima da malha', k: d.u } : { t: 'Soltando os presos', label: 'Embaixo da malha', k: d.u });
+    }
+    function guarda() { const c = e.home0; an.arcGlide(e, c, [0, 0, 0], 0.4, function () { if (o.sound) o.sound('put', e.kind); }); }
+    return { open: open, hold: hold, tick: tick, active: function () { return !!d; }, close: function () { if (!d) return; if (d.ready) encerra(false); else d.sair = true; }, reset: function () { if (d) calado(); d = null; } };
   }
 
   // ---- lavar sob a torneira. o = { T, an, sc, onFocus, onGauge, onEnd(peça), toast, sound }

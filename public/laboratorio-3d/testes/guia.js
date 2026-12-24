@@ -12,7 +12,7 @@ function adianta() { const s = r.timeSugs()[0]; r.advance(s ? s[1] : 4); }
 const ESPECIAL = {
   amo: function (dica, alvo) {
     if (/porta/.test(dica)) { r.setDoor(!g.sc.ST_EST.open); g.assenta(); return true; }
-    if (/Ajuste a estufa/.test(dica)) { r.estAdjust(47); return true; }
+    if (/Ajuste a estufa/.test(dica)) { r.estAdjust(107 - r.getState().estSP); return true; }
     if (/Passe/.test(dica)) { adianta(); return true; }
     if (/mão de gral para/.test(dica)) { r.grind(I[alvo], 200); return true; }
     if (/peneirar\./.test(dica)) { const p = I.fundo.sieve; for (let i = 0; i < 80; i++) r.shake(p, 22); return true; }

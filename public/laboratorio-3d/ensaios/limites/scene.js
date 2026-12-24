@@ -56,7 +56,7 @@
 
     // ================================================= bandeja com as dez cápsulas; vai inteira à estufa e ao dessecador
     const BX = 292, BY = 72, bdG = grp(root3, BX, BY, Z), bd = LIM.bandejaCapsulas(d, bdG), CAPS = [];
-    item('band', 'band_cap', bdG, { name: 'Bandeja de cápsulas', lip: 4, hw: 21, home0: [BX, BY, Z], vagas: bd.vagas, snd: 'bandeja' });
+    item('band', 'band_cap', bdG, { name: 'Bandeja de cápsulas', lip: 4, hw: 21, luva: 19.6, luvaY: 1.6, home0: [BX, BY, Z], vagas: bd.vagas, snd: 'bandeja' });
     [11.42, 11.87, 12.05, 11.63, 11.96, 12.21, 11.74, 11.58, 12.13, 11.69].forEach(function (tara, i) {
       const g = grp(root3, BX + bd.vagas[i][0], BY + bd.vagas[i][1], Z + bd.vagas[i][2]), m = soilM(true), s = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: P.lathe }, g, { label: 'C-' + (i + 1), soilMat: m }).soil;
       CAPS.push(item('cap' + (i + 1), 'capsula', g, { name: 'Cápsula C-' + (i + 1), n: i + 1, vaga: i, tare: tara, lip: 3.85, hw: 3.4, home0: [BX + bd.vagas[i][0], BY + bd.vagas[i][1], Z + bd.vagas[i][2]], soilMesh: s, mat: m }));
