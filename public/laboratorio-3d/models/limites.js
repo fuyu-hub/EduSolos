@@ -42,7 +42,10 @@
     // excêntrico no eixo da manivela, a 30 mm da base
     const roda = new T.Group(); roda.position.set(0, BASE + 3, -5.0); w.add(roda);
     eixo(T, roda, 0.36, o.motor ? 6.6 : 12.4, aco, o.motor ? 0.6 : -2.6, 0, 0, 'x');
-    const came = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; came.push([Math.cos(a) * (1.0 + 0.55 * i / 28), -Math.sin(a) * (1.0 + 0.55 * i / 28)]); }
+    // raio que cresce no sentido do giro e cai num degrau: empurra a peça da concha para a frente aos poucos e a solta de uma
+    // vez. A fase casa com golpe(): repouso no começo da volta, topo em 0,82
+    const came = [], T0 = 155 * Math.PI / 180, REP = 65 / 360;
+    for (let i = 0; i <= 48; i++) { const u = i / 48, a = T0 - u * Math.PI * 2, r = 1 + 0.55 * Math.max(0, (u - REP) / (1 - REP)); came.push([Math.cos(a) * r, -Math.sin(a) * r]); }
     const cg = extrude(T, came, 0.9); cg.rotateZ(Math.PI / 2); mesh(T, roda, cg, latao, 0.45, 0, 0);
     let tex = null, luz = null;
     if (o.motor) {
@@ -101,6 +104,9 @@
     const y0 = FUNDO + ESP - 0.25, z0 = -BOCA, z1 = PINO[1] - TOQUE, y1 = PINO[0];
     [-1.15, 1.15].forEach(function (x) { const h = Math.hypot(z1 - z0, y1 - y0), b = caixa(T, w, 0.4, h + 0.5, 0.6, M.brass, x, (y0 + y1) / 2, (z0 + z1) / 2); b.rotation.x = Math.atan2(z1 - z0, y1 - y0); });
     caixa(T, w, 2.7, 0.7, 0.5, M.brass, 0, y0, z0 - 0.05); eixo(T, w, 0.42, 2.7, M.steelDark, 0, y1, z1, 'x');
+    // a peça que desce do pino e encosta no excêntrico, alargando para baixo
+    const cunha = extrude(T, [[z1 - 0.25, y1 + 0.35], [z1 - 1.0, y1 - 3.5], [z1 - 0.1, y1 - 3.5], [z1 + 0.3, y1 + 0.35]], 0.8), pc = mesh(T, w, cunha, M.steelDark, 0, 0, 0); pc.name = 'cunha';
+    cunha.rotateX(Math.PI / 2); cunha.rotateY(-Math.PI / 2); cunha.translate(0.4, 0, 0);
 
     // solo: o topo da pasta (lev, em cm acima do fundo) numa grade, recortada em círculo para não sobrar canto fora da concha
     const N = 61, L = 4.4, PASSO = 2 * L / (N - 1), geo = new T.PlaneGeometry(L * 2, L * 2, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
@@ -236,14 +242,15 @@
     return { g: g, set: set, quebra: quebra };
   };
 
-  // ---- bandeja com vagas para 10 cápsulas e alças isoladas, que vai inteira à estufa
-  LIM.bandejaCapsulas = function (d, g) {
-    const T = d.T, M = d.M, vagas = [];
-    caixa(T, g, 35.6, 0.3, 15, M.steel, 0, 0.15, 0);
-    [7.4, -7.4].forEach(function (z) { caixa(T, g, 35.6, 1.3, 0.3, M.steel, 0, 0.75, z); });
-    [-17.7, 17.7].forEach(function (x) { caixa(T, g, 0.3, 1.3, 15, M.steel, x, 0.75, 0); const a = eixo(T, g, 0.6, 7.4, M.plasticDark, x + (x > 0 ? 1.8 : -1.8), 1.6, 0, 'z'); a.name = 'alca'; [-3.3, 3.3].forEach(function (z) { eixo(T, g, 0.25, 1.8, M.chrome, x + (x > 0 ? 0.9 : -0.9), 1.6, z, 'x'); }); });
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) {
-      const x = -13.9 + i * 6.95, z = -3.5 + j * 7; vagas.push([x, z, 0.32]);
+  // ---- bandeja com vagas para cápsulas (5 × 2, ou opt.cols × opt.filas) e alças isoladas, que vai inteira à estufa
+  LIM.bandejaCapsulas = function (d, g, opt) {
+    const T = d.T, M = d.M, vagas = [], nc = (opt && opt.cols) || 5, nf = (opt && opt.filas) || 2, W = nc * 6.95 + 0.85, D = nf * 7 + 1;
+    caixa(T, g, W, 0.3, D, M.steel, 0, 0.15, 0);
+    [D / 2 - 0.1, 0.1 - D / 2].forEach(function (z) { caixa(T, g, W, 1.3, 0.3, M.steel, 0, 0.75, z); });
+    const al = Math.min(7.4, D - 1.5);
+    [-W / 2 + 0.1, W / 2 - 0.1].forEach(function (x) { caixa(T, g, 0.3, 1.3, D, M.steel, x, 0.75, 0); const a = eixo(T, g, 0.6, al, M.plasticDark, x + (x > 0 ? 1.8 : -1.8), 1.6, 0, 'z'); a.name = 'alca'; [-al * 0.45, al * 0.45].forEach(function (z) { eixo(T, g, 0.25, 1.8, M.chrome, x + (x > 0 ? 0.9 : -0.9), 1.6, z, 'x'); }); });
+    for (let j = 0; j < nf; j++) for (let i = 0; i < nc; i++) {
+      const x = (i - (nc - 1) / 2) * 6.95, z = (j - (nf - 1) / 2) * 7; vagas.push([x, z, 0.32]);
       const an = mesh(T, g, new T.TorusGeometry(3.3, 0.12, 6, 26), M.chrome, x, 0.42, z); an.rotation.x = Math.PI / 2; an.castShadow = false;
     }
     return { g: g, vagas: vagas };

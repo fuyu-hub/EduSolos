@@ -7,7 +7,6 @@
   root.EduSolosEnsaioAmo = function (o) {
     const T = o.T;
     let sh = null, forno = null, giro = 0;
-    const _off = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ');
     function inSlot(sid) { return sh.sc.CAPS.filter(function (c) { return c.slot && c.slot[0] === sid; }); }
 
     // quantos por cento do solo já foi: a leitura ao lado da mira enquanto se segura o clique
@@ -57,15 +56,9 @@
         },
         peneirar: {
           pose: true,
-          start: function (h) { giro = 0; h.m0 = sh.held().sieve.un.md; sh.sound('rub', 'peneira'); },
+          start: function (h) { h.m0 = sh.held().sieve.un.md; sh.sound('rub', 'peneira'); },
           step: function (dt, h) {
-            const f = sh.held(), cam = sh.sc.cam;
-            giro += dt * 11.5;
-            cam.updateMatrixWorld();
-            // fundo, peneira e tampa juntos, em círculos na frente da câmera
-            f.g.position.lerp(_off.set(6 + Math.cos(giro) * 5.2, -14 + Math.sin(giro * 2) * 1.1, -40 + Math.sin(giro) * 3.2).applyMatrix4(cam.matrixWorld), 0.45);
-            const yaw = _e.setFromQuaternion(cam.quaternion, 'YXZ').y;
-            f.g.quaternion.slerp(_q.setFromEuler(_e.set(0.12 + Math.sin(giro) * 0.08, yaw + Math.sin(giro * 0.5) * 0.15, Math.cos(giro) * 0.12, 'YXZ')), 0.45);
+            const f = sh.held(); sh.sacode(dt);
             sh.rules.shake(f.sieve, dt * 22);
             const un = f.sieve.un;
             if (un) { progresso(1 - un.md / h.m0, 'Solo peneirado'); return; }

@@ -9,7 +9,7 @@
     const paint = opt.paint;
     const grM = opt.grM;
     const cam = opt.cam || null;
-    const streamHost = opt.scene || null;
+    const streamHost = opt.scene || null, part = streamHost && root.EduSolosParticulas && !(reduce && reduce.matches) ? root.EduSolosParticulas(T, streamHost) : null;
 
     let tasks = [];
     let busy = 0;
@@ -96,6 +96,7 @@
 
     function grainsFlow(from, to, l, k) {
       if (l) paint(grM, l);
+      if (part && k > 0.1 && k < 0.95 && Math.random() < 0.3) part.poeira(to, (grM || (grains[0] && grains[0].material) || {}).color);   // nem toda cena separa o material dos grãos
       grains.forEach(function (g, i) {
         const u = (k * 2.4 + i / grains.length) % 1;
         g.visible = k > 0.02 && k < 0.98;
@@ -156,6 +157,7 @@
       const rBase = o.radius || 0.24;
       const arc = o.arc || 0;
       const fade = Math.min(1, Math.min((k - 0.04) / 0.1, (0.96 - k) / 0.1));
+      if (part && !o.solo && Math.random() < 0.4) part.respingo(to);
       streamG.visible = true;
       for (let s = 0; s < STREAM_N; s++) {
         const u0 = s / STREAM_N;
@@ -230,7 +232,7 @@
           const from = isScoop ? [bx + hw * cosY, by - hw * sinY, bz - 1.5] : lipW(h);
           grainsFlow(from, a, o.lot, k);
           if (streamHost && o.lot) {
-            pourStream(from, a, k, { color: isBowl ? '#8e5e46' : '#9c6c52', radius: isBowl ? 1.15 : 0.36, opacity: 0.78, arc: 1.4 });
+            pourStream(from, a, k, { color: isBowl ? '#8e5e46' : '#9c6c52', radius: isBowl ? 1.15 : 0.36, opacity: 0.78, arc: 1.4, solo: true });
           }
         }]
       ];
@@ -361,7 +363,8 @@
     function updateHeldSlot(it, cam, dt, bobPhase, bobAmt, idx) {
       const off = holdOffsetFor(it);
       let ox = off[0], oy = off[1], oz = off[2];
-      if (idx) { ox -= idx * 6.4; oy += idx * 0.35; oz -= idx * 0.8; }
+      // leque: [direita, cima, frente] entre uma e outra; peças largas sobem, como numa pilha
+      if (idx) { const q = it.leque || [-6.4, 0.35, -0.8]; ox += idx * q[0]; oy += idx * q[1]; oz += idx * q[2]; }
       const bobX = Math.cos(bobPhase * 0.5) * 0.7 * bobAmt;
       const bobY = Math.abs(Math.sin(bobPhase * 0.5)) * 0.9 * bobAmt;
       _offset.set(ox + bobX, oy - bobY, oz);
@@ -378,6 +381,7 @@
     }
 
     function step(dt) {
+      if (part) part.tick(dt);
       const gen = resetGen;
       for (let i = 0; i < tasks.length; i++) {
         const t = tasks[i];
@@ -398,12 +402,13 @@
       tasks = [];
       busy = 0;
       if (cam && cam.userData) cam.userData.animFov = false;
-      hideStream();
+      hideStream(); if (part) part.reset();
       grains.forEach(function (g) { g.visible = false; });
       drops.forEach(function (d) { d.visible = false; });
     }
 
     return {
+      part: part,
       sm: sm,
       lerp: lerp,
       anim: anim,

@@ -2,7 +2,7 @@
 //   node testes/comum.js amo|tat|umi|pic|lim
 'use strict';
 const id = process.argv[2] || 'amo', t = require('./tela')(id), ok = t.ok, sb = t.sb;
-const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'], lim: ['pisseta', 'porcL'] }[id];
+const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'], lim: ['pisseta', 'porcL'], pen: ['amostra', 'balG'] }[id];
 if (id === 'tat') t.setOrder(['siltoso', 'argiloso', 'arenoso']);
 t.corre(0.1);
 

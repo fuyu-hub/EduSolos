@@ -22,14 +22,14 @@
       // menu no meio da tela, tudo à vista: ações à esquerda, o que fica ligado à direita, controles embaixo
       '<div class="ens-menu" hidden role="dialog" aria-modal="true" aria-labelledby="' + idMnh + '"><div class="ens-mn-b">' +
       '<div class="ens-mn-hd"><h2 id="' + idMnh + '">' + esc(opt.title || 'Menu') + '</h2></div>' +
-      '<div class="ens-mn-g"><div class="ens-m-acts"><button type="button" class="ens-m-go">Continuar</button><button type="button" class="ens-m-org">Organizar bancada</button><button type="button" class="ens-full" title="Tela cheia (F)">Tela cheia</button><button type="button" class="ens-m-reset">Reiniciar ensaio</button><button type="button" class="ens-exit">Sair do ensaio</button></div>' +
-      '<div class="ens-mn-op"><section class="ens-m-opts" aria-label="Na tela"><h3>Na tela</h3><button type="button" class="ens-m-hint" aria-pressed="true">Dicas</button><button type="button" class="ens-m-stp" aria-pressed="true">Etapas</button><button type="button" class="ens-m-g3d" aria-pressed="true">Seta-guia</button></section>' +
-      (root.EduSolosSound ? '<section class="ens-m-som" aria-label="Som"><h3>Som</h3><button type="button" data-som="sons" aria-pressed="true">Efeitos</button><button type="button" data-som="sala" aria-pressed="true">Ambiente</button><button type="button" data-som="musica" aria-pressed="true">Música</button></section>' : '') +
+      '<div class="ens-mn-g"><div class="ens-m-acts"><button type="button" class="ens-m-go">Continuar</button><button type="button" class="ens-m-org">Organizar bancada</button><button type="button" class="ens-m-pri">Primeiros passos</button><button type="button" class="ens-full" title="Tela cheia (F)">Tela cheia</button><button type="button" class="ens-m-reset">Reiniciar ensaio</button><button type="button" class="ens-exit">Sair do ensaio</button></div>' +
+      '<div class="ens-mn-op"><section class="ens-m-opts" aria-label="Na tela"><h3>Na tela</h3><button type="button" class="ens-m-hint" aria-pressed="true">Dicas</button><button type="button" class="ens-m-stp" aria-pressed="true">Etapas</button><button type="button" class="ens-m-g3d" aria-pressed="true">Seta-guia</button><button type="button" class="ens-m-nit" aria-pressed="false" title="Bordas mais lisas. Pede mais do computador.">Nitidez alta</button></section>' +
+      (root.EduSolosSound ? '<section class="ens-m-som" aria-label="Som"><h3>Som</h3><button type="button" data-som="sons" aria-pressed="true">Efeitos</button><button type="button" data-som="sala" aria-pressed="true">Ambiente</button><button type="button" data-som="musica" aria-pressed="true">Música</button><label class="ens-m-vol">Volume<input type="range" min="0" max="100" step="5" data-vol></label></section>' : '') +
       '</div></div>' +
       '<section class="ens-m-list" aria-label="Controles"><h3>Controles</h3><ul class="keys">' + (opt.controls || KEYS).map(keyLi).join('') + '</ul></section>' +
       '</div></div>' +
       // passo a passo compacto, no canto de cima à direita; o caderno aberto toma o lugar dele
-      '<aside class="ens-steps" aria-label="Etapas"><b>Etapas</b><ol></ol><ul class="av" hidden></ul></aside>' +
+      '<aside class="ens-steps min" aria-label="Etapas"><b><span>Etapas</span><kbd>E</kbd></b><ol></ol><ul class="av" hidden></ul></aside>' +
       '<div class="ens-lcd" hidden aria-live="polite"></div>' +
       '<div class="fps-reticle" aria-hidden="true"></div>' +
       '<div class="fps-prompt" hidden></div>' +
@@ -94,6 +94,10 @@
     const elMenuB = q('.ens-menu-b'), elMenu = q('.ens-menu'), elMReset = q('.ens-m-reset'), elMHint = q('.ens-m-hint'), elMStp = q('.ens-m-stp'), elMG3d = q('.ens-m-g3d'), elMOrg = q('.ens-m-org');
     const elSteps = q('.ens-steps'), elGuia = q('.ens-steps ol'), elAvL = q('.ens-steps .av');
     let resetArm = false, guideKey = '', stepsOn = true;
+    // o painel mostra só a etapa atual; E abre a lista toda, e a escolha fica guardada
+    let todas = false; try { todas = localStorage.getItem('edusolos_etapas') === '1'; } catch (e) { /* sem localStorage */ }
+    const elStpT = q('.ens-steps b span'); elSteps.classList.toggle('min', !todas);
+    function toggleSteps() { todas = !todas; try { localStorage.setItem('edusolos_etapas', todas ? '1' : '0'); } catch (e) { /* sem localStorage */ } elSteps.classList.toggle('min', !todas); if (!stepsOn) elMStp.click(); }
     function menu(on) {
       if (elIntro && !elIntro.hidden) { closeIntro(); return; }
       if (on === undefined) on = elMenu.hidden;
@@ -101,6 +105,7 @@
       elMenu.hidden = !on;
       elMenuB.setAttribute('aria-expanded', String(on));
       elMenuB.classList.toggle('on', on);
+      if (on && SND) ui.querySelector('[data-vol]').value = Math.round(SND.volume() * 100);
       if (on && SND) [].forEach.call(ui.querySelectorAll('[data-som]'), function (b) { b.setAttribute('aria-pressed', String(SND.get(b.getAttribute('data-som')))); });
       if (!on) { resetArm = false; elMReset.textContent = 'Reiniciar ensaio'; elMReset.classList.remove('arm'); }
       if (opt.onMenu) opt.onMenu(on);
@@ -115,6 +120,7 @@
       if (key === guideKey) return;
       guideKey = key;
       elGuia.innerHTML = '';
+      const at = g.steps.findIndex(function (s) { return s.cur; }); elStpT.textContent = at < 0 ? 'Etapas concluídas' : 'Etapa ' + (at + 1) + ' de ' + g.steps.length;
       g.steps.forEach(function (st) {
         const li = doc.createElement('li'), t = doc.createElement('span'), n = doc.createElement('small');
         li.className = st.done ? 'ok' : (st.cur ? 'cur' : '');
@@ -141,6 +147,8 @@
     function setGuide3d(on) {
       if (elMG3d) elMG3d.setAttribute('aria-pressed', String(!!on));
     }
+    const elNit = q('.ens-m-nit'); if (opt.onNitidez) { elNit.setAttribute('aria-pressed', String(opt.onNitidez())); elNit.addEventListener('click', function () { elNit.setAttribute('aria-pressed', String(opt.onNitidez(!opt.onNitidez()))); }); }
+    q('.ens-m-pri').addEventListener('click', function () { menu(false); if (opt.onPrimeiros) opt.onPrimeiros(); });
     if (elMG3d) elMG3d.addEventListener('click', function () {
       if (opt.onGuide3d) {
         const res = opt.onGuide3d();
@@ -161,6 +169,8 @@
     });
     // chaves de som: cada uma liga e desliga um canal do motor de som (engine/sound.js)
     const SND = root.EduSolosSound ? root.EduSolosSound.get() : null;
+    const elVol = SND && ui.querySelector('[data-vol]');
+    if (elVol) { elVol.value = Math.round(SND.volume() * 100); elVol.addEventListener('input', function () { SND.wake(); SND.volume(elVol.value / 100); }); elVol.addEventListener('change', function () { SND.ui(); }); }
     [].forEach.call(ui.querySelectorAll('[data-som]'), function (b) {
       const k = b.getAttribute('data-som');
       b.setAttribute('aria-pressed', String(SND.get(k)));
@@ -591,7 +601,7 @@
       uiAt: uiAt,
       uiClick: uiClick,
       updateGuide: updateGuide,
-      setGuide3d: setGuide3d,
+      setGuide3d: setGuide3d, toggleSteps: toggleSteps,
       setFocus: setFocus,
       setHeldCard: setHeldCard,
       showInfo: showInfo,

@@ -8,6 +8,7 @@
 //   DRY0   massa seca da amostra que chega do campo, em kg
 //   pass   fração que passa em cada peneira usada na preparação (NBR 6457)
 //   LL, LP limites em %, ou null quando o solo não é plástico (NP)
+//   curva  fração que passa em cada abertura (mm), para o peneiramento; coerente com pass
 //   Gs     massa específica dos grãos (adimensional)
 //   tat    o que se sente na identificação tátil-visual (ensaio 2)
 // Só o perfil areia_argilosa já é usado (ensaio 1). Os outros são valores de exemplo para a simulação,
@@ -15,7 +16,8 @@
 (function (root) {
   const CAT = {
     areia_argilosa: { n: 'Areia argilosa', cor: '#c98a5c', W0: 0.22, WH: 0.032, DRY0: 6.8,
-      pass: { '4,8 mm': 0.961, '2,0 mm': 0.842, '0,42 mm': 0.472 }, LL: 32, LP: 19, Gs: 2.66,
+      pass: { '4,8 mm': 0.961, '2,0 mm': 0.842, '0,42 mm': 0.472 },
+      curva: { 50: 1, 38: 1, 25: 1, 19: 0.996, 9.5: 0.985, 4.8: 0.961, 2: 0.842, 1.2: 0.738, 0.6: 0.561, 0.42: 0.472, 0.25: 0.381, 0.15: 0.327, 0.075: 0.291 }, LL: 32, LP: 19, Gs: 2.66,
       tat: { aspero: true, suja: 'pouco', fita: 'curta', seco: 'média', dilat: 'lenta' } },
     argila_mole: { n: 'Argila mole', cor: '#76706c', W0: 0.58, WH: 0.06, DRY0: 4.2,
       pass: { '4,8 mm': 1, '2,0 mm': 0.998, '0,42 mm': 0.97 }, LL: 68, LP: 31, Gs: 2.70,

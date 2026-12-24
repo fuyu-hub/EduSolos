@@ -44,12 +44,12 @@
       const a = S.alc;
       a.burning = true; a.burnT = 0; a.stirT = 0; a.vol0 = a.vol; a.dur = a.vol * BURN_ML;
       IT.pote.fl.visible = true;
-      if (cb.sound) cb.sound('fogo');
+      if (cb.sound) cb.sound('fogo', a.dur);
       // a vista já abre sobre o pote: é só segurar e mexer até a chama apagar
       const p = sc.posOf(IT.pote);
       mexer.open({
         focus: { label: 'Segure o clique para mexer', eye: [p[0] + 16, p[1] + 46, p[2] + 40], at: [p[0], p[1], p[2] + 5] },
-        stir: function (on) { x.stir('pote', on); if (cb.sound) cb.sound(on ? 'rub' : 'stop', 'suave'); },
+        stir: function (on) { x.stir('pote', on); if (cb.sound) cb.sound(on ? 'rub' : 'stop', 'aspero'); },
         done: function () { return !a.burning; },
         gauge: function () { return SYS.dose(a.stirT, a.dur * 0.5, 1e9, S.stir ? 'Mexendo' : 'Mexa o solo', 'A chama dura mais ' + Math.max(0, Math.ceil(a.dur - a.burnT)) + ' s'); },
         msg: { start: 'O álcool pegou fogo. Segure o clique para mexer até a chama apagar.' }
@@ -57,10 +57,14 @@
     }
 
     // ================================================= frigideira
+    // chama e chiado seguem o estado: ligam e desligam só quando ele muda
+    const soa = {};
+    function som(k, on) { if (soa[k] === on) return; soa[k] = on; if (cb.sound) cb.sound(on ? 'liga' : 'desliga', k); }
     function tickFrig(dt) {
       const f = S.frig, it = IT.frig;
       const heating = S.fog.lit && it.on === 'fog' && x.hasSoil(it);
       it.vapor.visible = heating && it.c.mw / Math.max(1e-6, it.c.mw0) > 0.02;
+      som('fogareiro', !!S.fog.lit); som('chiado', it.vapor.visible);
       if (it.vapor.visible) {
         f.vt += dt;   // relógio próprio: o do ensaio corre acelerado
         an.vaporPlume(it.vapor, f.vt, { speed: 0.52, height: 10.5, radius: 3.6, maxOp: 0.28 });

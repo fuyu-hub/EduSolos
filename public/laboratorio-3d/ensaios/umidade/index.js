@@ -28,7 +28,7 @@
       },
       gestures: {
         mexer: {
-          start: function (h) { if (sh.SND) { if (h.hk.c === 'frig') sh.SND.frigideira(1.3); sh.SND.rub('suave'); } },
+          start: function (h) { if (sh.SND) { sh.SND.rub('aspero'); } },
           step: function (dt, h) { sh.rules.holdStep(h.tg, h.hk, dt, h.t); sh.hud.setGauge(sh.rules.mexerGauge(h.hk.c)); },
           end: function (h) { sh.rules.holdEnd(h.tg, h.hk); sh.hud.setGauge(null); }
         }
