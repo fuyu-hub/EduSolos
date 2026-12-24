@@ -11,7 +11,7 @@
     function pinta() { if (b.st) sc.pinta(b.mat, (b.st.w - WH) / (LL * 1.08 - WH)); }
     function semPasta() {
       const p = S.porc.LP, r = x.w('LP') / LP;
-      return p.primeira || !p.mexido ? (p.posta > 0 ? 'Misture a pasta do LP com a espátula antes.' : 'O solo do LP está seco. Junte água com a pisseta.') : r < 1.02 ? 'Seca demais: a bolinha se desfaz na mão. Junte água e misture.' : r > 1.3 ? 'Mole demais: gruda na mão. Clique na lixeira para trocar por solo seco.' : null;
+      return x.vazia('LP') ? 'A cápsula do LP está vazia. Ponha solo seco com a concha.' : p.primeira || !p.mexido ? (p.posta > 0 ? 'Misture a pasta do LP com a espátula antes.' : 'O solo do LP está seco. Junte água com a pisseta.') : r < 1.02 ? 'Seca demais: a bolinha se desfaz na mão. Junte água e misture.' : r > 1.3 ? 'Mole demais: gruda na mão. Clique na lixeira para descartar.' : null;
     }
     // o que se vê na pasta, do mole ao limite: [texto, trinca de 0 a 1]
     function aspecto(s) {
@@ -32,14 +32,14 @@
     function devolveBola(done) {
       const a = ST.porcP.anchor, p0 = sc.posOf(b), p = S.porc.LP;
       an.anim(0.32, function (u) { const e = an.sm(u); sc.setPos(b, an.lerp(p0[0], a[0], e), an.lerp(p0[1], a[1], e), an.lerp(p0[2], a[2], e) + 5 * Math.sin(Math.PI * u)); }, function () {
-        const ms = 10 / (1 + b.st.w); p.ms += ms; p.mw += ms * b.st.w; if (b.st.quebrou) p.mexido = false; x.mostraPorc('LP'); some(); cb.sound('solo'); if (done) done();
+        const ms = 10 / (1 + b.st.w); p.ms += ms; p.mw += ms * b.st.w; if (b.st.quebrou) p.mexido = false; x.mostraPorc('LP'); some(); cb.sound('pasta'); if (done) done();
       });
     }
     function rolar() {
       const st = ST.vidro, C = [st.anchor[0], st.anchor[1], st.topo], s = b.st;
       return { label: s.d < D0 ? 'Continuar rolando' : 'Rolar a bolinha na placa', go: function () {
         let zf = 0, xf = 0;
-        rola.open({ tool: b, center: C, R: 10, height: function () { return 0; }, snd: 'rub', sndA: 'suave',
+        rola.open({ tool: b, center: C, R: 10, height: function () { return 0; }, snd: 'rub', sndA: 'rolinho',
           focus: { label: 'Segure o clique e mova para a frente e para trás', eye: [C[0] + 2, C[1] + 26, C[2] + 36], at: [C[0], C[1] - 1, C[2]] },
           pose: function (h, p, on) { if (on) { zf = p[1] - C[1]; xf = (p[0] - C[0]) * 0.25; } h.g.position.set(C[0] + xf, C[2], C[1] + zf); },
           onHold: function (on) {
@@ -54,7 +54,7 @@
             s.d = Math.max(FIM, s.d * Math.exp(-curso * 0.0135));
             const trinca = aspecto(s)[1], dq = s.w < s.limite * 0.92 ? 0.3 + (s.limite * 0.92 - s.w) / s.limite * 6 : FIM;
             b.r.set(s.d, trinca); pinta();
-            if (s.w <= s.limite && s.d <= dq + 0.01) { s.quebrou = true; s.cedo = s.d > 0.36; b.r.quebra(s.d); b.name = s.cedo ? 'Pedaços grossos' : 'Pedaços do cilindro'; cb.sound('vidro'); espera = 0.7; }
+            if (s.w <= s.limite && s.d <= dq + 0.01) { s.quebrou = true; s.cedo = s.d > 0.36; b.r.quebra(s.d); b.name = s.cedo ? 'Pedaços grossos' : 'Pedaços do cilindro'; cb.sound('quebra'); espera = 0.7; }
           },
           gauge: function () {
             if (s.quebrou) return { t: s.cedo ? 'Quebrou com ' + num(s.d * 10, 1) + ' mm' : 'Quebrou com 3 mm', label: s.cedo ? 'Antes do gabarito' : 'Igual ao gabarito', k: 1, z: s.cedo ? 'alto' : 'ok' };

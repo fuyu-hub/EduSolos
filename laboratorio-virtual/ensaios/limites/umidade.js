@@ -3,13 +3,11 @@
   'use strict';
   root.EduSolosLimUmidade = function (x) {
     const { sc, an, hud, cb, S, IT, ST, SYS, LL, WH, num, issue, nota, regrab } = x;
-    const CAPS = sc.CAPS, band = IT.band, V = new sc.T.Vector3();
+    const CAPS = sc.CAPS, band = IT.band;
     const forno = root.EduSolosOven.rules({ an: an, sc: sc, S: S, toast: function (t) { hud.toast(t); } });
 
     // ---- cápsulas na bandeja: ficam na vaga delas e vão junto com ela (com)
-    function vaga(c) { const q = band.vagas[c.vaga]; band.g.updateMatrixWorld(true); V.set(q[0], q[2], q[1]).applyMatrix4(band.g.matrixWorld); return [V.x, V.z, V.y]; }
-    function segue() { CAPS.forEach(function (c) { if (c.com !== band) return; const p = vaga(c); sc.setPos(c, p[0], p[1], p[2]); c.g.quaternion.copy(band.g.quaternion); }); }
-    function guardaCap(c, done) { an.arcGlide(c, vaga(c), [0, 0, 0], 0.36, function () { c.com = band; cb.sound('put', 'capsula'); if (done) done(); }); }
+    const lugar = SYS.vagas({ T: sc.T, an: an, sc: sc, base: band, itens: CAPS, som: function () { cb.sound('put', 'capsula'); } }), vaga = lugar.onde, segue = lugar.tick, guardaCap = lugar.guarda;
     function mostraCap(c) { const m = c.de ? c.ms + c.mw : 0; c.soilMesh.visible = m > 0.3; c.soilMesh.scale.y = Math.max(0.15, m / 11 * 1.5); if (c.de) sc.pinta(c.mat, (c.mw / c.ms - WH) / (LL * 1.08 - WH)); }
     function livre() { return CAPS.filter(function (c) { return !c.de && c.com === band; })[0]; }
     function usadas() { return CAPS.filter(function (c) { return c.de; }); }
@@ -22,7 +20,7 @@
       return { label: 'Pôr na cápsula C-' + c.n, go: function () {
         const p = vaga(c), p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), esp = h.kind === 'esp', y = an.yawTo(p0, p) + Math.PI, em = esp ? [p[0] + 6.6 * Math.cos(y), p[1] - 6.6 * Math.sin(y), p[2] + 5.5] : [p[0], p[1], p[2] + 4.5];
         an.anim(0.45, function (u) { an.carry(h, p0, q0, em, esp ? y : 0, esp ? 0.35 : 0, an.sm(u), 5); }, function () {
-          Object.assign(c, { de: d.de, N: d.N || null, ms: 11 / (1 + d.w), estH: 0, estOk: 0, estLow: 0, estHigh: 0 }); c.mw = c.ms * d.w; mostraCap(c); cb.sound('solo');
+          Object.assign(c, { de: d.de, N: d.N || null, ms: 11 / (1 + d.w), estH: 0, estOk: 0, estLow: 0, estHigh: 0 }); c.mw = c.ms * d.w; mostraCap(c); cb.sound('pasta');
           if (esp) { x.carrega(null); regrab(h); } else x.someBola();
           hud.toast('Pese logo a cápsula C-' + c.n + ', antes que o solo seque.', 'info'); cb.onCad();
         });

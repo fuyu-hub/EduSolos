@@ -125,7 +125,15 @@
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
 
-  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim'];
+  register('pen', {
+    n: 'Granulometria por peneiramento',
+    files: ['scene', 'lote', 'pesagem', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/peneiramento/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioPen',
+    // 1 kg da amostra seca ao ar do ensaio 1, com a curva do perfil
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen'];
   function nextOf(id) {
     const idx = ORDER.indexOf(id);
     if (idx < 0 || idx >= ORDER.length - 1) return null;

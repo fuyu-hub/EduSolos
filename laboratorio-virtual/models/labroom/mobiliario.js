@@ -77,6 +77,19 @@
       ],
       formula: 'IP = LL − LP   |   w = Mw / Ms × 100'
     },
+    pen: {
+      title: 'ENSAIO 6: GRANULOMETRIA POR PENEIRAMENTO',
+      sub: 'ABNT NBR 7181:2025',
+      lines: [
+        '1. Pesar a amostra e passar na peneira de 2,0 mm',
+        '2. Três cápsulas para a umidade e uns 120 g para o fino',
+        '3. Lavar: grosso em 2,0 mm, fino em 0,075 mm',
+        '4. Secar na estufa, de 105 °C a 110 °C',
+        '5. Pesar as cápsulas e o grosso secos',
+        '6. Peneirar e somar os retidos: grosso e fino'
+      ],
+      formula: 'Passa (%) = (Ms − retido acumulado) / Ms × 100'
+    },
     geral: {
       title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',
