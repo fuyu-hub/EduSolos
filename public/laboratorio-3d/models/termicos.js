@@ -14,6 +14,91 @@
     return s;
   }
 
+  // ---- Luva térmica (mão direita; a esquerda é o espelho). Superfície única: volumes fundidos num campo de distâncias e
+  // convertidos em malha (surface nets), para não haver emenda entre palma, dedos, polegar e punho.
+  // Origem na alça da bandeja: +X para fora, +Y para cima, +Z para quem segura. Os dedos passam por baixo e o polegar por cima.
+  let _luvaGeo = null, _mangaGeo = null, _tramaTex = null;
+  function campoLuva() {
+    // cápsula de raio variável entre dois pontos: [ax, ay, az, bx, by, bz, raio a, raio b]
+    const cap = function (x, y, z, c) {
+      const ux = c[3] - c[0], uy = c[4] - c[1], uz = c[5] - c[2], px = x - c[0], py = y - c[1], pz = z - c[2], t = Math.max(0, Math.min(1, (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz)));
+      return Math.hypot(px - ux * t, py - uy * t, pz - uz * t) - (c[6] + (c[7] - c[6]) * t);
+    };
+    const une = function (a, b, k) { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
+    // quatro dedos lado a lado, cada um com duas falanges; só as costuras entre eles aparecem
+    const DEDOS = [-3.5, -1.55, 0.35, 2.15].map(function (z, i) { const c = [0.1, 0.45, 0.25, -0.55][i], r = [1.0, 1.08, 1.05, 0.95][i]; return [[2.3, -1.6, z + 0.5, 0.2, -2.88, z - 0.1, r + 0.2, r + 0.05], [0.2, -2.88, z - 0.1, -2.5 - c, -2.95, z - 0.5, r + 0.05, r - 0.06]]; });
+    const PALMA = [[2.45, -1.1, -2.6, 2.8, -0.75, 3.6, 1.45, 1.8], [2.6, 0.35, -1.2, 2.8, 0.2, 3.4, 1.15, 1.5]], TENAR = [2.6, 0.6, 3.4, 1.9, 1.55, 1.3, 1.4, 1.2], POLEGAR = [[1.9, 1.55, 1.3, 0.3, 2.15, -0.5, 1.2, 1.1], [0.3, 2.15, -0.5, -1.5, 1.95, -2.3, 1.1, 0.9]];
+    const PUNHO = [[2.8, -0.35, 3.8, 3.1, -1.2, 7.4, 1.95, 2.1], [3.1, -1.2, 7.4, 4.1, -3.5, 14.2, 2.15, 3.25]], EX = [0.139, -0.319, 0.944];   // eixo do cano
+    return function (x, y, z) {
+      let d = 1e9;
+      for (let i = 0; i < 4; i++) { const a = une(cap(x, y, z, DEDOS[i][0]), cap(x, y, z, DEDOS[i][1]), 0.5); d = i ? une(d, a, 0.42) : a; }
+      const palma = une(cap(x, y, z, PALMA[0]), cap(x, y, z, PALMA[1]), 1.6); d = une(d, palma, 1.5);
+      const pol = une(cap(x, y, z, POLEGAR[0]), cap(x, y, z, POLEGAR[1]), 0.8); d = une(d, une(pol, cap(x, y, z, TENAR), 1.1), 0.9);
+      const cano = une(cap(x, y, z, PUNHO[0]), cap(x, y, z, PUNHO[1]), 1.4); d = une(d, cano, 1.9);
+      // ao longo do cano (s) e em volta dele (a)
+      const px = x - 3.1, py = y + 1.2, pz = z - 7.4, s = px * EX[0] + py * EX[1] + pz * EX[2], a = Math.atan2(py - s * EX[1], px - s * EX[0]);
+      // boca do cano: cortada reta, com a bainha mais grossa e oca por dentro
+      const raio = Math.hypot(px - s * EX[0], py - s * EX[1], pz - s * EX[2]), bainha = Math.hypot(Math.max(0, Math.abs(s - 6.55) - 0.55), raio - 3.0) - 0.42; d = Math.max(d, s - 7.0); d = une(d, bainha, 0.25); d = Math.max(d, -Math.max(raio - 2.25, 5.7 - s));
+      // matelassê em losangos no cano e no dorso; vinco no pulso; rugas nas dobras dos dedos e do polegar
+      let sulco = 0; const q = Math.max(0, Math.min(1, (z - 1.2) / 2.2)) * Math.max(0, Math.min(1, (5.7 - s) / 0.5));
+      if (q > 0) { const u = a * 2.7, L = 2.827, l1 = Math.abs((((u + s) / L) % 1 + 1.5) % 1 - 0.5) * L, l2 = Math.abs((((u - s) / L) % 1 + 1.5) % 1 - 0.5) * L; sulco = q * (Math.exp(-l1 * l1 * 13) + Math.exp(-l2 * l2 * 13)); d += 0.17 * Math.min(1, sulco) - 0.1 * q; }
+      d += 0.12 * Math.exp(-Math.pow((s + 1.2) / 0.35, 2)) + 0.05 * Math.sin(x * 2.1 + z * 1.3) * Math.sin(y * 1.9 - z * 0.8) + 0.05 * Math.exp(-Math.pow((x + 0.1) / 0.3, 2)) * (y < 0 ? 1 : 0);
+      return { d: d, sulco: Math.min(1, sulco), s: s, a: a, raio: raio };
+    };
+  }
+  // malha de um campo: um vértice por célula atravessada, na média dos cruzamentos das arestas
+  function malhaDoCampo(f, mn, mx, h) {
+    const n = [0, 1, 2].map(function (i) { return Math.ceil((mx[i] - mn[i]) / h) + 1; }), V = new Float32Array(n[0] * n[1] * n[2]), id = function (i, j, k) { return i + n[0] * (j + n[1] * k); }, cel = new Int32Array(V.length).fill(-1), pos = [], tri = [];
+    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) V[id(i, j, k)] = f(mn[0] + i * h, mn[1] + j * h, mn[2] + k * h).d;
+    const AR = []; for (let a = 0; a < 8; a++) [1, 2, 4].forEach(function (b) { if (!(a & b)) AR.push([a, a | b]); });
+    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+      const c = []; let m = 0; for (let b = 0; b < 8; b++) { const v = V[id(i + (b & 1), j + (b >> 1 & 1), k + (b >> 2))]; c.push(v); if (v < 0) m++; } if (!m || m === 8) continue;
+      let x = 0, y = 0, z = 0, q = 0; AR.forEach(function (e) { const a = c[e[0]], b = c[e[1]]; if ((a < 0) === (b < 0)) return; const t = a / (a - b); x += (e[0] & 1) + ((e[1] & 1) - (e[0] & 1)) * t; y += (e[0] >> 1 & 1) + ((e[1] >> 1 & 1) - (e[0] >> 1 & 1)) * t; z += (e[0] >> 2) + ((e[1] >> 2) - (e[0] >> 2)) * t; q++; });
+      cel[id(i, j, k)] = pos.length / 3; pos.push(mn[0] + (i + x / q) * h, mn[1] + (j + y / q) * h, mn[2] + (k + z / q) * h);
+    }
+    const quad = function (a, b, c, d, vira) { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (vira) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); };
+    for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
+      const d0 = V[id(i, j, k)] < 0;
+      if (d0 !== V[id(i + 1, j, k)] < 0) quad(cel[id(i, j - 1, k - 1)], cel[id(i, j, k - 1)], cel[id(i, j, k)], cel[id(i, j - 1, k)], !d0);
+      if (d0 !== V[id(i, j + 1, k)] < 0) quad(cel[id(i - 1, j, k - 1)], cel[id(i - 1, j, k)], cel[id(i, j, k)], cel[id(i, j, k - 1)], !d0);
+      if (d0 !== V[id(i, j, k + 1)] < 0) quad(cel[id(i - 1, j - 1, k)], cel[id(i, j - 1, k)], cel[id(i, j, k)], cel[id(i - 1, j, k)], !d0);
+    }
+    return { pos: pos, tri: tri };
+  }
+  function geoLuva(T) {
+    if (_luvaGeo) return _luvaGeo;
+    const f = campoLuva(), m = malhaDoCampo(f, [-4.6, -8.6, -5.6], [8.4, 3.9, 15.2], 0.3), n = m.pos.length / 3, nor = new Float32Array(n * 3), cor = new Float32Array(n * 3), uv = new Float32Array(n * 2), e = 0.17;
+    for (let i = 0; i < n; i++) {
+      const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], c = f(x, y, z), gx = f(x + e, y, z).d - f(x - e, y, z).d, gy = f(x, y + e, z).d - f(x, y - e, z).d, gz = f(x, y, z + e).d - f(x, y, z - e).d, l = Math.hypot(gx, gy, gz) || 1;
+      nor[i * 3] = gx / l; nor[i * 3 + 1] = gy / l; nor[i * 3 + 2] = gz / l; uv[i * 2] = (Math.abs(gx) > Math.abs(gy) ? y : x) * 0.55; uv[i * 2 + 1] = z * 0.55;
+      // cor por vértice: costura mais escura, vãos sombreados, ponta dos dedos gasta e a bainha crua
+      const fundo = Math.max(0, Math.min(1, (f(x + gx / l * 0.9, y + gy / l * 0.9, z + gz / l * 0.9).d) / 0.9)), dentro = c.s > 5.4 ? Math.max(0, Math.min(1, (2.85 - c.raio) / 0.45)) : 0, bai = Math.max(0, Math.min(1, (c.s - 5.55) / 0.3)), k = (0.5 + 0.5 * fundo) * (1 - 0.3 * c.sulco * c.sulco) * (1 - 0.6 * dentro), gasto = Math.max(0, Math.min(1, (-1.2 - x) / 2.2)) * 0.35;
+      const b = [0.62 + (0.46 - 0.62) * gasto, 0.235 + (0.25 - 0.235) * gasto, 0.165 + (0.2 - 0.165) * gasto]; for (let q = 0; q < 3; q++) cor[i * 3 + q] = (b[q] + ([0.88, 0.80, 0.66][q] - b[q]) * bai) * k;
+    }
+    const g = _luvaGeo = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(m.pos), 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('color', new T.BufferAttribute(cor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(m.tri); g.name = 'luva'; return g;
+  }
+  // manga do jaleco: sai de dentro do cano e segue até sair da tela, com dobras no tecido
+  function geoManga(T) {
+    if (_mangaGeo) return _mangaGeo;
+    const NA = 40, NS = 44, pos = [], tri = [], A = [3.85, -2.95, 12.6], B = [7.6, -11.5, 34]; const u = new T.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), v = new T.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize(), w = new T.Vector3().crossVectors(u, v);
+    for (let i = 0; i <= NS; i++) { const t = i / NS; for (let j = 0; j <= NA; j++) { const a = j / NA * Math.PI * 2, r = 2.05 + 2.6 * Math.pow(t, 0.8) + Math.min(1, t * 8) * 0.16 * Math.sin(t * 34 + 1.6 * Math.sin(a + t * 5)) * (0.4 + 0.6 * Math.sin(a * 0.5) * Math.sin(a * 0.5)) + 0.08 * Math.sin(a * 3 + t * 9); pos.push(A[0] + (B[0] - A[0]) * t + (v.x * Math.cos(a) + w.x * Math.sin(a)) * r, A[1] + (B[1] - A[1]) * t + (v.y * Math.cos(a) + w.y * Math.sin(a)) * r, A[2] + (B[2] - A[2]) * t + (v.z * Math.cos(a) + w.z * Math.sin(a)) * r); } }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; tri.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = _mangaGeo = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(tri); g.computeVertexNormals(); g.name = 'manga'; return g;
+  }
+  // trama do tecido, bem leve, por cima da cor
+  function tramaTex(T) {
+    if (_tramaTex || typeof document === 'undefined') return _tramaTex; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); if (!c) return null;
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { c.fillStyle = (i + j) % 2 ? 'rgba(0,0,0,0.13)' : 'rgba(0,0,0,0.03)'; c.fillRect(i * 4, j * 4, 4, 4); c.fillStyle = 'rgba(0,0,0,0.10)'; if ((i + j) % 2) c.fillRect(i * 4, j * 4 + 3, 4, 1); else c.fillRect(i * 4 + 3, j * 4, 1, 4); }
+    const t = _tramaTex = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.userData = { shared: true }; return t;
+  }
+  // lado: 1 direita, -1 esquerda. sem opt.manga === false, vem com a manga
+  function buildLuva(T, g, lado, opt) {
+    const tx = tramaTex(T), base = { vertexColors: true, shininess: 7, specular: 0x2a1c16, side: T.DoubleSide }; if (tx) base.map = tx;
+    const e = new T.Group(); e.scale.x = lado < 0 ? -1 : 1; g.add(e); const m = new T.Mesh(geoLuva(T), new T.MeshPhongMaterial(base)); m.name = 'luva'; e.add(m);
+    if (!opt || opt.manga !== false) { const q = new T.Mesh(geoManga(T), new T.MeshPhongMaterial({ color: 0xe9edf0, shininess: 5, side: T.DoubleSide })); q.name = 'manga'; e.add(q); }
+    return { g: g };
+  }
+
   // ---- 1. Estufa de secagem (105 °C a 110 °C) com venezianas, chaminé regulável, painel PID e porta com gaxeta
   function buildEstufa(d, est, cfg) {
     const T = d.T, M = d.M, MT = d.MT, Z = d.Z, K = d.K;
@@ -425,6 +510,7 @@
   }
 
   root.EduSolosModels.termicos = {
+    luva: buildLuva,
     estufa: buildEstufa,
     suporteAlcool: buildSuporteAlcool,
     pote: buildPote,
@@ -565,6 +651,15 @@
       const g = new ctx.T.Group(); g.name = 'suporte_alcool';
       const res = buildSuporteAlcool(mkTermDeps(ctx), g);
       return { g: g, sockets: res.sockets };
+    }
+  });
+
+  C.register('luvas_termicas', {
+    name: 'Luvas térmicas (par)', cat: CAT,
+    build: function (ctx) {
+      const g = new ctx.T.Group(); g.name = 'luvas_termicas';
+      [-1, 1].forEach(function (s) { const q = new ctx.T.Group(); q.position.set(s * 9, 6.7, 0); buildLuva(ctx.T, q, s, { manga: false }); g.add(q); });
+      return { g: g };
     }
   });
 

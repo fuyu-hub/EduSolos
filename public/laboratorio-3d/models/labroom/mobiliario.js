@@ -13,7 +13,7 @@
       sub: 'ABNT NBR 6457',
       lines: [
         '1. Pesar 3 cápsulas vazias (M3) e com solo úmido (M1)',
-        '2. Ajustar a estufa (105 a 110 °C) e secar de 16 h a 24 h',
+        '2. Ajustar a estufa (105 a 110 °C) e secar por 24 h',
         '3. Esfriar no dessecador e pesar as cápsulas secas (M2)',
         '4. Despejar a bacia na bandeja grande e secar ao ar',
         '5. Destorroar no almofariz com mão de gral de borracha',
@@ -85,8 +85,8 @@
         '2. Três cápsulas para a umidade e uns 120 g para o fino',
         '3. Lavar: grosso em 2,0 mm, fino em 0,075 mm',
         '4. Secar na estufa, de 105 °C a 110 °C',
-        '5. Pesar as cápsulas e o grosso secos',
-        '6. Peneirar e somar os retidos: grosso e fino'
+        '5. Pesar as cápsulas e as bandejas secas',
+        '6. Peneirar o grosso e o fino e pesar cada retido'
       ],
       formula: 'Passa (%) = (Ms − retido acumulado) / Ms × 100'
     },

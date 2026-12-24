@@ -37,6 +37,9 @@
     const coffee = root.EduSolosCoffee && cfg.coffee ? root.EduSolosCoffee.mount(Object.assign({ T: T, sc: sc, MT: sc.mats }, cfg.coffee)) : null;
     const isCup = function (it) { return !!(coffee && it && it === coffee.xItem); };
 
+    // a porta da sala abre e fecha com um clique
+    const porta = sc.LR && sc.LR.porta; if (porta) { const g = porta.alvo(T); g.userData.st = 'portaLab'; sc.root3.add(g); sc.ST.portaLab = { id: 'portaLab', g: g, slots: [], name: 'Porta do laboratório' }; }
+    const luvas = root.EduSolosOven ? root.EduSolosOven.luvas(T) : null;
     let open = false, held = null, stack = [], hold = null, capturing = false;
     let focusOn = false, focusT = 0, quiet = false, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
     let timers = [], rubT = 0, peeking = false;
@@ -84,12 +87,12 @@
       setHeld: function (it) { held = it; heldCard(); }, nextHeld: nextHeld, pickUp: pickUp, putBack: putBack, useHeld: useHeld,
       enterFocus: enterFocus, leaveFocus: leaveFocus, homeSpot: homeSpot, cursor: function () { return [curX, curY]; }, canStack: canStack
     };
-    // peneirar na mão: a peça roda em círculos na frente da câmera
+    // peneirar na mão: meia volta no sentido horário e meia volta no contrário, com um leve vaivém
     const _so = new T.Vector3(), _se = new T.Euler(0, 0, 0, 'YXZ'), _sq = new T.Quaternion(); let giroMao = 0;
     sh.sacode = function (dt) {
-      if (!held) return; const cam = sc.cam, d = held.holdOffset || [0, -14, -40]; giroMao += dt * 11.5; cam.updateMatrixWorld();
-      held.g.position.lerp(_so.set(6 + Math.cos(giroMao) * 5.2, Math.min(-14, d[1]) + Math.sin(giroMao * 2) * 1.1, Math.min(-40, d[2]) + Math.sin(giroMao) * 3.2).applyMatrix4(cam.matrixWorld), 0.45);
-      const y = _se.setFromQuaternion(cam.quaternion, 'YXZ').y; held.g.quaternion.slerp(_sq.setFromEuler(_se.set(0.12 + Math.sin(giroMao) * 0.08, y + Math.sin(giroMao * 0.5) * 0.15, Math.cos(giroMao) * 0.12, 'YXZ')), 0.45);
+      if (!held) return; const cam = sc.cam, d = held.holdOffset || [0, -14, -40]; giroMao += dt * 4.6; cam.updateMatrixWorld();
+      held.g.position.lerp(_so.set(3 + Math.sin(giroMao) * 2.4, Math.min(-14, d[1]) + Math.abs(Math.cos(giroMao)) * 0.7, Math.min(-40, d[2])).applyMatrix4(cam.matrixWorld), 0.45);
+      const y = _se.setFromQuaternion(cam.quaternion, 'YXZ').y; held.g.quaternion.slerp(_sq.setFromEuler(_se.set(0.12, y - Math.sin(giroMao) * 1.78, Math.cos(giroMao) * 0.05, 'YXZ')), 0.6);
     };
     const cb = {
       onCad: renderCad, sound: sound,
@@ -101,6 +104,8 @@
       onReturn: function (it, done) { sendHome(it, done); },
       // vista de perto por id ou pose, com tempo para voltar sozinha; null volta já
       onFocus: function (tg, secs) { if (!tg) { leaveFocus(); return; } enterFocus(tg); focusT = secs || 0; },
+      // troca a vista no meio de uma sessão, sem encerrá-la; e o que está na mão
+      onVista: function (pose) { if (!focusOn) return; fps.setFocus(pose); hud.setFocus((pose.label || 'De perto') + ' · Esc ou botão direito para sair'); }, mao: function () { return sh.hand(); },
       onDone: function () {
         if (SND) SND.pronto();
         leaveFocus();
@@ -214,12 +219,12 @@
       if (stack.length) { inf[0] += ' (' + (stack.length + 1) + ' na mão)'; inf[1] = 'Também na mão: ' + stack.map(function (c) { return c.name.replace(/^\S+ /, ''); }).join(', ') + ' (X troca). ' + inf[1]; }
       hud.setHeldCard(inf);
     }
-    // do balcão, a nova vai para a frente; de volta de um equipamento, para o fim: a vez é da que falta
+    // a primeira que se pega é a primeira que se usa: as outras entram atrás
     function pickUp(it) {
-      const cup = isCup(it), extra = canStack(it), used = !!(it.slot || it.on || (rules.isPlaced && rules.isPlaced(it)));
+      const cup = isCup(it), extra = canStack(it);
       if (!cup) { const no = rules.onPick ? rules.onPick(it) : null; if (no) { hud.toast(no); if (SND) SND.no(); return false; } }
-      if (extra && used) stack.push(it);
-      else { if (extra) stack.unshift(held); held = it; }
+      if (extra) stack.push(it);
+      else held = it;
       it.g.visible = true;
       if (cup) coffee.onPick(it); else if (H.pickUp) H.pickUp(it);
       ghost.resetYaw();
@@ -257,6 +262,7 @@
     }
     function useHeld(tg, sx, sy) {
       const it = held;
+      if (tg === 'portaLab') { porta.clica(); return; }
       if (isCup(it)) { if (tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; } if (tg === 'pires') { putBack(); return; } }
       else {
         if (canStack(sc.IT[tg])) { grab(sc.IT[tg]); return; }
@@ -333,6 +339,7 @@
       const it = sc.IT[tg];
       if (it && it.drag) { grab(it); return; }
       if (coffee && tg === 'garrafa') { coffee.handleGarrafa(held, hud, SND); return; }
+      if (tg === 'portaLab') { porta.clica(); return; }
       if (tg === 'caderno') { hud.toggleCad(renderCad); if (SND) SND.page(); return; }
       if (rules.tap && rules.tap(tg) && SND) SND.tap(tg);
     }
@@ -422,6 +429,7 @@
     function labelFor(tg, sx, sy) {
       const cl = coffee ? coffee.labelFor(tg, held) : null;
       if (cl) return cl;
+      if (tg === 'portaLab') return { kind: 'ok', text: porta.aberta() ? 'Fechar a porta' : 'Abrir a porta' };
       if (held) {
         if (canStack(sc.IT[tg])) return { kind: 'ok', text: 'Pegar também a ' + low(sc.IT[tg].name) };
         const r = isCup(held) ? null : (H.useLabel && H.useLabel(tg, held)) || rules.resolve(held, tg);
@@ -475,14 +483,15 @@
       const ok = retFilter.push(lb.text, dt);
       hud.setReticle(ok || lb.text ? lb.kind : '', ok ? lb.text : '');
     }
-    // nenhuma seta no campo de visão: a borda acende do lado para onde virar, rumo à mais próxima
+    // nenhuma seta no campo de visão: um círculo na borda mostra para onde virar, rumo à mais próxima
     function updateEdge() {
       let melhor = null, dm = Infinity;
       if (!focusOn && !quiet) for (const p of arrow.positions()) {
         _v.copy(p).project(sc.cam);
         const behind = _v.z > 1, x = behind ? -_v.x : _v.x, y = behind ? -_v.y : _v.y;
         if (!behind && Math.abs(x) < 0.94 && Math.abs(y) < 0.94) { melhor = null; break; }
-        const d = sc.cam.position.distanceTo(p) * (behind ? 2 : 1); if (d < dm) { dm = d; melhor = Math.atan2(y, x); }
+        // atrás da pessoa, o círculo vai para um dos lados: é para lá que se vira
+        const d = sc.cam.position.distanceTo(p) * (behind ? 2 : 1); if (d < dm) { dm = d; melhor = behind ? Math.atan2(y * 0.15, (x < 0 ? -1 : 1) * Math.max(0.6, Math.abs(x))) : Math.atan2(y, x); }
       }
       hud.setEdge(melhor);
     }
@@ -492,6 +501,12 @@
       const q = rules.next(held, spot); return q[3] && tg === q[2] ? [tg].concat(q[3]) : [tg];
     }
 
+    // dois minutos sem avançar (nem registro novo, nem dica nova): a dica chama a atenção
+    const PARADO = 120; let paradoT = 0, paradoK = '';
+    function vigia(dt, dica) {
+      const k = rules.getState().logs.length + '|' + dica; if (k !== paradoK || prim.active()) { paradoK = k; paradoT = 0; return; }
+      if (quiet || blocked()) return; paradoT += dt; if (paradoT < PARADO) return; paradoT = 0; hud.chama(dica); if (SND) SND.beep();
+    }
     function onFrame(dt) {
       an.step(dt);
       if (coffee) coffee.step(dt, sc.cam, held);
@@ -516,7 +531,8 @@
       if (rules.readings) hud.updateLupa(sc.ST, rules.readings(), fps.state.spotIndex, lastTarget);
       const spot = fps.state.spotIndex, tgs = quiet || prim.active() ? null : alvos(spot);
       contato.tick(sh.hand());
-      hud.tick(dt, (blocked() ? null : prim.text()) || rules.hintText(held, spot));
+      const dica = rules.hintText(held, spot); hud.tick(dt, (blocked() ? null : prim.text()) || dica); vigia(dt, dica);
+      if (luvas) luvas.tick(dt, sh.hand(), rules.quente);
       const ck = rules.clockInfo();
       hud.updateClock(ck, speed);
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(ck.h);
@@ -538,7 +554,7 @@
         it.g.rotation.set(r[0], r[1], r[2]); it.g.scale.set(1, 1, 1);
       });
       if (coffee) coffee.reset();
-      held = null; stack = []; lastTarget = null; hoverSig = '';
+      held = null; stack = []; lastTarget = null; hoverSig = ''; paradoT = 0;
       clock.reset(); retFilter.reset(); ghost.hide(); ghost.resetYaw(); arrow.reset();
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(0);
       if (sc.LR && sc.LR.setBoardDone) sc.LR.setBoardDone(0);

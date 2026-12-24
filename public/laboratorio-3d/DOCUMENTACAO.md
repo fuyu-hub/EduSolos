@@ -339,3 +339,21 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - A cuba com o solo do peneiramento grosso não recebe mais o fino antes de ser esvaziada.
    - **Escova refeita** (`SYS.escova`): por baixo da malha, o grão preso cai na peneira seguinte; por cima, com a peneira virada, o retido cai na cuba.
    - **Teste novo:** `testes/pen.js teimoso N` pega e larga peças ao acaso no meio do ensaio e confere que ainda dá para terminar.
+
+54. Versão 32 (24/12/2026), avisos da tela e processo do ensaio 6 (só na cópia de trabalho):
+   - **Tela, em todos os ensaios:** saiu o brilho verde da borda; o quanto falta virou uma barrinha no mostrador. O alvo fora da tela é um círculo verde na borda, com aro branco e contorno preto. A dica foi para o centro, embaixo, e sai da frente do caderno. Dois minutos sem avançar, ela chama a atenção.
+   - **Mão, em todos:** a primeira peça que se pega é a primeira que se usa.
+   - **Porta da sala, em todos:** abre e fecha com um clique; não abre mais quando a pessoa chega perto.
+   - **Estufa:** 24 h em todos (`EduSolosOven.HORAS`); menos de 16 h conta como erro. Começa em 95 °C no ensaio 1 e em 105 °C nos ensaios 5 e 6.
+   - **Luvas térmicas** (`EduSolosOven.luvas`): aparecem na peça quente que está na mão. As regras dizem qual é, em `quente(peça)`.
+   - **Peneirar na mão** (ensaios 1 e 6): meia volta para um lado e meia para o outro.
+   - **Balanças:** `bancada` aceita cor, prato, placa e redoma. A de 5 kg é azul e maior; a de precisão é clara, de prato redondo com anel de vidro.
+   - **Ensaio 6:** processo novo, descrito em `ENSAIOS.md`. A escova virou sessão de segurar o clique.
+   - **Agitador** no canto da direita, atrás das bandejas; o meio da bancada ficou livre.
+   - **Dosar à mão, em todos:** a vista não fecha sozinha antes do mínimo. A concha que esvazia busca mais solo e volta (`mais`, no `pourer`).
+   - **Segundo fundo:** a peneira de 2,0 mm vai ao tanque num fundo, e a de 0,075 mm no outro.
+   - **Teste novo:** `testes/avisos.js`.
+
+55. Versão 33 (24/12/2026), só na cópia de trabalho:
+   - **Ensaio 5:** saiu a pesagem automática das cápsulas secas. Cada cápsula fica no prato até a pessoa tirar e devolver à bandeja, como no ensaio 6.
+   - **Luvas térmicas** refeitas em `models/termicos.js` (`luva`, catálogo `luvas_termicas`): uma malha só, de uns 16 mil triângulos por mão, com costura acolchoada, bainha e a manga do jaleco. Ela se calcula uma vez, na entrada dos ensaios que usam. `it.luva` diz onde está a alça da peça.

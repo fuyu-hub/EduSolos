@@ -28,15 +28,15 @@
       const h = P.lathe(g, [[0.01, 0], [9.4, 0], [12.4, 3.4], [10.6, 4.2], [5.6, 4.9], [0.01, 5.1]], m, 0, 0, 0, 40); h.position.y = 0.55; h.visible = false;
       item(id, 'saco', g, { name: nome, lip: 7.3, hw: 14.6, tilt: 0.95, home0: [x, y, Z], tare: tara, mat: m, mostra: function (q) { h.visible = q > 1; h.scale.set(0.55 + 0.45 * Math.min(1, q / 900), Math.max(0.12, q / 1000), 0.55 + 0.45 * Math.min(1, q / 900)); } });
     }
-    bacia('amostra', 92, 34, 'Bacia com a amostra', 318.5); bacia('passou', 129, 34, 'Bacia do que passou em 2,0 mm', 316.9);
+    bacia('amostra', 92, 34, 'Bacia da amostra', 318.5); bacia('passou', 129, 34, 'Bacia de pesagem', 316.9);
     const conG = grp(root3, 112, 76, Z), conS = REC.concha({ T: T, M: M, K: K, put: P.put }, conG, { scale: 0.78, soilMat: soilM() }).soil;
     item('concha', 'concha', conG, { name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: 0, home0: [112, 76, Z], snd: 'concha', show: function () { SYS.scoopLoad(conS, IT.concha.load / SYS.CONCHA); } });
-    function balanca(id, x0, nome, dig, info) { const g = new T.Group(); root3.add(g); const b = root.EduSolosModels.balancas.bancada({ T: T, M: M, MT: MT, Z: Z, bx: P.bx, cyl: P.cyl, put: P.put }, g, x0, 10, 24, 30, Z + 6.8, 0, { digits: dig, unit: 'g' }); station(id, g, [b.pan], { name: nome, readout: { key: id, post: 0 }, pan: b.pan, tex: b.tex, anchor: b.pan, info: info }); return b; }
-    balanca('balG', 153, 'Balança de 5 kg', 6, 'Balança de 5 kg com precisão de 0,5 g: a que a norma pede para grãos de 5 a 25 mm.'); const bP = balanca('bal', 187, 'Balança de precisão', 6, 'Balança com precisão de 0,01 g. Clique nela para zerar com a cuba vazia no prato (tara).');
+    function balanca(id, x0, w, dep, round, nome, dig, extra, info) { const g = new T.Group(); root3.add(g); const b = root.EduSolosModels.balancas.bancada({ T: T, M: M, MT: MT, Z: Z, bx: P.bx, cyl: P.cyl, put: P.put }, g, x0, 8, w, dep, Z + 6.8, round, { digits: dig, unit: 'g' }, extra); station(id, g, [b.pan], { name: nome, readout: { key: id, post: 0 }, pan: b.pan, tex: b.tex, anchor: b.pan, info: info }); return b; }
+    balanca('balG', 150, 32, 38, 0, 'Balança de 5 kg', 6, { corpo: '#4f6f8f', prato: 21, placa: '5 kg   d = 0,5 g', placaBg: '#22384f' }, 'Balança de 5 kg com precisão de 0,5 g: a que a norma pede para grãos de 5 a 25 mm. Clique nela para zerar com a bacia vazia no prato (tara).'); const bP = balanca('bal', 188, 22, 30, 7.6, 'Balança de precisão', 6, { redoma: 9.6, placa: '200 g   d = 0,01 g', placaBg: '#8a2f2f' }, 'Balança com precisão de 0,01 g. Clique nela para zerar com a cuba vazia no prato (tara).');
     const cuG = grp(root3, 199, 67, Z), cuM = soilM(), cu = PN.cuba(d, cuG, { soilMat: cuM }); item('cuba', 'pan', cuG, { name: 'Cuba de pesagem', sozinha: true, tare: 41.36, lip: 3.2, hw: 7.5, tilt: 1.2, home0: [199, 67, Z], mat: cuM, snd: 'capsula', mostra: solo(cuG, { layer: cu.soil, mat: cuM, r: 5.4, y: 0.5, alt: 4 }) });
-    const esG = grp(root3, 252, 80, Z); CAR.buildEscova(d, esG); item('escova', 'escova_malha', esG, { name: 'Escova de cerdas metálicas', lip: 3, hw: 6, home0: [252, 80, Z], snd: 'escova_malha' });
+    const esG = grp(root3, 252, 80, Z); CAR.buildEscova(d, esG); item('escova', 'escova_malha', esG, { name: 'Escova de cerdas metálicas', drag: false, lip: 3, hw: 6, home0: [252, 80, Z], snd: 'escova_malha' });
     // três cápsulas para a umidade higroscópica, numa bandeja que vai inteira à estufa
-    const BX = 146, BY = 72, bcG = grp(root3, BX, BY, Z), bc = LIM.bandejaCapsulas(d, bcG, { cols: 3, filas: 1 }), CAPS = []; item('band', 'band_cap', bcG, { name: 'Bandeja das cápsulas', lip: 4, hw: 14, home0: [BX, BY, Z], vagas: bc.vagas, snd: 'bandeja' });
+    const BX = 146, BY = 72, bcG = grp(root3, BX, BY, Z), bc = LIM.bandejaCapsulas(d, bcG, { cols: 3, filas: 1 }), CAPS = []; item('band', 'band_cap', bcG, { name: 'Bandeja das cápsulas', lip: 4, hw: 14, luva: 12.6, luvaY: 1.6, home0: [BX, BY, Z], vagas: bc.vagas, snd: 'bandeja' });
     [11.84, 12.07, 11.69].forEach(function (tara, i) { const v = bc.vagas[i], h0 = [BX + v[0], BY + v[1], Z + v[2]], g = grp(root3, h0[0], h0[1], h0[2]), m = soilM(), s = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: P.lathe }, g, { label: 'C-' + (i + 1), soilMat: m }).soil; CAPS.push(item('cap' + (i + 1), 'capsula', g, { name: 'Cápsula C-' + (i + 1), n: i + 1, vaga: i, tare: tara, lip: 3.85, hw: 3.4, home0: h0, mat: m, mostra: function (q) { s.visible = q > 0.5; s.scale.y = Math.max(0.15, q / 11 * 1.15); } })); });
 
     // ================================================= prateleira: treze peneiras, tampa e fundo
@@ -52,14 +52,22 @@
       });
     });
 
+    // o fundo da prateleira também é alvo, atrás das peneiras: é onde se guarda a que está na mão
+    const prG = new T.Group(), prM = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }); root3.add(prG);
+    const prB = new T.Mesh(new T.BoxGeometry(230, 64, 0.3), prM); prB.position.set(285, 172, 0.25); prB.castShadow = false; prG.add(prB);
+    station('prat', prG, [], { name: 'Prateleira das peneiras', anchor: [285, 11, 150], info: 'Cada peneira volta para o lugar dela.' });
+
+    // segundo fundo: a peneira de 2,0 mm viaja nele até o tanque, enquanto o outro leva a de 0,075 mm
+    const f2G = grp(root3, 344, 58, Z); CAR.buildFundo(d, f2G, { r: 10.4, h: 3.2, finish: 'inox' }); item('fundo2', 'fundo2', f2G, { name: 'Segundo fundo', lip: 3.2, hw: 10.4, home0: [344, 58, Z], alt: 3.2 });
+
     // ================================================= trecho 2: lugar da pilha e agitador
-    const agG = grp(root3, 344, 40, Z), ag = CAR.buildAgitador(d, agG, { mode: 'empty', stack: [] }); ag.setClamped(false);
+    const AX = 432, AY = 27, agG = grp(root3, AX, AY, Z), ag = CAR.buildAgitador(d, agG, { mode: 'empty', stack: [] }); ag.setClamped(false);
     // o vão entre as hastes também é o agitador, para a mira
     const vao = new T.Mesh(new T.BoxGeometry(26, 40, 22), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); vao.position.set(0, 35, -1); vao.castShadow = false; agG.add(vao);
-    station('agit', agG, [[344, 39, Z + ag.plateZ]], { name: 'Agitador de peneiras', anchor: [344, 40, Z + 22], ag: ag, info: 'Vibra a pilha toda. Prenda, ligue e espere 10 min.' });
+    station('agit', agG, [[AX, AY - 1, Z + ag.plateZ]], { name: 'Agitador de peneiras', anchor: [AX, AY, Z + 22], ag: ag, info: 'Vibra a pilha toda. Prenda, ligue e espere 10 min.' });
 
     // ================================================= bandejas da estufa: uma para cada parte lavada
-    [['bandG', 398, 'Bandeja do material grosso', 'G', 284.35], ['bandF', 438, 'Bandeja do material fino', 'F', 281.9]].forEach(function (q) { const g = grp(root3, q[1], 62, Z), m = soilM(), b = PN.bandeja(d, g, { soilMat: m }); item(q[0], 'pan', g, { name: q[2], parte: q[3], tare: q[4], leque: [0, 4.2, 0], lip: 3, hw: 10.5, tilt: 1.2, home0: [q[1], 62, Z], mat: m, snd: 'bandeja', mostra: solo(g, { layer: b.soil, mat: m, r: 6.6, y: 0.5, alt: 2.8 }) }); });
+    [['bandG', 398, 'Bandeja do material grosso', 'G', 284.35], ['bandF', 438, 'Bandeja do material fino', 'F', 281.9]].forEach(function (q) { const g = grp(root3, q[1], 62, Z), m = soilM(), b = PN.bandeja(d, g, { soilMat: m }); item(q[0], 'pan', g, { name: q[2], parte: q[3], tare: q[4], leque: [0, 5.4, 0], luva: 12.1, lip: 3, hw: 10.5, tilt: 1.2, home0: [q[1], 62, Z], mat: m, snd: 'bandeja', mostra: solo(g, { layer: b.soil, mat: m, r: 6.6, y: 0.5, alt: 2.8 }) }); });
 
     // ================================================= tanque da sala e estufa da bancada da frente
     const pG = grp(root3, 618, 892, 0), alvo = new T.Mesh(new T.BoxGeometry(98, 24, 98), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); alvo.position.y = 96; alvo.castShadow = false; pG.add(alvo);
@@ -70,9 +78,10 @@
     return {
       T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, PEN: PEN, CAPS: CAPS, AB: AB, NOME: NOME, estufa: estufa, pinta: pinta, redraw: P.redraw, posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [], GIRO: FR.giro, MOLH: MOLH,
       BICO: [618, 921.5, 99.5], LAVA: [618, 916.5, 77], TANQUE: { x: 618, y: 892, w: 75.6, d: 75.6, fundo: 12.9, cheio: 11, cor: MT.col(SOIL.cor).multiplyScalar(0.72) },   // a peneira fica dentro do tanque, abaixo da borda
+      APOIO: { fundo2: [582, 856, 84.3], fundo: [654, 856, 84.3] },   // cantos da beirada do tanque: o fundo espera ali a lavagem, e o conjunto fica ali depois
       PARADA: [[229, 33, Z], [229, 58, Z], [252, 32, Z]],   // onde fica na bancada a peneira que tem solo
       MONTA: [274, 60, Z],   // onde a pilha se monta, na frente da prateleira
-      SPOTS: [{ n: 'Amostra e balanças', x: 146, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Peneiras e agitador', x: 300, y: 146, yaw: 0, pitch: -0.3 }, { n: 'Bandejas', x: 416, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Tanque de lavagem', x: 618, y: 800, yaw: Math.PI, pitch: -0.62 }, { n: 'Estufa', x: 150, y: 450, yaw: Math.PI / 2, pitch: -0.36 }],
+      SPOTS: [{ n: 'Amostra e balanças', x: 146, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Peneiras', x: 290, y: 146, yaw: 0, pitch: -0.3 }, { n: 'Bandejas e agitador', x: 416, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Tanque de lavagem', x: 618, y: 800, yaw: Math.PI, pitch: -0.62 }, { n: 'Estufa', x: 150, y: 450, yaw: Math.PI / 2, pitch: -0.36 }],
       BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 63, x1: 477, y0: 6, y1: 86 }, { z: Z, x0: 6, x1: 86, y0: 414, y1: 856 }],
       FOC: { bal: { eye: [bP.pan[0], bP.pan[1] + 36, Z + 28], at: [bP.pan[0], bP.pan[1], Z + 7] }, est: estufa.foco }
     };

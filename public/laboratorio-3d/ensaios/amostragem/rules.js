@@ -17,7 +17,7 @@
       return { warnMass: false, h: 0, auto: false, mao: null, nsplit: 0, dest: {}, parc: {}, porc: false, sacoH: null, done: false, logs: [], warnedPorc: false, ar0: null, morDone: false,
         // estufa: temperatura escolhida nos botões; começa a 60 °C, como se viesse de um solo orgânico.
         // Ela já está na temperatura marcada (sem esperar aquecer), então estT acompanha estSP.
-        estSP: 60, estT: 60 };
+        estSP: 95, estT: 95 };
     }
     const lot = SO.lot, mass = SO.mass, mix = SO.mix, take = SO.take;
     const pourer = SYS.pourer({ an: an, sc: sc, sound: function (k, a) { cb.sound(k, a); }, toast: function (t, k) { hud.toast(t, k); },
@@ -233,7 +233,7 @@
           pourer.open(SYS.scoopPour(an, h, [p[0], p[1], p[2] + t.lip + 0.5], Object.assign({}, h.lot), {
             rate: 0.022, min: 0.03, max: 0.065, level: function () { return mass(t.lot); },
             add: function (dv) { moveSoil(h, t, dv); },
-            left: function () { return mass(h.lot); }, gauge: function (v) { return SYS.dose(v, 0.03, 0.055, num(v * 1000, 0) + ' g', 'Uns 45 g bastam'); },
+            left: function () { return mass(h.lot); }, mais: { de: function () { const b = IT.saco, q = posOf(b); return mass(b.lot) > 0.03 && t.lot && Math.abs(b.lot.w - t.lot.w) < 0.02 ? [q[0], q[1], q[2] + Math.min(b.lip, 8)] : null; }, pega: function () { moveSoil(IT.saco, h, Math.min(0.6, mass(IT.saco.lot))); return mass(h.lot) > 0; } }, gauge: function (v) { return SYS.dose(v, 0.03, 0.055, num(v * 1000, 0) + ' g', 'Uns 45 g bastam'); },
             ok: function () { if (t.lot) t.lot.w = Math.max(0.05, t.lot.w + capWOff); t.show(); if (t.slot && t.slot[0] === 'balC') bal.start('balC', t); },
             msg: { start: 'Segure o clique para pôr o solo e solte perto de 45 g.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'A cápsula encheu.', empty: 'A concha esvaziou. Encha de novo para completar.' }
           }));

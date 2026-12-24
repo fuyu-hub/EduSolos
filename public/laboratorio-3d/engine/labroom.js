@@ -715,16 +715,18 @@
       if (keyLight && (busy || ++shN % 3 === 0)) keyLight.shadow.needsUpdate = true;
     }
 
-    let doorInit = false;
+    // a porta abre e fecha com um clique (a casca do ensaio põe o alvo); sozinha, ela abria em cima de quem passava
+    const porta = {
+      aberta: function () { return !!door.want; },
+      clica: function () { door.want = door.want ? 0 : 1; const snd = root.EduSolosSound && root.EduSolosSound.get(); if (snd && snd.porta) snd.porta(); },
+      // caixa invisível no vão, nas coordenadas da cena
+      alvo: function (T) {
+        const q = new T.Group(), b = new T.Mesh(new T.BoxGeometry(d1 - d0, DH, 8), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+        b.position.set((d0 + d1) / 2, DH / 2, -8); b.castShadow = false; b.userData.ns = true; g.updateWorldMatrix(true, false); g.matrixWorld.decompose(q.position, q.quaternion, q.scale); q.add(b); return q;
+      }
+    };
     function update(dt, x, y) {
       const prevOpen = door.open;
-      const prevWant = door.want;
-      door.want = (Math.abs(x - (d0 + d1) / 2) < LW + 90 && y > -190 && y < 150) ? 1 : 0;
-      if (doorInit && door.want !== prevWant && root.EduSolosSound) {
-        const snd = root.EduSolosSound.get();
-        if (snd && snd.porta) snd.porta();
-      }
-      doorInit = true;
       const sp = 1.9 * (dt || 0.016);
       door.open = door.want ? Math.min(1, door.open + sp) : Math.max(0, door.open - sp);
       const a = (1 - Math.cos(Math.PI * door.open)) / 2 * 1.62;
@@ -779,7 +781,7 @@
       setTime(0);
       return { key: key, sun: sun, hemi: hemi };
     }
-    const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, update: update, env: env,
+    const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, porta: porta, update: update, env: env,
       setTime: setTime, setBoardDone: setBoardDone, tickShadow: tickShadow, patio: outExt,
       DOOR: [d0, d1], YARD: YD, roomRect: { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y1 },
       // andar: a sala e o pátio até a grade (a grade e as paredes estão marcadas na grade de ocupação)

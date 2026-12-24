@@ -6,6 +6,9 @@
 // S guarda estSP (temperatura marcada) e estT; a estufa só seca com a porta fechada.
 (function (root) {
   'use strict';
+  // HORAS: o que a dica pede; com MIN já vale. pronta(c, dentro): dentro da estufa, espera completar
+  const HORAS = 24, MIN = 16;
+  function pronta(c, dentro) { return c.estOk >= (dentro ? HORAS - 0.05 : MIN); }
   const LABEL = { mais: 'Aumentar a temperatura', menos: 'Diminuir a temperatura' }, ABERTA = -1.45;
 
   function scene(L, o) {
@@ -16,7 +19,7 @@
     if (em) em.poe(g);
     function pt(p) { return em ? em.ponto(p) : p; }
     const est = L.station('est', g, (o.vagas || e.ESL).map(pt), { name: 'Estufa', accepts: o.accepts, open: false, ang: 0,
-      info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C, de 16 h a 24 h. Clique nela para abrir; os botões − e + do painel mudam a temperatura.' });
+      info: 'Estufa com controle de temperatura. Para solos comuns, 105 °C a 110 °C, por 24 h. Clique nela para abrir; os botões − e + do painel mudam a temperatura.' });
     L.station('porta', e.door, [], { name: 'Porta da estufa', info: 'A estufa só seca com a porta fechada.' });
     return { est: est, door: e.door, estTex: e.estTex, BTN: BTN, topo: Z + EH + 6.2, prateleiras: e.SHELVES,
       btnHi: new T.MeshLambertMaterial({ color: MT.col('#ffc83d'), emissive: MT.col('#5a4300') }),
@@ -84,5 +87,21 @@
       reset: function () { aperta = null; light(null); }
     };
   }
-  root.EduSolosOven = { scene: scene, rules: rules, hooks: hooks };
+  // luvas térmicas: um par que aparece nos dois lados da peça quente enquanto ela está na mão. quente(peça) vem das regras
+  // it.luva: distância do meio da peça até a alça; it.luvaY: altura da alça
+  function luvas(T) {
+    let g = null, dona = null, k = 0; const L = [];
+    function monta() {
+      g = new T.Group(); g.visible = false;
+      [-1, 1].forEach(function (s) { const m = new T.Group(); root.EduSolosModels.termicos.luva(T, m, s); m.traverse(function (o) { o.userData.ns = true; o.castShadow = false; o.raycast = function () {}; }); g.add(m); L.push(m); });
+    }
+    return { tick: function (dt, mao, quente) {
+      const it = quente ? mao.filter(function (q) { return quente(q); })[0] || null : null; if (quente && !g) monta(); if (!it && !dona) return;   // a malha se faz na entrada do ensaio, não no meio dele
+      if (it && it !== dona) { dona = it; k = 0; it.g.add(g); }
+      k = Math.max(0, Math.min(1, k + (it ? dt : -dt) / 0.35)); const e = k * k * (3 - 2 * k), w = dona.luva || (dona.hw || 10) + 1.6;
+      L.forEach(function (m, i) { const s = i ? 1 : -1; m.position.set(s * (w + 9 * (1 - e)), (dona.luvaY || 1.7) - 5 * (1 - e), 7 * (1 - e)); });
+      g.visible = k > 0.02; if (!it && k <= 0) { if (g.parent) g.parent.remove(g); dona = null; }
+    }, vestida: function () { return !!(g && g.visible && dona); } };
+  }
+  root.EduSolosOven = { scene: scene, rules: rules, hooks: hooks, luvas: luvas, pronta: pronta, HORAS: HORAS, MIN: MIN };
 })(this);
