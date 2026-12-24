@@ -36,10 +36,10 @@
       '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
-      '<div class="ens-glow" aria-hidden="true"></div><div class="ens-dose" hidden role="status"><b></b><span></span></div>' +
+      '<div class="ens-dose" hidden role="status"><b></b><span></span><i aria-hidden="true"><u></u></i></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
       '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
-      '<div class="ens-edge" aria-hidden="true"></div>' +
+      '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 4l8 8-8 8"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
@@ -75,7 +75,7 @@
     const elFocus = q('.ens-focus'), elFocusP = q('.ens-focus p');
     const elClkT = q('.ens-clk-i b'), elClkS = q('.ens-clk-i small'), elClkR = q('.ens-clk-r'), elClk = q('.ens-clk');
 
-    let hintOn = true, toastT = 0, lastHint = '', infoT = 0, lupaKey = '', clkKey = '', seenLogs = 0, cadHtml = null;
+    let hintOn = true, toastT = 0, lastHint = '', lastDica = '', infoT = 0, lupaKey = '', clkKey = '', seenLogs = 0, cadHtml = null;
 
     // relógio, objeto na mão e visor da balança ficam numa coluna abaixo do nome do ensaio, no alto à esquerda
     const col = document.createElement('div'); col.className = 'ens-col';
@@ -84,7 +84,7 @@
     // coluna direita: etapas + dica compacta destacada logo abaixo
     const colR = document.createElement('div'); colR.className = 'ens-col-r';
     ui.appendChild(colR);
-    [q('.ens-steps'), elHint, elDica].forEach(function (el) { if (el) colR.appendChild(el); });
+    [q('.ens-steps'), elDica].forEach(function (el) { if (el) colR.appendChild(el); });
     const elIntro = q('.ens-intro');
     function openIntro() { if (!elIntro) return; elIntro.hidden = false; if (opt.onMenu) opt.onMenu(true); }
     function closeIntro() { if (!elIntro || elIntro.hidden) return; elIntro.hidden = true; if (opt.onMenu) opt.onMenu(false); }
@@ -216,17 +216,25 @@
       toastT = kind === 'ok' ? 2.6 : kind === 'info' ? 6 : 4.2;
     }
 
+    // parado há muito tempo: a dica volta, maior, por alguns segundos, mesmo escondida
+    let chamaT = 0;
+    function chama(t) { if (!t) return; toastT = 0; chamaT = 9; elHint.classList.add('chama'); elHint.classList.remove('warn', 'ok'); elHintP.textContent = 'Precisa de ajuda? ' + t; lastHint = ''; elHint.hidden = false; elDica.hidden = true; }
+    // a dica nova dá um pulinho, para ser notada
+    function pula() { elHint.classList.remove('nova'); void elHint.offsetWidth; elHint.classList.add('nova'); }
+
     let guideT = 0;
     function tick(dt, hintText) {
+      ui.classList.toggle('comcad', !elCad.hidden);
       if (covered) return;   // os avisos esperam a cena voltar
       guideT -= dt; if (guideT <= 0) { guideT = 0.4; updateGuide(); }
-      if (toastT > 0) {
-        toastT -= dt;
+      if (chamaT > 0 && toastT <= 0) { chamaT -= dt; if (chamaT <= 0) elHint.classList.remove('chama'); }
+      else if (toastT > 0) {
+        chamaT = 0; elHint.classList.remove('chama'); toastT -= dt;
         if (toastT <= 0) { toastT = 0; lastHint = ''; }
       }
-      if (toastT <= 0) {
+      if (toastT <= 0 && chamaT <= 0) {
         elHint.classList.remove('warn', 'ok');
-        if (hintText !== lastHint || elHintP.textContent !== hintText) { lastHint = hintText; elHintP.textContent = hintText; }
+        if (hintText !== lastHint || elHintP.textContent !== hintText) { if (hintText !== lastDica) pula(); lastDica = hintText; lastHint = hintText; elHintP.textContent = hintText; }
         if (hintOn) { elHint.hidden = !hintText; elDica.hidden = true; }
         else { elHint.hidden = true; elDica.hidden = false; }
       }
@@ -303,6 +311,7 @@
     let focusTxt = '', pronto = null;
     function setFocus(text) {
       focusTxt = text; pronto = null;
+      ui.classList.toggle('perto', !!text);
       if (!text) { elFocus.hidden = true; return; }
       showFocus();
       elFocus.hidden = false;
@@ -460,23 +469,22 @@
     }
 
     // mostradores. O menisco ({ dy: cm acima do traço, tol }) e a proveta ({ bands }) vêm ampliados ao lado; o resto
-    // ({ t, label }) é uma linha embaixo. k (0 a 1) acende a borda da tela; z: 'ok' no ponto, 'alto' passou; pronto: texto
+    // ({ t, label }) é uma linha embaixo. k (0 a 1) enche a barrinha; z: 'ok' no ponto, 'alto' passou; pronto: texto
     // que avisa que dá para continuar.
-    const elGl = q('.ens-glow'), elDo = q('.ens-dose'), doB = q('.ens-dose b'), doT = q('.ens-dose span');
+    const elDoK = q('.ens-dose u'), elDo = q('.ens-dose'), doB = q('.ens-dose b'), doT = q('.ens-dose span');
     let gKey = '';
-    function setGlow(g) {
-      const k = g && g.k != null ? (g.z ? 1 : 0.55 * g.k) : 0, key = k.toFixed(2) + (g && g.z || '');
+    // o quanto falta aparece numa barrinha dentro do mostrador
+    function setBarra(g) {
+      const tem = !!g && g.k != null, k = tem ? (g.z ? 1 : Math.max(0, Math.min(1, g.k))) : 0, key = tem + k.toFixed(2);
       if (key === gKey) return;
-      gKey = key;
-      elGl.style.opacity = k.toFixed(2);
-      elGl.classList.toggle('ok', !!g && g.z === 'ok'); elGl.classList.toggle('alto', !!g && g.z === 'alto');
+      gKey = key; elDo.classList.toggle('barra', tem); elDoK.style.width = (k * 100).toFixed(0) + '%';
     }
     function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
     const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gX = q('.ens-gauge .g-fx'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
     function setGauge(g) {
       const lado = !!g && (g.dy != null || !!g.bands);
       elG.hidden = !lado; elDo.hidden = !g || lado;
-      setGlow(g); setPronto(g && g.pronto || null);
+      setBarra(g); setPronto(g && g.pronto || null);
       if (!g) return;
       if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
       const men = g.dy != null, fx = g.bands;
@@ -521,14 +529,15 @@
     q('.ens-read .ok').addEventListener('click', confirmReading);
     function confirmReading() { if (!rd) return; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
 
-    // seta-guia fora da tela: a borda acende do lado dela (ângulo em radianos, para cima positivo)
-    const elEdge = q('.ens-edge');
+    // alvo fora da tela: um círculo verde encosta na borda, na direção dele. a em radianos, para cima positivo
+    const elEdge = q('.ens-edge'), elEdgeS = q('.ens-edge svg');
     function setEdge(a) {
       elEdge.classList.toggle('on', a != null);
       if (a == null) return;
       const c = Math.cos(a), s = Math.sin(a), m = Math.max(Math.abs(c), Math.abs(s));
-      elEdge.style.setProperty('--ex', (50 + 50 * c / m).toFixed(1) + '%');
-      elEdge.style.setProperty('--ey', (50 - 50 * s / m).toFixed(1) + '%');
+      elEdge.style.left = 'calc(' + (50 + 50 * c / m).toFixed(1) + '% - ' + (40 * c / m).toFixed(0) + 'px)';
+      elEdge.style.top = 'calc(' + (50 - 50 * s / m).toFixed(1) + '% + ' + (40 * s / m).toFixed(0) + 'px)';
+      elEdgeS.style.transform = 'rotate(' + (-a * 180 / Math.PI).toFixed(0) + 'deg)';
     }
 
     // passagem de tempo: escurece, mid() faz o tempo andar e devolve a hora nova, e a cena volta
@@ -590,7 +599,7 @@
 
     return {
       ui: ui,
-      toast: toast,
+      toast: toast, chama: chama,
       tick: tick,
       setSpot: setSpot,
       setReticle: setReticle,

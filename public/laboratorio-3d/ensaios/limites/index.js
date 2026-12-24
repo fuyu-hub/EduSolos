@@ -24,7 +24,6 @@
         if (tg === 'casE') return pronto ? 'Ligar o aparelho' : 'Aparelho de Casagrande elétrico';
         if (tg === 'porcP') return sh.rules.semPasta() ? 'Cápsula de porcelana do LP' : 'Fazer uma bolinha com a pasta do LP';
         if (tg === 'lixo') return 'Lixeira de solo';
-        if (tg === 'bal' && sh.rules.podeAuto()) return 'Pesar as outras cápsulas';
         return forno.label(tg);
       },
       on: {

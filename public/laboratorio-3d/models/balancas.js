@@ -127,13 +127,15 @@
     skirt.position.set(0, Z + footH - 0.08, 0);
     put(g, skirt, false);
 
+    // opt.corpo muda a cor da carcaça; opt.prato, o lado do prato quadrado; opt.placa, o texto na frente do prato; opt.redoma, um anel de vidro
+    const corpoM = opt.corpo ? dep.phoKey(opt.corpo, 38) : M.plastic, PR = opt.prato || 13.6;
     // carcaça principal chanfrada em ABS laboratório
     const bodyD = depth - 8;
     const bodyGeo = new T.ExtrudeGeometry(roundRect(T, w - 0.3, bodyD - 0.2, 1.0), {
       depth: Math.max(0.5, hr - footH - 0.28), bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.16, bevelSegments: 2
     });
     bodyGeo.rotateX(-Math.PI / 2);
-    const body = new T.Mesh(bodyGeo, M.plastic);
+    const body = new T.Mesh(bodyGeo, corpoM);
     body.position.set(0, Z + footH + 0.14, y0 + bodyD / 2);
     put(g, body);
 
@@ -142,7 +144,7 @@
       depth: Math.max(0.4, hb - 1.4 - footH - 0.24), bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.14, bevelSegments: 2
     });
     frontGeo.rotateX(-Math.PI / 2);
-    const frontBase = new T.Mesh(frontGeo, M.plastic);
+    const frontBase = new T.Mesh(frontGeo, corpoM);
     frontBase.position.set(0, Z + footH + 0.12, y0 + bodyD + 3.9);
     put(g, frontBase);
 
@@ -155,7 +157,7 @@
     // console frontal inclinado com moldura escura, visor LCD retroiluminado e 4 teclas táteis coloridas
     const py0 = y0 + depth - 8, pz0 = Z + hr, pz1 = Z + hb - 1.4;
     const L = Math.hypot(8, pz0 - pz1), a = Math.atan2(pz0 - pz1, 8);
-    const pan = new T.Mesh(new T.BoxGeometry(w - 0.2, 0.52, L), M.plastic);
+    const pan = new T.Mesh(new T.BoxGeometry(w - 0.2, 0.52, L), corpoM);
     pan.position.set(0, (pz0 + pz1) / 2, py0 + 4);
     pan.rotation.x = a; put(g, pan);
 
@@ -192,12 +194,22 @@
       const rim = new T.Mesh(new T.TorusGeometry(round - 0.1, 0.11, 8, 44), M.chrome);
       rim.rotation.x = Math.PI / 2; rim.position.set(cx, panH - 0.04, cy); g.add(rim);
     } else {
-      const subGeo = new T.ExtrudeGeometry(roundRect(T, 14.2, 14.2, 0.8), { depth: 0.32, bevelEnabled: false });
+      const subGeo = new T.ExtrudeGeometry(roundRect(T, PR + 0.6, PR + 0.6, 0.8), { depth: 0.32, bevelEnabled: false });
       subGeo.rotateX(-Math.PI / 2);
       const sub = new T.Mesh(subGeo, M.steelDark); sub.position.set(cx, panH - 0.86, cy); put(g, sub);
-      const topGeo = new T.ExtrudeGeometry(roundRect(T, 13.6, 13.6, 0.7), { depth: 0.38, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
+      const topGeo = new T.ExtrudeGeometry(roundRect(T, PR, PR, 0.7), { depth: 0.38, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
       topGeo.rotateX(-Math.PI / 2);
       const top = new T.Mesh(topGeo, M.steel); top.position.set(cx, panH - 0.48, cy); put(g, top);
+    }
+
+    if (opt.redoma) {
+      const vd = new T.Mesh(new T.CylinderGeometry(opt.redoma, opt.redoma, 3.4, 44, 1, true), new T.MeshPhongMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false, shininess: 120 }));
+      vd.position.set(cx, Z + hr + 1.7, cy); vd.castShadow = false; vd.raycast = function () {}; g.add(vd);
+      const aro = new T.Mesh(new T.TorusGeometry(opt.redoma, 0.14, 8, 44), M.chrome); aro.rotation.x = Math.PI / 2; aro.position.set(cx, Z + hr + 3.4, cy); aro.raycast = function () {}; g.add(aro);
+    }
+    if (opt.placa && MT.plateTex) {
+      const pl = new T.Mesh(new T.PlaneGeometry(w * 0.62, 2.3), new T.MeshBasicMaterial({ map: MT.plateTex([opt.placa], { w: 512, h: 80, bg: opt.placaBg || '#14213d', fg: '#ffffff', weight: 700 }) }));
+      pl.rotation.x = -Math.PI / 2; pl.position.set(0, Z + hr + 0.36, y0 + depth - 9.5); pl.castShadow = false; pl.name = 'placa_capacidade'; g.add(pl);
     }
 
     // Socket de encaixe exatamente no centro do topo do prato
@@ -320,9 +332,9 @@
   }
 
   // ---- Adaptadores de compatibilidade (zero deslocamento nos ensaios e no world.js)
-  function buildBancada(d, g, x0, y0, w, depth, panTop, round, lcdOpt) {
+  function buildBancada(d, g, x0, y0, w, depth, panTop, round, lcdOpt, extra) {
     const Z = d.Z || 0;
-    const res = createBancada(d, { w: w, depth: depth, panH: panTop - Z, round: round, lcdOpt: lcdOpt });
+    const res = createBancada(d, Object.assign({ w: w, depth: depth, panH: panTop - Z, round: round, lcdOpt: lcdOpt }, extra));
     res.g.position.set(x0 + w / 2, Z, y0 + depth / 2);
     g.add(res.g);
     const cx = x0 + w / 2;
