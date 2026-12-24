@@ -19,7 +19,7 @@
 
     function reset() {
       Object.assign(S, {
-        h: 0, logs: [], issues: [], done: false, secas: 0, estSP: 60, estT: 60, estH: 0, estOk: 0, rnd: S.rnd || Math.random,
+        h: 0, logs: [], issues: [], done: false, estSP: 105, estT: 105, estH: 0, estOk: 0, rnd: S.rnd || Math.random,
         porc: { LL: x.nova('LL'), LP: x.nova('LP') }
       });
       x.resetLiq(); x.resetPla(); x.resetUmi();
@@ -91,7 +91,7 @@
       if (tg === 'porcL') { hud.toast('Pasta do LL: ' + x.estado('LL').t.toLowerCase() + '. Use a pisseta e a espátula.', 'info'); return true; }
       if (tg === 'lixo') { const l = x.passada(); if (IT.esp.carga) hud.toast('Devolva antes o solo que está na espátula.'); else if (l) x.descartar(l); else hud.toast('Se uma pasta passar do ponto, clique aqui para descartar.', 'info'); return true; }
       if (tg === 'bacia') { hud.toast('Solo seco. Use a concha para encher uma cápsula vazia.', 'info'); return true; }
-      if (tg === 'bal') { if (x.podeAuto()) x.proxima(); else hud.toast('Ponha na balança uma cápsula com solo.', 'info'); return true; }
+      if (tg === 'bal') { hud.toast('Ponha na balança uma cápsula com solo.', 'info'); return true; }
       if (tg === 'vidro') { hud.toast('Clique na cápsula do LP para fazer uma bolinha e role aqui.', 'info'); return true; }
       if (tg === 'des') { hud.toast('A bandeja quente esfria aqui em cerca de 30 min.', 'info'); return true; }
       return false;
@@ -99,7 +99,7 @@
     // olhar para uma das porções mostra quanta água tem e como está
     function peek(tg) { return (tg === 'porcL' || tg === 'porcP') && !an.isBusy() ? x.mostrador(ST[tg].lim) : null; }
     function onPick(it) {
-      if (it.kind === 'capsula' || it.kind === 'band_cap') { const no = x.recusaPegar(it); if (no) return no; if (it.kind === 'capsula') it.com = null; else x.soltaBand(); return null; }
+      if (it.kind === 'capsula' || it.kind === 'band_cap') { const no = x.recusaPegar(it); if (no) return no; if (it.kind === 'capsula') { it.com = null; x.tiraDaBalanca(it); } else x.soltaBand(); return null; }
       return null;
     }
     // a pasta exposta perde água devagar; na estufa, quem seca são as cápsulas
@@ -117,7 +117,7 @@
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, peek: peek, onPick: onPick, advance: advance, rate: rate, tickReal: tickReal, session: x.session,
       isPlaced: function (it) { return !!(it.slot || it.com || it.inC || it === ST.bal.slots[0].it); }, readings: function () { return x.lastR; },
       next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, steps: x.steps, boardSteps: x.boardSteps, issues: function () { return S.issues.slice(); }, infoText: x.infoText, clockInfo: x.clockInfo, timeSugs: x.timeSugs,
-      pegaBola: x.pegaBola, devolveBola: x.devolveBola, guardaCap: x.guardaCap, podeAuto: x.podeAuto, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor,
+      quente: function (it) { return it === IT.band && !!it.hot; }, pegaBola: x.pegaBola, devolveBola: x.devolveBola, guardaCap: x.guardaCap, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor,
       resultados: x.resultados, wCap: x.wCap, golpes: x.golpes, estado: x.estado, semPasta: x.semPasta, alvo: x.alvo, setRandom: function (f) { S.rnd = f; }
     };
   }

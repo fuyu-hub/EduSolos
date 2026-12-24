@@ -27,7 +27,6 @@
       const ins = CAPS.filter(function (c) { return c.slot && c.slot[0] === 'est'; });
       if (ins.length && !ST_EST.open) {
         const mh = Math.min.apply(null, ins.map(function (c) { return c.estOk; }));
-        if (mh < 16) out.push(['Até 16 h na estufa', 16 - mh]);
         if (mh < 24) out.push(['Até 24 h na estufa', 24 - mh]);
       }
       const hot = CAPS.filter(function (c) { return c.hot && c.slot && c.slot[0] === 'des'; });
@@ -43,7 +42,7 @@
       const fase = function (c) {
         if (c.M3 == null) return 0; if (empty(c)) return 1; if (c.M1 == null) return 2; if (c.M2 != null) return 7;
         if (c.slot && c.slot[0] === 'est') return 4;
-        return c.estOk < 16 ? 3 : c.hot ? 5 : 6;   // menos de 16 h ainda pede estufa
+        return !root.EduSolosOven.pronta(c) ? 3 : c.hot ? 5 : 6;   // menos de 16 h ainda pede estufa
       };
       const st = CAPS.map(fase), peg = IT.pegador, hc = held && held.kind === 'capsula' ? held : peg.cap;
       // com uma cápsula na mão, a vez é dela; senão, a da primeira que está nessa fase
@@ -73,7 +72,7 @@
         const ins = CAPS.filter(function (c, i) { return st[i] === 4; });
         if (ins.length) {
           if (foraT) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
-          if (Math.min.apply(null, ins.map(function (c) { return c.estOk; })) < 16) return ST_EST.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até as cápsulas ficarem de 16 h a 24 h na estufa.', null, null];
+          if (ins.some(function (c) { return !root.EduSolosOven.pronta(c, true); })) return ST_EST.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até completar 24 h na estufa.', null, null];
           return ST_EST.open ? leva(ins[0], '', 'des') : abra;
         }
         if (hot.length) return ['Passe uns 30 min (R) para as cápsulas esfriarem.', null, null];
@@ -162,7 +161,7 @@
         ['Pesar as três cápsulas vazias na balança de precisão', n(function (c) { return c.M3 != null; }), 3],
         ['Encher cada cápsula com a concha e pesar com o solo úmido', n(function (c) { return c.M1 != null; }), 3],
         ['Ajustar a estufa para 105 °C a 110 °C', S.estSP >= 105 && S.estSP <= 110 ? 1 : 0, 1],
-        ['Deixar as cápsulas de 16 h a 24 h na estufa', n(function (c) { return c.estOk >= 16; }), 3],
+        ['Deixar as cápsulas 24 h na estufa', n(function (c) { return root.EduSolosOven.pronta(c, c.slot && c.slot[0] === 'est'); }), 3],
         ['Esfriar no dessecador e pesar as cápsulas secas', n(function (c) { return c.M2 != null; }), 3],
         ['Despejar a bacia na bandeja grande e secar ao ar', S.sacoH != null && !(bd && !bd.ret && bd.w > WH + 0.006) ? 1 : 0, 1],
         ['Destorroar no almofariz com a mão de gral de borracha', S.auto ? 1 : 0, 1],

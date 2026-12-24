@@ -32,9 +32,10 @@
     function next(held, spot) {
       if (S.done) return ['Ensaio concluído. Esc abre o menu para sair ou refazer.', null, null];
       if (x.session.active()) return ['Esc ou botão direito volta.', null, null];
-      if (x.pesandoTodas()) return ['A balança está pesando as outras cápsulas secas.', null, null];
+      if (x.bal.moving('bal')) return ['Espere a balança estabilizar.', null, null];
       if (esp.carga && esp.carga.de === 'LL') return ['Ponha o solo numa cápsula da bandeja.', 'esp', 'band'];
       if (held && held.kind === 'bola' && held.st && held.st.quebrou && !held.st.cedo) return ['Ponha os pedaços numa cápsula da bandeja.', 'bola', 'band'];
+      const volta = x.solta(); if (volta) return ['Devolva a cápsula C-' + volta.n + ' à bandeja.', volta.id, 'band'];
       const est = band.slot && band.slot[0], us = x.usadas(), um = held && held.kind === 'capsula' ? held : us.filter(function (c) { return c.Mu == null; })[0];
       if (um && um.Mu == null) return ['Pese a cápsula C-' + um.n + ' com o solo úmido.', um.id, 'bal'];
       const suja = !!esp.carga || x.APS.some(function (k) { return ST[k].sol && ST[k].sol.colhido; });
@@ -47,17 +48,17 @@
         if (ll < NLL || suja) return passoLL(held);
       }
       // estufa, dessecador e pesagem seca
-      const secar = us.some(function (c) { return c.estOk < 16 && c.Md == null; });
+      const secar = us.some(function (c) { return !root.EduSolosOven.pronta(c, est === 'est') && c.Md == null; });
       if (secar) {
         if (!x.forno.naFaixa()) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
         if (est !== 'est') return ST.est.open ? ['Leve a bandeja de cápsulas à estufa.', 'band', 'est'] : ['Clique na estufa para abrir a porta.', null, 'est'];
-        return ST.est.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até completar 16 h na estufa.', null, null];
+        return ST.est.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até completar 24 h na estufa.', null, null];
       }
-      if (est === 'est') return ST.est.open ? ['Leve a bandeja ao dessecador. As alças não esquentam.', 'band', 'des'] : ['Clique na estufa para abrir a porta.', null, 'est'];
+      if (est === 'est') return ST.est.open ? ['Com as luvas, leve a bandeja ao dessecador.', 'band', 'des'] : ['Clique na estufa para abrir a porta.', null, 'est'];
       if (band.hot) return est === 'des' ? ['Passe uns 30 min (R) para as cápsulas esfriarem.', null, null] : ['Leve a bandeja ao dessecador para esfriar.', 'band', 'des'];
       if (est === 'des') return ['Traga a bandeja de volta à bancada, perto da balança.', 'band', null];
       const f = held && held.kind === 'capsula' ? held : x.faltaSeca()[0];
-      if (f) return x.podeAuto() ? ['Clique na balança para pesar as outras cápsulas secas.', null, 'bal'] : ['Pese a cápsula C-' + f.n + ' seca.', f.id, 'bal'];
+      if (f) return ['Pese a cápsula C-' + f.n + ' seca.', f.id, 'bal'];
       return ['Confira os resultados no caderno (C).', null, 'caderno'];
     }
     function steps() {
@@ -67,7 +68,7 @@
         ['Fechar a ranhura em cinco umidades, de 35 a 15 golpes', Math.min(NLL, n(function (c) { return c.de === 'LL'; })), NLL],
         ['Juntar água e misturar a pasta do LP', S.porc.LP.primeira && !n(function (c) { return c.de === 'LP'; }) ? 0 : 1, 1],
         ['Quebrar o cilindro de solo com 3 mm', Math.min(NLP, n(function (c) { return c.de === 'LP'; })), NLP],
-        ['Deixar as cápsulas de 16 h a 24 h na estufa', x.usadas().length >= 8 && x.usadas().every(function (c) { return c.estOk >= 16; }) ? 1 : 0, 1],
+        ['Deixar as cápsulas 24 h na estufa', x.usadas().length >= 8 && x.usadas().every(function (c) { return root.EduSolosOven.pronta(c, band.slot && band.slot[0] === 'est'); }) ? 1 : 0, 1],
         ['Esfriar e pesar as cápsulas secas', Math.min(8, n(function (c) { return c.Md != null; })), 8],
         ['Achar LL, LP e IP no caderno', r.IP != null ? 1 : 0, 1]
       ]);
@@ -83,7 +84,7 @@
         case 'concha': return ['Concha', it.load ? 'Com solo seco. Ponha numa cápsula vazia ou devolva à bacia.' : 'Leva solo seco da bacia a uma cápsula vazia.'];
         case 'cinzel': return ['Cinzel', 'Abre a ranhura. Clique no aparelho com a pasta já lisa.'];
         case 'bola': return [it.name, it.st && it.st.quebrou ? (it.st.cedo ? 'Quebrou antes da hora. Devolva à cápsula do LP.' : 'Ponha numa cápsula da bandeja.') : 'Uns 10 g. Role na placa de vidro.'];
-        case 'band_cap': return [it.name, (it.hot ? 'Quente; as alças são isoladas. ' : '') + x.usadas().length + ' de 10 cápsulas com solo.'];
+        case 'band_cap': return [it.name, (it.hot ? 'Quente: use as luvas térmicas. ' : '') + x.usadas().length + ' de 10 cápsulas com solo.'];
         case 'capsula': return [it.name, 'Vazia: ' + num(it.tare, 2) + ' g.' + (it.de ? (it.de === 'LL' ? ' Ponto de ' + it.N + ' golpes.' : ' Limite de plasticidade.') : '') + (it.Mu != null ? ' Úmida: ' + num(it.Mu, 2) + ' g.' : '')];
       }
       return [it.name, ''];
@@ -97,7 +98,7 @@
     }
     function timeSugs() {
       const out = [];
-      if (band.slot && band.slot[0] === 'est' && !ST.est.open && S.estOk < 16) out.push(['Até 16 h na estufa', 16.05 - S.estOk]);
+      if (band.slot && band.slot[0] === 'est' && !ST.est.open && S.estOk < 24) out.push(['Até 24 h na estufa', 24.05 - S.estOk]);
       if (band.slot && band.slot[0] === 'des' && band.hot) out.push(['Até as cápsulas esfriarem', 0.5]);
       return out;
     }

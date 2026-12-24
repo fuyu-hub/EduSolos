@@ -81,7 +81,7 @@ module.exports = function (id) {
   t.rotulo = function () { const p = t.q('.fps-prompt'); return p.hidden ? '' : p.textContent; };
   t.dica = function () { return t.q('.ens-hint p').textContent; };
   t.mostrador = function () { return t.q('.ens-dose').hidden ? '' : t.q('.ens-dose b').textContent + ' | ' + t.q('.ens-dose span').textContent; };
-  t.noPonto = function () { return !t.q('.ens-dose').hidden && t.q('.ens-glow').classList.contains('ok'); };
+  t.noPonto = function () { return !t.q('.ens-dose').hidden && t.q('.ens-dose').classList.contains('ok'); };
   t.pos = function (nome) { return t.sc.posOf(t.IT[nome]); };
   // onde está o holograma da peça encaixada, ou null
   t.holograma = function () {
