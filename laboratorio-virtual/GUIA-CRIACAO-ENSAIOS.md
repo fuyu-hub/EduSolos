@@ -330,11 +330,11 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Concha que guarda o que sobra | `CONCHA` (250 g) e `scoopLoad` |
 | Decantação por tamanho de grão | `column` |
 | Solo e água numa placa | `EduSolosSoilPlate` |
-| Mostrador com a borda verde | `dose(valor, min, max, texto, rótulo)` |
+| Mostrador com a barrinha de quanto falta | `dose(valor, min, max, texto, rótulo)` |
 | Dica e seta juntas | `guide(IT, next)` |
 | Peças que encaixam umas sobre as outras e andam juntas | `pilha` |
 | Lavar uma peça sob a torneira, com poça que turva | `enxague` |
-| Escovar a malha de uma peneira, por baixo e por cima | `escova` |
+| Escovar a malha de uma peneira, por baixo e por cima, segurando o clique | `escova` |
 | Peças que moram numa bandeja e vão junto com ela | `vagas` |
 | Peneirar com a peça na mão | `sh.sacode(dt)`, num gesto de segurar |
 | Gráfico no caderno, com eixo logarítmico | `grafico` (`liga: true` une os pontos) |

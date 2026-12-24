@@ -41,7 +41,7 @@ function joga(fim) {
     parado = agora === marca ? parado + 1 : 0; marca = agora; if (parado > 12) { ok(false, 'parado em: ' + dica + ' | mira: ' + t.rotulo()); return; }
     if (r.session.active()) { const f = trabalha(); if (/\?\?/.test(f)) { ok(false, f); return; } if (mostra) console.log('        ' + f); continue; }
     if (/^Passe o tempo|^Passe uns/.test(dica)) { const s = r.timeSugs()[0]; for (let k = 0, dh = s ? s[1] : 1; k < 40; k++) r.advance(dh / 40); t.corre(0.1); continue; }
-    if (/Ajuste a estufa/.test(dica)) { r.estAdjust(47); r.advance(1); t.corre(0.1); continue; }
+    if (/Ajuste a estufa/.test(dica)) { r.estAdjust(107 - r.getState().estSP); r.advance(1); t.corre(0.1); continue; }
     if (/Traga a bandeja/.test(dica)) { if (t.naMao() !== 'band') { t.mira('band'); t.clica(1.6); } t.tecla('q', 1.2); continue; }
     // um ponto em cada aparelho
     if (/^Leve a pasta/.test(dica) && sc.CAPS.filter(function (c) { return c.de === 'LL'; }).length % 2) q[2] = 'casE';

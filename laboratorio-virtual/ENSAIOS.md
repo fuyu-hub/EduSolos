@@ -56,7 +56,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 1. Pesar as três cápsulas vazias.
 2. Encher cada uma com a concha (30 a 65 g; uns 45 g bastam) e pesar.
 3. Ajustar a estufa para 105 °C a 110 °C. Ela começa em 60 °C.
-4. Abrir a porta, pôr as cápsulas uma a uma, fechar e deixar de 16 h a 24 h.
+4. Abrir a porta, pôr as cápsulas uma a uma, fechar e deixar por 24 h.
 5. Tirar com o pegador, esfriar uns 30 min no dessecador e pesar.
 6. Despejar a bacia na bandeja grande, para secar ao ar.
 7. Destorroar no almofariz com a mão de borracha.
@@ -181,7 +181,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 3. Tirar solo de junto da ranhura, pôr numa cápsula e pesar. Devolver o resto à cápsula e limpar a concha.
 4. Repetir até cinco pontos, de cerca de 35 a 15 golpes.
 5. Preparar a pasta do LP, fazer bolinhas de 10 g e rolar na placa até quebrar com 3 mm. São três valores a até 5 % da média.
-6. Levar a bandeja à estufa por 16 h, esfriar no dessecador e pesar tudo seco.
+6. Levar a bandeja à estufa por 24 h, com as luvas térmicas na saída, esfriar no dessecador e pesar tudo seco.
 
 **Os dois aparelhos.** São a mesma peça, com escala 1,3 no ensaio e 1,45 na vista geral (era 1,7).
 
@@ -197,7 +197,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 - **Espalhar:** também é animação. A porção tem 30 % a mais; a espátula alisa, tira o que passa de 10 mm e devolve a sobra à cápsula.
 - **Ranhura:** o cinzel, curvo, entra junto do pino e é puxado para baixo, uma vez só.
 - **Rolinho:** mover o mouse para a frente e para trás afina e seca o solo. Com 3 mm e inteiro, soltar amassa; quebrou antes, volta à cápsula. O mostrador diz como está a pasta (mole e lisa, trincas finas, trincando), e as trincas aparecem no rolinho. Pasta seca ou mole demais nem vira bolinha.
-- **Bandeja:** dez cápsulas com massa já conhecida. Vai inteira à estufa e ao dessecador. Depois de duas pesagens secas, um clique na balança pesa as outras.
+- **Bandeja:** dez cápsulas com massa já conhecida. Vai inteira à estufa e ao dessecador. Cada cápsula se pesa à mão: a pessoa põe no prato, lê e devolve à bandeja.
 
 **Erros que contam:** girar fora do ritmo; golpear depois de fechar; pontos que não cobrem o intervalo; estufa fora da faixa ou por pouco tempo.
 
@@ -215,17 +215,17 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 **Objetivo.** Traçar a curva granulométrica, do pedregulho até 0,075 mm, só por peneiramento (NBR 7181:2025, 4.2, 4.4 e 4.5).
 
-**Trechos:** Amostra e balanças; Peneiras e agitador; Bandejas; Tanque de lavagem; Estufa.
+**Trechos:** Amostra e balanças; Peneiras; Bandejas e agitador; Tanque de lavagem; Estufa.
 
 **Etapas**
-1. Pesar a amostra seca ao ar (Mt) na balança de 5 kg.
-2. Passar na peneira de 2,0 mm, sobre o fundo, e guardar na bacia o que passou.
-3. Do que passou, pesar três cápsulas com uns 33 g cada, para a umidade higroscópica.
+1. Zerar a balança de 5 kg com a bacia vazia e despejar nela a amostra seca ao ar (Mt).
+2. Passar na peneira de 2,0 mm, sobre o fundo e com a tampa. O que passou vai para qualquer uma das bacias vazias.
+3. Encher as três cápsulas, um clique em cada, e só depois pesar uma a uma.
 4. Zerar a balança de precisão com a cuba e pesar uns 120 g para o peneiramento fino (Mu).
-5. Levar as peneiras de 2,0 mm e de 0,075 mm ao tanque da sala e lavar até a água sair limpa.
-6. Secar as três bandejas na estufa, de 105 °C a 110 °C, e deixar esfriar.
-7. Pesar as cápsulas secas e o grosso lavado e seco (Mg).
-8. Peneiramento grosso (50 a 4,8 mm): somar os retidos na cuba, da maior abertura para a menor. A soma com o fundo confere com Mg.
+5. Encaixar cada peneira num fundo (há dois), levar um conjunto por vez ao tanque e lavar até a água sair limpa. O conjunto fica na beirada do tanque; dali vai à bancada, e o solo passa para a bandeja.
+6. Secar as três bandejas na estufa por 24 h, tirar com as luvas e deixar esfriar.
+7. Pesar as cápsulas secas e as duas bandejas (Mg e Mf).
+8. Peneiramento grosso (50 a 4,8 mm): pesar o retido de cada peneira e o fundo. A soma confere com Mg.
 9. Peneiramento fino (1,2 a 0,075 mm), do mesmo jeito.
 
 **O que vem da norma e o que não vem.** Os números ficam em `NORMA`, no começo de `rules.js`.
@@ -236,25 +236,27 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 | Balança da porção fina, das cápsulas e dos retidos | 0,01 g | 4.2.4 e 4.4 |
 | Porção fina | uns 120 g (aceita de 110 a 130 g) | 4.2.4; a faixa é nossa |
 | Umidade | uns 100 g em três cápsulas | 4.2.4 |
-| Estufa | 105 °C a 110 °C, até constância de massa | 4.2.3; as 16 h são da prática |
+| Estufa | 105 °C a 110 °C, até constância de massa | 4.2.3; as 24 h são da prática (menos de 16 h conta como erro) |
 | Amostra de 1.000 g | | É a porção que o ensaio 1 separa |
 | Agitação de 10 min e 30 min para esfriar | | Prática; a norma não dá tempo |
 
 **Mecânica própria**
-- **Pilha:** as peneiras saem da prateleira e encaixam no fundo. A de cima se pega sozinha; pelo meio ou pelo fundo vai a pilha toda. Fora de ordem ou incompleta, ela avisa e não recebe o solo.
-- **Na mão ou no aparelho:** em cada peneiramento, segurar o clique com a pilha na mão, ou levar ao agitador.
-- **Lavagem:** a peneira fica dentro do tanque. A água cai pela malha, junta no fundo, turva com o que sai do solo e escoa pelo ralo.
+- **Pilha:** as peneiras saem da prateleira, até três por vez, e encaixam no fundo na ordem em que foram pegas. Um clique na prateleira guarda a que está na mão. A de cima se pega sozinha; pelo meio ou pelo fundo vai a pilha toda. Fora de ordem ou incompleta, ela avisa e não recebe o solo.
+- **Na mão ou no aparelho:** em cada peneiramento, segurar o clique com a pilha tampada na mão, ou levar ao agitador.
+- **Lavagem:** peneira com solo só atravessa a sala encaixada num fundo. Nenhuma peneira voa sozinha pela sala: depois de lavada, ela espera na beirada do tanque. A água cai pela malha, junta no fundo, turva com o que sai do solo e escoa pelo ralo.
 - **Balança de precisão:** com a cuba vazia no prato, um clique zera. Se ela sair do prato com solo e voltar, a tara continua descontada.
-- **Retidos acumulados:** cada peneira passa por dois gestos. Sobre a peneira seguinte, a escova solta por baixo os grãos presos, que caem nela. Virada sobre a cuba, a escova varre o retido por cima. Depois de dois à mão, um clique na balança soma os outros.
+- **Retido de cada peneira:** a pessoa segura o clique e escova, primeiro por baixo da malha, sobre a peneira seguinte, e depois por cima, com a peneira virada na cuba. Depois da leitura, a cuba se esvazia na bacia da amostra e se zera de novo. Peneira vazia guardada anota zero. O caderno calcula o acumulado, que é o que entra na conta da norma.
 - **O solo é simulado por tamanho de grão:** cada sacudida passa uma parte para baixo, e o retido vem daí.
 
-**Erros que contam:** passar sem lavar; tirar da estufa antes da hora.
+**Erros que contam:** tirar da estufa antes de 16 h.
 
 **Contas.** Ms = (Mt − Mg) ÷ (1 + w) + Mg. Grosso: passa = (Ms − Mr) ÷ Ms. Fino: passa = (Mu − Mr (1 + w)) ÷ Mu × N. Mr é o retido acumulado, e N, o que passa em 2,0 mm.
 
 **Simplificado:** a amostra já vem destorroada, como sai do ensaio 1; as bandejas esfriam na bancada, sem dessecador; a constância de massa não se confere com uma segunda pesagem.
 
 **Código.** `lote.js` (contas do solo), `pesagem.js` (balanças), `guia.js` (dica, etapas, textos) e `rules.js` (pilha, agitador, lavagem, estufa).
+
+**Cabe 1 kg na de 2,0 mm?** Cabe: solto, dá uns 700 cm³, ou 2,3 cm de altura numa peneira de 20 cm de diâmetro e 5 cm de aro.
 
 **A conferir com um professor:** a curva da areia argilosa e os 3 % de fino grudado no grosso, que são exemplos.
 
@@ -396,7 +398,7 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 ### Mecânica
 
 - **Zerar:** encostar o pistão girando o volante, com pouca carga. Encostar demais estraga o começo.
-- **Penetrar:** manter a velocidade com a manivela, guiada pela borda verde, ou ligar o motor.
+- **Penetrar:** manter a velocidade com a manivela, guiada pela barrinha do mostrador, ou ligar o motor.
 - **Ler:** dois relógios, penetração e carga. A pessoa anota quatro ou cinco pontos; o resto entra sozinho.
 - **Imersão:** o tempo passa à vista, com o solo inchando e o ponteiro andando.
 
@@ -552,7 +554,7 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 
 ### Mecânica
 
-- **O golpe:** segurar puxa a corda e o martelo sobe; soltar na marca de 75 cm. Baixo demais dá N alto; não soltar a corda também. A borda verde mostra a altura.
+- **O golpe:** segurar puxa a corda e o martelo sobe; soltar na marca de 75 cm. Baixo demais dá N alto; não soltar a corda também. A barrinha do mostrador mostra a altura.
 - **Contar é da pessoa.** O caderno pede os três números, e o jogo compara com o que aconteceu.
 - **Ouvir e ver:** a haste afunda muito por golpe em argila mole e quase nada em areia compacta.
 - **Abrir o amostrador** leva à identificação do ensaio 2: cor, tato e plasticidade dizem o nome da camada.

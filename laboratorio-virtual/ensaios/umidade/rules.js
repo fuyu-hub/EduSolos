@@ -191,7 +191,7 @@
     function pourSoil(it, target, done) {
       const D = DOSE[target.id];
       pourer.open(SYS.scoopPour(an, it, top(target.id, 1), SOIL.id, {
-        rate: D.rate, min: D.min, max: D.max, level: function () { return massa(target); }, left: function () { return it.load; },
+        rate: D.rate, min: D.min, max: D.max, level: function () { return massa(target); }, left: function () { return it.load; }, mais: { de: function () { return top('bacia', -1); }, pega: function () { it.load = SYS.CONCHA; it.show(); return true; } },
         add: function (dv) { const md = dv / (1 + W0), c = target.c; c.md += md; c.mw += dv - md; c.mw0 += dv - md; it.load = Math.max(0, it.load - dv); it.show(); showC(target); paintBal(); },
         gauge: function (v) { return SYS.dose(v, D.min, D.bom, fmt(v, target.id === 'rec' ? 1 : 0) + ' g', D.alvo); },
         ok: function () { if (onBal(target)) bal.start(target.on, target); },

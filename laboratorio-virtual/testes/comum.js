@@ -28,7 +28,7 @@ let h = t.S().h; t.doc.dispara('keydown', { key: 't' }); t.corre(1); t.doc.dispa
 h = t.S().h; t.tecla('2', 0.3); ok(t.S().h - h < 0.05 && t.hud.isCovered(), 'o salto só anda com a tela coberta'); t.corre(2.6); ok(Math.abs(t.S().h - h - 1) < 0.1, '1 h passou');
 t.tecla('c', 0.2); ok(t.hud.isCadOpen(), 'caderno abre'); t.tecla('Escape', 0.1); ok(!t.hud.isCadOpen(), 'Esc fecha o caderno');
 t.fps.state.x = 60; t.fps.state.y = 150; t.fps.state.pitch = -0.4; t.fps.state.yaw = Math.PI; t.corre(0.3);
-ok(t.q('.ens-edge').classList.contains('on') || !t.r.guideTarget(null, 0), 'de costas para o alvo, a borda acende');
+ok(t.q('.ens-edge').classList.contains('on') || !t.r.guideTarget(null, 0), 'de costas para o alvo, o círculo aparece na borda');
 // o pátio aparece pela porta e some de quem olha para a parede sem abertura
 {
   const L = t.sc.LR, lab = L.frame === 'lab', D = (L.DOOR[0] + L.DOOR[1]) / 2;
