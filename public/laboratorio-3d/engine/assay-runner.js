@@ -210,6 +210,53 @@
     };
   }
 
+  // Sombra de contato: uma mancha escura sob cada peça apoiada na bancada, para ela não parecer flutuar.
+  // Todas num desenho só; some quando a peça sai da bancada ou está dentro de outra
+  function createContactShadows(T, sc) {
+    const tex = sc.mats && sc.mats.tex && sc.mats.tex.aoContact, Z = sc.Z; if (!tex || Z == null || !T.InstancedMesh) return { tick: function () {} };
+    const L = [], b = new T.Box3(), v = new T.Vector3(), q = new T.Quaternion(), e = new T.Vector3(), M = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), q0 = new T.Quaternion();
+    // o tamanho é medido uma vez, com a peça sem giro
+    function mede(o, fixa) {
+      const g = o.g; q0.copy(g.quaternion); g.quaternion.set(0, 0, 0, 1); g.updateMatrixWorld(true); b.setFromObject(g); g.quaternion.copy(q0); g.updateMatrixWorld(true); if (b.isEmpty()) return;
+      g.getWorldPosition(v); const w = b.max.x - b.min.x, d = b.max.z - b.min.z; if (w > 62 || d > 62 || (fixa && Math.abs(b.min.y - Z) > 0.8)) return;
+      L.push({ o: o, fixa: fixa, w: w + 2.6, d: d + 2.6, dx: (b.min.x + b.max.x) / 2 - v.x, dz: (b.min.z + b.max.z) / 2 - v.z, y: b.min.y - v.y });
+    }
+    Object.keys(sc.IT).forEach(function (k) { mede(sc.IT[k], false); }); Object.keys(sc.ST).forEach(function (k) { if (sc.ST[k].g !== sc.scene) mede(sc.ST[k], true); });
+    const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const m = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, L.length));
+    m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.ns = true; m.raycast = function () {}; m.renderOrder = 1; sc.scene.add(m);
+    const nada = new T.Matrix4().makeScale(0, 0, 0), frente = new T.Vector3();
+    return { mesh: m, n: L.length, tick: function (mao) {
+      L.forEach(function (s, i) {
+        const g = s.o.g; let h = 9; if (g.visible && mao.indexOf(s.o) < 0 && !s.o.com && !s.o.inC) { g.getWorldPosition(v); h = v.y + s.y - Z; }
+        if (h < -0.6 || h > 3) { m.setMatrixAt(i, nada); return; }
+        // só o giro em torno da vertical; a sombra encolhe conforme a peça sobe
+        frente.set(1, 0, 0).applyQuaternion(g.getWorldQuaternion(q)); const a = Math.atan2(-frente.z, frente.x), c = Math.cos(a), n = Math.sin(a), k = 1 - Math.max(0, h) / 3;
+        e.set(v.x + s.dx * c + s.dz * n, Z + 0.05, v.z - s.dx * n + s.dz * c); q.setFromAxisAngle(UP, a); M.compose(e, q, v.set(s.w * k, 1, s.d * k)); m.setMatrixAt(i, M);
+      });
+      m.instanceMatrix.needsUpdate = true;
+    } };
+  }
+
+  // Primeiros passos: na primeira vez, a dica ensina a olhar, andar, pegar e devolver, e só então mostra o ensaio
+  function createFirstSteps(o) {
+    const KEY = 'edusolos_primeiros', P = ['Mova o mouse para olhar em volta.', 'Ande com W, A, S e D.', 'Mire numa peça da bancada e clique para pegar.', 'Clique na bancada para soltar, ou aperte Q para devolver ao lugar.'];
+    let i = P.length, giro = 0, passo = 0, ant = null;
+    function visto() { try { return typeof localStorage === 'undefined' || localStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
+    function guarda() { try { localStorage.setItem(KEY, '1'); } catch (e) { /* sem localStorage */ } }
+    function comeca() { i = 0; giro = passo = 0; ant = null; }
+    return {
+      start: function (denovo) { if (denovo || !visto()) comeca(); }, active: function () { return i < P.length; },
+      // devolve o texto do passo, ou null quando acabou
+      text: function () {
+        if (i >= P.length) return null;
+        const s = o.fps.state, h = o.held(); if (ant) { giro += Math.abs(s.yaw - ant[0]) + Math.abs(s.pitch - ant[1]); passo += Math.min(40, Math.hypot(s.x - ant[2], s.y - ant[3])); } ant = [s.yaw, s.pitch, s.x, s.y];
+        if ((i === 0 && giro > 1.1) || (i === 1 && passo > 70) || (i === 2 && h) || (i === 3 && !h)) { i++; if (i === 1) passo = 0; if (i >= P.length) { guarda(); o.done(); return null; } }
+        return 'Primeiros passos, ' + (i + 1) + ' de ' + P.length + ': ' + P[i];
+      }
+    };
+  }
+
   // Ghost translúcido (verde = livre, vermelho = bloqueado) girável com scroll ao pousar ou encaixar
   function createGhost(T, sc) {
     const matOk = new T.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.36, depthWrite: false, side: T.DoubleSide });
@@ -451,6 +498,8 @@
     aimAt: aimAt,
     fmtRealClock: fmtRealClock,
     createClock: createClock,
+    createContactShadows: createContactShadows,
+    createFirstSteps: createFirstSteps,
     createGuideArrow: createGuideArrow,
     createGhost: createGhost,
     createReticleFilter: createReticleFilter,

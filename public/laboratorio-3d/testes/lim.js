@@ -9,7 +9,7 @@ function ate(cond, s) { t.aperta(); for (let k = 0; k < s && !cond(); k += 0.016
 // o que fazer em cada vista de trabalho, pelo texto da barra
 function trabalha() {
   const barra = t.q('.ens-focus p').textContent; t.corre(1);
-  if (/despejar/.test(barra)) { ate(t.noPonto, 40); return 'água: ' + t.S().porc.LL.mw.toFixed(1); }
+  if (/despejar/.test(barra)) { ate(t.noPonto, 40); ok(r.session.active(), 'a vista da água não sai sozinha'); t.direito(); t.corre(0.6); return 'água: ' + t.S().porc.LL.mw.toFixed(1); }
   if (/Misturando/.test(barra)) { t.corre(5); return 'mistura'; }
   if (/Espalhando/.test(barra)) { t.corre(6); return 'espalhou'; }
   if (/puxe o cinzel/.test(barra)) {
@@ -86,10 +86,19 @@ if (parte === 'tudo') {
   const lum = function () { const c = ST.porcL.mat.color; return c.r + c.g + c.b; }, cor0 = lum(), poca = function () { return ST.porcL.g.getObjectByName('agua'); };
   t.usa('pisseta', 'porcL', 1.2); t.segura(3); const cor1 = lum(), sup1 = p.sup; ok(poca().visible && p.sup > 3 && cor1 < cor0 - 0.01, 'água acumula por cima (' + p.sup.toFixed(1) + ' mL) e o solo escurece');
   t.corre(4); ok(p.sup < sup1 && lum() < cor1 - 0.005 && r.session.active(), 'ela entra aos poucos, e a vista não fecha antes do ponto'); 
+  // corre no começo e fica bem lenta perto da pasta de 35 golpes
+  const vazao = function (w) { p.mw = p.ms * w; t.aperta(); t.corre(0.7); const a = p.mw; t.corre(0.1); t.solta(); return (p.mw - a) / 0.1; }, rapida = vazao(0.1), lenta = vazao(0.302);
+  ok(rapida > 7 && lenta < 0.9, 'a água corre (' + rapida.toFixed(1) + ' mL/s) e perto do ponto pinga (' + lenta.toFixed(1) + ' mL/s)'); ok(r.session.active(), 'soltar o clique não tira da vista');
+  // depois de um ponto, a mesma umidade não serve de novo
+  t.direito(); t.tecla('q', 1.2); p.mw = p.ms * 0.303; const c1 = sc.CAPS[0]; Object.assign(c1, { de: 'LL', N: 34, ms: 9, mw: 2.7, Mu: 24 }); Object.assign(p, { usada: true, mexido: true, primeira: false });
+  ok(r.next(null, 0)[1] === 'pisseta' && /próximo ponto/.test(r.next(null, 0)[0]), 'depois de um ponto, a dica pede água: ' + r.next(null, 0)[0]);
+  t.usa('esp', 'porcL', 1.2); ok(!I.esp.carga && /Junte água/.test(t.dica()), 'e a espátula não pega a mesma pasta'); t.tecla('q', 1.2);
+  Object.assign(c1, { de: null, N: null, ms: 0, mw: 0, Mu: null }); Object.assign(p, { usada: false, mexido: false, primeira: true }); t.usa('pisseta', 'porcL', 1.2);
   // passou do ponto: a lixeira troca por solo seco
-  t.segura(16); t.corre(1); if (r.session.active()) t.direito(); if (t.naMao()) t.tecla('q', 1.2);
+  p.mw = p.ms * 0.33; t.segura(1); t.corre(1); if (r.session.active()) t.direito(); if (t.naMao()) t.tecla('q', 1.2);
   ok(r.estado('LL').z === 'alto' && r.next(null, 0)[2] === 'lixo', 'pasta mole demais: a dica manda à lixeira');
-  t.mira('lixo'); t.clica(4); ok(S.porc.LL.primeira && S.porc.LL.ms === 200 && r.estado('LL').t === 'Solo seco', 'a lixeira devolve a cápsula com solo seco');
+  t.mira('lixo'); t.clica(4); ok(S.porc.LL.ms === 0 && r.next(null, 0)[1] === 'concha', 'a lixeira esvazia a cápsula: ' + r.next(null, 0)[0]);
+  t.usa('concha', 'bacia', 2); t.mira('porcL'); t.clica(2); ok(S.porc.LL.ms === 200 && r.estado('LL').t === 'Solo seco' && !I.concha.load, 'a concha leva solo seco da bacia à cápsula'); t.tecla('q', 1.2);
   // manivela sempre apertada: rápido demais
   Object.assign(S.porc.LL, { mw: 64, mexido: true, primeira: false });
   pronta('casM', 0.32); t.mira('casM'); t.clica(1.2); ok(r.session.active(), 'concha pronta: o clique abre a manivela'); livre('manivela', ['casM']);

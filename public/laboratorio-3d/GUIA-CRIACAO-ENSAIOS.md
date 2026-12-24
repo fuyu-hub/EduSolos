@@ -25,14 +25,16 @@ O exemplo da seção 3 é um ensaio inteiro e funciona se for copiado como está
 | `engine/anim-engine.js` | Animações |
 | `engine/interaction.js`, `fps-controller.js` | Mira, colisão na bancada, andar e olhar |
 | `engine/mats.js`, `models.js`, `poses.js` | Materiais, formas básicas e luz, poses na mão |
-| `engine/soil.js`, `sound.js` | Solos e contas de lote, sons |
+| `engine/soil.js` | Solos e contas de lote |
+| `engine/particulas.js` | Poeira e respingo, em todo despejo, sem o ensaio pedir |
+| `engine/synth.js`, `musica.js`, `sound.js` | Sons sintetizados, partitura e o motor que toca. A aba Sons do estúdio deixa ouvir cada um |
 | `engine/labroom.js`, `scene-composer.js` | A sala em volta da bancada |
 | `models/` | As peças: `recipientes`, `balancas`, `termicos`, `ensaios-prep`, `ensaios-car` |
 | `ensaios/<nome>/` | `scene.js`, `rules.js`, `notebook.js`, `index.js`, e as regras em partes se passarem de umas 400 linhas (seção 5) |
 | `ensaios/registry.js` | A lista dos ensaios jogáveis |
 | `testes/` | Testes automáticos, em Node: `node testes/rodar.js` |
 | `ENSAIOS.md` | Como cada ensaio está feito e o rascunho dos próximos |
-| `studio.html` | Visualizador de peças, cenas e poses |
+| `studio.html`, `estudio/` | Estúdio: mostra modelos, ensaios inteiros, salas, peças na mão, solos, materiais e sons. Modelo novo no catálogo aparece sozinho |
 
 **Coordenadas.** Nas regras e nas posições usamos `[x, y, z]` em centímetros: `x` ao longo da bancada, `y` da parede para a pessoa e `z` para cima. O tampo fica em `z = 90`. O Three.js usa `(x, z, y)`; `posOf` e `setPos` fazem a troca.
 
@@ -330,7 +332,12 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Solo e água numa placa | `EduSolosSoilPlate` |
 | Mostrador com a borda verde | `dose(valor, min, max, texto, rótulo)` |
 | Dica e seta juntas | `guide(IT, next)` |
-| Gráfico no caderno, com eixo logarítmico | `grafico` |
+| Peças que encaixam umas sobre as outras e andam juntas | `pilha` |
+| Lavar uma peça sob a torneira, com poça que turva | `enxague` |
+| Escovar a malha de uma peneira, por baixo e por cima | `escova` |
+| Peças que moram numa bandeja e vão junto com ela | `vagas` |
+| Peneirar com a peça na mão | `sh.sacode(dt)`, num gesto de segurar |
+| Gráfico no caderno, com eixo logarítmico | `grafico` (`liga: true` une os pontos) |
 | Etapas do painel | `steps([[texto, feitas, total], ...])` |
 
 **Mostrador** (`onGauge`): `{ t, label, k, z, pronto }`. `k` de 0 a 1 acende a borda; `z` é `'ok'` no ponto e `'alto'` quando passou; `pronto` diz o próximo passo e troca o botão "Voltar" por "Continuar". O menisco usa `{ dy, tol }` e a proveta, `{ bands }`, e os dois aparecem ampliados.
@@ -420,7 +427,11 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 
 - **Solos** em `engine/soil.js`: `areia_argilosa`, `argila_mole`, `pedregulho`, `arenoso`, `siltoso`, `argiloso`. Só a areia argilosa foi ajustada com uso; os outros são exemplos a conferir. No registro, `modo: 'padrao'` usa um solo e `modo: 'conjunto'` usa vários.
 - **Lote de solo:** `lot`, `mass`, `mix`, `take`, `airDry`. O lote lembra da umidade (`w`), dos torrões (`br`), da peneira por onde passou (`sv`) e daquela em que ficou retido (`ret`).
-- **Sons** pelo `cb.sound(nome, tipo)`: `put`, `agua`, `solo`, `rub` e `stop`, `vidro`, `ceramica`, `gota`, `beep`, `porta`, `fosforo`, `fogo`, `rosca`, `esferas`, `agitar`. Som novo entra em `engine/sound.js`.
+- **Sons** pelo `cb.sound(nome, tipo)`:
+  - `put` e `pick` com o `kind` ou `snd` da peça. Peça nova: diga de que é feita em `FEITA` (`engine/sound.js`).
+  - `rub` com `suave`, `aspero`, `peneira`, `grind`, `pasta` ou `rolinho`, até o `stop`; `agua` com `corre` (até o `stop`), `jato` ou `torneira`.
+  - `liga` e `desliga` com `bomba`, `dispersor`, `motor`, `fogareiro` ou `chiado`; `chave`, `golpe`, `solo`, `pasta`, `beep` e os outros da lista `SOUND` da casca.
+  - Som novo: `reg(nome, nível em dB, variações, função)` em `engine/synth.js`. O nível é igualado sozinho. `node testes/som.js` acusa nome que não existe.
 - **`tickReal(dt)`** corre em segundos de verdade (balança, chama, gesto). **`advance(horas)`** corre no relógio do ensaio (estufa, repouso). Não misture: o mesmo processo num só dos dois.
 
 ## 13. A sala e as bancadas
@@ -451,7 +462,7 @@ O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por
 
 ## 15. Conferir antes de entregar
 
-1. `node testes/rodar.js` termina com "Tudo certo". Leva perto de um minuto e meio e não precisa de navegador. Para um ensaio novo:
+1. `node testes/rodar.js` termina com "Tudo certo". Leva menos de um minuto e não precisa de navegador. Para um ensaio novo:
    - ponha o nome em `NOME` (`testes/base.js`) e o id em `ENS` (`testes/rodar.js`);
    - em `testes/guia.js`, diga em `ESPECIAL` o que fazer nos gestos que não são "leve a peça ao alvo";
    - crie `testes/<id>.js` com o que só ele tem, usando `testes/tela.js` (mira, clique, segurar, teclas);

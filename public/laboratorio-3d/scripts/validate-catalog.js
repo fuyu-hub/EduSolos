@@ -69,6 +69,7 @@ const CORE_SCRIPTS = [
   'models/ensaios-prep.js',
   'models/ensaios-car.js',
   'models/limites.js',
+  'models/peneiramento.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
@@ -84,7 +85,8 @@ const ASSAY_SCENES = [
   'ensaios/tatil/scene.js',
   'ensaios/umidade/scene.js',
   'ensaios/picnometro/scene.js',
-  'ensaios/limites/scene.js'
+  'ensaios/limites/scene.js',
+  'ensaios/peneiramento/scene.js'
 ];
 
 function runScripts(sb, list) {
@@ -471,6 +473,8 @@ async function main() {
   // Ensaio 5 (lim): na mesma bancada, com os dois aparelhos de Casagrande
   const limSc = sb.EduSolosLimScene({ T, kit: ctx.K, soils: ctx.soils, soil: sb.EduSolosSoil.resolve()[0], B: sb.buildLab, labOpt: {} });
   assert(!!(limSc.LR && limSc.ST.casM && limSc.ST.casE && limSc.estufa && limSc.CAPS.length === 10 && limSc.IT.cinzel && limSc.IT.band), 'limites/scene.js refs quebradas');
+  const penSc = sb.EduSolosPenScene({ T, kit: ctx.K, soils: ctx.soils, soil: sb.EduSolosSoil.resolve()[0], B: sb.buildLab, labOpt: {} });
+  assert(penSc.PEN.length === 13 && penSc.ST.agit && penSc.ST.pia && penSc.IT.cuba, 'peneiramento/scene.js refs quebradas');
   picScFull.animHelpers.setVacuumHoses(true);
   picScFull.animHelpers.tickDispersor(0.05, true);
   let kpa = 0;
@@ -503,7 +507,7 @@ async function main() {
   assert(destroyed.shMat === 0 && destroyed.locMat === 1 && destroyed.geo === 2, 'disposeScene não respeitou userData.shared');
 
   // Garante zero referência morta a `anim && anim.destroy` nos index.js dos ensaios
-  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js', 'ensaios/limites/index.js'].forEach(rel => {
+  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js', 'ensaios/limites/index.js', 'ensaios/peneiramento/index.js'].forEach(rel => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert(src.indexOf('EduSolosShell.create') >= 0, `${rel} não usa a casca comum (engine/assay-shell.js)`);
   });

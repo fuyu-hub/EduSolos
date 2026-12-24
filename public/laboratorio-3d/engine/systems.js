@@ -11,6 +11,10 @@
 //   sessions   junta os quatro acima: a casca só conversa com o que estiver aberto
 //   spatula    espátula dentro de um recipiente, mexendo em círculos sem salto
 //   ritmo      gesto que gira numa cadência: segurar acelera, soltar freia (ou motor ligado no clique)
+//   pilha      peças que encaixam umas sobre as outras e andam juntas
+//   vagas      peças que moram numa bandeja e vão junto com ela
+//   escova     escovar a malha de uma peneira, por baixo e por cima
+//   enxague    lavar uma peça sob a torneira, até a água sair limpa
 //   assistir   um trabalho demorado que se vê acontecer, sem gesto (a mistura da pasta)
 //   grafico    gráfico em SVG para o caderno, com eixo comum ou logarítmico
 //   dose       mostrador comum: valor, rótulo e o quanto falta (borda verde da tela)
@@ -67,13 +71,18 @@
 
   // ---- o começo de toda cena de bancada. opt é o que a casca passa; o = { active, hide, BL, bench: 'car' para a bancada de Caracterização, staticOven, mark: [[x0, y0, x1, y1], ...],
   // fundo (cor sem a sala), target e shadow (luz), fov, room: { box, windows, xs }, pillars }
+  // o caderno parado da bancada de caracterização: cada ensaio tem o dele
+  function cadernoParado(lab, T) {
+    const car = lab.zones.car, eq = Object.keys(lab.eq).map(function (k) { return lab.eq[k]; }); lab.scene.updateMatrixWorld(true);
+    return car.children.filter(function (c) { if (eq.indexOf(c) >= 0) return false; const b = new T.Box3().setFromObject(c); return b.min.y > 89 && b.max.y < 96 && b.min.x > 240 && b.max.x < 272 && b.min.z > 50; });
+  }
   function labScene(opt, o) {
     const T = opt.T, K = opt.kit, MT = root.EduSolosMats(T), M = MT.M, P = root.EduSolosModels(T, K, M), Z = 90, BL = o.BL;
     const scene = new T.Scene(), root3 = new T.Group(), cam = new T.PerspectiveCamera(o.fov || 58, 1.6, 2, 3000);
     scene.background = MT.col(o.fundo || '#cfc5b3'); scene.add(root3);
     P.lights(scene, MT, { target: o.target || [170, 60, 60], shadow: o.shadow });
     // o laboratório inteiro em volta do balcão; sem ele (testes de cena, estúdio), uma sala simples
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.hide, leva: o.leva, frame: o.bench ? 'lab' : undefined, staticOven: o.staticOven, c: 860, front: 940 }) : null;
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.bench ? function (lab) { return cadernoParado(lab, T).concat(o.hide ? o.hide(lab) : []); } : o.hide, leva: o.leva, frame: o.bench ? 'lab' : undefined, staticOven: o.staticOven, c: 860, front: 940 }) : null;
     if (LR) {
       root3.add(LR.g); LR.env(scene, cam);
       [o.bench ? [58, 0, 482, 94] : [-2, 0, BL + 2, 94]].concat(o.mark || []).forEach(function (q) { LR.walk.mark(q[0], q[1], q[2], q[3]); });
@@ -239,14 +248,14 @@
       if (on) { d.on = true; return; }
       if (!d.on) return;
       d.on = false; stopFlow();
-      if (basta()) finish(true); else o.toast(d.msg.below, 'info');
+      if (!basta()) o.toast(d.msg.below, 'info'); else if (!d.fica) finish(true);   // fica: só sai quando a pessoa quiser
     }
     function tick(dt) {
       if (!d || !d.ready || d.closing) return;
       const alvo = d.on ? d.tilt : d.tilt * 0.45;
       d.a += (alvo - d.a) * Math.min(1, dt * 7); pose();
       if (d.on && d.a > d.tilt * 0.85) {
-        if (!d.t && o.sound) o.sound(d.snd || 'agua', 'jato');
+        if (!d.t && o.sound) o.sound(d.snd || 'agua', 'corre');
         d.t += dt;
         const resta = d.left ? d.left() : Infinity;
         if (resta <= 1e-6) { const ok = basta(); if (!ok) o.toast(d.msg.empty); finish(ok); return; }
@@ -256,7 +265,7 @@
       } else d.t = 0;
       o.onGauge(d.gauge(d.level()));
     }
-    return { open: open, close: function () { finish(d && d.level() >= d.min); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
+    return { open: open, close: function () { finish(!!d && basta()); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
   }
 
   // o que muda pouco ao despejar com a concha; x completa (rate, min, max, level, add, gauge, ok, msg)
@@ -505,6 +514,117 @@
     };
   }
 
+  // ---- pilha: peças que encaixam umas sobre as outras e andam juntas (peneiras, cilindros, células).
+  // o = { an, sc, base, altura(peça) quanto ela sobe a pilha, encaixe (cm que entram na de baixo), som(peça) }
+  // A de cima se pega sozinha; pela base vai a pilha toda. Cada peça empilhada fica com it.com = base
+  function pilha(o) {
+    const an = o.an, sc = o.sc, base = o.base, l = [], V = base.g.position.clone(); let indo = null;
+    function h(n) { let z = o.altura(base); for (let i = 0; i < n; i++) z += o.altura(l[i]) - o.encaixe; return z; }
+    function onde(n) { base.g.updateMatrixWorld(true); V.set(0, h(n), 0).applyMatrix4(base.g.matrixWorld); return [V.x, V.z, V.y]; }
+    return {
+      pecas: l, tem: function (it) { return l.indexOf(it) >= 0; }, topo: function () { return l[l.length - 1] || base; },
+      // topo da pilha, em cm acima da base
+      total: function () { return h(l.length) + (l.length ? o.encaixe : 0); }, onde: function () { return onde(l.length); },
+      poe: function (it, done) { const p = onde(l.length); l.push(it); it.com = base; indo = it; an.arcGlide(it, p, [0, 0, 0], 0.4, function () { indo = null; if (o.som) o.som(it); if (done) done(); }); },
+      // tira a de cima; devolve null se a peça não for ela
+      tira: function (it) { if (l[l.length - 1] !== it) return null; l.pop(); it.com = null; return it; },
+      // põe sem animação (reinício e testes)
+      ja: function (it) { l.push(it); it.com = base; }, limpa: function () { l.forEach(function (i) { i.com = null; }); l.length = 0; indo = null; },
+      tick: function () { l.forEach(function (it, i) { if (it === indo) return; const p = onde(i); sc.setPos(it, p[0], p[1], p[2]); it.g.quaternion.copy(base.g.quaternion); }); }
+    };
+  }
+
+  // ---- vagas: peças que moram numa bandeja e vão junto com ela (cápsulas). o = { T, an, sc, base (com vagas), itens (com vaga), som }
+  function vagas(o) {
+    const V = new o.T.Vector3(), base = o.base, sc = o.sc;
+    function onde(c) { const q = base.vagas[c.vaga]; base.g.updateMatrixWorld(true); V.set(q[0], q[2], q[1]).applyMatrix4(base.g.matrixWorld); return [V.x, V.z, V.y]; }
+    return { onde: onde, tick: function () { o.itens.forEach(function (c) { if (c.com !== base) return; const p = onde(c); sc.setPos(c, p[0], p[1], p[2]); c.g.quaternion.copy(base.g.quaternion); }); },
+      guarda: function (c, done) { o.an.arcGlide(c, onde(c), [0, 0, 0], 0.36, function () { c.com = base; if (o.som) o.som(c); if (done) done(); }); } };
+  }
+
+  // ---- escovar a malha de uma peneira. o = { T, an, sc, it (a escova, cerdas para +x), sound, lot }
+  //   embaixo(h, sobre, k, cai, done)  peneira de pé sobre a peça seguinte, cerdas para cima: solta o que ficou preso na malha
+  //   emcima(h, em, k, cai, done)      peneira virada sobre o recipiente: o retido cai, e a escova varre a face de cima
+  // k estica ou encolhe os tempos; cai(f) recebe quanto já caiu, de 0 a 1. A escova fica por perto até guarda()
+  function escova(o) {
+    const T = o.T, an = o.an, sc = o.sc, e = o.it, MALHA = 1.25, EIXO = 1.62, V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(); let L = 0;
+    function comp() { if (!L) { const q = e.g.quaternion.clone(); e.g.quaternion.identity(); e.g.updateMatrixWorld(true); L = new T.Box3().setFromObject(e.g).max.x - e.g.getWorldPosition(V).x; e.g.quaternion.copy(q); } return L; }
+    // onde fica a escova para a ponta das cerdas tocar em p (x, y, z)
+    function base(p, yaw, tilt) { V.set(comp(), EIXO, 0).applyQuaternion(Q.setFromEuler(E.set(0, yaw, tilt))); return [p[0] - V.x, p[1] - V.z, p[2] - V.y]; }
+    function toca(p, yaw, tilt) { const b = base(p, yaw, tilt); sc.setPos(e, b[0], b[1], b[2]); e.g.quaternion.setFromEuler(E.set(0, yaw, tilt)); }
+    function vai(p, yaw, tilt, d, done) { an.arcGlide(e, base(p, yaw, tilt), [0, yaw, tilt], d, done, 3); }
+    function some() { sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
+    function embaixo(h, sobre, k, cai, done) {
+      const p = [sobre[0], sobre[1], sobre[2] + 14], yaw = Math.PI / 2 + 0.55, tilt = 0.75, z = p[2] + MALHA - 0.15, ponta = function (u) { return [p[0] + Math.sin(u * 18.85) * 5, p[1] + Math.cos(u * 9.4) * 2.4, z]; };
+      vai([p[0], p[1] + 2.4, z - 4], yaw, tilt, 0.45 * k); an.arcGlide(h, p, [0, 0, 0], 0.45 * k, function () {
+        if (o.sound) o.sound('rub', 'aspero');
+        an.anim(0.95 * k, function (u) { const q = ponta(u); toca(q, yaw, tilt); an.grainsFlow([q[0], q[1], z - 0.4], sobre, o.lot, 0.05 + u * 0.9); cai(u); }, function () { some(); cai(1); done(); });
+      });
+    }
+    function emcima(h, em, k, cai, done) {
+      const A = 1.75, yaw = Math.PI + 0.5, dx = Math.cos(yaw), dy = -Math.sin(yaw), ca = Math.cos(A), sa = Math.sin(A), b = [em[0] - dx * 2, em[1] - dy * 2, em[2] + 12.6], p0 = sc.posOf(h), q0 = h.g.quaternion.clone();
+      // ponto da malha a x do centro, para o lado que despeja
+      const malha = function (x, lado) { const u = x * ca + (MALHA + 0.15) * sa, s = lado * 1; return [b[0] + dx * u - dy * s, b[1] + dy * u + dx * s, b[2] - x * sa + (MALHA + 0.15) * ca]; }, borda = [b[0] + dx * 2.6, b[1] + dy * 2.6, b[2] - 11], eyaw = yaw - Math.PI, et = -0.35;
+      const fora = malha(-3, 0); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8;
+      // a escova sai pela frente, sem atravessar o aro, e segue atrás da peneira
+      const s0 = sc.posOf(e), perto = Math.hypot(s0[0] - p0[0], s0[1] - p0[1]) < 25, sai = perto ? [s0[0] + 3, s0[1] + 14, s0[2] - 5] : s0; an.anim(0.2 * k, function (u) { const q = an.sm(u); sc.setPos(e, an.lerp(s0[0], sai[0], q), an.lerp(s0[1], sai[1], q), an.lerp(s0[2], sai[2], q)); }, function () { vai(fora, eyaw, et, 0.6 * k, entra); });
+      an.anim(0.65 * k, function (u) { an.carry(h, p0, q0, b, yaw, -A, an.sm(u), 4); if (u > 0.62) { an.grainsFlow(borda, em, o.lot, 0.05 + (u - 0.62) * 2.3); cai((u - 0.62) / 0.38 * 0.75); } });
+      function entra() {
+        vai(malha(-3, -4), eyaw, et, 0.32 * k, function () {
+          if (o.sound) o.sound('rub', 'aspero');
+          // três passadas de cima para baixo, cada uma numa faixa da malha
+          an.anim(1.05 * k, function (u) { const n = Math.min(2.999, u * 3), f = n % 1, x = f < 0.7 ? an.lerp(-3, 7, an.sm(f / 0.7)) : an.lerp(7, -3, an.sm((f - 0.7) / 0.3)); toca(malha(x, an.lerp(-4, 4, u)), eyaw, et); an.grainsFlow(borda, em, o.lot, 0.05 + u * 0.9); cai(0.75 + 0.25 * u); }, function () { some(); cai(1); done(); });
+        });
+      }
+    }
+    function guarda(done) { const c = e.home0, p = sc.posOf(e); if (Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.5) { if (done) done(); return; } an.arcGlide(e, c, [0, 0, 0], 0.4, function () { if (o.sound) o.sound('put', e.kind); if (done) done(); }); }
+    return { embaixo: embaixo, emcima: emcima, guarda: guarda };
+  }
+
+  // ---- lavar sob a torneira. o = { T, an, sc, onFocus, onGauge, onEnd(peça), toast, sound }
+  // open({ tool, bico, em, focus, suja() de 0 (limpa) a 1, lava(dt), gauge(), msg }): segurar abre a água.
+  // o.tanque = { x, y, w, d, fundo, cheio, cor (da água suja) }: a água cai pela malha, junta no fundo, turva, e escoa devagar
+  function enxague(o) {
+    const T = o.T, an = o.an, sc = o.sc, Q = o.tanque, N = 42, LIMPA = new T.Color('#cfe6ee'), cor = new T.Color(); let d = null, giro = 0, t = 0, g = null, nivel = 0, turva = 0, fluxo = 0;
+    function mat(op, x) { return new T.MeshPhongMaterial(Object.assign({ color: LIMPA, transparent: true, opacity: op, shininess: 110, specular: new T.Color('#ffffff'), depthWrite: false }, x || {})); }
+    function solta(m, r) { m.userData.ns = true; m.raycast = function () {}; m.castShadow = false; m.renderOrder = r; m.visible = false; sc.root3.add(m); return m; }
+    function monta() {
+      if (g) return g; g = {};
+      g.jato = solta(new T.Mesh(new T.CylinderGeometry(0.62, 0.95, 1, 18, 6, true), mat(0.5, { side: T.DoubleSide })), 5);
+      g.filme = solta(new T.Mesh(new T.CircleGeometry(o.raio, 32).rotateX(-Math.PI / 2), mat(0.5)), 4);
+      g.gotas = solta(new T.InstancedMesh(new T.CylinderGeometry(0.09, 0.16, 1, 6), mat(0.62), N), 5); g.gotas.frustumCulled = false;
+      g.poca = solta(new T.Mesh(new T.PlaneGeometry(Q.w, Q.d, 22, 22).rotateX(-Math.PI / 2), mat(0.8)), 3); g.onda = g.poca.geometry.attributes.position; return g;
+    }
+    const M = new T.Matrix4(), P = new T.Vector3(), E = new T.Vector3(), I = new T.Quaternion();
+    function hold(on) { if (!d || !d.ready || d.on === on) return; d.on = on; if (o.sound) { if (on) o.sound('agua', 'corre'); else o.sound('stop'); } }
+    function desenha(dt) {
+      t += dt; const aberta = !!(d && d.on), s = d ? Math.min(1, d.suja()) : 0; fluxo += ((aberta ? 1 : 0) - fluxo) * Math.min(1, dt * (aberta ? 9 : 4));
+      // o que chega suja a poça na proporção do que entra; o ralo leva sempre um pouco
+      const entra = aberta ? dt * Q.cheio / 9 : 0; if (entra) turva = (turva * nivel + s * entra) / (nivel + entra); nivel = Math.max(0, Math.min(Q.cheio, nivel + entra) - dt * (aberta ? 0.18 : 0.34)); if (!nivel) turva = 0;
+      if (!g && !aberta) return; const m = monta(); m.poca.visible = nivel > 0.02; m.jato.visible = m.filme.visible = m.gotas.visible = fluxo > 0.03 && !!d; const zp = Q.fundo + nivel;
+      if (m.poca.visible) {
+        m.poca.position.set(Q.x, zp, Q.y); m.poca.material.color.copy(LIMPA).lerp(Q.cor, Math.min(1, turva * 1.25)); m.poca.material.opacity = 0.42 + 0.5 * Math.min(1, turva * 1.6); const p = m.onda, cx = d ? d.em[0] - Q.x : 0, cy = d ? d.em[1] - Q.y : 0;
+        for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i) - cx, p.getZ(i) - cy); p.setY(i, fluxo * 0.5 * Math.sin(r * 0.62 - t * 13) * Math.exp(-r / 17) + 0.05 * Math.sin(p.getX(i) * 0.3 + t * 1.7)); } p.needsUpdate = true; m.poca.geometry.computeVertexNormals();
+      }
+      if (!d || !m.jato.visible) return;
+      const e = sc.posOf(d.tool), z0 = e[2] + 2.2, h = d.bico[2] - z0; m.jato.position.set(d.bico[0] + Math.sin(t * 21) * 0.05, z0 + h / 2, d.bico[1]); m.jato.scale.set(fluxo * (1 + 0.07 * Math.sin(t * 31)), h, fluxo * (1 + 0.07 * Math.cos(t * 27)));
+      cor.copy(LIMPA).lerp(Q.cor, s); m.filme.position.set(e[0], z0 - 0.15 + 0.1 * Math.sin(t * 9), e[1]); m.filme.material.color.copy(cor); m.filme.material.opacity = fluxo * (0.35 + 0.4 * s);
+      // a água passa pela malha em fios e pingos
+      m.gotas.material.color.copy(cor); const cai = e[2] - 0.4 - zp; for (let i = 0; i < N; i++) { const a = i * 2.39996, r = o.raio * 0.86 * Math.sqrt((i + 0.5) / N), u = (t * (1.9 + 0.5 * ((i * 7) % 5) / 5) + i * 0.377) % 1, c = 2.2 + 7 * u; P.set(e[0] + Math.cos(a) * r, Math.max(zp + c / 2, e[2] - 0.4 - cai * u * u - c / 2), e[1] + Math.sin(a) * r); E.set(fluxo, c, fluxo); M.compose(P, I, E); m.gotas.setMatrixAt(i, M); } m.gotas.instanceMatrix.needsUpdate = true;
+      if (an.part && Math.random() < fluxo * 0.7) { const a = Math.random() * 6.28, r = Math.random() * o.raio * 0.8; an.part.respingo([e[0] + Math.cos(a) * r, e[1] + Math.sin(a) * r, zp]); }
+    }
+    return {
+      open: function (c) { o.onFocus(c.focus); d = Object.assign({ on: false, ready: false }, c); const me = d; giro = 0; an.arcGlide(c.tool, c.em, [0, 0, 0], 0.5, function () { if (d === me) { me.ready = true; o.toast(c.msg.start, 'info'); } }, 8); },
+      close: function () { if (!d) return; const c = d; hold(false); d = null; fluxo = 0; o.onGauge(null); o.onFocus(null); o.onEnd(c.tool); }, nivel: function () { return nivel; }, turva: function () { return turva; },
+      hold: hold, active: function () { return !!d; }, reset: function () { d = null; nivel = turva = fluxo = 0; if (g) Object.keys(g).forEach(function (k) { if (g[k].isObject3D) g[k].visible = false; }); },
+      tick: function (dt) {
+        if (!(dt > 0)) return;
+        if (d && d.ready) { if (d.on) { giro += dt * 5; d.lava(dt); const e = d.em; sc.setPos(d.tool, e[0] + Math.cos(giro) * 1.8, e[1] + Math.sin(giro) * 1.8, e[2]); d.tool.g.rotation.set(Math.sin(giro) * 0.05, 0, Math.cos(giro) * 0.05); } o.onGauge(d.gauge()); }
+        desenha(dt);
+      }
+    };
+  }
+
   // ---- gráfico para o caderno. o = { w, h, x: { min, max, log, ticks, t }, y: { min, max, ticks, t }, pts: [[x, y, rótulo]], linha: fn(x), marca: [x, y, texto] }
   function grafico(o) {
     const W = o.w || 300, H = o.h || 190, x0 = 40, x1 = W - 10, y0 = H - 34, y1 = 12, L = function (v, e) { return e.log ? Math.log(v) : v; };
@@ -514,6 +634,8 @@
     o.x.ticks.forEach(function (v) { h += '<path class="gd" d="M' + f(X(v)) + ' ' + y0 + 'V' + y1 + '"/>' + txt(X(v), y0 + 13, num(v, v % 1 ? 1 : 0), 'middle'); });
     o.y.ticks.forEach(function (v) { h += '<path class="gd" d="M' + x0 + ' ' + f(Y(v)) + 'H' + x1 + '"/>' + txt(x0 - 5, Y(v) + 3.5, num(v, v % 1 ? 1 : 0), 'end'); });
     h += txt((x0 + x1) / 2, H - 4, o.x.t, 'middle') + txt(0, 0, o.y.t, 'middle', ' transform="translate(11 ' + f((y0 + y1) / 2) + ') rotate(-90)"');
+    // liga: os pontos em ordem de x, unidos por retas (curva granulométrica)
+    if (o.liga) h += '<path class="ln" d="' + o.pts.slice().sort(function (a, b) { return a[0] - b[0]; }).map(function (p, i) { return (i ? 'L' : 'M') + f(X(p[0])) + ' ' + f(Y(p[1])); }).join('') + '"/>';
     if (o.linha) { let p = ''; for (let i = 0; i <= 40; i++) { const u = i / 40, v = o.x.log ? o.x.min * Math.pow(o.x.max / o.x.min, u) : o.x.min + (o.x.max - o.x.min) * u, y = o.linha(v); if (y >= o.y.min && y <= o.y.max) p += (p ? 'L' : 'M') + f(X(v)) + ' ' + f(Y(y)); } h += '<path class="ln" d="' + p + '"/>'; }
     if (o.marca) h += '<path class="mk" d="M' + f(X(o.marca[0])) + ' ' + y0 + 'V' + f(Y(o.marca[1])) + 'H' + x0 + '"/>' + txt(X(o.marca[0]) + 6, Y(o.marca[1]) - 7, o.marca[2], 'start', ' class="mt"');
     (o.pts || []).forEach(function (p) { h += '<circle cx="' + f(X(p[0])) + '" cy="' + f(Y(p[1])) + '" r="4"/>'; });
@@ -559,5 +681,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

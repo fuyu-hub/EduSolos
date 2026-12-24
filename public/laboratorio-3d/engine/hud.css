@@ -1,6 +1,8 @@
 /* Motor dos ensaios do EduSolos: estilos da interface em primeira pessoa (mira, dica, menu, passo a passo,
    caderno, relógio, lupa, resumo e cortina de carregamento). Um ensaio que precise de mais traz o próprio CSS. */
-.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+.stage:fullscreen{width:100%!important;height:100%!important;max-width:none;max-height:none;margin:0;border:0;aspect-ratio:auto;border-radius:0!important}
+/* a página que nos hospeda pode reservar o espaço da barra de rolagem: em tela cheia, ou cobrindo a janela, isso vira uma faixa preta */
+html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!important;overflow:hidden!important}
 .stage:-webkit-full-screen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
 .stage.ens-on>.tt,.stage.ens-on>[data-lab="labels"],.stage.ens-on>.nav,.stage.ens-on>.steps{display:none}
 .stage.ens-on canvas{touch-action:none;cursor:default}
@@ -46,9 +48,6 @@
 
 
 /* Barra discreta de teclas no canto inferior direito */
-.fps-keys{position:absolute;right:calc(16px*var(--s));bottom:calc(14px*var(--s));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none;color:rgba(241,244,251,.82);font-size:12px}
-.fps-keys span{background:rgba(13,21,25,.82);color:#f1f4fb;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12)}
-.fps-keys b{color:#ffc83d;font-weight:600}
 
 /* Visor ampliado das balanças */
 .ens-lcd{position:absolute;left:calc(20px*var(--s));top:calc(16px*var(--s) + 28px);display:grid;gap:8px;pointer-events:none}
@@ -209,7 +208,7 @@
 
 @media (max-width:760px){
   .stage.ens-on{aspect-ratio:auto;height:min(88vh,760px);min-height:560px}
-  .ens-tl,.fps-keys{display:none}
+  .ens-tl{display:none}
   .ens-hint,.ens-dica{left:10px;right:150px;transform:none;max-width:none}
   .ens-cadi{left:10px;bottom:10px;width:64px;height:64px}
   .ens-cadi svg{width:42px;height:42px}
@@ -303,9 +302,11 @@
 /* ---- passo a passo compacto, no canto de cima à direita (o caderno aberto fica no lugar) */
 .ens-steps{position:absolute;right:calc(20px*var(--s));top:calc(16px*var(--s) + 52px);width:268px;padding:8px 10px 9px;border-radius:12px;background:rgba(13,21,25,.7);color:#f1f4fb;font-size:12px;line-height:1.25;pointer-events:none;box-shadow:0 3px 0 rgba(13,21,25,.25)}
 .ens-steps[hidden]{display:none}
-.ens-steps>b{display:block;margin:0 0 5px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(241,244,251,.7)}
+.ens-steps>b{display:flex;justify-content:space-between;align-items:center;margin:0 0 5px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(241,244,251,.7)}
 .ens-steps ol{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:2px}
 .ens-steps li{counter-increment:p;display:flex;align-items:flex-start;gap:6px;padding:2px 4px;border-radius:6px;color:rgba(241,244,251,.78)}
+.ens-steps kbd{padding:0 5px;border-radius:4px;background:rgba(241,244,251,.16);font:600 10px/1.5 inherit;color:#f1f4fb}
+.ens-steps.min li:not(.cur){display:none}.ens-steps.min>b{margin:0 0 3px}.ens-steps.min li.cur{background:none;padding:0}.ens-steps.min li.cur::before{content:none}
 .ens-steps li::before{content:counter(p);flex:none;width:15px;height:15px;margin-top:1px;border-radius:8px;display:grid;place-items:center;background:rgba(241,244,251,.18);font-size:10px;font-weight:600}
 .ens-steps li span{flex:1}
 .ens-steps li small{flex:none;font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
@@ -397,3 +398,4 @@
 .ens-runi::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(4px);padding:5px 10px;border-radius:8px;background:rgba(13,21,25,.92);color:#f1f4fb;border:1px solid rgba(255,255,255,.14);font:500 12px/1.2 'Outfit',sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .ens-runi:hover::after,.ens-runi:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.ens-runi{display:none}}
+.ens-m-vol{display:flex;align-items:center;gap:12px;min-height:36px;color:#f1f4fb;font:500 15px 'Outfit',sans-serif}.ens-m-vol input{flex:1;min-width:0;height:24px;accent-color:#2fae5b;cursor:pointer}
