@@ -47,6 +47,7 @@
       }
       if (porc) {
         const p = S.porc[porc];
+        if (x.vazia(porc)) return { label: 'A cápsula está vazia', msg: 'Com a concha, ponha solo seco da bacia antes.' };
         if (p.primeira && p.posta < 1) return { label: 'O solo está seco', msg: 'Junte água com a pisseta antes de misturar.' };
         return porc === 'LP' || !p.mexido ? x.misturar(porc) : x.pegar();
       }
@@ -62,6 +63,10 @@
         case 'pisseta':
           if (porc) return x.molhar(h, porc);
           return ap ? { label: 'A água vai na cápsula', msg: 'Junte água na cápsula de porcelana, nunca na concha.' } : null;
+        case 'concha':
+          if (tg === 'bacia') return h.load ? x.devolveSeco(h) : x.pegaSeco(h);
+          if (!porc) return null;
+          return !h.load ? { label: 'A concha está vazia', msg: 'Pegue solo seco na bacia.' } : x.vazia(porc) ? x.poeSeco(h, porc) : { label: 'Esta cápsula já tem solo', msg: 'O solo seco só entra na cápsula vazia. Devolva à bacia.' };
         case 'esp': return comEspatula(h, tg, porc, ap, naBand);
         case 'cinzel':
           if (!ap) return null;
@@ -84,7 +89,8 @@
     function tap(tg) {
       if (tg === 'casM' || tg === 'casE') { x.golpear(tg); return true; }
       if (tg === 'porcL') { hud.toast('Pasta do LL: ' + x.estado('LL').t.toLowerCase() + '. Use a pisseta e a espátula.', 'info'); return true; }
-      if (tg === 'lixo') { const l = x.passada(); if (l) x.descartar(l); else hud.toast('Se uma pasta passar do ponto, clique aqui para trocá-la por solo seco.', 'info'); return true; }
+      if (tg === 'lixo') { const l = x.passada(); if (IT.esp.carga) hud.toast('Devolva antes o solo que está na espátula.'); else if (l) x.descartar(l); else hud.toast('Se uma pasta passar do ponto, clique aqui para descartar.', 'info'); return true; }
+      if (tg === 'bacia') { hud.toast('Solo seco. Use a concha para encher uma cápsula vazia.', 'info'); return true; }
       if (tg === 'bal') { if (x.podeAuto()) x.proxima(); else hud.toast('Ponha na balança uma cápsula com solo.', 'info'); return true; }
       if (tg === 'vidro') { hud.toast('Clique na cápsula do LP para fazer uma bolinha e role aqui.', 'info'); return true; }
       if (tg === 'des') { hud.toast('A bandeja quente esfria aqui em cerca de 30 min.', 'info'); return true; }

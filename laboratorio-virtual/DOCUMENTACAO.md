@@ -288,3 +288,54 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Cinzel:** seguro pelo cabo, com a lâmina para longe, e menor: tamanho real (uns 12 cm), sem a ampliação do aparelho.
    - **Setas:** quando mais de um lugar serve, cada um ganha a sua (`next` devolve os outros no quarto item). Já vale para os aparelhos de Casagrande e os dispersores do ensaio 4.
    - A lâmina do cinzel acompanha a curva da concha, sem entrar no latão, e o cabo fino ficou fácil de mirar.
+
+47. Versão 25 (23/12/2026), limites (só na cópia de trabalho):
+   - **Excêntrico** invertido, com a peça da concha que ele empurra, como na figura da norma: sobe aos poucos e cai de uma vez.
+   - **Água:** corre até perto da pasta pedida e daí sai bem devagar. Soltar o clique não tira mais da vista (`fica`, no `pourer`).
+   - **Entre pontos:** a dica pede água e diz para quantos golpes, e a espátula não pega de novo a mesma umidade. Os golpes pedidos se ajustam ao último ponto, então passar um pouco só obriga a trocar a pasta no primeiro.
+
+48. Versão 26 (23/12/2026), som (só na cópia de trabalho):
+   - **Motor novo**, sem arquivos: `synth.js` gera 76 sons por material e por fenômeno (grãos, bolhas, atrito, motores), `musica.js` guarda a partitura e `sound.js` toca. A geração roda num processo à parte.
+   - **Volume:** todo som sai num nível medido igual, com um limitador no fim e um controle geral nos menus.
+   - **Música:** violão, piano de feltro e baixo, em ré. Uma peça no menu e outra, mais rala e com pausas, nos ensaios.
+   - **Consertos:** o som do dispersor nunca desligava; a água durava 0,9 s mesmo despejando por mais tempo.
+   - **Ensaio 5:** a lixeira só descarta; o solo seco vem de uma bacia na bancada, com a concha.
+   - `testes/som.js` confere nomes, níveis e desligamento, com uma placa simulada que segue as regras do Web Audio.
+
+49. Versão 27 (23/12/2026), refino geral (só na cópia de trabalho):
+   - **Sons de solo secos.** Cada grão era uma nota que decai, como uma bolha; agora é um estalo de ruído, sem nota. A esfregada sobe e para seco, em vez de ir e vir como onda, e o eco da sala diminuiu.
+   - **Tela cheia:** sem a faixa preta (a página do app reservava o espaço da barra de rolagem) e sem cantos arredondados.
+   - **Poeira e respingo** em todo despejo (`particulas.js`) e **sombra de contato** sob as peças da bancada, num desenho só.
+   - **Painel de etapas** mostra só a atual; a tecla E abre a lista.
+   - **Nitidez alta**, opcional, no menu.
+   - **Primeiros passos:** na primeira vez, a dica ensina a olhar, andar, pegar e devolver. Também no menu.
+   - `testes/efeitos.js` confere cada um acontecendo.
+
+50. Versão 28 (23/12/2026), estúdio e música (só na cópia de trabalho):
+   - **Música:** piano de feltro na frente e violão bem baixo, sem brilho no ataque, no espírito dos jogos calmos de simulação. Duas peças se revezam nos ensaios, com uns 40 s de silêncio entre elas.
+   - **Estúdio refeito** (`estudio/`), só para ver, sem editar: sete abas com tudo o que há no app. Galeria com miniaturas, busca sem acento, favoritos, abrir a peça, corte, raio X, cotas, régua, comparação com moeda ou pessoa, luzes, foto e ficha de cada parte. Os ensaios abrem inteiros, com a lista de peças.
+   - A mesa de som (`sons.html`) virou a aba Sons. A aba Na mão passou a mostrar os ensaios 4 e 5, que faltavam.
+   - `testes/estudio.js` abre todos os itens e usa cada ferramenta.
+   - Decidido: a tela de celular fica para o fim de tudo.
+   - **Desempenho:** a mira testava cada triângulo da sala a cada quadro, à toa. Sem isso, o processamento do jogo por quadro caiu para uma fração (nos testes, de 18 s para 3 s no mesmo trecho).
+
+51. Versão 29 (23/12/2026), ensaio 6, peneiramento (só na cópia de trabalho):
+   - **Ensaio novo**, jogável do quilo de solo até a curva, na bancada de Caracterização, com as peneiras da prateleira, o tanque da sala e a estufa.
+   - **Na engine:** `pilha`, `enxague`, `sh.sacode` (o ensaio 1 passou a usar) e pontos unidos no `grafico`. Peças do mesmo tipo que voltam à mão ficam atrás da que já está nela.
+   - **Solo:** campo `curva` na areia argilosa. Som novo: `agitador`.
+   - **Pendente:** conferir massas e tempos com a NBR 7181, cujo arquivo não estava mais no computador.
+
+52. Versão 30 (23/12/2026), ensaio 6 refeito pela NBR 7181 (só na cópia de trabalho):
+   - **Bancada:** saiu o caderno repetido. A regra passou para `labScene` e vale para todo ensaio da Caracterização.
+   - **Ar-condicionado** dessa bancada subiu 48 cm e não cobre mais as peneiras de cima nem as setas.
+   - **Tanque:** `enxague` refeito, com jato, água que passa pela malha e poça no fundo, que turva e escoa.
+   - **Balanças:** a de 5 kg lê de 0,5 em 0,5 g; a de precisão se zera com a cuba, com um clique.
+   - **Processo:** entraram as três cápsulas de umidade, a pesagem do grosso lavado e seco, os retidos acumulados na cuba, a escova na malha e a lixeira de solo.
+   - **Na engine:** `vagas` (peças que moram numa bandeja; o ensaio 5 passou a usar) e mais de um tipo de peça em pilha na mão.
+   - Resolve a pendência do item 51.
+
+53. Versão 31 (23/12/2026), ensaio 6:
+   - **Travamento corrigido:** a cuba com solo que saía da balança perdia a tara e não dava mais para zerar. Agora ela volta com a tara descontada.
+   - A cuba com o solo do peneiramento grosso não recebe mais o fino antes de ser esvaziada.
+   - **Escova refeita** (`SYS.escova`): por baixo da malha, o grão preso cai na peneira seguinte; por cima, com a peneira virada, o retido cai na cuba.
+   - **Teste novo:** `testes/pen.js teimoso N` pega e larga peças ao acaso no meio do ensaio e confere que ainda dá para terminar.
