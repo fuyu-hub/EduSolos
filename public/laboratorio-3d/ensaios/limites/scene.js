@@ -5,8 +5,7 @@
   'use strict';
   function cena(opt) {
     const SOIL = opt.soil, SYS = root.EduSolosSystems, REC = root.EduSolosModels.recipientes, LIM = root.EduSolosModels.limites;
-    const L = SYS.labScene(opt, { active: ['lim'], leva: { pic: -40, pen: -180, sed: -192 }, staticOven: false, mark: [[13, 29, 51, 67]], bench: 'car', BL: 480, target: [250, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 },
-      hide: function (lab) { return cadernoDaBancada(lab, opt.T); } });
+    const L = SYS.labScene(opt, { active: ['lim'], leva: { pic: -40, pen: -180, sed: -192 }, staticOven: false, mark: [[13, 29, 51, 67]], bench: 'car', BL: 480, target: [250, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 } });
     const T = L.T, K = L.K, MT = L.MT, M = L.M, P = L.P, Z = L.Z, root3 = L.root3, IT = L.IT, ST = L.ST, item = L.item, station = L.station, grp = L.grp;
     const d = { T: T, M: M, MT: MT, K: K, lathe: P.lathe };
     const SECO = MT.col(SOIL.cor), PASTA = MT.col(SOIL.cor).multiplyScalar(0.52);
@@ -15,16 +14,21 @@
     function pinta(m, u) { const k = Math.max(0, Math.min(1, u)); m.color.copy(SECO).lerp(PASTA, k); m.roughness = 0.95 - 0.62 * k * k; }
 
     // ================================================= trecho 1: amostra, água, balança e bandeja de cápsulas
-    const cad = grp(root3, 78, 72, Z); K.caderno(cad, 0, 0, 0);
-    station('caderno', cad, [], { name: 'Caderno', anchor: [78, 72, Z + 2] });
+    const cad = grp(root3, 172, 40, Z); K.caderno(cad, 0, 0, 0);
+    station('caderno', cad, [], { name: 'Caderno', anchor: [172, 40, Z + 2] });
     // as duas metades da amostra, uma para cada limite. A do LL é maior, para misturar com folga
     [['porcL', 'LL', 122, 54, 1.45], ['porcP', 'LP', 392, 56, 1]].forEach(function (q) {
       const g = grp(root3, q[2], q[3], Z), m = soilM(false), c = LIM.capsulaPorcelana(d, g, { soilMat: m, label: q[1], scale: q[4] });
       station(q[0], g, [], { name: 'Cápsula de porcelana do ' + q[1], lip: 5.5 * q[4], k: q[4], anchor: [q[2], q[3], Z + 5.5 * q[4]], lim: q[1], nivel: c.nivel, mat: m });
     });
+    // solo seco de reserva, já passado em 0,42 mm, e a concha para levá-lo às cápsulas
+    const bacG = grp(root3, 86, 32, Z), bacM = soilM(false); REC.baciaComSolo({ M: M, lathe: P.lathe }, bacG, { scale: 0.92, segs: 48, soilMat: bacM });
+    station('bacia', bacG, [], { name: 'Bacia de solo seco', lip: 7.8, anchor: [86, 32, Z + 7.8], info: 'Solo seco ao ar, passado na peneira de 0,42 mm. Serve para encher de novo uma cápsula.' });
+    const conG = grp(root3, 84, 72, Z), conS = REC.concha({ T: T, M: M, K: K, put: P.put }, conG, { scale: 0.78, soilMat: soilM(false) }).soil;
+    item('concha', 'concha', conG, { name: 'Concha', lip: 1.6, hw: 6, tilt: 1.05, load: 0, home0: [84, 72, Z], restRot: [0, 0, 0], snd: 'concha', show: function () { SYS.scoopLoad(conS, IT.concha.load ? 0.8 : 0); } });
     // lixeira de solo, trazida para o lado da bancada
     const lixG = grp(root3, 32, 48, 0); root.EduSolosModels.mobiliario.lixeirasLab({ T: T, K: K, M: M, MT: MT }, lixG, { so: 'solo', aberta: true });
-    station('lixo', lixG, [], { name: 'Lixeira de solo', anchor: [32, 48, 53], info: 'Com a mão vazia, um clique troca a pasta que passou do ponto por solo seco.' });
+    station('lixo', lixG, [], { name: 'Lixeira de solo', anchor: [32, 48, 53], info: 'Com a mão vazia, um clique joga fora a pasta que passou do ponto.' });
     const pisG = grp(root3, 150, 40, Z), pis = REC.pisseta({ T: T, M: M, MT: MT, put: P.put, lathe: P.lathe }, pisG, { label: 'Água destilada' });
     item('pisseta', 'pisseta', pisG, { name: 'Pisseta', lip: 24, hw: 7.2, tilt: 0.5, home0: [150, 40, Z], sockets: pis.sockets });
     const espG = grp(root3, 172, 74, Z); REC.espatula({ T: T, M: M, put: P.put }, espG, { scale: 1 }).position.y = 0.14;
@@ -76,15 +80,6 @@
       BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 63, x1: 477, y0: 6, y1: 86 }, { z: Z, x0: 6, x1: 86, y0: 414, y1: 856 }],
       FOC: { bal: { eye: [bal.pan[0], bal.pan[1] + 36, Z + 28], at: [bal.pan[0], bal.pan[1], Z + 7] }, est: estufa.foco, des: { eye: FR.ponto([352, 84, Z + 30]), at: FR.ponto([352, 20, Z + 8]) } }
     };
-  }
-  // o caderno parado da bancada cai no meio do ensaio: sai, porque o ensaio tem o dele
-  function cadernoDaBancada(lab, T) {
-    const car = lab.zones.car, eq = Object.keys(lab.eq).map(function (k) { return lab.eq[k]; });
-    lab.scene.updateMatrixWorld(true);
-    return car.children.filter(function (c) {
-      if (eq.indexOf(c) >= 0) return false;
-      const b = new T.Box3().setFromObject(c); return b.min.y > 89 && b.max.y < 96 && b.min.x > 240 && b.max.x < 272 && b.min.z > 50;
-    });
   }
   root.EduSolosLimScene = cena;
 })(this);

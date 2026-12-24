@@ -212,7 +212,7 @@
       IT.contagotas.ref.parts.bulbo.scale.set(1, 1, 1);
       const col = IT.termometro.g.getObjectByName('coluna');
       if (col) { col.scale.y = 1; col.position.y = 6.6; }
-      snd('stopBombaVacuo'); snd('stopRub');
+      snd('desliga', 'bomba'); snd('desliga', 'dispersor');
       const H = sc.animHelpers;
       H.setVacuumHoses(false); H.tickDispersor(1, 0.016, false); H.tickDispersor(2, 0.016, false); H.tickVacuum(0.5, false);
       syncVisuals(); readouts();
@@ -245,7 +245,7 @@
         if (!r.copoHasSusp) { hud.toast('O copo está vazio. Despeje o béquer nele antes.'); return true; }
         if (r.copoDispersed) { hud.toast('Esta amostra já foi dispersa. Passe ao picnômetro com o funil.', 'info'); return true; }
         dispAnims[d] = { t: 0, dur: 2.6, rep: cup.num };
-        snd('rub', 'forte');
+        snd('chave'); snd('liga', 'dispersor');
         hud.toast('Dispersando por 15 min.', 'info');
         return true;
       }
@@ -263,7 +263,7 @@
         if (use.some(function (n) { return S.funilOn === 'pic' + n || S.balItem === 'pic' + n; })) { hud.toast('Deixe os picnômetros na bancada, sem o funil, antes do vácuo.'); return true; }
         vacAnim = { t: 0, dur: 4.2, cycle: c1.length ? 1 : 2, use: use };
         sc.animHelpers.setVacuumHoses(true, use.indexOf(1) >= 0, use.indexOf(2) >= 0);
-        snd('bombaVacuo', true);
+        snd('chave'); snd('liga', 'bomba');
         hud.toast((c1.length ? '1º' : '2º') + ' vácuo: 88 kPa por 15 min.', 'info');
         return true;
       }
@@ -503,7 +503,7 @@
         sc.animHelpers.tickDispersor(d, dt, !fim);
         if (!fim) return;
         dispAnims[d] = null;
-        if (!dispAnims[1] && !dispAnims[2]) snd('stopRub');
+        if (!dispAnims[1] && !dispAnims[2]) snd('desliga', 'dispersor');
         S.reps[da.rep].copoDispersed = true;
         advance(0.25); syncVisuals(); snd('beep');
         hud.toast('Copo ' + da.rep + ' disperso.', 'ok');
@@ -517,7 +517,7 @@
           const v = vacAnim; vacAnim = null;
           v.use.forEach(function (n) { S.reps[n][v.cycle === 1 ? 'vac1' : 'vac2'] = true; });
           advance(0.25);
-          snd('stopBombaVacuo'); snd('beep');
+          snd('desliga', 'bomba'); snd('beep');
           sc.animHelpers.setVacuumHoses(false);
           hud.toast((v.cycle === 1 ? '1º' : '2º') + ' vácuo concluído.', 'ok');
           cad();

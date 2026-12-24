@@ -72,6 +72,10 @@
 
     // ---- renderizador do ensaio: saída sRGB, ACES Filmic Tone Mapping, mapa de ambiente procedural (PMREM) e nitidez equilibrada;
     // ao sair, volta ao que o laboratório usava
+    // nitidez: a normal poupa o computador; a alta desenha com mais pontos do que a tela tem e suaviza as bordas
+    let nitida = false; try { nitida = root.localStorage.getItem('edusolos_nitidez') === '1'; } catch (e) { /* sem localStorage */ }
+    function razao() { const d = root.devicePixelRatio || 1; return nitida ? Math.min(2, Math.max(1.5, d)) : Math.min(d, 1.2); }
+    function nitidez(v) { if (v == null) return nitida; nitida = !!v; try { root.localStorage.setItem('edusolos_nitidez', nitida ? '1' : '0'); } catch (e) { /* sem localStorage */ } if (saved.enc != null && renderer.setPixelRatio) { renderer.setPixelRatio(razao()); resize(); } return nitida; }
     const saved = {};
     function setRender(enter, sceneArg) {
       if (enter) {
@@ -83,7 +87,7 @@
           renderer.toneMapping = T.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 0.98;
         }
-        if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.2));
+        if (renderer.setPixelRatio) renderer.setPixelRatio(razao());
         // Aplica o mapa de ambiente procedural na cena do ensaio (dá reflexos reais aos metais, vidro e porcelana PBR)
         if (root.EduSolosMats && root.EduSolosMats.labEnv) {
           let sc = sceneArg || o.scene || cam;
@@ -323,7 +327,7 @@
 
     function destroy() { setRender(false); if (!stage._keepFull) leaveFull(); offAll(); if (ro) { ro.disconnect(); ro = null; } }
 
-    return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull,
+    return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull, nitidez: nitidez,
       resize: resize, size: size, observe: observe, setRender: setRender, cast: cast, dropAt: dropAt,
       freeSpotNear: freeSpotNear, wasDropBlocked: wasDropBlocked, rawDropPos: rawDropPos, ndc: ndc, destroy: destroy };
   }

@@ -143,7 +143,7 @@
     function molhar(it) {
       const c = placaCentro(), TILT = 0.3;
       surf.open({
-        tool: it, center: c, R: PR.R - 1, focus: vista('Segure o clique para molhar'), height: PR.height, snd: 'rub', sndA: 'suave', gauge: molharGauge,
+        tool: it, center: c, R: PR.R - 1, focus: vista('Segure o clique para molhar'), height: PR.height, snd: 'agua', sndA: 'corre', gauge: molharGauge,
         pose: function (h, p) { h.g.rotation.set(0, Math.PI, -TILT); h.g.position.set(c[0] + 23 + (p[0] - c[0]) * 0.4, sc.Z + 3, c[1] + (p[1] - c[1]) * 0.6); },
         act: function (x, z, vx, vz, dt) {
           an.pourStream(an.lipW(it), [c[0] + x, c[1] + z, c[2] + PR.height(x, z)], 0.5, { color: '#bce4ff', radius: 0.16, opacity: 0.6, arc: 2 });
@@ -158,7 +158,7 @@
       const c = placaCentro();
       let alt = 2.6, rol = 0, ult = [c[0], c[1]];
       surf.open({
-        tool: it, center: c, R: PR.R - 1.4, focus: vista('Segure o clique e mova para amassar'), height: function () { return 0; }, snd: 'rub', sndA: 'suave', gauge: amassarGauge,
+        tool: it, center: c, R: PR.R - 1.4, focus: vista('Segure o clique e mova para amassar'), height: function () { return 0; }, snd: 'rub', sndA: 'pasta', gauge: amassarGauge,
         // o cabo sai para a direita, para não cobrir o solo; a lâmina deita um pouco para o lado em que vai
         pose: function (h, p, on, dt) {
           const L = 7.6, tl = 0.42, ya = -0.55, k = Math.min(1, (dt || 0) * 10);

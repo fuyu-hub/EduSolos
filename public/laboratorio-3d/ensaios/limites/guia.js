@@ -10,8 +10,9 @@
     // preparar uma das porções: água, depois mistura. null quando está pronta
     function preparo(l) {
       const id = 'porc' + l[1], e = x.estado(l), p = S.porc[l];
-      if (e.z === 'alto') return ['A pasta do ' + l + ' passou do ponto. Clique na lixeira para trocá-la por solo seco.', null, 'lixo'];
-      if (!e.serve) return [p.primeira ? 'Com a pisseta, junte água ao solo seco do ' + l + ' até a borda ficar verde.' : 'Junte mais um pouco de água à pasta do ' + l + '.', 'pisseta', id];
+      if (e.z === 'alto') return ['A pasta do ' + l + ' passou do ponto. Clique na lixeira para descartar.', null, 'lixo'];
+      if (x.vazia(l)) return IT.concha.load ? ['Ponha o solo seco na cápsula do ' + l + '.', 'concha', id] : ['Com a concha, pegue solo seco na bacia.', 'concha', 'bacia'];
+      if (!e.serve) return [p.primeira ? 'Com a pisseta, junte água ao solo seco do ' + l + ' até a borda ficar verde.' : l === 'LL' ? 'Com a pisseta, junte mais água à pasta do LL: o próximo ponto pede uns ' + x.alvo() + ' golpes.' : 'Com a pisseta, junte mais um pouco de água à pasta do LP.', 'pisseta', id];
       return p.mexido ? null : ['Com a espátula, misture a pasta do ' + l + '.', 'esp', id];
     }
     function passoLL(held) {
@@ -79,6 +80,7 @@
       switch (it.kind) {
         case 'pisseta': return ['Pisseta', 'Água destilada para as duas cápsulas de porcelana.'];
         case 'esp': return ['Espátula', !it.carga ? 'Mistura a pasta, leva à concha e espalha.' : it.carga.de === 'LL' ? 'Com solo do ponto de ' + it.carga.N + ' golpes. Ponha numa cápsula.' : 'Com uma porção de pasta. Leve à concha.'];
+        case 'concha': return ['Concha', it.load ? 'Com solo seco. Ponha numa cápsula vazia ou devolva à bacia.' : 'Leva solo seco da bacia a uma cápsula vazia.'];
         case 'cinzel': return ['Cinzel', 'Abre a ranhura. Clique no aparelho com a pasta já lisa.'];
         case 'bola': return [it.name, it.st && it.st.quebrou ? (it.st.cedo ? 'Quebrou antes da hora. Devolva à cápsula do LP.' : 'Ponha numa cápsula da bandeja.') : 'Uns 10 g. Role na placa de vidro.'];
         case 'band_cap': return [it.name, (it.hot ? 'Quente; as alças são isoladas. ' : '') + x.usadas().length + ' de 10 cápsulas com solo.'];
