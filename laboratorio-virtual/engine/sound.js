@@ -11,7 +11,7 @@
     concha: 'aco', esp: 'aco', cinzel: 'aco', pegador: 'aco', copo_disp: 'aco', termometro: 'vidro',
     bandeja: 'aluminio_pesado', saco: 'aluminio_pesado', pan: 'aluminio_pesado', frig: 'aluminio_pesado', speedy: 'aluminio_pesado', band_cap: 'aluminio_pesado', bandeja_pen: 'aluminio_pesado',
     capsula: 'aluminio_leve', pote: 'aluminio_leve', rec: 'aluminio_leve',
-    fundo: 'latao', sieve: 'latao', tampa: 'latao', tampa_pen: 'latao',
+    fundo: 'latao', fundo2: 'latao', sieve: 'latao', tampa: 'latao', tampa_pen: 'latao',
     almofariz: 'porcelana_pesada', mao: 'porcelana_pesada', placa: 'porcelana', xicara: 'porcelana', pires: 'porcelana', porcelana: 'porcelana', ceramica: 'porcelana',
     proveta: 'vidro_grosso', bequer: 'vidro_grosso', picnometro: 'vidro', vidro: 'vidro', funil: 'vidro', contagotas: 'vidro',
     pisseta: 'plastico', alcool: 'plastico', garrafa_cafe: 'plastico', plast: 'plastico', escova_malha: 'madeira', fosforo: 'madeira', equipamento: 'equipamento',

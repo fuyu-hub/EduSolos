@@ -4,8 +4,8 @@ const t = require('./tela')('amo'), T = t.T, ok = t.ok, S = t.S(), I = t.IT, ST 
 function solo(x) { return Object.assign({ md: 0.4, w: 0.03, br: 1, cr: false, sv: null }, x); }
 
 // mão com três cápsulas
-t.mira('cap1'); t.clica(); t.mira('cap2'); t.clica(); ok(t.mao().join() === 'cap2,cap1', 'do balcão, a nova vai para a frente');
-t.mira('balC'); t.clica(1.6); t.mira('cap2'); t.clica(); ok(t.mao().join() === 'cap1,cap2', 'da balança, volta para o fim'); t.reset(); t.corre(0.3);
+t.mira('cap1'); t.clica(); t.mira('cap2'); t.clica(); ok(t.mao().join() === 'cap1,cap2', 'a primeira que se pega é a primeira que se usa');
+t.mira('balC'); t.clica(1.6); t.mira('cap1'); t.clica(); ok(t.mao().join() === 'cap2,cap1', 'da balança, volta para o fim'); t.reset(); t.corre(0.3);
 // concha aos poucos
 I.cap1.M3 = 14.32; I.concha.lot = solo({ md: 0.49, w: 0.22, br: 0 }); I.concha.show(); t.usa('concha', 'cap1', 1);
 t.aperta(); for (let n = 0; r.mass(I.cap1.lot) < 0.045 && n < 600; n++) t.corre(0.016); ok(t.noPonto(), 'o mostrador diz que está no ponto: ' + t.mostrador()); t.solta(); t.corre(1);

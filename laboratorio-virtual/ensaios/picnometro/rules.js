@@ -312,7 +312,7 @@
         return { label: 'Pôr solo na cápsula', go: function () {
           const alvo = MS_ALVO * (1 + WH);
           pourer.open(SYS.scoopPour(an, h, topOf(t.id, 0.5), SOIL.id, {
-            rate: 26, min: alvo - 8, max: alvo + 12, level: function () { return t.massG || 0; }, left: function () { return h.load; },
+            rate: 26, min: alvo - 8, max: alvo + 12, level: function () { return t.massG || 0; }, left: function () { return h.load; }, mais: { de: function () { return topOf('solo', -1); }, pega: function () { h.load = SYS.CONCHA; h.show(); return true; } },
             add: function (dv) { t.massG = (t.massG || 0) + dv; h.load = Math.max(0, h.load - dv); h.show(); t.show(); readouts(); },
             gauge: function (v) { return SYS.dose(v, alvo - 8, alvo + 12, fmtNum(v, 0) + ' g', 'O método pede uns ' + MS_ALVO + ' g'); },
             ok: function () { t.massG = Number(t.massG.toFixed(2)); t.show(); if (S.balItem === t.id) bal.start('bal', t); },
