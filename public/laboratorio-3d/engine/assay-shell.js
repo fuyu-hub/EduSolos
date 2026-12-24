@@ -40,29 +40,33 @@
     let open = false, held = null, stack = [], hold = null, capturing = false;
     let focusOn = false, focusT = 0, quiet = false, selfUnlock = false, curX = 0, curY = 0, lastTarget = null, hoverSig = '';
     let timers = [], rubT = 0, peeking = false;
-    const retFilter = AR.createReticleFilter(0.3), arrow = AR.createGuideArrow(T, sc), ghost = AR.createGhost(T, sc);
+    const retFilter = AR.createReticleFilter(0.3), arrow = AR.createGuideArrow(T, sc), contato = AR.createContactShadows(T, sc), ghost = AR.createGhost(T, sc);
     const hands = Object.assign({ kind: null, max: 1 }, cfg.hand);
 
+    // kind pode ser uma lista: cada tipo só se junta com o mesmo tipo
+    function junta(a, b) { return !!a && !!b && !!hands.kind && [].concat(hands.kind).indexOf(a.kind) >= 0 && a.kind === b.kind && !a.sozinha && !b.sozinha; }
     // ---- sons pedidos pelas regras, com os mesmos nomes em todos os ensaios
     function after(fn, ms) { const id = setTimeout(function () { timers = timers.filter(function (x) { return x !== id; }); if (open) fn(); }, ms); timers.push(id); return id; }
     function stopTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(rubT); }
     function rubFor(kind, ms) { clearTimeout(rubT); SND.rub(kind); rubT = setTimeout(function () { SND.stopRub(); }, ms); }
+    // agua e rub com 'corre' (ou sem tipo) duram até o 'stop'; 'jato' é um trecho curto. liga e desliga: motores e chamas
     const SOUND = {
-      put: function (a) { SND.put(a); }, agua: function (a) { SND.agua(a === 'torneira' ? 1.4 : 0.9, a || 'jato'); }, solo: function (a) { SND.solo(0.55, a); },
-      rub: function (a) { SND.rub(a || 'suave'); }, stop: function () { SND.stopRub(); }, pano: function () { rubFor('suave', 1000); }, agitar: function () { rubFor('peneira', 3500); },
-      ceramica: function () { SND.hit('ceramica'); }, vidro: function () { SND.hit('vidro'); }, gota: function () { SND.hit('vidro', 0.18); }, beep: function () { SND.beep(); }, porta: function () { SND.porta(); },
-      fosforo: function () { SND.fosforo(); }, fogo: function () { SND.fogo(1.0); }, rosca: function (a) { SND.rosca(a !== 'fechar'); }, esferas: function () { SND.esferas(); },
-      bombaVacuo: function () { SND.bombaVacuo(true); }, stopBombaVacuo: function () { SND.stopBombaVacuo(); }
+      put: function (a) { SND.put(a); }, pick: function (a) { SND.pick(a); }, solo: function (a) { SND.solo(0.55, a); }, pasta: function () { SND.toca('pasta_toque'); }, torrao: function () { SND.crack(); }, quebra: function () { SND.toca('torrao_leve'); },
+      agua: function (a) { SND.agua(a === 'jato' ? 0.9 : 0, a); }, rub: function (a) { SND.rub(a || 'suave'); }, stop: function () { SND.stopRub(); }, pano: function () { rubFor('pano', 1000); }, agitar: function () { rubFor('agitar', 3500); },
+      liga: function (a) { SND.aparelho(a, true); }, desliga: function (a) { SND.aparelho(a, false); }, chave: function () { SND.toca('chave'); }, golpe: function () { SND.toca('golpe'); },
+      ceramica: function () { SND.hit('ceramica'); }, vidro: function () { SND.hit('vidro'); }, gota: function () { SND.toca('gota'); }, beep: function () { SND.beep(); }, porta: function () { SND.portaEstufa(); },
+      fosforo: function () { SND.fosforo(); }, fogo: function (a) { SND.aparelho('fogo', true, a || 1); }, rosca: function (a) { SND.rosca(a !== 'fechar'); }, esferas: function () { SND.esferas(); }
     };
     function sound(k, a) { if (SND && SOUND[k]) SOUND[k](a); }
 
     // ---- interface
     const base = [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar']].concat(cfg.keys || [],
       [['Scroll', 'Girar ao pousar'], ['Botão direito', 'Aproximar'], ['Q', 'Devolver']], hands.max > 1 ? [['X', 'Trocar a peça da mão']] : [],
-      [['C', 'Caderno'], ['G', 'Seta-guia'], ['R / T', 'Tempo']]);
+      [['C', 'Caderno'], ['G', 'Seta-guia'], ['E', 'Etapas'], ['R / T', 'Tempo']]);
     function toggleArrow() { const on = arrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); }
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: cfg.short, title: cfg.title, controls: base, wideCad: cfg.wideCad !== false,
+      onNitidez: function (v) { return io.nitidez(v); }, onPrimeiros: function () { prim.start(true); },
       onExit: function () { exit(); }, onCad: function () { hud.toggleCad(renderCad); }, onFull: function () { io.toggleFull(); },
       onTime: function (dh) { clock.queue(dh); }, onTimeWin: function (on) { clock.win(on); }, onFocusBack: function () { leaveFocus(); },
       onResultClose: function () { resume(); }, onPost: function (i) { leaveFocus(); fps.teleport(i); },
@@ -80,17 +84,25 @@
       setHeld: function (it) { held = it; heldCard(); }, nextHeld: nextHeld, pickUp: pickUp, putBack: putBack, useHeld: useHeld,
       enterFocus: enterFocus, leaveFocus: leaveFocus, homeSpot: homeSpot, cursor: function () { return [curX, curY]; }, canStack: canStack
     };
+    // peneirar na mão: a peça roda em círculos na frente da câmera
+    const _so = new T.Vector3(), _se = new T.Euler(0, 0, 0, 'YXZ'), _sq = new T.Quaternion(); let giroMao = 0;
+    sh.sacode = function (dt) {
+      if (!held) return; const cam = sc.cam, d = held.holdOffset || [0, -14, -40]; giroMao += dt * 11.5; cam.updateMatrixWorld();
+      held.g.position.lerp(_so.set(6 + Math.cos(giroMao) * 5.2, Math.min(-14, d[1]) + Math.sin(giroMao * 2) * 1.1, Math.min(-40, d[2]) + Math.sin(giroMao) * 3.2).applyMatrix4(cam.matrixWorld), 0.45);
+      const y = _se.setFromQuaternion(cam.quaternion, 'YXZ').y; held.g.quaternion.slerp(_sq.setFromEuler(_se.set(0.12 + Math.sin(giroMao) * 0.08, y + Math.sin(giroMao * 0.5) * 0.15, Math.cos(giroMao) * 0.12, 'YXZ')), 0.45);
+    };
     const cb = {
       onCad: renderCad, sound: sound,
       onGauge: function (g) { hud.setGauge(g); },
       // leitura feita pela pessoa: { title, max, value, step, ok(valor lido) }
       onRead: function (q) { hud.askReading(q); },
-      // a peça volta à mão; se outra já ocupa a mão, vai para o lugar dela
-      onRegrab: function (h) { if (held && held !== h) sendHome(h); else { held = h; heldCard(); } },
+      // a peça volta à mão; se outra já ocupa a mão, fica atrás dela, quando cabe, ou vai para o lugar dela
+      onRegrab: function (h) { if (held && held !== h) { if (junta(held, h) && stack.length < hands.max - 1) { stack.push(h); heldCard(); } else sendHome(h); } else { held = h; heldCard(); } },
       onReturn: function (it, done) { sendHome(it, done); },
       // vista de perto por id ou pose, com tempo para voltar sozinha; null volta já
       onFocus: function (tg, secs) { if (!tg) { leaveFocus(); return; } enterFocus(tg); focusT = secs || 0; },
       onDone: function () {
+        if (SND) SND.pronto();
         leaveFocus();
         if (hud.isCadOpen()) hud.toggleCad();
         after(showResult, reduce.matches ? 0 : 2400);
@@ -147,9 +159,12 @@
     function shown(m) { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; }
     function idOf(m) { while (m && m.userData.it == null && m.userData.st == null) m = m.parent; return m ? (m.userData.it != null ? m.userData.it : m.userData.st) : null; }
     const _v = new T.Vector3();
+    // a sala fica fora da mira: nada nela se pega, e testar cada triângulo dela tomava 3/4 do tempo de cada quadro
+    const salaG = sc.LR ? sc.LR.g : null;
+    function alvosMira() { return salaG ? sc.root3.children.filter(function (c) { return c !== salaG; }) : sc.root3.children; }
     function pick(sx, sy) {
       sc.root3.updateMatrixWorld();
-      const hs = io.cast(sx, sy, sc.root3.children, focusOn ? REACH_FOCUS : REACH), mine = sh.hand();
+      const hs = io.cast(sx, sy, alvosMira(), focusOn ? REACH_FOCUS : REACH), mine = sh.hand();
       for (let i = 0; i < hs.length; i++) {
         const m = hs[i].object;
         if (!shown(m) || sc.grains.indexOf(m) >= 0) continue;
@@ -186,7 +201,7 @@
     }
 
     // ---- mão
-    function canStack(it) { return !!(held && it && hands.kind && held.kind === hands.kind && it.kind === hands.kind && it !== held && stack.indexOf(it) < 0 && stack.length < hands.max - 1); }
+    function canStack(it) { return !!(junta(held, it) && it !== held && stack.indexOf(it) < 0 && stack.length < hands.max - 1); }
     function nextHeld() { held = stack.shift() || null; ghost.hide(); ghost.resetYaw(); heldCard(); }
     function swapHeld() { if (!stack.length) return; stack.push(held); held = stack.shift(); ghost.resetYaw(); heldCard(); if (SND) SND.pick(held.snd || held.kind); }
     function heldCard() {
@@ -380,6 +395,7 @@
       q: function () { if (held) putBack(); else if (H.q && H.q(lastTarget)) return; else leaveFocus(); },
       c: function () { hud.toggleCad(renderCad); if (SND) SND.page(); },
       1: function () { clock.queue(1 / 6); }, 2: function () { clock.queue(1); }, 3: function () { clock.queue(6); }, 4: function () { clock.queue(24); },
+      e: function () { hud.toggleSteps(); },
       t: function (e) { clock.setHold(true); e.preventDefault(); }
     };
     on(doc, 'keydown', function (e) {
@@ -498,8 +514,9 @@
       if (pk || peeking) hud.setGauge(pk); peeking = !!pk;
       updateReticle(dt);
       if (rules.readings) hud.updateLupa(sc.ST, rules.readings(), fps.state.spotIndex, lastTarget);
-      const spot = fps.state.spotIndex, tgs = quiet ? null : alvos(spot);
-      hud.tick(dt, rules.hintText(held, spot));
+      const spot = fps.state.spotIndex, tgs = quiet || prim.active() ? null : alvos(spot);
+      contato.tick(sh.hand());
+      hud.tick(dt, (blocked() ? null : prim.text()) || rules.hintText(held, spot));
       const ck = rules.clockInfo();
       hud.updateClock(ck, speed);
       if (sc.LR && sc.LR.setTime) sc.LR.setTime(ck.h);
@@ -509,7 +526,7 @@
 
     function reset() {
       stopTimers();
-      if (SND) SND.stopRub();
+      if (SND) SND.paraTudo();
       an.reset(); hold = null; capturing = false; quiet = false;
       if (drop) drop.reset();
       leaveFocus(); hud.reset(); hud.setEdge(null);
@@ -531,7 +548,7 @@
     }
     function closing(gone) {
       stopTimers();
-      if (SND) { SND.stopRub(); SND.stopBombaVacuo(); }
+      if (SND) SND.paraTudo();
       if (H.close) H.close();
       hold = null; hud.setEdge(null); arrow.reset();
       if (gone) ghost.destroy(); else ghost.hide();
@@ -543,6 +560,7 @@
       onSelfUnlock: function (v) { selfUnlock = v; }, onBeforeExit: function () { closing(false); }, onBeforeDestroy: function () { closing(true); },
       steps: rules.boardSteps || rules.steps, onFrame: onFrame
     });
+    const prim = AR.createFirstSteps({ fps: fps, held: function () { return held; }, done: function () { hud.toast('Pronto. Agora siga a dica e a seta verde.', 'ok'); } });
     function exit(after) { lc.exit(after); }
 
     // ganchos de teste
@@ -555,7 +573,7 @@
       grab: function (id) { while (held) putBack(); for (let i = 0; i < 400 && an.isBusy(); i++) an.step(0.016); pickUp(sc.IT[id]); return held && held.id; },
       step: function (dt) { an.step(dt); rules.tickReal(dt); }
     };
-    return { enter: function (b) { lc.enter(b); }, exit: exit, destroy: function () { lc.destroy(); }, isOpen: function () { return lc.isOpen(); },
+    return { enter: function (b) { lc.enter(b); prim.start(); }, exit: exit, destroy: function () { lc.destroy(); }, isOpen: function () { return lc.isOpen(); },
       _s: rules.getState, _scene: sc.scene, _cam: sc.cam, _ui: hud.ui, _t: _t, _sh: sh };
   }
 

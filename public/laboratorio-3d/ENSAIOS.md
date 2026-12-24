@@ -1,6 +1,6 @@
 # Os ensaios do EduSolos 3D
 
-Como estão feitos os ensaios 1 a 5 e o rascunho dos outros 11. Os rascunhos existem para começar a modelar e a jogar; **a norma decide o final**.
+Como estão feitos os ensaios 1 a 6 e o rascunho dos outros 10. Os rascunhos existem para começar a modelar e a jogar; **a norma decide o final**.
 
 ## Como ler os números
 
@@ -19,7 +19,7 @@ Os métodos do DNER (1994) servem de apoio e podem diferir da NBR atual. Onde ho
 | 3 | `umi` | Umidade por métodos rápidos | DNIT 456/2025-ME; DNER-ME 088/94 (cancelada, só base) | Pronto |
 | 4 | `pic` | Massa específica dos sólidos | NBR 17212:2025 | Pronto |
 | 5 | `lim` | Limites de liquidez e plasticidade | NBR 6459:2025 e NBR 7180:2025 | Pronto para jogar e revisar |
-| 6 | `pen` | Granulometria por peneiramento | NBR 7181, 01/2025, com errata de 12/2025 | Rascunho |
+| 6 | `pen` | Granulometria por peneiramento | NBR 7181, 01/2025, com errata de 12/2025 | Pronto para jogar, conferido com a norma |
 | 7 | `sed` | Sedimentação | NBR 7181, 01/2025, com errata de 12/2025 | Rascunho |
 | 8 | `pc` | Compactação Proctor | NBR 7182, 02/2025 | Rascunho |
 | 9 | `cbr` | Índice de Suporte Califórnia | NBR 9895, 07/2025 | Rascunho |
@@ -37,8 +37,8 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 - **Percurso:** a pessoa pega, leva, segura o clique para dosar e solta no ponto. A dica e a seta saem da mesma conta e levam ao fim.
 - **Resultado:** o valor vem do que ela mediu. O erro permitido muda o número e aparece em "Pontos a rever".
-- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1, 3 e 5), `notebook.js` mostra e `index.js` liga à casca.
-- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330). O quinto usa a de Caracterização.
+- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1, 3, 5 e 6), `notebook.js` mostra e `index.js` liga à casca.
+- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330). O quinto e o sexto usam a de Caracterização.
 
 ---
 
@@ -192,7 +192,7 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 **Mecânica própria**
 - **Concha:** fica presa ao aparelho, pelo pino. Todo o trabalho é feito ali.
-- **Água:** acumula por cima do solo e entra aos poucos, e o solo escurece junto. O mostrador diz quantos mL já há. Passou do ponto: um clique na lixeira troca a pasta por solo seco.
+- **Água:** acumula por cima do solo e entra aos poucos, e o solo escurece junto. O mostrador diz quantos mL já há. O jato corre no começo e fica bem lento perto do ponto. Depois do primeiro ponto (uns 35 golpes), os golpes pedidos se ajustam ao último. Mole demais: um clique na lixeira descarta a pasta, e a concha leva solo seco da bacia à cápsula vazia.
 - **Mistura:** é uma animação; a pessoa manda e assiste.
 - **Espalhar:** também é animação. A porção tem 30 % a mais; a espátula alisa, tira o que passa de 10 mm e devolve a sobra à cápsula.
 - **Ranhura:** o cinzel, curvo, entra junto do pino e é puxado para baixo, uma vez só.
@@ -211,16 +211,64 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 ---
 
+## 6. Granulometria por peneiramento (`pen`)
+
+**Objetivo.** Traçar a curva granulométrica, do pedregulho até 0,075 mm, só por peneiramento (NBR 7181:2025, 4.2, 4.4 e 4.5).
+
+**Trechos:** Amostra e balanças; Peneiras e agitador; Bandejas; Tanque de lavagem; Estufa.
+
+**Etapas**
+1. Pesar a amostra seca ao ar (Mt) na balança de 5 kg.
+2. Passar na peneira de 2,0 mm, sobre o fundo, e guardar na bacia o que passou.
+3. Do que passou, pesar três cápsulas com uns 33 g cada, para a umidade higroscópica.
+4. Zerar a balança de precisão com a cuba e pesar uns 120 g para o peneiramento fino (Mu).
+5. Levar as peneiras de 2,0 mm e de 0,075 mm ao tanque da sala e lavar até a água sair limpa.
+6. Secar as três bandejas na estufa, de 105 °C a 110 °C, e deixar esfriar.
+7. Pesar as cápsulas secas e o grosso lavado e seco (Mg).
+8. Peneiramento grosso (50 a 4,8 mm): somar os retidos na cuba, da maior abertura para a menor. A soma com o fundo confere com Mg.
+9. Peneiramento fino (1,2 a 0,075 mm), do mesmo jeito.
+
+**O que vem da norma e o que não vem.** Os números ficam em `NORMA`, no começo de `rules.js`.
+
+| Item | Valor | Origem |
+| :--- | :--- | :--- |
+| Balança da amostra e do grosso | 5 kg, 0,5 g | Tabela 1, grãos de 5 a 25 mm |
+| Balança da porção fina, das cápsulas e dos retidos | 0,01 g | 4.2.4 e 4.4 |
+| Porção fina | uns 120 g (aceita de 110 a 130 g) | 4.2.4; a faixa é nossa |
+| Umidade | uns 100 g em três cápsulas | 4.2.4 |
+| Estufa | 105 °C a 110 °C, até constância de massa | 4.2.3; as 16 h são da prática |
+| Amostra de 1.000 g | | É a porção que o ensaio 1 separa |
+| Agitação de 10 min e 30 min para esfriar | | Prática; a norma não dá tempo |
+
+**Mecânica própria**
+- **Pilha:** as peneiras saem da prateleira e encaixam no fundo. A de cima se pega sozinha; pelo meio ou pelo fundo vai a pilha toda. Fora de ordem ou incompleta, ela avisa e não recebe o solo.
+- **Na mão ou no aparelho:** em cada peneiramento, segurar o clique com a pilha na mão, ou levar ao agitador.
+- **Lavagem:** a peneira fica dentro do tanque. A água cai pela malha, junta no fundo, turva com o que sai do solo e escoa pelo ralo.
+- **Balança de precisão:** com a cuba vazia no prato, um clique zera. Se ela sair do prato com solo e voltar, a tara continua descontada.
+- **Retidos acumulados:** cada peneira passa por dois gestos. Sobre a peneira seguinte, a escova solta por baixo os grãos presos, que caem nela. Virada sobre a cuba, a escova varre o retido por cima. Depois de dois à mão, um clique na balança soma os outros.
+- **O solo é simulado por tamanho de grão:** cada sacudida passa uma parte para baixo, e o retido vem daí.
+
+**Erros que contam:** passar sem lavar; tirar da estufa antes da hora.
+
+**Contas.** Ms = (Mt − Mg) ÷ (1 + w) + Mg. Grosso: passa = (Ms − Mr) ÷ Ms. Fino: passa = (Mu − Mr (1 + w)) ÷ Mu × N. Mr é o retido acumulado, e N, o que passa em 2,0 mm.
+
+**Simplificado:** a amostra já vem destorroada, como sai do ensaio 1; as bandejas esfriam na bancada, sem dessecador; a constância de massa não se confere com uma segunda pesagem.
+
+**Código.** `lote.js` (contas do solo), `pesagem.js` (balanças), `guia.js` (dica, etapas, textos) e `rules.js` (pilha, agitador, lavagem, estufa).
+
+**A conferir com um professor:** a curva da areia argilosa e os 3 % de fino grudado no grosso, que são exemplos.
+
+---
+
 # Parte 2. Rascunhos
 
 ## Ordem sugerida
 
 | Lote | Ensaios | Por quê |
 | :--- | :--- | :--- |
-| 1 | Granulometria | Usa a bancada de Caracterização, que o ensaio 5 abriu, com a estufa e as peneiras |
 | 2 | Compactação, depois ISC | O corpo de prova da compactação é o começo do ISC |
 | 3 | SPT e frasco de areia | Abrem o pátio. O frasco fecha a história da compactação, no campo |
-| 4 | Sedimentação | Completa a granulometria e usa a decantação que já existe |
+| 1 | Sedimentação | Continua o ensaio 6 e usa a decantação que já existe |
 | 5 | Permeabilidade | O mais simples dos de água |
 | 6 | Adensamento, depois expansão e colapso | São quase o mesmo aparelho |
 | 7 | Cisalhamento direto e instrumentação | Precisam de mais decisão sua |
@@ -239,11 +287,10 @@ O ensaio 5 abriu esta bancada, sem mudar os ensaios 1 a 4. A granulometria usa o
 
 ## Sistemas novos que os rascunhos pedem
 
-Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadência) e `grafico` já existem, feitos no ensaio 5.
+Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadência) e `grafico` já existem, feitos no ensaio 5; `pilha` e `enxague`, no 6.
 
 | Sistema | O que faz | Quem usa |
 | :--- | :--- | :--- |
-| `pilha` | Empilhar, travar e desmontar peças em ordem. Hoje só há a pilha fixa do modelo do agitador e, no ensaio 1, uma peneira com fundo e tampa | Peneiras, cilindros, células |
 | `camadas` | Encher e compactar em camadas, com altura e golpes de cada uma | Compactação, ISC |
 | `leitura` | Ler relógio comparador, régua, bureta, densímetro ou mira. Já existe para o speedy | Oito ensaios |
 | `prensa` | Avanço lento e contínuo, com leituras em pontos marcados | ISC, cisalhamento, adensamento |
@@ -252,51 +299,6 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 **Dados do solo.** Cada perfil de `engine/soil.js` vai precisar de curva granulométrica, umidade ótima e massa específica máxima, ISC, k, parâmetros de adensamento, c′ e φ′. Hoje só há LL, LP, Gs e os passantes em três peneiras.
 
 ---
-
-## 6. Granulometria por peneiramento (`pen`)
-
-**Objetivo.** Traçar a curva granulométrica da parte grossa e da fina.
-
-**O que já foi decidido.** A versão 14 teve este ensaio, fora desta cópia. Valem como ponto de partida: 1.000 g ± 20 g; 10 % do fino em torrões; 10 min de agitação por jogo; 0,2 % dos grãos presos em cada tela. Se você ainda tiver aquela pasta, dá para recuperar modelos e regras.
-
-**Lugar.** Bancada de Caracterização. Peneiras **pegas da prateleira**, lavagem no **tanque da sala**.
-
-### Fluxo
-
-1. Pesar a amostra seca ao ar e separar três cápsulas para a umidade.
-2. Passar na peneira de 2,0 mm, desfazendo torrões.
-3. **Lavar o retido** no tanque, até a água sair limpa, e secar.
-4. **Montar o jogo grosso:** fundo, 2,0, 4,8, 9,5, 19, 25, 38 e 50 mm, tampa.
-5. Peneirar e pesar o retido em cada uma.
-6. Do que passou em 2,0 mm, separar uns 120 g ✱ e **lavar na 0,075 mm**. Secar.
-7. **Montar o jogo fino:** fundo, 0,075, 0,15, 0,25, 0,42, 0,6 e 1,2 mm, tampa.
-8. Peneirar e pesar de novo.
-
-### Na mão ou no aparelho
-
-| | Na mão | Agitador |
-| :--- | :--- | :--- |
-| Como | Uma peneira por vez, com fundo e tampa, como no ensaio 1 | O jogo montado, preso e ligado |
-| Tempo do aluno | Mais longo, um gesto por peneira | Curto, mas exige montar certo |
-| Erro possível | Parar antes de terminar de passar | Ordem trocada, falta de fundo ou tampa, pouco tempo |
-
-A pessoa escolhe em cada jogo. No agitador, a pilha fica transparente em corte enquanto vibra, e dá para ver os grãos descendo.
-
-### Mecânica
-
-- **Montar a pilha:** cada peneira encaixa na de baixo, com holograma. Ordem errada é permitida: o aluno vê a pilha não separar e desmonta.
-- **Lavar:** segurar a peneira sob a torneira, movendo. A água sai barrenta e vai clareando. Reaproveita a turbidez da placa.
-- **Pesar em série:** despejar cada retido na mesma bandeja, zerando entre eles. É repetitivo: oferecer "pesar os próximos" depois de três feitos à mão.
-
-**Contas.** Porcentagem que passa em cada peneira, corrigida pela umidade e pela proporção que passou em 2,0 mm. A curva aparece no caderno conforme pesa.
-
-**Erros que contam:** não lavar, que faz os finos sumirem da conta; não desfazer torrões; soma dos retidos longe da massa inicial.
-
-**Já existe:** série completa na prateleira, agitador, tampa, fundo, escova, bandeja de pesagem, balança, tanque.
-**Falta modelar:** nada essencial.
-**Decidir com a norma:** massas mínimas por tamanho de grão, tempo de agitação, perda aceita.
-
-**Cuidado.** O agitador da vista geral mostra uma peneira de 0,30 mm, que é da série rodoviária. A da NBR é 0,25.
 
 ## 7. Sedimentação (`sed`)
 
@@ -638,14 +640,14 @@ A pessoa escolhe em cada jogo. No agitador, a pilha fica transparente em corte e
 
 ## O que preciso de você
 
-1. **Normas:** a 6459, a 7180 e a 7181 já vieram. Falta a do ensaio que vier depois da granulometria. Não vão para o repositório.
+1. **Normas:** 6459, 7180 e 7181 já vieram; a 7181 também serve à sedimentação. Falta a do ensaio que vier depois da granulometria. Não vão para o repositório.
 2. **A pasta da versão 14**, se ainda existir, com o ensaio de peneiramento.
 3. **Fotos** do Casagrande elétrico, para conferir o modelo, e do soquete da UFCA, se houver.
 4. **Um professor** para os de água, expansão e cisalhamento: qual método a UFCA usa e o que o aluno mais erra.
 
 ## Fontes consultadas
 
-- NBR 6459:2025, NBR 7180:2025 e NBR 7181:2025, nos arquivos que você mandou. As duas primeiras, lidas para o ensaio 5; a 7181, só por cima.
+- NBR 6459:2025, NBR 7180:2025 e NBR 7181:2025, nos arquivos que você mandou. As duas primeiras, lidas para o ensaio 5; a 7181, para o ensaio 6.
 - [DNER-ME 122/94, limite de liquidez](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_122_94-1.pdf), [DNER-ME 082/94, limite de plasticidade](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_082_94-1.pdf) e [DNER-ME 162/94, compactação](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/metodo-de-ensaio-me/dner_me_162_94-1.pdf), lidos.
 - [FAG, permeabilidade pelo método B da NBR 14545](https://www2.fag.edu.br/coopex/arquivos/producao/148098606058460dcc2cdd2.pdf), lido em parte.
 - [Biopdi, cisalhamento direto](https://biopdi.com.br/artigos/ensaio-de-cisalhamento-direto/), lido.

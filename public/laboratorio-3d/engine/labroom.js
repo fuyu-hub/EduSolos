@@ -386,24 +386,25 @@
     const LCm = {};
     function cor(c) { return MT.lamShared ? MT.lamShared(c) : (LCm[c] || (LCm[c] = MT.lam(c))); }
     // ar-condicionado split na parede da direita, entre as janelas (as condensadoras ficam lá fora, na mesma altura)
-    [[250, 92], [563, 74]].forEach(function (a) {
+    // o da bancada de caracterização fica bem acima da prateleira de peneiras, para não cobrir a fileira de cima
+    [[250, 92, 242], [563, 74, 194]].forEach(function (a) {
       const LM = root.EduSolosModels && root.EduSolosModels.labroom;
       if (LM && LM.splitAC) {
         const sg = new T.Group();
         LM.splitAC({ T: T, K: K, M: M, MT: MT }, sg);
         sg.scale.set(a[1] / 96, 1, 1);
         sg.rotation.y = -Math.PI / 2;
-        sg.position.set(C, 194, a[0]);
+        sg.position.set(C, a[2], a[0]);
         mob.add(sg);
       } else {
-        P.bx(mob, C - 22, a[0], 194, 22, a[1], 30, cor('#f4f5f2'));
+        P.bx(mob, C - 22, a[0], a[2], 22, a[1], 30, cor('#f4f5f2'));
       }
-      K.rod(mob, [C - 8, a[0] + a[1] - 6, 194], [C - 3, a[0] + a[1] - 6, 120], 1.0, cor('#e8e8e4'));
+      K.rod(mob, [C - 8, a[0] + a[1] - 6, a[2]], [C - 3, a[0] + a[1] - 6, 120], 1.0, cor('#e8e8e4'));
     });
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, geral: 1 };
+    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, pen: 1, geral: 1 };
     const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
     let boardCtrl = null, clockCtrl = null;
     // quadro branco dinâmico por ensaio na parede da esquerda
