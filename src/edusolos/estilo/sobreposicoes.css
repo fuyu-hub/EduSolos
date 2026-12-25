@@ -464,20 +464,15 @@
   width: auto;
   max-width: 100%;
 }
-/* No celular em pé a figura inteira na largura deixa o texto ilegível:
-   ampliada, ela ganha largura fixa e a janela rola para o lado. */
+/* No celular os gráficos já se desenham no modo estreito, com letra de 14 px: ampliados, ocupam a largura */
 @media (max-width: 600px) {
   .edusolos-app .gc-amp .gf-claro {
     display: block;
     height: auto;
   }
   .edusolos-app .gc-amp .gf-claro > svg {
-    width: 760px !important;
-    max-width: none;
+    width: 100%;
     height: auto;
-  }
-  .edusolos-app .gc-amp .gf-claro > ul {
-    margin-top: 10px;
   }
 }
 .edusolos-app .gc-ext.gc-amp {
