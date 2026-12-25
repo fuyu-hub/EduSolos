@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
-  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', proveta1000: 'a', proveta250: 'a', bagueta: 'a', escova_malha: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', bola: 'a', band_cap: 'a' };
+  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', proveta1000: 'a', proveta250: 'a', bagueta: 'a', escova_malha: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', bola: 'a', band_cap: 'a', regua: 'a' };
 
   function create(o, cfg) {
     const T = o.T, renderer = o.renderer, stage = o.stage, reduce = o.reduce, cv = renderer.domElement, doc = document;
@@ -291,7 +291,7 @@
       if (isCup(it)) { coffee.onReturn(it, true); an.glide(it, it.home0.slice(0, 3), [0, 0, 0], 0.3, putSnd(it)); return; }
       sendHome(it);
     }
-    function dropYaw(it) { return fps.state.yaw + (it.holdRot ? it.holdRot[1] : 0) + ghost.getYaw(); }
+    function dropYaw(it) { return it.semGiro ? 0 : fps.state.yaw + (it.holdRot ? it.holdRot[1] : 0) + ghost.getYaw(); }
     function dropPoint(it, sx, sy, preview) {
       return io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, ignore: sh.hand(), rot: layRot(it, dropYaw(it)), maxDist: focusOn ? REACH_FOCUS : REACH, preview: preview });
     }
@@ -555,7 +555,7 @@
       fps.setCursor(needCursor() && fps.state.locked);
       if (!paused) rules.tickReal(dt);
       if (focusT > 0) { focusT -= dt; if (focusT <= 0) leaveFocus(); }
-      if (drop && drop.active()) drop.aim(fps.state.cursor || !fps.state.locked ? io.ndc(curX, curY) : [0, 0]);
+      if (drop && drop.active()) drop.aim(fps.state.cursor || !fps.state.locked ? io.ndc(curX, curY) : [0, 0], hud.mapaEm(curX, curY));
       if (H.frame) H.frame(dt);
       // trabalhando com a mão: só a peça e o mostrador na tela
       quiet = !!((drop && drop.active()) || (hold && hold.t >= HOLD_MIN));

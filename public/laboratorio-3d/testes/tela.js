@@ -77,7 +77,7 @@ module.exports = function (id) {
   t.tecla = function (k, s) { doc.dispara('keydown', { key: k }); doc.dispara('keyup', { key: k }); t.corre(s == null ? 1 : s); };
   t.cursor = function (x, y) { t.fps.state.cx = x; t.fps.state.cy = y; doc.dispara('mousemove', { movementX: 0, movementY: 0 }); };
   // olhar para um ponto da bancada ou para o meio de uma peça
-  t.olha = function (x, y, z) { const lado = y > 200 && x < 120; t.fps.state.x = lado ? 150 : x; t.fps.state.y = lado ? y : y > 700 ? 805 : 150; g.aim([x, y, z == null ? 90 : z]); t.corre(0.4); };
+  t.olha = function (x, y, z) { const lado = y > 200 && x < 120; t.fps.state.x = lado ? 150 : x; t.fps.state.y = lado ? y : y > 700 ? 805 : t.sc.CHAO && y > 110 ? y + 62 : 150; g.aim([x, y, z == null ? 90 : z]); t.corre(0.4); };
   t.mira = function (nome) { const o = t.IT[nome] || t.ST[nome]; t.sc.scene.updateMatrixWorld(true); const c = new T.Box3().setFromObject(o.g).getCenter(new T.Vector3()); t.olha(c.x, c.z, c.y); };
   t.usa = function (peca, alvo, s) { if (t.naMao() !== peca) t.pega(peca); t.corre(0.2); t.mira(alvo); t.clica(s == null ? 2 : s); };
   t.rotulo = function () { const p = t.q('.fps-prompt'); return p.hidden ? '' : p.textContent; };

@@ -314,6 +314,13 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | :--- | :--- |
 | Começar a cena | `labScene(opt, { active, BL, staticOven, mark })` e `soilGrains`. `bench: 'car'` usa a bancada de Caracterização |
 | Estufa com porta, botões e secagem | `EduSolosOven` (`scene`, `rules` e `hooks`), em `engine/oven.js` |
+| Cápsulas numa bandeja, da pesagem úmida à seca, com estufa, dessecador e a dica desse trecho | `EduSolosCapsulas` (`scene`, `rules` e `hooks`), em `engine/capsulas.js` |
+| Compactar em camadas: cilindros, soquetes e energias da NBR 7182, golpes e cobertura | `EduSolosCompactar`, em `engine/compactar.js` |
+| Segurar para completar um trabalho (misturar, rasar, bombear), continuando de onde parou | `EduSolosCompactar.trabalho` |
+| Pingar água sobre o solo de uma bandeja e misturar com as mãos até uma cor só | `EduSolosMistura` (`campo`, `gotas` e `maos`), em `engine/mistura.js` |
+| Perguntar algo com botões, com o ensaio parado | `hud.pergunta({ t, texto, ops })` |
+| Alavanca que sobe e desce com o mouse (macaco, prensa) | `EduSolosCompactar.alavanca` |
+| Pisseta sobre a boca de um recipiente | `jato`, com o `pourer` |
 | Balança que oscila e anota | `balance({ read, show, done })` |
 | Despejar aos poucos | `pourer`, e `scoopPour` para a concha |
 | Pingar até o traço | `dropper` |

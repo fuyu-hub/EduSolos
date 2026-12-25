@@ -39,6 +39,7 @@
       '<div class="ens-dose" hidden role="status"><b></b><span></span><i aria-hidden="true"><u></u></i></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
       '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><div class="mo"><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg></div><p hidden></p><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
+      '<div class="ens-read ens-perg" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><button type="button" class="ok"></button><button type="button" class="out"></button></div></div>' +
       '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 4l8 8-8 8"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
@@ -502,15 +503,15 @@
       return h + '<path d="M14 ' + f(Y(n.alvo)) + 'H104" stroke="' + cor + '" stroke-width="2.6"/><path d="M6 ' + f(Y(n.alvo) - 5) + 'l8 5-8 5z" style="fill:' + cor + '"/>';
     }
     function setGauge(g) {
-      const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel); elG.classList.toggle('esq', !!g && !!g.nivel);
+      const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel || !!g.mapa); elG.classList.toggle('esq', !!g && !!(g.nivel || g.mapa)); comMapa = !!g && !!g.mapa;
       elG.hidden = !lado; elDo.hidden = !g || lado;
       setBarra(g); setPronto(g && g.pronto || null);
       if (!g) return;
       if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
       const men = g.dy != null, fx = g.bands;
-      gS.style.display = men || fx || g.nivel ? '' : 'none';
-      gS.setAttribute('class', fx || g.nivel ? 'fx' : '');
-      if (g.nivel) { gX.innerHTML = nivelSvg(g.nivel, g.z); setText(gB, g.t); setText(gT, g.label || ''); elG.classList.toggle('ok', g.z === 'ok'); elG.classList.toggle('alto', g.z === 'alto'); return; }
+      gS.style.display = men || fx || g.nivel || g.mapa ? '' : 'none';
+      gS.setAttribute('class', fx ? 'fx' : g.nivel || g.mapa ? 'fx so' : '');
+      if (g.nivel || g.mapa) { gX.innerHTML = g.mapa || nivelSvg(g.nivel, g.z); setText(gB, g.t); setText(gT, g.label || ''); elG.classList.toggle('ok', g.z === 'ok'); elG.classList.toggle('alto', g.z === 'alto'); return; }
       if (fx) {   // coluna em faixas: quanto mais grão em suspensão, mais escura; embaixo, o que já assentou
         const n = fx.length, hz = (172 - g.fundo) / n;
         gX.innerHTML = '<rect x="40" y="8" width="80" height="176" fill="#cfe9f6"/>' + fx.map(function (c, i) { return '<rect x="40" y="' + (8 + i * hz).toFixed(1) + '" width="80" height="' + (hz + 0.6).toFixed(1) + '" fill="' + g.cor + '" opacity="' + (0.92 * c).toFixed(2) + '"/>'; }).join('') +
@@ -526,6 +527,14 @@
       gB.textContent = Math.abs(g.dy) <= g.tol ? 'No traço: solte' : g.dy > 0 ? 'Passou do traço' : 'Abaixo do traço';
       gT.textContent = '';
     }
+
+    // o ponto da tela no desenho do mapa (160 × 190), ou null sem mapa
+    let comMapa = false; function mapaEm(x, y) { if (!comMapa || elG.hidden) return null; const s = stage.getBoundingClientRect(), r = gS.getBoundingClientRect(); return [(s.left + x - r.left) / (r.width || 1) * 160, (s.top + y - r.top) / (r.height || 1) * 190]; }
+    // pergunta com botões: { t, texto, ops: [{ t, fn }] }; o primeiro é o principal
+    const elPe = q('.ens-perg'), elPeB = [].slice.call(ui.querySelectorAll('.ens-perg button')); let perg = null;
+    function pergunta(o) { perg = o; q('.ens-perg h2').textContent = o.t; q('.ens-perg p').textContent = o.texto || ''; elPeB.forEach(function (b, i) { b.hidden = !o.ops[i]; if (o.ops[i]) b.textContent = o.ops[i].t; }); elPe.hidden = false; if (opt.onMenu) opt.onMenu(true); }
+    function responde(i) { if (!perg || !perg.ops[i]) return; const f = perg.ops[i].fn; perg = null; elPe.hidden = true; if (opt.onMenu) opt.onMenu(false); if (f) f(); }
+    elPeB.forEach(function (b, i) { b.addEventListener('click', function () { responde(i); }); });
 
     // ler um mostrador: o ponteiro está no valor real, sem número; a pessoa diz quanto leu
     const elRd = q('.ens-read'), rdV = q('.ens-read output');
@@ -637,7 +646,7 @@
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       if (elIntro) elIntro.hidden = true;
-      setCursor(false); setGauge(null); setQuiet(false); rd = null; elRd.hidden = true;
+      setCursor(false); setGauge(null); setQuiet(false); rd = null; elRd.hidden = true; perg = null; elPe.hidden = true;
       toastT = 0; lastHint = ''; infoT = 0; lupaKey = ''; clkKey = ''; guideKey = '';
       setReticle('', '');
     }
@@ -681,6 +690,7 @@
       setQuiet: setQuiet,
       setEdge: setEdge,
       askReading: askReading, arrasta: arrasta, passoLeitura: passoLeitura,
+      mapaEm: mapaEm, pergunta: pergunta, responde: responde, isAsking: function () { return !elPe.hidden; },
       isReading: function () { return !elRd.hidden; },
       scrollCad: function (dy) { elCadB.scrollTop += dy; },
       reset: reset,
@@ -701,7 +711,7 @@
       },
       openIntro: openIntro,
       closeIntro: closeIntro,
-      isMenuOpen: function () { return covered || !elRd.hidden || !elMenu.hidden || (elIntro && !elIntro.hidden); }
+      isMenuOpen: function () { return covered || !elRd.hidden || !elPe.hidden || !elMenu.hidden || (elIntro && !elIntro.hidden); }
     };
   }
 
