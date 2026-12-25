@@ -114,6 +114,8 @@
     }
     // bandeja de aço aberta em cima (paredes apoiadas sobre o fundo e encaixadas sem sobreposição/Z-fighting)
     function tray(p, x, y, z, w, d, h, m) {
+      const REC = root.EduSolosModels && root.EduSolosModels.recipientes;
+      if (REC && REC.chapa) { const g = pivot(p, x + w / 2, y + d / 2, z); REC.chapa({ T: THREE, put: put }, g, { w: w, d: d, h: h, piso: 0.8, r: Math.min(2.4, d * 0.07), mat: mat(m) }); return g; }
       const t = 0.8, hw = Math.max(0.2, h - t);
       box(p, x, y, z, w, d, t, m);
       box(p, x, y, z + t, w, 1, hw, m);
@@ -215,7 +217,7 @@
       if (root.EduSolosModels && root.EduSolosModels.recipientes && root.EduSolosModels.recipientes.proveta) {
         return root.EduSolosModels.recipientes.proveta(
           { T: THREE, put: put, glassMat: glassMat, waterSolid: waterSolid }, p, { x: cx, y: cy, z: z, h: h, r: r, nivel: nivel }
-        ).liq;
+        );
       }
       cyl(p, cx, cy, z, r * 1.9, 0.8, glassMat, 20);
       const liq = cyl(p, cx, cy, z + 0.8, r * 0.92, h * nivel, waterSolid, 16);

@@ -6,6 +6,7 @@ let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['placa.js
   ['conta', 'preparo', 'jogos', 'erros', 'teimoso 1', 'teimoso 2', 'teimoso 3'].map(function (p) { return ['pen.js'].concat(p.split(' ')); }),
   ['conta', 'jogo', 'erros', 'teimoso 1', 'teimoso 2'].map(function (p) { return ['sed.js'].concat(p.split(' ')); }),
   ['conta', 'jogo 1', 'jogo 2', 'erros 1', 'erros 2', 'teimoso 1', 'teimoso 2'].map(function (p) { return ['pc.js'].concat(p.split(' ')); }),
+  ['tat', 'pic', 'lim', 'sed', 'pc'].map(function (e) { return ['jato.js', e]; }),
   ['ll1', 'll2', 'lp', 'fim', 'erros'].map(function (p) { return ['lim.js', p]; }));   // o ensaio 5 se joga pela dica no próprio lim.js, em partes
 if (filtro) lista = lista.filter(function (q) { return q.join(' ').indexOf(filtro) >= 0; });
 const t0 = Date.now(); let ruins = 0, total = 0;

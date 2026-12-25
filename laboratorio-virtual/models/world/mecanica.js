@@ -247,16 +247,16 @@
     const drop = sphere(g, cx + 22, cy + 6, z + 20, 0.5, WATER, 1.4);
     drop.visible = false;
 
-    const baseWlY = wl.position.y, basePlY = pl.position.y, baseDropY = drop.position.y;
-    const wlH0 = 40, plH0 = 20 * 0.35;
+    const baseWlY = wl.position.y, basePlY = pl.liq.position.y, baseDropY = drop.position.y;
+    const wlH0 = 40;
     return function (t, a) {
       const k = loop(t * 0.15) * a, on = a > 0.6;
       const syW = 1 - k * 0.6;
       wl.scale.y = syW;
       wl.position.y = baseWlY + (wlH0 * (syW - 1)) / 2;
       const syP = 1 + k * 0.8;
-      pl.scale.y = syP;
-      pl.position.y = basePlY + (plH0 * (syP - 1)) / 2;
+      pl.liq.scale.y = syP;
+      pl.liq.position.y = basePlY;
       drop.visible = on;
       if (on) drop.position.y = baseDropY + 1 - ((t * 1.6) % 1) * 12;
     };

@@ -514,3 +514,20 @@ Leia antes de desenhar o fluxo e de novo antes de entregar.
 7. Na tela: a ferramenta não cobre o alvo, o rótulo cabe, o mostrador some no fim.
 8. Os textos seguem a seção 9, e os valores de exemplo estão marcados.
 9. Anote a mudança no histórico do `DOCUMENTACAO.md`.
+
+## Um aparelho, um modelo
+
+Cada aparelho tem um modelo só, o mais refinado que houver, e ele vale para todos os ensaios, para a sala parada e para o estúdio. Antes de modelar, procure no catálogo. Se um ensaio novo precisar de algo melhor, melhore o modelo comum em vez de fazer outro: assim todos ganham.
+
+| Aparelho | Modelo |
+| :--- | :--- |
+| Bandejas, cubas e a bandeja de cápsulas | `REC.chapa` e `REC.alca`, em `models/recipientes.js`; com solo em relevo, `CO.bandeja` |
+| Cápsula de alumínio | `REC.capsulaNumerada`; sem número, `REC.capsula` (o mesmo perfil) |
+| Provetas de até 250 cm³ | `SED.corpoProveta`; pronta, `SED.proveta250`. `traco(v)` põe o traço vermelho onde o ensaio pede |
+| Proveta de 1.000 cm³, densímetro, banho | `SED.proveta`, `SED.densimetro`, `SED.banho` |
+| Pisseta | `REC.pisseta`. A água sai de `socket_bico`, na direção `userData.dir` |
+| Picnômetro, bomba, funil, béquer, dispersor, copo | `models/ensaios-car.js` |
+| Molde, colar, prato-base, soquete, extrator | `models/compactacao.js` |
+| Balanças | `balancas.bancada` e `balancas.plataforma` |
+
+As estações paradas (`models/world/`) usam esses mesmos modelos, pelo `deps(ctx)`.

@@ -16,7 +16,7 @@
     const pourer = SYS.pourer({ an: an, sc: sc, sound: cb.sound, toast: function (t, k) { hud.toast(t, k); }, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: regrab });
     function medir(h) {
       if (S.dose) return { label: 'Este ponto já tem a água', msg: 'A próxima dose é a do próximo ponto.' }; if (S.regou) return { label: 'Junte a água que já mediu' }; if (S.corpo) return { label: 'Desmanche o corpo de prova antes' }; const bom = alvo(); if (S.p250 >= bom - 2) return { label: 'Já está no traço', msg: 'Junte a água ao solo da bandeja.' };
-      return { label: 'Medir a água', go: function () { const p = sc.posOf(p250); pourer.open(SYS.jato(an, h, [p[0], p[1], p[2] + p250.lip + 0.4], { min: bom - 2, max: Math.min(248, bom + 45), lado: { dist: 50, desce: 12 }, rate: function () { const f = bom - S.p250; return f > 25 ? 48 : f > 0 ? 3 + f * 1.1 : 4; }, level: function () { return S.p250; }, add: function (v) { S.p250 += v; p250.ref.volume(S.p250); },
+      return { label: 'Medir a água', go: function () { const p = sc.posOf(p250); p250.ref.traco(bom); pourer.open(SYS.jato(an, h, [p[0], p[1], p[2] + p250.lip + 0.4], { min: bom - 2, max: Math.min(248, bom + 45), lado: { dist: 50, desce: 12 }, rate: function () { const f = bom - S.p250; return f > 25 ? 48 : f > 0 ? 3 + f * 1.1 : 4; }, level: function () { return S.p250; }, add: function (v) { S.p250 += v; p250.ref.volume(S.p250); },
         gauge: function (v) { return Object.assign(SYS.dose(v, bom - 2, bom + 4, num(v, 0) + ' cm³', v < bom - 2 ? 'Até o traço de ' + bom + ' cm³' : v <= bom + 4 ? 'No traço: solte' : 'Passou do traço'), { nivel: { v: v, alvo: bom, max: 250, cor: '#a9cdd3' } }); }, ok: function () {}, msg: { start: 'Segure o clique e solte no traço vermelho, em ' + bom + ' cm³.', below: 'Ainda não chegou ao traço. Segure o clique.', over: 'A proveta passou do traço.', empty: '' } })); } };
     }
     // a mão tampa a boca da proveta, e a água cai em gotas onde a pessoa passa
@@ -27,7 +27,7 @@
       return { label: 'Pingar a água no solo', go: function () { const s = S.solo; gotas.open({ tool: h, centro: [TR[0], TR[1], topo()], W: BD.W, D: BD.D, focus: vista('Juntar a água'), vazao: Math.max(13, S.p250 / 9), resta: function () { return S.p250; }, msg: { start: 'Segure o clique para pingar e passe por toda a bandeja.' },
         caiu: function (q, a, b) { q = Math.min(q, S.p250); S.p250 -= q; S.regou = true; S.vol += q; G.rega(a, b, q / s.md); s.w += q / s.md; s.wc += q / s.md; s.mist = 0; s.torrao = Math.min(0.5, s.torrao + q / 200); p250.ref.volume(S.p250); mostraSolo(); },
         gauge: function () { return { t: num(S.p250, 0) + ' cm³ na proveta', label: 'Cubra o solo todo, em gotas', k: S.vol / (S.vol + S.p250) }; },
-        fim: function () { if (S.p250 > 0.01) { if (S.regou) hud.toast('Ainda há água na proveta.', 'info'); return; } S.p250 = 0; p250.ref.volume(0); S.dose = true; S.regou = false; S.aguas.push(Math.round(S.vol)); S.vol = 0; hud.toast('Agora misture com as mãos: clique na bandeja.', 'info'); } }); } };
+        fim: function () { if (S.p250 > 0.01) { if (S.regou) hud.toast('Ainda há água na proveta.', 'info'); return; } S.p250 = 0; p250.ref.volume(0); p250.ref.traco(null); S.dose = true; S.regou = false; S.aguas.push(Math.round(S.vol)); S.vol = 0; hud.toast('Agora misture com as mãos: clique na bandeja.', 'info'); } }); } };
     }
 
     // ================================================= concha
@@ -67,7 +67,7 @@
       return { label: 'Tirar a ' + (c.amostras + 1) + 'ª amostra do centro', go: function () { mergulha(h, [TR[0] + (c.amostras ? 7 : -7), TR[1], topo() + 5.2], function () { carrega({ de: c.pt.n, w: c.w * (c.amostras ? 1.004 : 0.997), corpo: c }); cb.sound('pasta'); }, function () { regrab(h); }); } };
     }
     function depositada(cap, d) { d.corpo.amostras++; d.corpo.md = Math.max(0, d.corpo.md - cap.ms); d.corpo.pt.caps.push(cap); if (d.corpo.amostras < NORMA.amostras) hud.toast('Tire a segunda amostra, do centro da outra metade.', 'info'); }
-    function resetSolo() { giro = 0; G.enche(S.solo.w); conc.load = 0; conc.show(); carrega(null); p250.ref.volume(0); corpo.g.scale.set(1, 1, 1); tray.slots[0].it = null; mostraSolo(); }
+    function resetSolo() { giro = 0; G.enche(S.solo.w); conc.load = 0; conc.show(); carrega(null); p250.ref.volume(0); p250.ref.traco(null); corpo.g.scale.set(1, 1, 1); tray.slots[0].it = null; mostraSolo(); }
     return { tom: tom, mostraSolo: mostraSolo, alvo: alvo, soloPronto: soloPronto, pourer: pourer, trab: trab, medir: medir, juntar: juntar, encheConcha: encheConcha, naBandeja: naBandeja, gotas: gotas, maos: maos, acaoTray: acaoTray, tocaTray: tocaTray, tiraCorpo: tiraCorpo, campo: G, corpoPara: corpoPara, carrega: carrega, espatulaCorpo: espatulaCorpo, depositada: depositada, resetSolo: resetSolo };
   };
 })(this);
