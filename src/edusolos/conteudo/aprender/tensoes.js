@@ -17,7 +17,7 @@ export default {
     espaco: {
       id: '07-abertura',
       tipo: 'foto',
-      prop: '3 / 4',
+      prop: '4 / 3',
       desc: 'na Cidade do México, a boca de um poço antigo que hoje fica bem acima do chão, com degraus acrescentados em volta; ou a escadaria do Monumento à Independência, que precisou de degraus novos porque o terreno em volta afundou. Usar foto do Wikimedia Commons com autor e licença.',
     },
   },
