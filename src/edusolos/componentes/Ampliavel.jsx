@@ -168,8 +168,11 @@ function Janela({ titulo, prop, escala, fecha, children }) {
   );
 }
 
-/** Figura que abre em tela cheia ao toque, com um botão para quem usa teclado ou leitor de tela. */
-export function Ampliavel({ titulo, prop, escala = false, children }) {
+/**
+ * Figura que abre em tela cheia ao toque, com um botão para quem usa teclado ou leitor de tela.
+ * ampliada: o que a janela mostra, quando não é o mesmo da página (foto sem corte).
+ */
+export function Ampliavel({ titulo, prop, escala = false, ampliada, children }) {
   const [aberta, setAberta] = useState(false);
   const fecha = useCallback(() => setAberta(false), []);
   return (
@@ -188,7 +191,7 @@ export function Ampliavel({ titulo, prop, escala = false, children }) {
       </button>
       {aberta ? (
         <Janela titulo={titulo} prop={prop} escala={escala} fecha={fecha}>
-          {children}
+          {ampliada ?? children}
         </Janela>
       ) : null}
     </div>

@@ -140,7 +140,7 @@ export default {
                   prop: '4 / 3',
                   desc: 'amostra de laterita com concreções de ferro, sobre fundo neutro, com uma régua ou moeda para a escala.',
                 },
-                legenda: 'Amostra de laterita. Autor, fonte e licença.',
+                legenda: 'Amostra de laterita.',
               },
             ],
           },

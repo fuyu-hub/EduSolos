@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSUNTOS } from './aprenderAssuntos.js';
+import { FOTOS } from './aprenderFotos.js';
 import { ROTAS } from '../rotas.js';
 
 const CONTEUDO = import.meta.glob('../conteudo/aprender/*.js', { import: 'default', eager: true });
@@ -29,6 +30,16 @@ describe('conteúdo do Aprender', () => {
     const codigos = Object.values(CONTEUDO).flatMap(espacos).map((e) => e.id);
     expect(new Set(codigos).size).toBe(codigos.length);
     expect(codigos.length).toBe(410);
+  });
+
+  it('as fotos têm espaço, arquivo, texto alternativo e crédito completo', () => {
+    const lugares = Object.values(CONTEUDO).flatMap(espacos).filter((e) => e.tipo === 'foto').map((e) => e.id);
+    for (const [id, f] of Object.entries(FOTOS)) {
+      expect(lugares).toContain(id);
+      expect(existsSync('public/aprender/fotos/' + f.arquivo), id).toBe(true);
+      for (const k of ['alt', 'autor', 'licenca', 'fonte']) expect(f[k], id + ' ' + k).toBeTruthy();
+      if (f.licenca.startsWith('CC')) expect(f.licencaUrl, id).toMatch(/^https:\/\/creativecommons\.org\//);
+    }
   });
 
   it('toda ilustração tem o seu arquivo em public/aprender, na proporção certa', () => {

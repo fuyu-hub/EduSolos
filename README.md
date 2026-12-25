@@ -23,7 +23,7 @@ O EduSolos ajuda estudantes de Engenharia Civil a entender e calcular Mecânica 
 O app tem quatro modos:
 
 - **Início**: perguntas curtas com figuras para mexer (por exemplo, a inclinação de um talude ou a abertura de uma peneira).
-- **Aprender**: 14 tópicos em três partes (formação e caracterização, comportamento do solo, obras de terra), com texto, figuras e teste rápido. As fotos ainda estão em preparação.
+- **Aprender**: 14 tópicos em três partes (formação e caracterização, comportamento do solo, obras de terra), com texto, figuras e teste rápido. Parte das fotos ainda está em preparação.
 - **Calcular**: seis ferramentas com exemplos, dicas com a norma de cada campo, avisos de erro e gráficos que podem ser ampliados e baixados em PNG.
   - Índices físicos e limites de consistência
   - Granulometria (peneiramento e sedimentação, USCS e HRB)
