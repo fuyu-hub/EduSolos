@@ -17,7 +17,7 @@ ok(!ruins.length, S.lista().length + ' sons no nível pedido, sem estouro (pico 
 const faltam = new Set(), existe = function (n) { return !!S.CAT[n]; };
 Object.values(SOM.FEITA).forEach(function (m) { if (!existe('pousa_' + m)) faltam.add('pousa_' + m); }); Object.values(SOM.ATRITO).forEach(function (n) { if (!existe(n)) faltam.add(n); }); Object.values(SOM.APARELHO).forEach(function (a) { if (!existe(a[0])) faltam.add(a[0]); });
 ok(!faltam.size, 'peças, atritos e aparelhos têm som ' + [...faltam].join(', '));
-const semSom = new Set(); ['amo', 'tat', 'umi', 'pic', 'lim', 'pen'].forEach(function (id) { const I = jogo(id).sc.IT; Object.keys(I).forEach(function (k) { const s = I[k].snd || I[k].kind; if (!SOM.FEITA[s]) semSom.add(id + ':' + s); }); });
+const semSom = new Set(); ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed'].forEach(function (id) { const I = jogo(id).sc.IT; Object.keys(I).forEach(function (k) { const s = I[k].snd || I[k].kind; if (!SOM.FEITA[s]) semSom.add(id + ':' + s); }); });
 ok(!semSom.size, 'toda peça que se pega sabe de que é feita ' + [...semSom].join(', '));
 const casca = fs.readFileSync(path.join(RAIZ, 'engine/assay-shell.js'), 'utf8'), bloco = casca.slice(casca.indexOf('const SOUND = {'), casca.indexOf('function sound(')), nomes = new Set([...bloco.matchAll(/([a-zA-Z]+): function/g)].map(function (m) { return m[1]; }));
 const pedidos = new Set(), tipos = new Set();

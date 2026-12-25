@@ -90,6 +90,21 @@
       ],
       formula: 'Passa (%) = (Ms − retido acumulado) / Ms × 100'
     },
+    sed: {
+      title: 'ENSAIO 7: SEDIMENTAÇÃO',
+      sub: 'ABNT NBR 7181:2025',
+      lines: [
+        '1. Pesar uns 120 g do que passou em 2,0 mm',
+        '2. Juntar 125 cm³ de defloculante e misturar',
+        '3. Deixar 12 h em repouso',
+        '4. Dispersar por 15 min',
+        '5. Passar à proveta e completar 1.000 cm³',
+        '6. Igualar a temperatura e agitar por 1 min',
+        '7. Ler aos 30 s, 1 min e 2 min, sem tirar o densímetro',
+        '8. Ler de 4 min a 24 h e medir a temperatura'
+      ],
+      formula: 'd = √(1800 μ / (ρs − ρa) × z / t)'
+    },
     geral: {
       title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',

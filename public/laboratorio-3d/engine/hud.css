@@ -145,6 +145,9 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-read[hidden]{display:none}
 .ens-read>div{display:grid;justify-items:center;gap:14px;max-height:100%;overflow:auto;padding:22px 24px;border-radius:18px;background:#101a22;color:#f1f4fb}
 .ens-read h2{margin:0;font-size:19px;font-weight:600;text-align:center}
+/* leitura de haste: a barra se arrasta sobre o desenho */
+.ens-read .mo{position:relative;line-height:0}.ens-read p{margin:0;font-size:14px;color:rgba(241,244,251,.8);text-align:center}.ens-read p[hidden]{display:none}
+.ens-read .mo.haste{width:min(420px,74vw);cursor:ns-resize;touch-action:none}.ens-read .mo.haste svg{width:100%;height:auto;max-height:56vh}.ens-read p{max-width:420px;line-height:1.35}.ens-read p.longe{color:#ffc83d;font-weight:600}
 .ens-read .rd{display:flex;align-items:center;gap:8px}
 .ens-read output{min-width:128px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .ens-read button{min-height:44px;min-width:56px;padding:6px 12px;border:0;border-radius:11px;background:rgba(255,255,255,.12);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;cursor:pointer}
@@ -170,7 +173,8 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-gauge .g-tr{stroke:#5b9dff;stroke-width:4}
 .ens-gauge.ok .g-tr{stroke:#3ecf6e}.ens-gauge.ok b{color:#5ef296}
 .ens-gauge.alto .g-tr{stroke:#ff8a5c}.ens-gauge.alto b{color:#ffa17c}
-@media (max-width:760px){.ens-gauge{left:auto;right:10px}}
+.ens-gauge.esq{left:auto;right:calc(50% + 170px)}.ens-gauge.esq svg{width:252px;height:300px}.ens-gauge.esq b{font-size:22px}
+@media (max-width:760px){.ens-gauge{left:auto;right:10px}.ens-gauge.esq{right:auto;left:10px}.ens-gauge.esq svg{width:150px;height:178px}}
 /* mostrador discreto: uma linha embaixo, com uma barrinha que enche conforme chega ao ponto */
 .ens-dose{position:absolute;left:50%;bottom:calc(16px*var(--s) + 66px);transform:translateX(-50%);z-index:3;display:flex;align-items:baseline;gap:10px;padding:7px 16px;border-radius:12px;background:rgba(13,21,25,.84);color:#f1f4fb;white-space:nowrap;pointer-events:none}
 .ens-dose[hidden]{display:none}
@@ -414,4 +418,18 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-runi::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(4px);padding:5px 10px;border-radius:8px;background:rgba(13,21,25,.92);color:#f1f4fb;border:1px solid rgba(255,255,255,.14);font:500 12px/1.2 'Outfit',sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .ens-runi:hover::after,.ens-runi:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.ens-runi{display:none}}
+/* avançar a espera: aparece só quando a dica manda esperar */
+.ens-pula{position:absolute;left:calc(20px*var(--s) + 158px);bottom:calc(16px*var(--s));height:54px;display:flex;align-items:center;gap:9px;padding:0 12px 0 11px;border:0;border-radius:14px;background:#ffc83d;color:#14213d;box-shadow:0 4px 0 rgba(13,21,25,.28),0 6px 16px rgba(13,21,25,.18);font-family:'Outfit',sans-serif;text-align:left;cursor:pointer;animation:ensPula .5s ease-out}
+.ens-pula[hidden]{display:none}.ens-pula:hover{background:#ffd970;transform:translateY(-2px)}
+.ens-pula span{display:grid;line-height:1.15}.ens-pula b{font-size:15px;font-weight:700;white-space:nowrap}.ens-pula small{font-size:11.5px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ens-pula kbd{background:#14213d;color:#ffc83d}
+.quieto .ens-pula,.comcad .ens-pula{display:none}
+@keyframes ensPula{0%{opacity:0;transform:translateY(12px)}60%{transform:translateY(-4px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ens-pula{animation:none}}
+@media (max-width:1100px){.ens-pula small{display:none}}
+@media (max-width:760px){.ens-pula{left:84px;bottom:74px}}
+/* fim do ensaio: o caderno pede para conferir antes da conclusão */
+.ens-cad-fim{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid #dfe4ef;background:#fff3cf}
+.ens-cad-fim[hidden]{display:none}.ens-cad-fim p{margin:0;font-weight:600;font-size:14.5px;color:#14213d}
+.ens-cad-fim button{flex:none;min-height:42px;padding:6px 16px;border:0;border-radius:11px;background:#ffc83d;color:#14213d;font:700 14.5px 'Outfit',sans-serif;cursor:pointer}.ens-cad-fim button:hover{background:#ffb81c}
 .ens-m-vol{display:flex;align-items:center;gap:12px;min-height:36px;color:#f1f4fb;font:500 15px 'Outfit',sans-serif}.ens-m-vol input{flex:1;min-width:0;height:24px;accent-color:#2fae5b;cursor:pointer}

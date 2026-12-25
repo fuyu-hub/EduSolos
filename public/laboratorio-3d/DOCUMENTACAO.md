@@ -357,3 +357,22 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
 55. Versão 33 (24/12/2026), só na cópia de trabalho:
    - **Ensaio 5:** saiu a pesagem automática das cápsulas secas. Cada cápsula fica no prato até a pessoa tirar e devolver à bandeja, como no ensaio 6.
    - **Luvas térmicas** refeitas em `models/termicos.js` (`luva`, catálogo `luvas_termicas`): uma malha só, de uns 16 mil triângulos por mão, com costura acolchoada, bainha e a manga do jaleco. Ela se calcula uma vez, na entrada dos ensaios que usam. `it.luva` diz onde está a alça da peça.
+
+56. Versão 34 (24/12/2026), ensaio 7, sedimentação (só na cópia de trabalho):
+   - **Ensaio novo,** jogável da amostra à leitura de 24 h, na bancada de Caracterização, pela NBR 7181:2025. Processo em `ENSAIOS.md`.
+   - **Modelos** em `models/sedimentacao.js`: proveta de 1.000 cm³ com suspensão em faixas, densímetro com escala de verdade, banho com termostato, frasco de defloculante, proveta de 250 cm³, bagueta e suporte do termômetro.
+   - **Na engine:** `mergulho`, leitura de haste em `askReading`, `sh.emborca` (o ensaio 2 passou a usar) e despejo de líquido sem grãos em `pourTo`.
+   - **Gráfico do caderno:** eixo com 0,06 e 0,002, que antes saíam arredondados.
+   - **Solo:** campo `fina` na areia argilosa, com valores de exemplo.
+   - **Rascunhos** de compactação e CBR atualizados com as normas 7182, 9895 e DNIT 172.
+   - **Ao levar para o app:** incluir `models/sedimentacao.js` em `Laboratorio3D.jsx`.
+
+57. Versão 35 (25/12/2026), depois de jogar o ensaio 7 (só na cópia de trabalho):
+   - **Em todos os ensaios:** peças finas (espátula, cinzel, conta-gotas, termômetro, bagueta, densímetro) se pegam passando perto delas. O fundo dos vidros não tremula mais.
+   - **Despejo de frente** (`lado`, no `pourer`) e **nível ampliado** (`nivel`, no mostrador): defloculante e água na proveta.
+   - **Leitura da haste** refeita: barra de arrastar, também com a roda do mouse, as setas e os botões.
+   - **Ensaio 7:** a suspensão sobe barrenta desde o começo; o cronômetro começa quando a proveta pousa e espera por cada leitura; agitar cedo demais e voltar ao banho cedo demais são recusados com explicação.
+
+58. Versão 36 (25/12/2026), em todos os ensaios (só na cópia de trabalho):
+   - **Botão Avançar (tecla V),** ao lado do caderno e do correr: aparece quando a dica manda esperar 30 min ou mais e pula direto para o fim da espera, com a transição de sempre. O relógio (R) continua para escolher outro tempo.
+   - **Caderno antes da conclusão:** no fim do ensaio ele abre no gráfico, com o botão "Ver a conclusão". A janela de conclusão ganhou "Ver o caderno".

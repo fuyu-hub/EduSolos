@@ -36,7 +36,7 @@ let falhas = 0;
 function ok(certo, texto) { if (!certo) falhas++; console.log((certo ? 'ok     ' : 'FALHA  ') + texto); return !!certo; }
 process.on('exit', function (c) { if (falhas && !c) process.exitCode = 1; });
 
-const NOME = { amo: 'Amo', tat: 'Tat', umi: 'Umi', pic: 'Pic', lim: 'Lim', pen: 'Pen' };
+const NOME = { amo: 'Amo', tat: 'Tat', umi: 'Umi', pic: 'Pic', lim: 'Lim', pen: 'Pen', sed: 'Sed' };
 function valor(g) { return g ? parseFloat(String(g.t).replace(',', '.')) : NaN; }
 // quanto despejar, tirado do rótulo do mostrador
 const ALVO = [[/45 g/, 45], [/6 a 20/, 12], [/50 g/, 50], [/60 g/, 61], [/200 g/, 200]];
