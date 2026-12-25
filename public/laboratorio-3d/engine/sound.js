@@ -13,7 +13,7 @@
     capsula: 'aluminio_leve', pote: 'aluminio_leve', rec: 'aluminio_leve',
     fundo: 'latao', fundo2: 'latao', sieve: 'latao', tampa: 'latao', tampa_pen: 'latao',
     almofariz: 'porcelana_pesada', mao: 'porcelana_pesada', placa: 'porcelana', xicara: 'porcelana', pires: 'porcelana', porcelana: 'porcelana', ceramica: 'porcelana',
-    proveta: 'vidro_grosso', bequer: 'vidro_grosso', picnometro: 'vidro', vidro: 'vidro', funil: 'vidro', contagotas: 'vidro',
+    proveta: 'vidro_grosso', proveta1000: 'vidro_grosso', proveta250: 'vidro', densimetro: 'vidro', bagueta: 'vidro', frasco: 'vidro_grosso', bequer: 'vidro_grosso', picnometro: 'vidro', vidro: 'vidro', funil: 'vidro', contagotas: 'vidro',
     pisseta: 'plastico', alcool: 'plastico', garrafa_cafe: 'plastico', plast: 'plastico', escova_malha: 'madeira', fosforo: 'madeira', equipamento: 'equipamento',
     pano: 'pano', torrao: 'solo', punhado: 'solo', bola: 'solo'
   };
