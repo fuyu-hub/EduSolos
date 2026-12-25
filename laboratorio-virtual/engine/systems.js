@@ -12,6 +12,7 @@
 //   spatula    espátula dentro de um recipiente, mexendo em círculos sem salto
 //   ritmo      gesto que gira numa cadência: segurar acelera, soltar freia (ou motor ligado no clique)
 //   pilha      peças que encaixam umas sobre as outras e andam juntas
+//   mergulho   descer uma peça que flutua num líquido, segurando o clique (densímetro)
 //   vagas      peças que moram numa bandeja e vão junto com ela
 //   escova     escovar a malha de uma peneira, por baixo e por cima, segurando o clique
 //   enxague    lavar uma peça sob a torneira, até a água sair limpa
@@ -222,10 +223,12 @@
     function pose() { d.tool.g.rotation.set(0, d.yaw, -d.a); }
     function stopFlow() { an.hideStream(); sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
     function open(c) {
-      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), yaw = an.yawTo(p0, c.at), vw = c.view || [30, 12, 26];
+      // lado: vista de frente, com a ferramenta à direita do recipiente: { dist, desce (cm abaixo da boca para onde se olha) }
+      const h = c.tool, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), yaw = c.lado ? Math.PI : an.yawTo(p0, c.at), vw = c.view || [30, 12, 26];
       const base = [c.at[0] - c.reach * Math.cos(yaw), c.at[1] + c.reach * Math.sin(yaw), c.at[2] + c.lift];
       const vx = -Math.cos(yaw), vy = Math.sin(yaw);   // do alvo para a pessoa
-      o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + vx * vw[0] - vy * vw[1], c.at[1] + vy * vw[0] + vx * vw[1], c.at[2] + vw[2]], at: [c.at[0], c.at[1], c.at[2] + 3] });
+      if (c.lado) o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + 1, c.at[1] + c.lado.dist, c.at[2] - c.lado.desce + 7], at: [c.at[0] + 4, c.at[1], c.at[2] - c.lado.desce] });
+      else o.onFocus({ label: 'Segure o clique para despejar', eye: [c.at[0] + vx * vw[0] - vy * vw[1], c.at[1] + vy * vw[0] + vx * vw[1], c.at[2] + vw[2]], at: [c.at[0], c.at[1], c.at[2] + 3] });
       d = Object.assign({ yaw: yaw, base: base, a: 0, on: false, ready: false, t: 0, closing: false }, c);
       const me = d;
       an.anim(0.4, function (u) { an.carry(h, p0, q0, base, yaw, 0, an.sm(u), 3); }, function () {
@@ -526,6 +529,33 @@
     };
   }
 
+  // ---- mergulhar uma peça que flutua (densímetro), segurando o clique. o = { an, sc, onFocus, onGauge, onEnd(peça, flutuando), toast, sound }
+  // open({ tool, em: [x, y], boca (z acima da borda), flut (z em que ela flutua), focus, flutuou(cm afundados além da conta),
+  //        vive(dt) -> mostrador enquanto ela flutua, ou false para sair }). Soltar perto do ponto deixa flutuar; quem segura
+  // demais afunda a peça, e ela balança por mais tempo
+  function mergulho(o) {
+    const an = o.an, sc = o.sc, FOLGA = 1.8, FUNDO = 6; let d = null;
+    function poe(z) { sc.setPos(d.tool, d.em[0], d.em[1], z); d.tool.g.rotation.set(0, 0, 0); }
+    function fim() { const c = d; d = null; if (o.sound) o.sound('stop'); o.onGauge(null); o.onFocus(null); o.onEnd(c.tool, c.fase > 0); }
+    return {
+      open: function (c) { o.onFocus(c.focus); d = Object.assign({ fase: 0, z: c.boca, on: false, ready: false, t: 0, A: 0 }, c); const me = d; an.arcGlide(c.tool, [c.em[0], c.em[1], c.boca], [0, 0, 0], 0.5, function () { if (d !== me) return; me.ready = true; if (me.sair) fim(); else o.toast('Segure o clique para descer devagar e solte quando ele flutuar.', 'info'); }, 6); },
+      hold: function (on) { if (d) d.on = on; }, active: function () { return !!d; }, flutuando: function () { return !!d && d.fase === 2; },
+      close: function () { if (!d) return; if (!d.ready) { d.sair = true; return; } if (d.fase === 1) { d.fase = 2; poe(d.flut); d.flutuou(Math.max(0, d.A - 0.6)); } fim(); }, reset: function () { d = null; },
+      tick: function (dt) {
+        if (!d || !d.ready || !(dt > 0)) return; const c = d;
+        if (c.fase === 0) {
+          if (c.on) { c.z = Math.max(c.flut - FUNDO, c.z - dt * (c.z > c.flut + 5 ? 16 : 8)); if (!c.agua && c.z < c.nivel) { c.agua = true; if (o.sound) o.sound('gota'); } }
+          poe(c.z); const falta = c.z - c.flut; if (falta <= FOLGA && (!c.on || falta <= -FUNDO)) { c.fase = 1; c.t = 0; c.A = Math.max(0.35, Math.abs(falta)); c.s = falta < 0 ? -1 : 1; return; }
+          o.onGauge(falta > FOLGA ? { t: 'Descendo', label: 'Segure o clique', k: 1 - falta / (c.boca - c.flut) } : falta > -1.4 ? { t: 'Solte: ele flutua', label: '', k: 1, z: 'ok' } : { t: 'Fundo demais', label: 'Solte o clique', k: 1, z: 'alto' }); return;
+        }
+        if (c.fase === 1) { c.t += dt; const e = c.A * Math.exp(-c.t * 1.15); poe(c.flut + c.s * e * Math.cos(c.t * 6.4)); o.onGauge({ t: 'Balançando', label: 'Espere parar' }); if (e < 0.07) { c.fase = 2; poe(c.flut); c.flutuou(c.s < 0 ? c.A : 0); } return; }
+        const g = c.vive(dt); if (d !== c) return; if (g === false) fim(); else o.onGauge(g);
+      },
+      // muda a altura em que ela flutua (a densidade da água muda com o tempo)
+      nivela: function (z) { if (d && d.fase === 2) { d.flut = z; poe(z); } }
+    };
+  }
+
   // ---- pilha: peças que encaixam umas sobre as outras e andam juntas (peneiras, cilindros, células).
   // o = { an, sc, base, altura(peça) quanto ela sobe a pilha, encaixe (cm que entram na de baixo), som(peça) }
   // A de cima se pega sozinha; pela base vai a pilha toda. Cada peça empilhada fica com it.com = base
@@ -652,7 +682,7 @@
     const X = function (v) { return x0 + (L(v, o.x) - L(o.x.min, o.x)) / (L(o.x.max, o.x) - L(o.x.min, o.x)) * (x1 - x0); }, Y = function (v) { return y0 - (L(v, o.y) - L(o.y.min, o.y)) / (L(o.y.max, o.y) - L(o.y.min, o.y)) * (y0 - y1); };
     const f = function (v) { return v.toFixed(1); }, txt = function (x, y, t, a, x2) { return '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + a + '"' + (x2 || '') + '>' + t + '</text>'; };
     let h = '<svg class="cad-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.alt || o.y.t + ' por ' + o.x.t) + '">';
-    o.x.ticks.forEach(function (v) { h += '<path class="gd" d="M' + f(X(v)) + ' ' + y0 + 'V' + y1 + '"/>' + txt(X(v), y0 + 13, num(v, v % 1 ? 1 : 0), 'middle'); });
+    o.x.ticks.forEach(function (v) { h += '<path class="gd" d="M' + f(X(v)) + ' ' + y0 + 'V' + y1 + '"/>' + txt(X(v), y0 + 13, num(v, v % 1 ? (v < 0.01 ? 3 : v < 0.1 ? 2 : 1) : 0), 'middle'); });
     o.y.ticks.forEach(function (v) { h += '<path class="gd" d="M' + x0 + ' ' + f(Y(v)) + 'H' + x1 + '"/>' + txt(x0 - 5, Y(v) + 3.5, num(v, v % 1 ? 1 : 0), 'end'); });
     h += txt((x0 + x1) / 2, H - 4, o.x.t, 'middle') + txt(0, 0, o.y.t, 'middle', ' transform="translate(11 ' + f((y0 + y1) / 2) + ') rotate(-90)"');
     // liga: os pontos em ordem de x, unidos por retas (curva granulométrica)
@@ -702,5 +732,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);
