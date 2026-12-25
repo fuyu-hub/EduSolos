@@ -20,7 +20,7 @@
   function perfil(T, g, p, m, seg) { return mesh(T, g, new T.LatheGeometry(p.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 40), m); }
 
   // ---- proveta de 1.000 cm³. opt: { solo (material do sedimento), cor (cor da suspensão), clara: só água }
-  SED.proveta = function (d, g, opt) {
+  SED.proveta = function (d, g, opt) {   // parada: a suspensão numa cor só, sem o degradê, para a sala
     const T = d.T, o = opt || {}, D = DIM, vg = vidro(T), ve = vidro(T, 0.42);
     // pé sextavado de vidro grosso, parede com espessura, borda virada e bico
     semSombra(mesh(T, g, new T.CylinderGeometry(4.5, 4.9, 0.8, 6), ve, 0, 0.4, 0), 3);
@@ -51,7 +51,8 @@
       turva: function (f) { conc = f; topM.color.copy(f ? suM.color : agM.color); susp.visible = !!f && h > 0.05; pinta(); },
       fundo: function (cm) { if (!sed) return; sed.visible = cm > 0.03; if (cm > 0.03) { sed.scale.y = cm; sed.position.y = D.Y0 + cm / 2; } }
     };
-    api.nivel(0); api.fundo(0); return api;
+    if (o.parada) { topM.color.copy(suM.color); topM.opacity = 0.92; agM.color.copy(suM.color); agM.opacity = 0.86; }
+    api.nivel(0); api.fundo(0); if (o.parada) { api.nivel(D.H1); susp.visible = false; } return api;
   };
 
   // ---- densímetro de bulbo simétrico, graduado de 0,995 a 1,050. O traço L fica a queda(L) do meio do bulbo
@@ -100,15 +101,22 @@
 
   // ---- proveta de 250 cm³ (altura da água = volume / VCM)
   SED.VCM = 11.4;
+  // vidro de toda proveta de 250 cm³ do laboratório: pé sextavado, parede com espessura, borda virada, bico e graduação.
+  // o = { R (raio interno), H (borda), y0 (fundo da água), vcm (cm³ por cm de altura), pe: [raio em cima, embaixo, altura] }; traco(v) põe o traço vermelho em v
+  SED.corpoProveta = function (d, g, o) {
+    const T = d.T, R = o.R, H = o.H, y0 = o.y0, ve = vidro(T, 0.42), p = o.pe; semSombra(mesh(T, g, new T.CylinderGeometry(p[0], p[1], p[2], 6), ve, 0, p[2] / 2, 0), 3);
+    semSombra(perfil(T, g, [[p[0] * 0.84, p[2]], [R + 0.24, y0 + 0.1], [R + 0.18, y0 + 0.6], [R + 0.18, H - 0.5], [R + 0.45, H], [R + 0.1, H - 0.05], [R, H - 0.6], [R, y0], [0.01, y0 - 0.1]], vidro(T), 36), 4);
+    const bico = semSombra(mesh(T, g, new T.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), ve, R + 0.3, H, 0), 4); bico.scale.set(1.25, 0.8, 0.9);
+    const tx = canvasTex(T, 'grad250', 192, 1024, function (c, w, h) { c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#16356b'; c.font = 'bold 34px sans-serif'; c.textBaseline = 'middle'; for (let v = 10; v <= 250; v += 5) { const y = h - 8 - v / 250 * (h - 60), g5 = v % 50 === 0; c.lineWidth = g5 ? 5 : 2.6; c.beginPath(); c.moveTo(24, y); c.lineTo(g5 ? 84 : v % 10 ? 48 : 62, y); c.stroke(); if (g5) c.fillText(String(v), 100, y); } c.font = 'bold 26px sans-serif'; c.fillText('cm³', 100, 22); });
+    if (tx) { const hs = 250 / o.vcm / (1 - 60 / 1024), m = semSombra(mesh(T, g, new T.CylinderGeometry(R + 0.21, R + 0.21, hs, 20, 1, true, -0.7, 1.4), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })), 6); m.position.y = y0 - 8 / 1024 * hs + hs / 2; }
+    const tr = semSombra(mesh(T, g, new T.CylinderGeometry(R + 0.225, R + 0.225, 0.14, 16, 1, true, -0.6, 0.85), new T.MeshBasicMaterial({ color: 0xd5332a, side: T.DoubleSide })), 7); tr.visible = false; tr.position.y = y0;
+    return { traco: function (v) { tr.visible = v != null; if (v != null) tr.position.y = y0 + v / o.vcm; } };
+  };
   SED.proveta250 = function (d, g) {
-    const T = d.T, R = Math.sqrt(SED.VCM / Math.PI), H = 28, ve = vidro(T, 0.42);
-    semSombra(mesh(T, g, new T.CylinderGeometry(3.1, 3.4, 0.7, 6), ve, 0, 0.35, 0), 3);
-    semSombra(perfil(T, g, [[2.6, 0.7], [R + 0.22, 1.1], [R + 0.18, 1.6], [R + 0.18, H - 0.5], [R + 0.45, H], [R + 0.1, H - 0.05], [R, H - 0.6], [R, 1], [0.01, 0.9]], vidro(T), 32), 4);
-    const tx = canvasTex(T, 'grad250', 192, 1024, function (c, w, h) { c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#16356b'; c.font = 'bold 34px sans-serif'; c.textBaseline = 'middle'; for (let v = 10; v <= 250; v += 5) { const y = h - 8 - v / 250 * (h - 60), g5 = v % 50 === 0, um = v === 125; c.strokeStyle = um ? '#d5332a' : '#16356b'; c.lineWidth = um ? 7 : g5 ? 5 : 2.6; c.beginPath(); c.moveTo(24, y); c.lineTo(um ? 120 : g5 ? 84 : v % 10 ? 48 : 62, y); c.stroke(); if (g5) c.fillText(String(v), 100, y); } });
-    if (tx) { const hs = 250 / SED.VCM / (1 - 60 / 1024), m = semSombra(mesh(T, g, new T.CylinderGeometry(R + 0.21, R + 0.21, hs, 20, 1, true, -0.7, 1.4), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })), 6); m.position.y = 1 - 8 / 1024 * hs + hs / 2; }
+    const T = d.T, R = Math.sqrt(SED.VCM / Math.PI), H = 28, corpo = SED.corpoProveta(d, g, { R: R, H: H, y0: 1, vcm: SED.VCM, pe: [3.1, 3.4, 0.7] });
     const liq = semSombra(mesh(T, g, new T.CylinderGeometry(R - 0.03, R - 0.03, 1, 28), new T.MeshPhongMaterial({ color: 0xcfe7ea, transparent: true, opacity: 0.6, shininess: 140, specular: 0xffffff, depthWrite: false })), 1);
     function volume(v) { const h = v / SED.VCM; liq.visible = h > 0.05; liq.scale.y = Math.max(0.05, h); liq.position.y = 1 + h / 2; } volume(0);
-    return { g: g, volume: volume, H: H };
+    return { g: g, volume: volume, traco: corpo.traco, H: H };
   };
 
   // ---- bagueta de vidro, em pé, com as pontas arredondadas

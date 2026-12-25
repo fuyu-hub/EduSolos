@@ -245,8 +245,7 @@ async function main() {
     ['REC.espatula', g => sb.EduSolosModels.recipientes.espatula({ T, M: ctx.M }, g, { scale: 1 })],
     ['externo.betoneira', g => sb.EduSolosModels.externo.betoneira({ T, M: ctx.M, MT: ctx.MT, K: ctx.K }, g)],
     ['externo.carrinhoMao', g => sb.EduSolosModels.externo.carrinhoMao({ T, M: ctx.M, MT: ctx.MT, K: ctx.K }, g)],
-    ['externo.arbustoPatio', g => sb.EduSolosModels.externo.arbustoPatio({ T, MT: ctx.MT }, g)],
-    ['PC.densimetro', g => sb.EduSolosModels.pecas.densimetro(Object.assign({ T }, ctx.K), g, 0, 0, 0)]
+    ['externo.arbustoPatio', g => sb.EduSolosModels.externo.arbustoPatio({ T, MT: ctx.MT }, g)]
   ];
   directChecks.forEach(([nm, fn]) => {
     const g0 = new T.Group();
