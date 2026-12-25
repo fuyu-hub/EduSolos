@@ -509,8 +509,8 @@
       if (!g) return;
       if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
       const men = g.dy != null, fx = g.bands;
-      gS.style.display = men || fx || g.nivel || g.mapa ? '' : 'none';
-      gS.setAttribute('class', fx ? 'fx' : g.nivel || g.mapa ? 'fx so' : '');
+      gS.style.display = men || fx || g.nivel || g.mapa ? 'block' : 'none';
+      gS.setAttribute('class', fx ? 'fx' : g.nivel || g.mapa ? 'fx desenho' : '');
       if (g.nivel || g.mapa) { gX.innerHTML = g.mapa || nivelSvg(g.nivel, g.z); setText(gB, g.t); setText(gT, g.label || ''); elG.classList.toggle('ok', g.z === 'ok'); elG.classList.toggle('alto', g.z === 'alto'); return; }
       if (fx) {   // coluna em faixas: quanto mais grão em suspensão, mais escura; embaixo, o que já assentou
         const n = fx.length, hz = (172 - g.fundo) / n;
