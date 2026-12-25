@@ -15,4 +15,4 @@ for (let k = 0; !S.done && k < 15; k++) {
   const q = r.next(null, 0); if (t.naMao() !== q[1]) { if (t.naMao()) t.tecla('q'); t.mira(q[1]); t.clica(); }
   t.mira(q[2]); t.clica(2); if (r.session.active()) { t.aperta(); for (let n = 0; I.cap.solo < 60 && n < 400; n++) t.corre(0.016); t.solta(); t.corre(1.2); } t.corre(1);
 }
-t.corre(4); ok(S.done && t.resultado, 'termina pela dica: ' + (t.resultado && t.resultado.rows[0].join(' '))); t.reset(); ok(!t.S().done && I.cap.solo === 0, 'reinicia');
+t.fim(); ok(S.done && t.resultado, 'termina pela dica: ' + (t.resultado && t.resultado.rows[0].join(' '))); t.reset(); ok(!t.S().done && I.cap.solo === 0, 'reinicia');

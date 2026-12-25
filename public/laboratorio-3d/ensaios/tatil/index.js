@@ -6,17 +6,8 @@
   root.EduSolosEnsaioTat = function (o) {
     const T = o.T;
     let sh = null, LUPA = null, rubDx = 0, rubLast = 0, glowOn = null;
-    const _o = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _up = new T.Vector3();
+    const _o = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ');
 
-    // a proveta tampada na frente da câmera: gira em torno do meio até ficar de ponta-cabeça e volta
-    function shakePose(it, t) {
-      _e.setFromQuaternion(sh.sc.cam.quaternion, 'YXZ');
-      _q.setFromEuler(_e.set(0.04, _e.y, Math.PI * (1 - Math.cos(t * 4.5)) / 2, 'YXZ'));
-      it.g.quaternion.slerp(_q, 0.5);
-      _o.set(-Math.sin(t * 4.5) * 4.2, 2.5 + Math.sin(t * 9) * 3.5, -39).applyMatrix4(sh.sc.cam.matrixWorld);
-      _up.set(0, 17, 0).applyQuaternion(it.g.quaternion);   // a base é o pivô: desconta meia altura
-      it.g.position.lerp(_o.sub(_up), 0.5);
-    }
     // torrão na mira: brilho no próprio material
     function glow(tg) {
       const st = tg && tg.indexOf('tor:') === 0 ? sh.sc.ST[tg] : null, t = st && !sh.held() ? st.tor : null;
@@ -63,7 +54,7 @@
         agitar: {
           pose: true,
           start: function () { sh.rules.shakeStart(sh.held()); if (sh.SND) sh.SND.agua(1.2, 'agitar'); },
-          step: function (dt, h) { shakePose(sh.held(), h.t); },
+          step: function (dt, h) { sh.emborca(h.t, 17); },
           end: function (h) { sh.rules.shakeEnd(sh.held(), h.t - 0.2); }
         },
         apertar: {
