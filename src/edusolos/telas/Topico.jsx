@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Ampliavel } from '../componentes/Ampliavel.jsx';
 import { Foto, Ilustracao, Video } from '../componentes/Ilustracao.jsx';
 import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
+import { FOTOS } from '../logica/aprenderFotos.js';
 import { ROTAS } from '../rotas.js';
 import { NaoEncontrada } from './Apoio.jsx';
 import '../estilo/topico.css';
@@ -16,13 +17,42 @@ const GraficoAprender = lazy(() => import('../componentes/GraficoAprender.jsx').
 const rico = (texto) => texto.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t));
 
 /** Lugar de uma ilustração, animação, vídeo, gráfico ou foto. Tudo abre ampliado, menos o vídeo, que já tem tela cheia. */
-function Espaco({ titulo, ...espaco }) {
-  if (espaco.tipo === 'foto') return <Reservado {...espaco} />;
+function Espaco({ titulo, legendada = false, ...espaco }) {
+  if (espaco.tipo === 'foto') {
+    const foto = FOTOS[espaco.id];
+    return foto ? <Fotografia id={espaco.id} quadro={espaco.prop} titulo={titulo} legendada={legendada} foto={foto} /> : <Reservado {...espaco} />;
+  }
   if (espaco.tipo === 'video') return <Video {...espaco} />;
   return (
     <Ampliavel titulo={titulo} prop={espaco.prop} escala={espaco.tipo === 'grafico'}>
       <Desenho {...espaco} />
     </Ampliavel>
+  );
+}
+
+/** Foto com autor e licença. legendada: o título já aparece na legenda da figura. */
+function Fotografia({ id, quadro, titulo, legendada, foto }) {
+  const base = { id, arquivo: 'fotos/' + foto.arquivo, prop: foto.prop, desc: foto.alt };
+  return (
+    <div className="tp-foto">
+      <Ampliavel titulo={foto.titulo ?? titulo} prop={foto.prop} ampliada={<Foto {...base} />}>
+        <Foto {...base} quadro={quadro} pos={foto.pos} inteira={foto.inteira} />
+      </Ampliavel>
+      <p className="tp-cred">
+        {foto.titulo && !legendada ? foto.titulo + '. ' : null}
+        <a href={foto.fonte} target="_blank" rel="noreferrer">
+          Foto: {foto.autor}
+        </a>
+        {', '}
+        {foto.licencaUrl ? (
+          <a href={foto.licencaUrl} target="_blank" rel="noreferrer license">
+            {foto.licenca}
+          </a>
+        ) : (
+          foto.licenca
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -142,10 +172,12 @@ function Figura({ selo = 'Figura', titulo, legenda, grupo, vistas, espaco, itens
   );
 }
 
-function Item({ nome, legenda, espaco }) {
+function Item({ nome: previsto, legenda, espaco }) {
+  // a foto pode mostrar algo diferente do previsto no conteúdo
+  const nome = previsto && (FOTOS[espaco.id]?.titulo ?? previsto);
   return (
     <figure className="tp-item">
-      <Espaco {...espaco} titulo={nome ?? legenda ?? 'Figura'} />
+      <Espaco {...espaco} legendada={Boolean(previsto)} titulo={nome ?? legenda ?? 'Figura'} />
       {nome || legenda ? (
         <figcaption>
           {nome ? <strong>{nome}</strong> : null}

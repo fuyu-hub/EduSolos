@@ -77,8 +77,16 @@ export function Ilustracao({ id, prop, desc, animada = false }) {
   );
 }
 
-export const Foto = ({ id, arquivo, prop, desc }) => (
-  <img className="tp-ilu" data-espaco={id} src={BASE + arquivo} alt={frase(desc)} loading="lazy" style={{ aspectRatio: prop }} />
+/** quadro: proporção do espaço na página; sem ele, a imagem aparece inteira, como na janela ampliada. */
+export const Foto = ({ id, arquivo, prop, desc, quadro, pos, inteira = false }) => (
+  <img
+    className={'tp-ilu' + (inteira ? ' tp-inteira' : '')}
+    data-espaco={id}
+    src={BASE + arquivo}
+    alt={frase(desc)}
+    loading="lazy"
+    style={{ aspectRatio: quadro ?? prop, objectPosition: pos }}
+  />
 );
 
 export const Video = ({ id, arquivo, prop, desc }) => (

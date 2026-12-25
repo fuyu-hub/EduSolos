@@ -107,6 +107,14 @@
 .topico .tp-pausa { min-height: 44px; margin-top: 12px; padding: 0 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font-size: 16px; font-weight: 600; }
 .topico .tp-ver { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 17px; font-weight: 700; }
 
+/* Fotos: cortadas no quadro; ampliadas, aparecem inteiras */
+.topico .tp-foto { width: 100%; }
+.topico img.tp-ilu { object-fit: cover; }
+.topico img.tp-inteira { object-fit: contain; }
+.topico .tp-cred { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: var(--tx2); }
+.topico .tp-ab-img .tp-cred { padding: 8px 12px; border-radius: 12px; margin-top: 8px; background: #ffffffe6; color: #4a566e; }
+.topico .tp-ab-img .tp-cred a { color: #1d4fc4; }
+
 /* Foto que ainda não entrou */
 .topico .tp-espaco {
   width: 100%;
