@@ -43,30 +43,33 @@ const Padrao = () => (
 
 const Halo = { paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: 7, strokeLinejoin: 'round' };
 
+/** Sem escolhe, o desenho é só para ver: as camadas não viram botões. */
 export function PerfilSolo({ d, escolhe }) {
   if (!d || !d.cam.length) return null;
   const { x0, x1 } = d;
   const meio = (x0 + x1) / 2;
   return (
-    <svg viewBox={`0 0 ${d.W} ${d.H}`} role="group" aria-label={d.alt} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px', background: '#ffffff' }}>
+    <svg viewBox={`0 0 ${d.W} ${d.H}`} role={escolhe ? 'group' : 'img'} aria-label={d.alt} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px', background: '#ffffff' }}>
       <Padrao />
       <rect x="0" y="0" width={d.W} height={d.H} fill="#ffffff" />
       {d.cam.map((c) => (
         <g
           key={c.i}
-          className="pfc"
-          role="button"
-          tabIndex={0}
-          aria-label={c.ed}
-          aria-pressed={c.sel}
-          onClick={() => escolhe(c.i)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              escolhe(c.i);
-            }
-          }}
-          style={{ cursor: 'pointer', outline: 'none' }}
+          className={escolhe ? 'pfc' : undefined}
+          {...(escolhe && {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': c.ed,
+            'aria-pressed': c.sel,
+            onClick: () => escolhe(c.i),
+            onKeyDown: (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                escolhe(c.i);
+              }
+            },
+            style: { cursor: 'pointer', outline: 'none' },
+          })}
         >
           <rect x={x0} y={c.ya} width={x1 - x0} height={c.px} fill="#ffffff" />
           <rect x={x0} y={c.ya} width={x1 - x0} height={c.px} fill={`url(#pf-${c.tipo})`} opacity="0.55" />

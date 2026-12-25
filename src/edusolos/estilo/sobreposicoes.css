@@ -452,13 +452,33 @@
   display: flex;
   justify-content: center;
 }
+.edusolos-app .gc-amp .gf-claro {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
 .edusolos-app .gc-amp .gf-claro > svg {
+  flex: 1 1 auto;
+  min-height: 0;
   height: 100%;
   width: auto;
   max-width: 100%;
 }
-.edusolos-app .gc-ext.gc-amp .so-g {
-  grid-template-columns: minmax(0, 1fr) 440px minmax(0, 1fr) !important;
+/* No celular em pé a figura inteira na largura deixa o texto ilegível:
+   ampliada, ela ganha largura fixa e a janela rola para o lado. */
+@media (max-width: 600px) {
+  .edusolos-app .gc-amp .gf-claro {
+    display: block;
+    height: auto;
+  }
+  .edusolos-app .gc-amp .gf-claro > svg {
+    width: 760px !important;
+    max-width: none;
+    height: auto;
+  }
+  .edusolos-app .gc-amp .gf-claro > ul {
+    margin-top: 10px;
+  }
 }
 .edusolos-app .gc-ext.gc-amp {
   justify-content: flex-start;

@@ -94,7 +94,7 @@ export class AprenderIndices extends Component {
     const D = IDX[s.idx],
       usa = new Set([...D[3][0], ...D[4][0]]),
       K = 96;
-    const bloco = (k, v, m, ht) => ({
+    const bloco = (k, v, m) => ({
       k,
       h: (v * K).toFixed(1),
       cor: COR[k],

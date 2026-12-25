@@ -163,7 +163,7 @@ class IndicesLimitesBase extends Component {
       ys = 12 + H * (1 - ks),
       yw = ys - H * kw;
     const c = [(12 + yw) / 2, (yw + ys) / 2, (ys + 250) / 2];
-    const gap = 52;
+    const gap = 56; // rótulos de duas linhas nunca se encostam, mesmo com uma fase muito fina
     if (c[2] > 228) c[2] = 228;
     if (c[1] > c[2] - gap) c[1] = c[2] - gap;
     if (c[0] > c[1] - gap) c[0] = c[1] - gap;
@@ -591,7 +591,8 @@ class IndicesLimitesBase extends Component {
       temw: w !== null,
       w: q(w || 0),
       wt: w !== null ? 'Umidade: ' + fm(w) + '%' : '',
-      tw: wp < 0.12 ? '-12%' : wp > 0.86 ? '-88%' : '-50%',
+      // perto das pontas o selo cresce para dentro da barra, para não sair do cartão (no celular ele tem ~140 px)
+      tw: wp < 0.3 ? '-8%' : wp > 0.7 ? '-92%' : '-50%',
       alt: temRg ? 'LP ' + LP + '%, LL ' + LL + '%' + (w !== null ? ', umidade ' + fm(w) + '%' : '') : '',
       t: s.np
         ? 'Este solo não é plástico'
@@ -988,7 +989,7 @@ class IndicesLimitesBase extends Component {
                         </div>
                       </section>
                       <section
-                        className="gc-ext"
+                        className="gc-ext fase-c"
                         style={{
                           flex: '1 1 340px',
                           minWidth: '0',
@@ -1848,7 +1849,7 @@ class IndicesLimitesBase extends Component {
                           className="gx"
                           role="img"
                           aria-label={tela.gr?.alt}
-                          style={{ position: 'relative', flex: '1 0 290px', minHeight: '290px', margin: '6px 8px 46px 46px' }}
+                          style={{ position: 'relative', flex: '1 0 290px', minHeight: '290px', margin: '16px 8px 46px 46px' }}
                         >
                           <svg
                             viewBox="0 0 100 100"
@@ -3190,7 +3191,7 @@ class IndicesLimitesBase extends Component {
                                 className="gx"
                                 role="img"
                                 aria-label={tela.gr?.alt}
-                                style={{ position: 'relative', flex: '1 0 250px', minHeight: '250px', margin: '6px 8px 46px 46px' }}
+                                style={{ position: 'relative', flex: '1 0 250px', minHeight: '250px', margin: '16px 8px 46px 46px' }}
                               >
                                 <svg
                                   viewBox="0 0 100 100"

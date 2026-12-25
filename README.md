@@ -1,13 +1,11 @@
-> **Documento em revisão (dez/2026).** A descrição técnica abaixo é do app antigo e será reescrita ao fim da Fase 1. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
-
 <p align="center">
-  <img src="./public/favicon.svg" alt="EduSolos Logo" width="100" />
+  <img src="./public/favicon.svg" alt="Logo do EduSolos" width="100" />
 </p>
 
 <h1 align="center">EduSolos</h1>
 
 <p align="center">
-  <strong>Plataforma educacional para análise e aprendizado em Engenharia Geotécnica.</strong>
+  <strong>Plataforma educacional de Mecânica dos Solos: aprender, calcular e ensaiar.</strong>
 </p>
 
 <p align="center">
@@ -18,87 +16,59 @@
 
 ---
 
-## Visão Geral
+## O que é
 
-<div align="justify">
-O <strong>EduSolos</strong> é uma plataforma digital desenvolvida para auxiliar estudantes, professores e profissionais de Engenharia Civil e Geotecnia na realização de cálculos e análises de Mecânica dos Solos. O projeto combina rigor técnico-científico com uma interface moderna e intuitiva, visando otimizar o fluxo de trabalho acadêmico e profissional.
-</div>
+O EduSolos ajuda estudantes de Engenharia Civil a entender e calcular Mecânica dos Solos, com base nas normas da ABNT. Tudo roda no navegador: nenhum dado sai do computador de quem usa.
 
-<div align="justify">
-Fundamentado nas normas da Associação Brasileira de Normas Técnicas (ABNT) e nas principais bibliografias da área, o sistema garante precisão na obtenção de resultados e na geração de representações gráficas fundamentais para a prática geotécnica.
-</div>
+O app tem quatro modos:
 
-## Principais Funcionalidades
+- **Início**: perguntas curtas com figuras para mexer (por exemplo, a inclinação de um talude ou a abertura de uma peneira).
+- **Aprender**: 14 tópicos em três partes (formação e caracterização, comportamento do solo, obras de terra), com texto, figuras e teste rápido. As fotos ainda estão em preparação.
+- **Calcular**: seis ferramentas com exemplos, dicas com a norma de cada campo, avisos de erro e gráficos que podem ser ampliados e baixados em PNG.
+  - Índices físicos e limites de consistência
+  - Granulometria (peneiramento e sedimentação, USCS e HRB)
+  - Compactação
+  - Tensões geostáticas
+  - Acréscimo de tensões
+  - Recalque por adensamento
+- **Ensaiar**: laboratório em 3D, em primeira pessoa. Os ensaios 1 a 6 estão prontos (amostragem, tátil-visual, umidade, massa específica dos sólidos, limites e peneiramento); os outros 10 estão em rascunho.
 
-Atualmente, o sistema dispõe dos seguintes módulos operacionais baseados em normas técnicas vigentes:
+O resultado é educacional e não deve ser usado em projeto sem a conferência de um profissional habilitado.
 
-- **Índices Físicos e Limites de Consistência**: Avaliação completa de relações entre fases (índice de vazios, porosidade, teor de umidade, grau de saturação) e determinação dos Limites de Atterberg (LL e LP). Inclui geração de diagrama de fases em tempo real.
-- **Granulometria**: Processamento de dados granulométricos com geração automática da curva de distribuição e extração de parâmetros como D10, D30, D60, Coeficiente de Uniformidade (Cu) e Curvatura (Cc).
-- **Compactação**: Ferramenta para análise de ensaios de compactação, permitindo a determinação da umidade ótima e do peso específico aparente seco máximo.
+## Rodar no computador
 
-### Expansões Planejadas
+Precisa do [Node.js](https://nodejs.org/) 18 ou mais novo.
 
-O projeto encontra-se em desenvolvimento contínuo, com implementações previstas para:
-- Tensões Geostáticas e Acréscimo de Tensões;
-- Recalque por Adensamento;
-- Resistência ao Cisalhamento.
+```bash
+npm install
+npm run dev        # abre em http://localhost:8080
+npm test           # confere as contas
+npm run lint       # padrão de código
+npm run build      # gera a versão de publicação em dist/
+```
 
-## Diferenciais Técnicos
+## Tecnologias
 
-<div align="justify">
-<ul>
-  <li><strong>Processamento Local:</strong> Todo o processamento de dados é executado no navegador do usuário, garantindo agilidade e privacidade das informações.</li>
-  <li><strong>Conformidade Normativa:</strong> Cálculos e procedimentos estruturados de acordo com as normas técnicas brasileiras vigentes.</li>
-  <li><strong>Ferramentas Didáticas:</strong> Inclusão de dados de exemplo para facilitar o aprendizado e familiarização com os módulos laboratoriais.</li>
-  <li><strong>Exportação de Resultados:</strong> Geração de relatórios e gráficos em alta qualidade, prontos para uso em trabalhos acadêmicos ou relatórios técnicos.</li>
-</ul>
-</div>
+React 18, React Router e Vite. As figuras e gráficos são SVG feitos à mão; a exportação em PNG usa `html-to-image`. O laboratório 3D usa Three.js r128 e fica em `public/laboratorio-3d/`. A lógica vai migrando de JavaScript para TypeScript aos poucos.
 
-## Tecnologias Utilizadas
+## Pastas
 
-A aplicação foi desenvolvida utilizando tecnologias modernas de desenvolvimento web:
+| Pasta | O que tem |
+|---|---|
+| `src/edusolos/` | O app: telas, componentes, contas e estilos. Veja [docs/arquitetura.md](./docs/arquitetura.md). |
+| `public/laboratorio-3d/` | O laboratório 3D (motor, ensaios, modelos e testes próprios). |
+| `docs/` | Guias do app, planejamento e histórico. Comece por [docs/README.md](./docs/README.md). |
+| `design/` | Material do Claude Design: imagens das telas, canvas, elementos e identidade visual. |
 
-- **Core**: React e TypeScript;
-- **Build System**: Vite;
-- **Estilização**: Tailwind CSS e Radix UI;
-- **Visualização de Dados**: Recharts;
-- **Exportação**: jsPDF e html2canvas.
+## Contribuir
 
-## Execução Local
-
-Para executar o projeto em ambiente de desenvolvimento, certifique-se de possuir o [Node.js](https://nodejs.org/) (versão 18 ou superior) instalado.
-
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/[seu-usuario]/edusolos.git
-   ```
-
-2. Acesse o diretório do projeto:
-   ```bash
-   cd edusolos
-   ```
-
-3. Instale as dependências:
-   ```bash
-   npm install
-   ```
-
-4. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   ```
-
-5. Acesse a aplicação em: `http://localhost:5173`
-
-## Contribuição
-
-Interessados em contribuir com o desenvolvimento do EduSolos devem consultar o guia detalhado em [CONTRIBUTING.md](./CONTRIBUTING.md).
+Veja [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Licença
 
-Este projeto está licenciado sob a **PolyForm Noncommercial 1.0.0**. Consulte o arquivo [LICENSE](./LICENSE) para mais detalhes sobre os termos de uso.
+**PolyForm Noncommercial 1.0.0**. Veja [LICENSE](./LICENSE).
 
 ---
 <p align="center">
-  Desenvolvido por <strong>Samuel Sousa Santos</strong>
+  Desenvolvido por <strong>Samuel Sousa Santos</strong> e <strong>Danilo Ferreira da Silva</strong>, alunos de Engenharia Civil da UFCA.
 </p>

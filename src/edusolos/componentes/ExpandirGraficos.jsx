@@ -18,9 +18,20 @@ export function ExpandirGraficos() {
     let quadro = 0;
     const equipa = () => {
       quadro = 0;
+      // O cartão pode ter sido equipado antes de a tela desenhar o próprio "Baixar gráfico"
+      // (por exemplo, a carta só ganha o botão quando há ponto). Aí o botão extra sai.
+      document.querySelectorAll('.edusolos-app .gc.gc-solto').forEach((card) => {
+        const proprio = [...card.querySelectorAll('button')].find((b) => !b.classList.contains('gc-exp') && /^Baixar/.test(b.textContent.trim()));
+        const grupo = card.querySelector(':scope > .gc-grupo');
+        if (!proprio || !grupo) return;
+        const amplia = grupo.querySelector('[data-acao="ampliar"]');
+        if (amplia) proprio.parentNode.insertBefore(amplia, proprio);
+        grupo.remove();
+        card.classList.remove('gc-solto');
+      });
       document.querySelectorAll('.edusolos-app .gc:not([data-exp]), .edusolos-app .gc-ext:not([data-exp])').forEach((card) => {
         card.dataset.exp = '1';
-        const baixar = [...card.querySelectorAll('button')].find((b) => /^Baixar/.test(b.textContent.trim()));
+        const baixar = [...card.querySelectorAll('button')].find((b) => !b.classList.contains('gc-exp') && /^Baixar/.test(b.textContent.trim()));
         const amplia = document.createElement('button');
         amplia.type = 'button';
         amplia.className = 'gc-exp';

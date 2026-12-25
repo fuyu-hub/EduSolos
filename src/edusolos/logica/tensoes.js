@@ -306,7 +306,7 @@ export function grafico(P, T, ver) {
   for (let i = 0; xa + i * sx <= xb + 1e-9; i++) xv.push(xa + i * sx);
   for (let i = 0; i * sy <= H + 1e-9; i++) yv.push(i * sy);
   if (H - yv[yv.length - 1] > sy * 0.35) yv.push(H);
-  const lin = on.map(([k, n, c, d]) => ({
+  const lin = on.map(([k, , c, d]) => ({
     d: T.pts
       .filter((p) => p[k] !== null)
       .map((p, i) => (i ? 'L' : 'M') + X(p[k]).toFixed(2) + ' ' + Y(p.z).toFixed(2))
@@ -333,7 +333,7 @@ export function grafico(P, T, ver) {
         .join(''),
     zero: xa < 0 ? 'M' + X(0).toFixed(2) + ' 0V100' : '',
     aguas: P.ar.na !== null && P.ar.na <= H ? [{ y: pc(Y(P.ar.na)) }] : [],
-    alt: 'Gráfico das tensões até ' + f1(H) + ' m: ' + on.map(([k, n]) => n).join(', '),
+    alt: 'Gráfico das tensões até ' + f1(H) + ' m: ' + on.map(([, n]) => n).join(', '),
   };
 }
 export function inicio(p) {
@@ -364,9 +364,12 @@ export function desenhoSvg(P, sel) {
   const H = P.H,
     alt = Math.max(260, Math.min(400, 24 * H + 110)),
     Y = (z) => VB.y0 + (H > 0 ? (z / H) * alt : 0);
+  // faixas onde o texto das camadas não entra: a linha d'água com o rótulo "NA" e as linhas piezométricas
   const proibido = [];
-  // a linha d'água e a franja ficam por baixo do texto, que tem contorno branco
-  
+  if (P.ar.na !== null && P.ar.na <= H) proibido.push([Y(P.ar.na) - 28, Y(P.ar.na) + 22]);
+  P.cam.forEach((c) => {
+    if (c.conf && c.pz !== null && c.pz <= H) proibido.push([Y(c.pz) - 28, Y(c.pz) + 8]);
+  });
   const livre = (a, b) => !proibido.some(([u, v]) => a < v && b > u);
   const cam = P.cam.map((c) => {
     const ya = Y(c.z0),

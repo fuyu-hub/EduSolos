@@ -608,7 +608,7 @@ class AcrescimoBase extends Component {
                             position: 'absolute',
                             left: '10px',
                             top: '50%',
-                            transform: 'translateY(4px)',
+                            transform: 'translateY(19px)', // abaixo dos marcadores (34 px), que ficam centrados na linha
                             fontSize: '14px',
                             color: 'var(--tx2)',
                           }}
@@ -732,6 +732,7 @@ class AcrescimoBase extends Component {
                       role="group"
                       aria-label={tela.ds?.alt}
                       data-q="corte"
+                      className="ac-corte"
                       style={{
                         position: 'relative',
                         margin: '44px 4px 26px 34px',
@@ -778,6 +779,7 @@ class AcrescimoBase extends Component {
                       {(tela.ds?.rot || []).map((ro, i) => (
                         <span
                           key={i}
+                          className={i % 2 ? 'ac-rot ac-rot-par' : 'ac-rot'}
                           style={{
                             position: 'absolute',
                             left: ro.l,
@@ -908,6 +910,7 @@ class AcrescimoBase extends Component {
                           </button>
                           {pt.temV ? (
                             <span
+                              className="ac-val"
                               style={{
                                 position: 'absolute',
                                 left: pt.l,

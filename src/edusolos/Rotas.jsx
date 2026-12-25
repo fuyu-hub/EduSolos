@@ -4,11 +4,11 @@ import { Casca } from './componentes/Casca.jsx';
 import { PelaRota } from './componentes/PelaRota.jsx';
 import { ROTAS } from './rotas.js';
 import { Inicio } from './telas/Inicio.jsx';
-import { EmBreve, NaoEncontrada, Sobre } from './telas/Apoio.jsx';
+import { NaoEncontrada, Sobre } from './telas/Apoio.jsx';
 
 // cada tela é baixada só quando alguém a abre
 const Aprender = lazy(() => import('./telas/Aprender.jsx').then((m) => ({ default: m.Aprender })));
-const AprenderIndices = lazy(() => import('./telas/AprenderIndices.jsx').then((m) => ({ default: m.AprenderIndices })));
+const Topico = lazy(() => import('./telas/Topico.jsx').then((m) => ({ default: m.Topico })));
 const Calcular = lazy(() => import('./telas/Calcular.jsx').then((m) => ({ default: m.Calcular })));
 const Ensaiar = lazy(() => import('./telas/Ensaiar.jsx').then((m) => ({ default: m.Ensaiar })));
 const IndicesLimites = lazy(() => import('./telas/IndicesLimites.jsx').then((m) => ({ default: m.IndicesLimites })));
@@ -36,8 +36,7 @@ export const rotasEduSolos = [
   <Route key="casca" element={<Casca />}>
     {tela(ROTAS.inicio, Inicio, ['modelo'])}
     {tela(ROTAS.aprender, Aprender, ['parte'])}
-    {tela(ROTAS.aprenderIndices, AprenderIndices, ['parte'])}
-    <Route key="assunto" path="/aprender/:id" element={<EmBreve />} />
+    {tela(ROTAS.assunto(':id'), Topico)}
     <Route key="sobre" path={ROTAS.sobre} element={<Sobre />} />
     <Route key="nada" path="*" element={<NaoEncontrada />} />
     {tela(ROTAS.calcular, Calcular)}
