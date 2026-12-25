@@ -64,7 +64,7 @@ const formataX = (v) => {
  * - Grade vertical logarítmica fina + linhas de década pretas + limites das frações em vermelho
  * - Curva verde-escura contínua suave com pontos circulares
  */
-export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '', escuro: _escuro = false }) {
+export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '' }) {
   const escuro = false; // gráficos sempre no tema claro
   const validos = (curva || [])
     .filter((q) => q.d > 0 && q.d <= 100 && q.p !== null && q.p !== undefined)

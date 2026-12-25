@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ASSUNTOS } from '../logica/aprenderCenas.js';
-import { ASSUNTOS_PRONTOS, DESCRICAO_PADRAO, ROTAS } from '../rotas.js';
+import { Link } from 'react-router-dom';
+import { DESCRICAO_PADRAO, ROTAS } from '../rotas.js';
 import { AvisoDeUso, VERSAO_APP } from '../componentes/AvisoDeUso.jsx';
 import '../estilo/apoio.css';
 
@@ -33,23 +32,6 @@ export function Sobre() {
       <div className="rodape">
         <Link className="botao" to={ROTAS.inicio}>
           Voltar ao início
-        </Link>
-      </div>
-    </Pagina>
-  );
-}
-
-export function EmBreve() {
-  const { id } = useParams();
-  const a = ASSUNTOS.find((x) => x.id === id);
-  if (!a || ASSUNTOS_PRONTOS.includes(id)) return <NaoEncontrada />;
-  return (
-    <Pagina titulo={a.titulo + ', em breve'} descricao={'O assunto ' + a.titulo + ' do Aprender está em produção.'}>
-      <h1>{a.titulo}</h1>
-      <p>Este assunto ainda está sendo preparado. Volte em breve.</p>
-      <div className="rodape">
-        <Link className="botao" to={ROTAS.aprender}>
-          Voltar ao Aprender
         </Link>
       </div>
     </Pagina>

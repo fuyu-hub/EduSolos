@@ -29,7 +29,8 @@ Sugestões de novas funcionalidades ou melhorias de interface são bem-vindas. A
 1. Realize o **Fork** do repositório.
 2. Clone o seu fork localmente.
 3. Certifique-se de estar utilizando o Node.js 18+.
-4. Instale as dependências com `npm install`.
+4. Instale as dependências com `npm install` e rode com `npm run dev` (http://localhost:8080).
+5. Leia [docs/arquitetura.md](./docs/arquitetura.md) para saber onde fica cada coisa.
 
 ### Fluxo de Trabalho
 
@@ -38,17 +39,24 @@ Sugestões de novas funcionalidades ou melhorias de interface são bem-vindas. A
    - Correções: `fix/nome-do-bug`
    - Documentação: `docs/nome-da-melhoria`
 2. Realize as alterações seguindo os padrões de código do projeto.
-3. Antes de submeter, execute o linting: `npm run lint`.
+3. Antes de submeter, rode `npm test`, `npm run lint` e `npm run build`. Mexeu no laboratório 3D? Rode também `node testes/rodar.js` dentro de `public/laboratorio-3d/`.
 4. Faça o push para o seu fork e abra um **Pull Request** para a branch principal do repositório original.
 
 ## Padrões de Código
 
-### TypeScript e React
+### React, JavaScript e TypeScript
 
 - Utilize componentes funcionais e Hooks.
-- Mantenha a tipagem rigorosa de interfaces e propriedades.
-- Siga a nomenclatura: `PascalCase` para componentes e `camelCase` para funções e variáveis.
-- Utilize o ESLint e Prettier configurados no projeto para garantir a consistência da formatação.
+- Contas e regras ficam em `src/edusolos/logica/`, sem React, com teste em `contas.test.js`. Código novo de lógica pode vir em TypeScript; a migração do resto é gradual.
+- Nomes em português: `PascalCase` para componentes e `camelCase` para funções e variáveis.
+- Siga o ESLint configurado no projeto.
+
+### Regras de produto
+
+- Nenhuma tela mostra fórmulas nem como o resultado foi obtido.
+- Números com vírgula, texto de pelo menos 14 px e alvos de toque de pelo menos 44 px.
+- Nenhuma informação só por cor; respeite `prefers-reduced-motion`.
+- Exportação só de gráficos, em PNG.
 
 ### Commits
 

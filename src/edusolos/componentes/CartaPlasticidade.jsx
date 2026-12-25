@@ -51,7 +51,7 @@ const CORES = {
 const poly = (pts, X, Y) =>
   pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join(' ') + ' Z';
 
-export function zonaPlasticidade(LL, IP, np) {
+function zonaPlasticidade(LL, IP, np) {
   if (np || !tem(LL) || !tem(IP) || IP < 0) return null;
   const A = Math.max(0, linhaA(LL));
   if (LL >= 50) return IP >= A ? 'CH' : 'MH ou OH';
@@ -63,8 +63,9 @@ export function zonaPlasticidade(LL, IP, np) {
 /**
  * Carta de Plasticidade de Casagrande no estilo do app antigo (regiões coloridas CL, CH, ML/OL, MH/OH, CL-ML)
  * com a identidade visual nova (Outfit, vírgula, tema claro/escuro e exportação em PNG).
+ * sobe: afasta a etiqueta do ponto para cima, quando ela cobriria o nome de uma região.
  */
-export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false, falta = '' }) {
+export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) {
   const escuro = false; // gráficos sempre no tema claro
   const temPt = !np && tem(ll) && tem(ip) && ip >= 0;
   const xMax = temPt && ll > 100 ? Math.ceil((ll + 10) / 20) * 20 : 100;
@@ -208,7 +209,8 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
           <text x={X(31)} y={Y(24)} fontSize="22">
             CL
           </text>
-          <text x={X(Math.min(72, 50 + (xMax - 50) * 0.42))} y={Y(Math.min(yMax - 8, 46))} fontSize="22">
+          {/* CH no começo da região (LL 60), longe do rótulo da Linha A, que fica perto de LL 76 */}
+          <text x={X(60)} y={Y(Math.min(yMax - 8, 46))} fontSize="22">
             CH
           </text>
           <text x={X(37)} y={Y(8)} fontSize="15">
@@ -285,7 +287,7 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
             <line x1={px} y1={mt + ph} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
             <line x1={ml} y1={py} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
             <circle cx={px} cy={py} r="7.5" fill={pal.ponto} stroke={pal.pontoBorda} strokeWidth="3" />
-            <g transform={`translate(${dirEsq ? px - 12 : px + 12}, ${cima ? py + 22 : py - 12})`}>
+            <g transform={`translate(${dirEsq ? px - 12 : px + 12}, ${cima ? py + 22 : py - 12 - sobe})`}>
               <rect
                 x={dirEsq ? -156 : 0}
                 y="-15"

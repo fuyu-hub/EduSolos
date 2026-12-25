@@ -4,7 +4,6 @@ const N7181 = 'ABNT NBR 7181:2016 — Análise granulométrica';
 const N6459 = 'ABNT NBR 6459:2025 — Limite de liquidez';
 const N7180 = 'ABNT NBR 7180:2016 — Limite de plasticidade';
 const N7182 = 'ABNT NBR 7182:2016 — Ensaio de compactação';
-const N6457 = 'ABNT NBR 6457:2016 — Preparação e umidade';
 const N6122 = 'ABNT NBR 6122:2022 — Projeto de fundações';
 const N12007 = 'ABNT NBR 12007:2025 — Adensamento unidimensional';
 

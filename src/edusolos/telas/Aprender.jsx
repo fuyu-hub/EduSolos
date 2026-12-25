@@ -2,14 +2,10 @@ import { Component } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ROTAS } from '../rotas.js';
-import { ASSUNTOS, CENAS, FUNDO, PARTES } from '../logica/aprenderCenas.js';
+import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
+import { CENAS, FUNDO } from '../logica/aprenderCenas.js';
 import '../estilo/aprender.css';
 
-const ROTA_ASSUNTO = {
-  indices: ROTAS.aprenderIndices,
-  consistencia: ROTAS.aprenderIndices + '?parte=consist',
-};
-const rotaDe = (id) => ROTA_ASSUNTO[id] ?? ROTAS.assunto(id);
 const esticaSvg = (svg) => svg.replace('preserveAspectRatio="xMidYMax slice"', 'preserveAspectRatio="none"');
 const FUNDO_CHEIO = esticaSvg(FUNDO);
 const CENAS_CHEIAS = CENAS.map(esticaSvg);
@@ -17,7 +13,7 @@ const CENAS_CHEIAS = CENAS.map(esticaSvg);
 let jaAnimou = false;
 
 /**
- * Início do Aprender: 13 assuntos em três partes, com setas e abas embaixo.
+ * Início do Aprender: 14 tópicos em três partes, com setas e abas embaixo.
  * Prop opcional: parte (1, 2 ou 3), vinda do endereço /aprender?parte=2.
  */
 export class Aprender extends Component {
@@ -63,7 +59,7 @@ export class Aprender extends Component {
             <ul>
               {lista.map((a) => (
                 <li key={a.n}>
-                  <Link to={rotaDe(a.id)}>
+                  <Link to={ROTAS.assunto(a.id)}>
                     <span className="ap-n" aria-hidden="true">
                       {a.n}
                     </span>
@@ -102,7 +98,7 @@ export class Aprender extends Component {
                   {lista.map((a) => (
                     <Link
                       key={a.n}
-                      to={rotaDe(a.id)}
+                      to={ROTAS.assunto(a.id)}
                       className="tag ap-tag"
                       style={{ left: a.x + '%', top: a.y + '%', animationDelay: a.atraso + 's' }}
                     >

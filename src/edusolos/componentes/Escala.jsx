@@ -7,7 +7,7 @@ const MAX = 1.5;
 /** Abaixo disso (celular e tablet) o layout responsivo trabalha com a largura real, sem escala. */
 const SO_COMPUTADOR = 1000;
 
-export const fatorEscala = (largura) =>
+const fatorEscala = (largura) =>
   largura < SO_COMPUTADOR ? 1 : Math.min(MAX, Math.max(MIN, largura / BASE));
 
 /**

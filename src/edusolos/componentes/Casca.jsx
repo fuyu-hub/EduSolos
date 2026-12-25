@@ -19,7 +19,7 @@ const ROTAS_CALCULAR = new Set([
   ROTAS.recalque,
 ]);
 
-export function modoDaRota(pathname) {
+function modoDaRota(pathname) {
   if (pathname === ROTAS.inicio) return 'inicio';
   if (pathname === ROTAS.aprender || pathname.startsWith('/aprender/')) return 'aprender';
   if (pathname === ROTAS.ensaiar) return 'ensaiar';
