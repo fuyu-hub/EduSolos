@@ -130,6 +130,6 @@ if (parte === 'tudo') {
   ok(Math.abs(R.LL - so.LL) <= 1 && Math.abs(R.LP - so.LP) <= 1 && R.IP === R.LL - R.LP, 'LL ' + R.LL + ' (amostra ' + so.LL + '), LP ' + R.LP + ' (amostra ' + so.LP + '), IP ' + R.IP);
   ok(!r.issues().length, 'nada a rever ' + r.issues().join(' | '));
   const cad = t.sb.EduSolosLimNotebook.html(S, sc, r); ok(/cad-gr/.test(cad) && /LL = 32 %/.test(cad) && !/NaN|undefined/.test(cad), 'caderno com gráfico e resultado');
-  t.corre(4); ok(t.resultado && t.resultado.rows.length === 4, 'resumo: ' + (t.resultado && t.resultado.lead));
+  t.fim(); ok(t.resultado && t.resultado.rows.length === 4, 'resumo: ' + (t.resultado && t.resultado.lead));
   r.reset(); ok(!S.done && sc.CAPS.every(function (c) { return !c.de && c.com === I.band; }), 'recomeçar esvazia as cápsulas');
 }

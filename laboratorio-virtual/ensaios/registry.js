@@ -133,7 +133,15 @@
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
 
-  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen'];
+  register('sed', {
+    n: 'Sedimentação',
+    files: ['contas', 'scene', 'leituras', 'preparo', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/sedimentacao/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioSed',
+    // o que passou em 2,0 mm no ensaio 6; a parte fina da curva está em soil.js (fina)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed'];
   function nextOf(id) {
     const idx = ORDER.indexOf(id);
     if (idx < 0 || idx >= ORDER.length - 1) return null;

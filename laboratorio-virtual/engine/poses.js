@@ -56,6 +56,11 @@
     // ---- Ensaio 5: Limites (lim — NBR 6459 e NBR 7180:2025)
     cinzel:     { offset: [ 7,  -8, -36], rot: [1.27, -2.78, -1.57], label: 'Cinzel',                   assay: 'lim',   catId: 'cinzel_casagrande' },
     bola:       { offset: [ 7, -10, -30], rot: [0.15,  0.00,  0.00], label: 'Bolinha de solo (LP)',     assay: 'lim',   catId: 'bola_solo' },
+    proveta1000: { offset: [15, -34, -62], rot: [0.03, -0.15, 0.00], label: 'Proveta de 1.000 cm³', assay: 'sed', catId: 'proveta_1000' },
+    densimetro: { offset: [12, -24, -46], rot: [0.05, 0.00, 0.06], label: 'Densímetro', assay: 'sed', catId: 'densimetro' },
+    frasco:     { offset: [13, -19, -38], rot: [0.06, 0.00, 0.00], label: 'Frasco de defloculante', assay: 'sed', catId: 'frasco_defloculante' },
+    proveta250: { offset: [12, -22, -42], rot: [0.04, 0.00, 0.00], label: 'Proveta de 250 cm³', assay: 'sed', catId: 'proveta_250' },
+    bagueta:    { offset: [11, -17, -36], rot: [0.10, 0.00, 0.35], label: 'Bagueta de vidro', assay: 'sed', catId: 'bagueta' },
     escova_malha: { offset: [11, -11, -34], rot: [0.12,  1.40,  0.00], label: 'Escova de cerdas metálicas', assay: 'pen', catId: 'escova_peneira' },
     band_cap:   { offset: [ 6, -19, -50], rot: [0.10,  0.00,  0.00], label: 'Bandeja de cápsulas',      assay: 'lim',   catId: 'bandeja_capsulas' },
     termometro: { offset: [10, -14, -32], rot: [0.10,  0.00, -0.18], label: 'Termômetro (0,1 °C)',      assay: 'pic',   catId: 'termometro' }

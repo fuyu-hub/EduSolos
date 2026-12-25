@@ -333,6 +333,11 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Mostrador com a barrinha de quanto falta | `dose(valor, min, max, texto, rótulo)` |
 | Dica e seta juntas | `guide(IT, next)` |
 | Peças que encaixam umas sobre as outras e andam juntas | `pilha` |
+| Descer uma peça que flutua num líquido | `mergulho` |
+| Medir volume de frente, com o nível ampliado | `pourer` com `lado: { dist, desce }` e `gauge` com `nivel: { v, alvo, max, cor }` |
+| Ler uma haste graduada no menisco | `cb.onRead({ haste: true, ... })` |
+| Tampar e virar uma proveta na mão | `sh.emborca(t, meio, longe)`, num gesto de segurar |
+| Despejar um líquido de uma vez | `an.pourTo(h, alvo, { liquido: { color, radius, opacity } })` |
 | Lavar uma peça sob a torneira, com poça que turva | `enxague` |
 | Escovar a malha de uma peneira, por baixo e por cima, segurando o clique | `escova` |
 | Peças que moram numa bandeja e vão junto com ela | `vagas` |
@@ -461,6 +466,33 @@ O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por
 - Simulação própria para sozinha quando ninguém mexe, como a placa do ensaio 2.
 
 ## 15. Conferir antes de entregar
+
+### O que já foi corrigido em outros ensaios
+
+Leia antes de desenhar o fluxo e de novo antes de entregar.
+
+1. **Quem faz é a pessoa.** Ela põe, espera, lê e tira. Nada volta sozinho da balança, e nada de "pesar as outras" num clique.
+2. **Recipiente se pesa ou se zera vazio** antes de receber solo. Massa que já vem pronta é dita de onde veio.
+3. **Nada voa sozinho pela sala.** Depois de usada, a peça fica por perto. Solo e água suja só andam aparados por outra peça.
+4. **Ferramenta que se pega se usa.** Se ela só entra em animação, não deve ser pegável.
+5. **O gesto imita a técnica:** sentido do giro, onde a mão apoia, por cima ou por baixo.
+6. **Quantidade que importa se dosa segurando o clique,** e a vista não fecha antes do mínimo. Repetição sem valor didático é um clique.
+7. **Ordem prática:** encher tudo e depois pesar tudo. A primeira peça que se pega é a primeira que se usa, e a seta leva à próxima.
+8. **Equipamentos parecidos** têm cor, tamanho e placa diferentes.
+9. **Modelos contínuos,** não formas geométricas coladas. Água tem nível, turbidez e escoamento.
+10. **Peça solta** precisa caber inteira na bancada e continuar alcançável: atrás de vidro, atrás de outra peça, comprida.
+11. **Peças empilhadas na mão** não podem se atravessar, nem com outra em cima.
+12. **Nada repetido na bancada** (caderno, equipamento parado da sala), e nada na frente das setas.
+13. **Sem beco sem saída:** tirar, largar e devolver fora de hora, em qualquer ponto. O teste `teimoso` procura isso.
+14. **Peça fina** (menos de 4,6 cm) já tem folga na mira. O recipiente que a guarda deve valer por ela (`redirect`).
+15. **Vidro não encosta no tampo:** no mesmo plano, ele tremula. A casca já sobe meio milímetro.
+16. **Medir volume se vê de frente,** com o nível ampliado ao lado, e o líquido entra já com a cor dele.
+17. **Ensaio com hora marcada espera pela pessoa.** O relógio para antes do momento importante, e o lugar errado é recusado com explicação, não punido no fim.
+18. **Espera de meia hora ou mais** ganha sozinha o botão Avançar (V), se a dica começar com "Passe o tempo" ou "Passe uns" e `timeSugs` trouxer a espera.
+19. **O fim passa pelo caderno.** Ele abre no gráfico, ou no resultado, e a conclusão vem ao fechar. Ponha o resultado no fim do caderno.
+20. **Norma e prática separadas:** o que a norma não diz fica anotado como prática ou exemplo.
+
+### Passo a passo
 
 1. `node testes/rodar.js` termina com "Tudo certo". Leva menos de um minuto e não precisa de navegador. Para um ensaio novo:
    - ponha o nome em `NOME` (`testes/base.js`) e o id em `ENS` (`testes/rodar.js`);

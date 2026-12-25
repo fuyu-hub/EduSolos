@@ -26,7 +26,7 @@ class Elemento {
   setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k]; }
   // cada seletor devolve sempre o mesmo elemento; as janelas começam fechadas
   querySelector(s) {
-    if (!this.achados[s]) { const e = new Elemento(/button/.test(s) ? 'button' : 'div'); e.hidden = /menu$|intro$|ens-cad$|ens-tw$|ens-res$|ens-info|ens-held|ens-focus$/.test(s); this.achados[s] = e; }
+    if (!this.achados[s]) { const e = new Elemento(/button/.test(s) ? 'button' : 'div'); e.hidden = /menu$|intro$|ens-cad$|ens-tw$|ens-res$|ens-info|ens-held|ens-focus$|ens-pula$|ens-cad-fim$/.test(s); this.achados[s] = e; }
     return this.achados[s];
   }
   getBoundingClientRect() { return { left: 0, top: 0, width: 1280, height: 720 }; }
@@ -59,6 +59,8 @@ module.exports = function (id) {
   const e = sb.EduSolosAssays.create(id, { T: T, B: sb.buildLab, kit: base.ctx.K, bb: null, labOpt: {}, renderer: renderer, stage: new Elemento(), reduce: { matches: false } });
   const g = e._t, ui = g.hud.ui, t = { e: e, sb: sb, T: T, doc: doc, saiu: 0, IT: g.IT, ST: g.ST, sc: g.sc, r: g.rules, hud: g.hud, fps: g.fps, ok: base.ok, S: g.S, naMao: g.held, mao: g.hand, pega: g.grab, setOrder: g.setOrder, reset: g.reset, resultado: null };
   g.hud.showResult = function (r) { t.resultado = r; };
+  // fim do ensaio: o caderno abre sozinho, e a conclusão só vem quando ele fecha
+  t.fim = function () { t.corre(3); base.ok(t.hud.isCadOpen() && !t.resultado && !t.q('.ens-cad-fim').hidden, 'o caderno abre antes da conclusão'); t.tecla('c', 1); };
   t.q = function (s) { return ui.querySelector(s); };
   t.corre = function (s) {
     for (let k = 0; k < s; k += 0.016) {
@@ -81,7 +83,7 @@ module.exports = function (id) {
   t.rotulo = function () { const p = t.q('.fps-prompt'); return p.hidden ? '' : p.textContent; };
   t.dica = function () { return t.q('.ens-hint p').textContent; };
   t.mostrador = function () { return t.q('.ens-dose').hidden ? '' : t.q('.ens-dose b').textContent + ' | ' + t.q('.ens-dose span').textContent; };
-  t.noPonto = function () { return !t.q('.ens-dose').hidden && t.q('.ens-dose').classList.contains('ok'); };
+  t.noPonto = function () { return ['.ens-dose', '.ens-gauge'].some(function (s) { return !t.q(s).hidden && t.q(s).classList.contains('ok'); }); };
   t.pos = function (nome) { return t.sc.posOf(t.IT[nome]); };
   // onde está o holograma da peça encaixada, ou null
   t.holograma = function () {

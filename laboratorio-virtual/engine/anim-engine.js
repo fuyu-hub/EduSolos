@@ -230,8 +230,9 @@
             mid(); mid = null;
           }
           const from = isScoop ? [bx + hw * cosY, by - hw * sinY, bz - 1.5] : lipW(h);
-          grainsFlow(from, a, o.lot, k);
-          if (streamHost && o.lot) {
+          // liquido: { color, radius, opacity } despeja um filete, sem grãos
+          if (o.liquido) pourStream(from, a, k, o.liquido); else grainsFlow(from, a, o.lot, k);
+          if (streamHost && o.lot && !o.liquido) {
             pourStream(from, a, k, { color: isBowl ? '#8e5e46' : '#9c6c52', radius: isBowl ? 1.15 : 0.36, opacity: 0.78, arc: 1.4, solo: true });
           }
         }]
