@@ -535,11 +535,7 @@
     const W = o.w || 22, D = o.d || 18, H = o.h || 3.2;
     const mat = M.inoxD || M.steel;
 
-    P.bx(g, -W / 2, -D / 2, 0, W, D, 0.4, mat);
-    P.bx(g, -W / 2, -D / 2, 0.4, W, 0.45, H, mat);
-    P.bx(g, -W / 2, D / 2 - 0.45, 0.4, W, 0.45, H, mat);
-    P.bx(g, -W / 2, -D / 2, 0.4, 0.45, D, H, mat);
-    P.bx(g, W / 2 - 0.45, -D / 2, 0.4, 0.45, D, H, mat);
+    root.EduSolosModels.recipientes.chapa({ T: T, M: M }, g, { w: W, d: D, h: H + 0.4, piso: 0.4, r: 1.5, mat: mat });
 
     const soilMat = o.soilMat || MT.lam('#b37a4e');
     const soil = new T.Mesh(new T.BoxGeometry(W - 1.2, 1, D - 1.2).translate(0, 0.5, 0), soilMat);

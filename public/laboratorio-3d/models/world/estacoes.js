@@ -5,7 +5,6 @@
   if (!C) return;
 
   const CAT_PREP = 'World — Preparo & Caracterização';
-  const CAT_PECAS = 'Peças Separadas — Caracterização & Compactação';
   const CAT_MEC = 'World — Mecânica dos Solos & Campo';
 
   function seatFloor(T, g) {
@@ -48,64 +47,6 @@
       return { g: g };
     }
   });
-
-  // Peças individuais separadas das estações (reutilizáveis em ensaios futuros)
-  function kctx(ctx) { return Object.assign({ T: ctx.T }, ctx.K); }
-  const PC = root.EduSolosModels && root.EduSolosModels.pecas;
-  if (PC) {
-    C.register('peca_balao_500', {
-      name: 'Balão volumétrico 500 mL (picnômetro)', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.balaoVolumetrico(kctx(ctx), g, 0, 0, 0, { cheio: true, comRolha: true });
-        return { g: seatFloor(ctx.T, g) };
-      }
-    });
-    C.register('peca_balao_funil', {
-      name: 'Balão 500 mL com funil de enchimento', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.balaoVolumetrico(kctx(ctx), g, 0, 0, 0, { cheio: false, comFunil: true });
-        return { g: seatFloor(ctx.T, g) };
-      }
-    });
-    C.register('peca_densimetro', {
-      name: 'Densímetro ASTM 152H', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.densimetro(kctx(ctx), g, 0, 0, 0);
-        return { g: g };
-      }
-    });
-    C.register('peca_dispersor', {
-      name: 'Dispersor elétrico de alta rotação', cat: CAT_PECAS, animated: true,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        const r = PC.dispersor(kctx(ctx), g, 0, 0, 0);
-        const baseX = r.dsp.position.x;
-        return {
-          g: g,
-          animate: function (t) { r.dsp.position.x = baseX + Math.sin(t * 60) * 0.08; }
-        };
-      }
-    });
-    C.register('peca_molde_proctor', {
-      name: 'Molde Proctor (10 x 12,73 cm) com colarinho', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.moldeProctor(kctx(ctx), g, 0, 0, 0, { soil: true });
-        return { g: g };
-      }
-    });
-    C.register('peca_soquete_proctor', {
-      name: 'Soquete Proctor (2,5 kg) com tubo-guia', cat: CAT_PECAS,
-      build: function (ctx) {
-        const g = new ctx.T.Group();
-        PC.soqueteProctor(kctx(ctx), g, 0, 0, 0);
-        return { g: g };
-      }
-    });
-  }
 
   // Equipamentos de mecânica dos solos e ensaios de campo do world.js
   [

@@ -6,236 +6,30 @@
   'use strict';
   const EM = root.EduSolosModels = root.EduSolosModels || {};
   const ES = EM.estacoes = EM.estacoes || {};
-  const _carCache = {};
 
-  // ---- helpers de textura canvas reutilizáveis (funciona no browser e em Node/headless) ----
-  function makeCanvasTex(T, w, h, drawFn) {
-    if (typeof document === 'undefined' || !document.createElement) return null;
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const c = cv.getContext('2d');
-    if (!c) return null;
-    drawFn(c, w, h);
-    const tx = new T.CanvasTexture(cv);
-    if (T.sRGBEncoding) tx.encoding = T.sRGBEncoding;
-    tx.needsUpdate = true;
-    return tx;
+  // o que os modelos dos ensaios pedem, a partir do kit da sala. A sala usa os mesmos aparelhos dos ensaios
+  function deps(ctx) {
+    const T = ctx.T, MT = ctx.MT || root.EduSolosMats(T), M = ctx.M || MT.M, put = function (p, m, sh) { if (sh !== false) { m.castShadow = true; m.receiveShadow = true; } p.add(m); return m; }, lathe = function (p, pts, m, lx, ly, lz, seg) { return ctx.lathe(p, lx || 0, ly || 0, lz || 0, pts, m, seg); };
+    return { T: T, M: M, MT: MT, K: ctx, put: put, lathe: lathe, P: { bx: ctx.box, cyl: ctx.cyl, put: put, lathe: lathe } };
   }
-
-  function vacuumGaugeMat(T) {
-    if (_carCache.vacMat) return _carCache.vacMat;
-    const tx = makeCanvasTex(T, 256, 256, function (c, w, h) {
-      const cx = w / 2, cy = h / 2, R = 114;
-      c.fillStyle = '#f8f9fa';
-      c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
-      // arco vermelho de vácuo alto (-500 a -760 mmHg)
-      c.strokeStyle = '#c83228'; c.lineWidth = 10;
-      c.beginPath(); c.arc(cx, cy, R - 18, -0.35, 0.78); c.stroke();
-      // arco azul de faixa normal
-      c.strokeStyle = '#2563eb'; c.lineWidth = 6;
-      c.beginPath(); c.arc(cx, cy, R - 18, 2.35, -0.35 + Math.PI * 2); c.stroke();
-      // traços graduados (0 a -760 mmHg em 270°)
-      const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
-      for (let i = 0; i <= 38; i++) {
-        const f = i / 38, a = a0 + f * span;
-        const maj = (i % 5 === 0);
-        c.strokeStyle = '#18222c'; c.lineWidth = maj ? 3 : 1.4;
-        c.beginPath();
-        c.moveTo(cx + Math.cos(a) * (R - (maj ? 26 : 18)), cy + Math.sin(a) * (R - (maj ? 26 : 18)));
-        c.lineTo(cx + Math.cos(a) * (R - 8), cy + Math.sin(a) * (R - 8));
-        c.stroke();
-        if (maj && i <= 35) {
-          const val = -i * 20;
-          c.fillStyle = '#14213d'; c.font = 'bold 16px sans-serif';
-          c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText(String(val), cx + Math.cos(a) * (R - 44), cy + Math.sin(a) * (R - 44));
-        }
-      }
-      c.fillStyle = '#1e293b'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center';
-      c.fillText('VAC', cx, cy - 30);
-      c.fillStyle = '#475569'; c.font = 'bold 15px sans-serif';
-      c.fillText('mmHg', cx, cy + 52);
-    });
-    if (!tx) return new T.MeshLambertMaterial({ color: '#f8f9fa' });
-    tx.userData = { shared: true };
-    const m = new T.MeshLambertMaterial({ map: tx });
-    m.userData = { shared: true };
-    _carCache.vacMat = m;
-    return m;
-  }
-
-  function gradScaleTex(T, maxMl, step) {
-    const k = 'grad|' + maxMl + '|' + step;
-    if (_carCache[k]) return _carCache[k];
-    const tx = makeCanvasTex(T, 128, 512, function (c, w, h) {
-      c.clearRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(20, 33, 61, 0.85)';
-      c.fillStyle = 'rgba(20, 33, 61, 0.9)';
-      c.font = 'bold 18px sans-serif';
-      c.textAlign = 'left';
-      const n = Math.floor(maxMl / step);
-      for (let i = 1; i <= n; i++) {
-        const y = h - 24 - (i / n) * (h - 56);
-        const maj = (i % 2 === 0);
-        c.lineWidth = maj ? 3 : 1.6;
-        c.beginPath(); c.moveTo(8, y); c.lineTo(maj ? 44 : 28, y); c.stroke();
-        if (maj) c.fillText(String(i * step), 50, y + 6);
-      }
-      c.font = 'bold 16px sans-serif';
-      c.fillText('mL', 50, 26);
-    });
-    if (tx) {
-      tx.userData = { shared: true };
-      _carCache[k] = tx;
-    }
-    return tx;
-  }
+  function em(ctx, g, x, y, z) { const q = new ctx.T.Group(); q.position.set(x, z, y); g.add(q); return q; }
 
   // =========================================================================
   // 4. MASSA ESPECÍFICA DOS GRÃOS (pic) — Bomba de vácuo + 3 balões 500 mL
   // =========================================================================
   ES.pic = function (ctx, g, z) {
-    const T = ctx.T, box = ctx.box, cbox = ctx.cbox, cyl = ctx.cyl, cylX = ctx.cylX, cylY = ctx.cylY;
-    const rod = ctx.rod, hose = ctx.hose, sphere = ctx.sphere, lathe = ctx.lathe, pivot = ctx.pivot;
-    const wrapLabel = ctx.wrapLabel, labelMat = ctx.labelMat, pisseta = ctx.pisseta, termometro = ctx.termometro;
-    const mat = ctx.mat, V = ctx.V, STEEL = ctx.STEEL, STEEL2 = ctx.STEEL2, glassMat = ctx.glassMat;
-
-    const CREAM = '#e8e2d0', CREAM2 = '#d2c9b2', BRASS = '#c9a654', DARK = '#22272c';
-    const MTc = ctx.MT || (root.EduSolosMats ? root.EduSolosMats(T) : null);
-    const AMBER = MTc && MTc.lamShared ? MTc.lamShared('#d99e46', null, { transparent: true, opacity: 0.88 }) : new T.MeshLambertMaterial({ color: '#d99e46', transparent: true, opacity: 0.88 });
-    const SUSP = mat('#6a3920'), SUSP2 = mat('#a8754c');
-    const GL = MTc && MTc.lamShared ? MTc.lamShared('#f2fafd', null, { transparent: true, opacity: 0.18, depthWrite: false }) : new T.MeshLambertMaterial({ color: '#f2fafd', transparent: true, opacity: 0.18, depthWrite: false });
-    const OIL = MTc && MTc.lamShared ? MTc.lamShared('#c87d28', null, { transparent: true, opacity: 0.82 }) : new T.MeshLambertMaterial({ color: '#c87d28', transparent: true, opacity: 0.82 });
-    const vacFace = vacuumGaugeMat(T);
-
-    // ---- Bomba de vácuo ----
-    const bx = 56, by = 30;
-    // base de aço grafite + 4 pés de borracha antivibração
-    box(g, bx - 14.5, by - 8.2, z + 0.8, 29, 16.4, 1.2, DARK);
-    [[-12.5, -6.5], [12.5, -6.5], [-12.5, 6.5], [12.5, 6.5]].forEach(function (fp) {
-      cyl(g, bx + fp[0], by + fp[1], z, 1.3, 0.8, '#14171a', 12);
-    });
-    // suportes do motor
-    [bx - 9.5, bx - 1.5].forEach(function (fx) { cbox(g, fx, by, z + 2.0, 2.8, 9.2, 1.6, '#2e343a'); });
-    // carcaça cilíndrica do motor com 8 aletas de refrigeração
-    cylX(g, bx - 12.2, by, z + 8.0, 5.0, 13.6, CREAM, 28);
-    for (let i = 0; i < 8; i++) cylX(g, bx - 10.8 + i * 1.55, by, z + 8.0, 5.32, 0.36, CREAM2, 28);
-    // tampa traseira da ventoinha + grade
-    cylX(g, bx - 13.8, by, z + 8.0, 4.4, 1.6, '#8d969c', 22);
-    cylX(g, bx - 14.4, by, z + 8.0, 2.2, 0.6, '#4c545a', 16);
-    // caixa de ligação elétrica no topo do motor
-    cbox(g, bx - 5.5, by, z + 12.8, 5.4, 4.4, 2.2, '#3a4248');
-    // cabeçote de alumínio usinado + tampa superior com 4 parafusos allen
-    box(g, bx + 1.4, by - 6.2, z + 2.0, 9.8, 12.4, 10.4, '#b8c0c6');
-    box(g, bx + 1.1, by - 6.5, z + 12.4, 10.4, 13.0, 0.9, '#8c969d');
-    [[2.1, -5.4], [10.4, -5.4], [2.1, 5.4], [10.4, 5.4]].forEach(function (sc) {
-      cyl(g, bx + sc[0], by + sc[1], z + 13.3, 0.42, 0.35, '#2b3136', 8);
-    });
-    // visor circular de nível de óleo na frente do cabeçote
-    cylY(g, bx + 6.2, by + 6.1, z + 6.4, 2.3, 0.9, '#6e7880', 20);
-    cylY(g, bx + 6.2, by + 6.9, z + 6.4, 1.7, 0.35, OIL, 18);
-    cylY(g, bx + 6.2, by + 6.95, z + 5.7, 0.4, 0.4, '#e53e3e', 10);
-    // alça metálica de transporte sobre o conjunto
-    rod(g, [bx - 4, by, z + 15.0], [bx - 4, by, z + 18.2], 0.42, '#2b3136', 8);
-    rod(g, [bx + 6, by, z + 13.3], [bx + 6, by, z + 18.2], 0.42, '#2b3136', 8);
-    rod(g, [bx - 4, by, z + 18.2], [bx + 6, by, z + 18.2], 0.55, '#1d2226', 10);
-    // chave liga/desliga vermelha na base
-    cbox(g, bx - 11.2, by + 6.4, z + 2.0, 4.2, 2.5, 2.8, '#14181b');
-    cbox(g, bx - 11.2, by + 7.7, z + 3.4, 1.3, 0.5, 1.3, '#dc2626');
-
-    // coletor de latão + 2 vacuômetros graduados (0 a -760 mmHg)
-    box(g, bx + 2.4, by - 1.3, z + 13.3, 8.2, 2.6, 2.1, BRASS);
-    const vac = [];
-    [bx + 3.6, bx + 9.4].forEach(function (gx) {
-      rod(g, [gx, by, z + 15.4], [gx, by, z + 16.8], 0.52, BRASS, 10);
-      const r = 2.95, cz = z + 19.8;
-      cylY(g, gx, by - 0.9, cz, r, 1.3, STEEL, 26);
-      cylY(g, gx, by + 0.35, cz, r * 1.04, 0.25, '#8c969d', 26);
-      const faceM = new T.Mesh(new T.CircleGeometry(r * 0.9, 28), vacFace);
-      faceM.position.copy(V(gx, by + 0.45, cz));
-      g.add(faceM);
-      const pv = pivot(g, gx, by + 0.54, cz);
-      const nd = new T.Mesh(new T.BoxGeometry(0.14 * r, 0.72 * r, 0.06), mat('#d23a1c'));
-      nd.position.set(0, 0.28 * r, 0);
-      pv.add(nd);
-      const hub = new T.Mesh(new T.CircleGeometry(0.14 * r, 12), mat('#14213d'));
-      hub.position.z = 0.04;
-      pv.add(hub);
-      vac.push(pv);
-    });
-
-    // frasco coletor de umidade (kitasato/segurança) com tampa preta e tubos internos
-    cyl(g, bx + 17.2, by + 2, z, 3.0, 7.6, glassMat, 22);
-    cyl(g, bx + 17.2, by + 2, z + 0.2, 2.7, 1.4, new T.MeshLambertMaterial({ color: '#9ed2ec', transparent: true, opacity: 0.55 }), 20);
-    cyl(g, bx + 17.2, by + 2, z + 7.6, 3.1, 2.4, '#1d2226', 20);
-    rod(g, [bx + 16.4, by + 2, z + 2.2], [bx + 16.4, by + 2, z + 10.6], 0.26, glassMat, 8);
-    rod(g, [bx + 18.0, by + 2, z + 5.6], [bx + 18.0, by + 2, z + 10.6], 0.26, glassMat, 8);
-    hose(g, [[bx + 11.0, by + 2, z + 6.4], [bx + 14.2, by + 3.0, z + 8.5], [bx + 16.4, by + 2, z + 10.5]], 0.45, AMBER);
-
-    // ---- Pano de bancada sob os balões ----
-    box(g, 3.5, 49.5, z, 45, 29, 0.35, '#8c6139', false);
-    box(g, 4.2, 50.2, z + 0.35, 43.6, 27.6, 0.08, '#9e7045', false);
-
-    // ---- Balão volumétrico (picnômetro) de 500 mL ----
-    const lab500 = labelMat(['500 mL', '20 °C'], '#14213d', '#ffffff', 192, 96);
-    function balao(fx, fy, cheio, comRolha) {
-      const R = 5.05, hc = 5.45, pts = [];
-      for (let i = 0; i <= 14; i++) {
-        const a = -1.29 + (i / 14) * (1.29 + 1.33);
-        pts.push([R * Math.cos(a), hc + R * Math.sin(a)]);
-      }
-      const prof = [[0, 0.35]].concat(
-        pts.map(function (q, i) { return i === 0 ? [q[0], 0.35] : q; }),
-        [[1.15, 10.5], [1.15, 20.6], [1.48, 21.0], [1.48, 21.6], [1.12, 21.6]]
-      );
-      lathe(g, fx, fy, z, prof, GL, 30);
-      // traço de aferição (menisco) gravado no gargalo
-      cyl(g, fx, fy, z + 15.8, 1.21, 0.22, '#ffffff', 20, null, true);
-      // suspensão de solo dentro
-      const fill = cheio ? 13.8 : 6.5, liq = [[0, 0.5]];
-      pts.forEach(function (q) { if (q[1] <= Math.min(fill, 10.1) && q[1] > 0.5) liq.push([Math.max(q[0] * 0.9, 1.0), q[1]]); });
-      if (cheio) liq.push([1.0, fill], [0, fill]);
-      else liq.push([Math.sqrt(Math.max(0, R * R - Math.pow(fill - hc, 2))) * 0.9, fill], [0, fill]);
-      lathe(g, fx, fy, z, liq, cheio ? SUSP : SUSP2, 24);
-      wrapLabel(g, fx, fy, z + 4.3, 5.08, 2.9, 1.2, lab500);
-      if (comRolha) {
-        lathe(g, fx, fy, z + 20.2, [[0, 0], [1.05, 0], [1.58, 2.7], [0, 2.7]], '#b87638', 20);
-        cyl(g, fx, fy, z + 22.9, 0.52, 1.7, BRASS, 12);
-      }
-    }
-    const F1 = [16, 62], F2 = [36, 62];
-    balao(F1[0], F1[1], true, true);
-    balao(F2[0], F2[1], true, true);
-
-    // mangueira principal + divisor em Y de latão + 2 ramais
-    const yj = [26, 60, z + 42];
-    hose(g, [[bx + 6.5, by + 1.3, z + 15.4], [bx + 6, by + 3, z + 30], [bx - 4, by + 18, z + 47], [yj[0] + 4, yj[1], yj[2] + 3], [yj[0], yj[1], yj[2]]], 0.58, AMBER);
-    cyl(g, yj[0], yj[1], yj[2] - 2.3, 0.78, 2.8, BRASS, 12);
-    [F1, F2].forEach(function (f) {
-      hose(g, [[yj[0], yj[1], yj[2] - 2.2], [yj[0] + (f[0] - yj[0]) * 0.6, (yj[1] + f[1]) / 2, yj[2] - 4], [f[0], f[1], z + 32], [f[0], f[1], z + 24.5]], 0.52, AMBER);
-    });
-
-    // terceiro balão com funil de enchimento + pisseta + termômetro
-    balao(62, 72, false, false);
-    lathe(g, 62, 72, z + 20.2, [[0.55, 0], [0.72, 0], [0.72, 4.2], [5.25, 9.4], [5.55, 9.6], [5.32, 9.75], [0.55, 4.2]], '#f4f4f0', 28, true);
-    pisseta(g, 78, 60, z, -0.6);
-    termometro(g, 4, 82, z);
-
-    // bolhas subindo na desaeração
-    const bubbles = [];
-    for (let i = 0; i < 12; i++) {
-      const b = sphere(g, 0, 0, 0, 0.4, '#f3e8dc');
-      b.visible = false;
-      bubbles.push(b);
-    }
+    const T = ctx.T, V = ctx.V, CAR = root.EduSolosModels.car, d = deps(ctx), AMBER = d.MT.lamShared('#d99e46', null, { transparent: true, opacity: 0.88 }), BRASS = '#c9a654', bx = 56, by = 30;
+    const bomba = CAR.buildBombaVacuo(d, em(ctx, g, bx, by, z)); ctx.box(g, 3.5, 49.5, z, 45, 29, 0.35, '#8c6139', false);
+    // dois picnômetros na desaeração, ligados à bomba, e um terceiro com o funil
+    const F1 = [16, 62], F2 = [36, 62], BOCA = 26.5; [[F1, 'P-1'], [F2, 'P-2']].forEach(function (f) { const p = CAR.buildPicnometro(d, em(ctx, g, f[0][0], f[0][1], z + 0.35), { label: '20 °C · ' + f[1], demoSoil: true, demoLevel: 0.72, demoTurbid: true }); if (p.parts.bolhas) p.parts.bolhas.visible = false; p.parts.rolha.visible = true; });
+    const p3 = em(ctx, g, 62, 72, z); const q3 = CAR.buildPicnometro(d, p3, { label: '20 °C · P-3', demoSoil: true, demoLevel: 0.3, demoTurbid: true }); q3.parts.rolha.visible = false; if (q3.parts.bolhas) q3.parts.bolhas.visible = false; CAR.buildFunilVidro(d, em(ctx, g, 62, 72, z + BOCA - 5.9));
+    const yj = [26, 60, z + 44]; ctx.hose(g, [[bx + 18, by + 2, z + 11.2], [bx + 17, by + 6, z + 26], [bx - 2, by + 18, z + 48], [yj[0] + 4, yj[1], yj[2] + 3], yj], 0.5, AMBER); ctx.cyl(g, yj[0], yj[1], yj[2] - 2.3, 0.78, 2.8, BRASS, 12);
+    [F1, F2].forEach(function (f) { ctx.hose(g, [[yj[0], yj[1], yj[2] - 2.2], [yj[0] + (f[0] - yj[0]) * 0.6, (yj[1] + f[1]) / 2, yj[2] - 4], [f[0], f[1], z + 37], [f[0], f[1], z + 30.4]], 0.45, AMBER); });
+    ctx.pisseta(g, 78, 60, z, -0.6); ctx.termometro(g, 4, 82, z);
+    const bubbles = []; for (let i = 0; i < 12; i++) { const b = ctx.sphere(g, 0, 0, 0, 0.3, '#f3e8dc'); b.visible = false; bubbles.push(b); }
     return function (t, on) {
-      vac.forEach(function (v, i) { v.rotation.z = on ? -0.55 - (0.95 + Math.sin(t * 1.4 + i) * 0.22) * (i ? 0.85 : 1) : -0.55; });
-      bubbles.forEach(function (b, i) {
-        b.visible = !!on;
-        if (!on) return;
-        const f = i % 2 ? F2 : F1, ph = (t * 0.65 + i / 12) % 1, a = i * 2.1;
-        b.position.copy(V(f[0] + Math.cos(a) * 2.6 * (1 - ph), f[1] + Math.sin(a) * 2.6 * (1 - ph), z + 1.5 + ph * 7.5));
-      });
+      bomba.setKpa(on ? 88 + Math.sin(t * 1.4) * 2 : 0);
+      bubbles.forEach(function (b, i) { b.visible = !!on; if (!on) return; const f = i % 2 ? F2 : F1, ph = (t * 0.65 + i / 12) % 1, a = i * 2.1; b.position.copy(V(f[0] + Math.cos(a) * 2.6 * (1 - ph), f[1] + Math.sin(a) * 2.6 * (1 - ph), z + 1.8 + ph * 8)); });
     };
   };
 
@@ -273,120 +67,12 @@
   // 7. SEDIMENTAÇÃO (sed) — Banho-maria + 2 provetas 1000 mL + densímetro + dispersor
   // =========================================================================
   ES.sed = function (ctx, g, z) {
-    const T = ctx.T, box = ctx.box, cbox = ctx.cbox, cyl = ctx.cyl, cylX = ctx.cylX;
-    const rod = ctx.rod, hose = ctx.hose, sphere = ctx.sphere, pivot = ctx.pivot;
-    const displayX = ctx.displayX, cronometro = ctx.cronometro;
-    const STEEL = ctx.STEEL, STEEL2 = ctx.STEEL2, DARK = ctx.DARK, glassMat = ctx.glassMat, waterMat = ctx.waterMat, soilMat = ctx.soilMat;
-
-    const x = 180, y = 40;
-    const W = 50, D = 26, H = 26, x0 = x - W / 2, y0 = y - D / 2;
-    // pés de borracha + base de inox + resistência tubular no fundo
-    [[x0 + 3, y0 + 3], [x0 + W - 3, y0 + 3], [x0 + 3, y0 + D - 3], [x0 + W - 3, y0 + D - 3]].forEach(function (fp) {
-      cyl(g, fp[0], fp[1], z, 1.4, 0.6, '#1a2024', 10);
-    });
-    box(g, x0, y0, z + 0.6, W, D, 1.8, STEEL);
-    rod(g, [x0 + 4, y0 + 4, z + 3.0], [x0 + W - 4, y0 + 4, z + 3.0], 0.45, '#b87a4b', 8);
-    rod(g, [x0 + 4, y0 + D - 4, z + 3.0], [x0 + W - 4, y0 + D - 4, z + 3.0], 0.45, '#b87a4b', 8);
-
-    // textura graduada das provetas de 1000 mL
-    const pTex = gradScaleTex(T, 1000, 100);
-    const pScaleMat = pTex ? new T.MeshBasicMaterial({ map: pTex, transparent: true, side: T.DoubleSide, depthWrite: false }) : null;
-
-    let hyd = null;
-    [x0 + 15, x0 + 35].forEach(function (cx, i) {
-      // base hexagonal de vidro + suspensão + camada superior clarificada + corpo cilíndrico
-      cyl(g, cx, y, z + 2.4, 4.6, 1.2, glassMat, 6);
-      cyl(g, cx, y, z + 3.6, 2.95, 33.5, soilMat, 22);
-      cyl(g, cx, y, z + 37.1, 2.95, 6.2, '#cbe4f2', 22);
-      cyl(g, cx, y, z + 3.6, 3.25, 42.5, glassMat, 24);
-      cyl(g, cx, y, z + 45.8, 3.45, 0.45, glassMat, 24, null, true);
-      if (pScaleMat) {
-        const sc = new T.Mesh(new T.CylinderGeometry(3.32, 3.32, 38, 18, 1, true, -0.55, 1.1), pScaleMat);
-        sc.position.set(cx, z + 24.5, y);
-        g.add(sc);
-      }
-      if (i === 0) {
-        // densímetro ASTM 152H (lastro de chumbo + bulbo + haste graduada)
-        hyd = pivot(g, cx, y, z);
-        sphere(hyd, 0, 0, 23.6, 1.35, '#2b3136', 1.4);
-        cyl(hyd, 0, 0, 25.0, 1.55, 9.5, '#edf6fa', 16);
-        sphere(hyd, 0, 0, 30.0, 2.1, '#edf6fa', 2.0);
-        cyl(hyd, 0, 0, 35.0, 0.48, 18.5, '#f8fbfd', 10);
-        for (let k = 0; k < 8; k++) {
-          box(hyd, -0.52, 0.34, 40.5 + k * 1.45, 0.72, 0.16, 0.14, '#14213d', false);
-        }
-      }
-    });
-
-    // água + 4 paredes de vidro + cantoneiras metálicas estruturais
-    const wl = H - 3.8;
-    box(g, x0 + 0.5, y0 + 0.5, z + 2.4, W - 1, D - 1, wl - 2.4, waterMat, false);
-    box(g, x0, y0, z + 2.4, W, 0.35, H - 2.4, glassMat, false);
-    box(g, x0, y0 + D - 0.35, z + 2.4, W, 0.35, H - 2.4, glassMat, false);
-    box(g, x0, y0, z + 2.4, 0.35, D, H - 2.4, glassMat, false);
-    box(g, x0 + W - 0.35, y0, z + 2.4, 0.35, D, H - 2.4, glassMat, false);
-    [
-      [x0, y0, z + H - 0.8, W, 0.8, 0.8],
-      [x0, y0 + D - 0.8, z + H - 0.8, W, 0.8, 0.8],
-      [x0, y0, z + H - 0.8, 0.8, D, 0.8],
-      [x0 + W - 0.8, y0, z + H - 0.8, 0.8, D, 0.8],
-      [x0, y0, z + 2.4, 0.8, 0.8, H - 2.4],
-      [x0 + W - 0.8, y0, z + 2.4, 0.8, 0.8, H - 2.4],
-      [x0, y0 + D - 0.8, z + 2.4, 0.8, 0.8, H - 2.4],
-      [x0 + W - 0.8, y0 + D - 0.8, z + 2.4, 0.8, 0.8, H - 2.4]
-    ].forEach(function (b) { box(g, b[0], b[1], b[2], b[3], b[4], b[5], '#d0dae0', false); });
-
-    // controlador digital termostático (24,0 °C) + botões + LED + sonda de temperatura
-    box(g, x0 + W, y0 + 3.5, z + 0.6, 10.5, 15, 20.5, DARK);
-    box(g, x0 + W + 10.2, y0 + 4.5, z + 2.0, 0.4, 13, 17.5, '#1b242a', false);
-    displayX(g, x0 + W + 10.5, y0 + 6.0, y0 + 16.0, z + 12.2, z + 17.2, '24,0', '#4ade80');
-    [y0 + 7.2, y0 + 10.4, y0 + 13.6].forEach(function (by2, bi) {
-      box(g, x0 + W + 10.5, by2, z + 7.5, 0.5, 2.0, 2.0, bi === 0 ? '#2563eb' : bi === 1 ? '#dc2626' : '#64748b');
-    });
-    box(g, x0 + W + 10.5, y0 + 6.5, z + 18.2, 0.4, 1.0, 1.0, '#22c55e', false);
-    hose(g, [[x0 + W + 2, y0 + 11, z + 21.1], [x0 + W - 1, y0 + 11, z + 27.5], [x0 + W - 3, y0 + 11, z + 12]], 0.3, STEEL2);
-
-    cronometro(g, x0 + W + 6, y0 + D + 8, z, '03:20');
-
-    // ---- Dispersor elétrico de alta rotação ----
-    const xd = x + 66, yd = y - 2;
-    [[-13, -14], [13, -14], [-13, 14], [13, 14]].forEach(function (fp) {
-      cyl(g, xd + fp[0], yd + fp[1], z, 1.3, 0.6, '#1c2024', 10);
-    });
-    box(g, xd - 15, yd - 16, z + 0.6, 30, 32, 1.4, '#eceeec');
-    [[-12, -13], [12, -13], [-12, 13], [12, 13]].forEach(function (q) { cyl(g, xd + q[0], yd + q[1], z + 2.0, 0.55, 0.3, STEEL2, 8); });
-    cyl(g, xd, yd - 11, z + 2.0, 3.0, 4.6, '#2b3136', 18, 1.75);
-    cyl(g, xd, yd - 11, z + 2.0, 0.8, 66, STEEL2, 14);
-    box(g, xd - 2.3, yd - 13.3, z + 44, 4.6, 4.6, 4.6, STEEL2);
-    cylX(g, xd + 2.3, yd - 11, z + 46.3, 0.72, 2.7, '#1f272c', 10);
-    sphere(g, xd + 5.3, yd - 11, z + 46.3, 1.15, '#1f272c');
-    box(g, xd - 1.0, yd - 8.8, z + 45.1, 2.0, 8.2, 2.4, STEEL2);
-
-    const dsp = pivot(g, xd, yd + 2, z);
-    cyl(dsp, 0, 0, 24.0, 3.7, 4.2, '#1f272c', 26);
-    cyl(dsp, 0, 0, 28.2, 3.95, 14.0, '#f4f4f0', 26);
-    cyl(dsp, 0, 0, 42.2, 3.95, 4.5, '#1f272c', 26);
-    cyl(dsp, 0, 0, 46.7, 3.1, 1.5, '#2b3136', 22);
-    // interruptor vermelho frontal + eixo + hélice dispersora
-    box(dsp, -1.6, 3.75, 43.6, 3.2, 0.45, 1.6, '#dc2626', false);
-    cyl(dsp, 0, 0, 8.0, 0.42, 16.2, STEEL, 10);
-    cyl(dsp, 0, 0, 7.6, 1.9, 0.35, STEEL2, 16);
-    // copo de inox com chicanas internas sobre suporte de borracha
-    cyl(g, xd, yd + 2, z + 2.0, 4.7, 2.2, '#1f272c', 26);
-    cyl(g, xd, yd + 2, z + 4.2, 3.6, 14.8, STEEL, 28, 4.55, true);
-    cyl(g, xd, yd + 2, z + 4.3, 3.5, 0.25, STEEL, 24);
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      box(g, xd + Math.cos(a) * 3.3 - 0.18, yd + 2 + Math.sin(a) * 3.3 - 0.18, z + 5.0, 0.36, 0.36, 12.5, STEEL2);
-    }
-    hose(g, [[xd + 2.6, yd + 2, z + 46], [xd + 6, yd - 4, z + 52], [xd + 6, yd - 15, z + 40], [xd + 8, yd - 16, z + 2]], 0.36, '#1f272c');
-
-    const baseHydY = hyd ? hyd.position.y : z;
-    const baseDspX = dsp.position.x;
-    return function (t, a) {
-      if (hyd) hyd.position.y = baseHydY + Math.sin(t * 2.4) * 1.1 * a;
-      dsp.position.x = baseDspX + Math.sin(t * 60) * 0.08 * a;
-    };
+    const SED = root.EduSolosModels.sedimentacao, CAR = root.EduSolosModels.car, d = deps(ctx), D = SED.DIM, x = 172, y = 40, bn = SED.banho(d, em(ctx, g, x, y, z)), v = bn.vagas.map(function (q) { return [x + q[0], y + q[1], z + bn.piso]; });
+    // uma proveta com a suspensão, a outra com água limpa e o densímetro
+    SED.proveta(d, em(ctx, g, v[0][0], v[0][1], v[0][2]), { cor: '#9a6b48', parada: true }); const lp = SED.proveta(d, em(ctx, g, v[1][0], v[1][1], v[1][2]), {}); lp.nivel(D.H1); lp.turva(null);
+    const hyd = em(ctx, g, v[1][0], v[1][1], v[1][2] + D.Y0 + D.H1 - SED.queda(1) - D.BULBO / 2), y0 = hyd.position.y; SED.densimetro(d, hyd); ctx.cronometro(g, x + 40, y + 20, z, '03:20');
+    const di = CAR.buildDispersor(d, em(ctx, g, x + 74, y - 2, z), { withCup: true, demoLiquid: true }), he = di.parts.helice;
+    return function (t, a) { hyd.position.y = y0 + Math.sin(t * 2.4) * 0.8 * a; he.rotation.y = t * 40 * a; };
   };
 
   // =========================================================================
@@ -407,7 +93,7 @@
     // placa de vidro com o rolinho e o gabarito de 3 mm
     const pv = LIM.placaVidro(d, em(310, 40)), rg = em(310, 42, pv.topo), rol = LIM.rolinho(d, rg, { soilMat: ctx.soilMat }); rol.set(0.42, 0);
     LIM.gabarito(d, em(310, 31, pv.topo));
-    ctx.capsula(g, 334, 40, z, 1.6);
+    ctx.capsula(g, 334, 40, z);
     const y0 = rg.position.z;
     return function (t, k) {
       apar.forEach(function (a, i) { a.golpe(t * 1.2 + i * 0.5, k); });
@@ -419,171 +105,14 @@
   // 8. COMPACTAÇÃO PROCTOR (pc) — Bandeja no chão + molde + soquete + bancada
   // =========================================================================
   ES.pc = function (ctx, g, z) {
-    const T = ctx.T, box = ctx.box, cyl = ctx.cyl, sphere = ctx.sphere, lathe = ctx.lathe, pivot = ctx.pivot;
-    const tirante = ctx.tirante, borboleta = ctx.borboleta, tray = ctx.tray;
-    const proveta = ctx.proveta, balanca = ctx.balanca, capsula = ctx.capsula, espatula = ctx.espatula;
-    const soilMat = ctx.soilMat;
-
-    const x = 74, y = 46;
-    const GALV = '#c6ccd0', GALV2 = '#a4acb1';
-    const tx = 30, ty = 98, z0 = 0;
-
-    // bandeja galvanizada grande no chão com alças laterais (subgrupo nomeado p/ separação na Fase 3)
-    const chaoG = new T.Group(); chaoG.name = 'bandeja_chao'; g.add(chaoG);
-    tray(chaoG, tx, ty, z0, 64, 44, 6, GALV);
-    [ty + 14, ty + 30].forEach(function (hy) {
-      box(chaoG, tx - 2.4, hy, z0 + 4.2, 2.4, 0.8, 0.8, GALV2);
-      box(chaoG, tx + 64, hy, z0 + 4.2, 2.4, 0.8, 0.8, GALV2);
-    });
-    [[tx - 2.4, ty + 14], [tx + 65.6, ty + 14]].forEach(function (q) {
-      box(chaoG, q[0], q[1], z0 + 4.2, 0.8, 16.8, 0.8, GALV2);
-    });
-    // monte de solo úmido homogeneizado
-    lathe(chaoG, tx + 15, ty + 14, z0 + 0.8, [[0, 0], [11.5, 0], [9.2, 1.9], [6.0, 3.7], [2.4, 4.7], [0, 4.9]], soilMat, 26);
-
-    // molde e soquete: as mesmas peças separadas do estúdio. O tubo-guia fica parado; sobe só a haste com o soquete
-    const cx = tx + 44, cy = ty + 24, zb = z0 + 0.8; PC.moldeProctor(ctx, chaoG, cx, cy, zb); const haste = PC.soqueteProctor(ctx, chaoG, cx, cy, zb + 15.35).haste;
-
-    // acessórios na bancada superior (subgrupo nomeado p/ separação na Fase 3)
-    const bancadaG = new T.Group(); bancadaG.name = 'acessorios_bancada'; g.add(bancadaG);
-    proveta(bancadaG, x + 22, y - 14, z, 25, 2.2, 0.55);
-    balanca(bancadaG, x + 28, y + 22, z, '4.326');
-    capsula(bancadaG, x - 8, y + 12, z, 1.6);
-    capsula(bancadaG, x + 4, y + 18, z, 1.6);
-    espatula(bancadaG, x - 30, y + 8, z, 1.4);
-
-    return function (t, a) {
-      const ph = (t * 1.1) % 1;
-      haste.position.y = (ph < 0.7 ? Math.sin((ph / 0.7) * Math.PI / 2) * 15 : 15 * (1 - Math.pow((ph - 0.7) / 0.3, 2))) * a;
-    };
-  };
-
-  // =========================================================================
-  // PEÇAS SEPARADAS REUTILIZÁVEIS (EduSolosModels.pecas) — para ensaios futuros e studio.html
-  // =========================================================================
-  const PC = EM.pecas = EM.pecas || {};
-
-  // ---- Balão volumétrico (picnômetro) 500 mL isolado
-  PC.balaoVolumetrico = function (ctx, g, x, y, z, opt) {
-    const T = ctx.T, cyl = ctx.cyl, lathe = ctx.lathe, wrapLabel = ctx.wrapLabel, labelMat = ctx.labelMat, mat = ctx.mat;
-    const o = opt || {};
-    const cheio = o.cheio !== false, comRolha = !!o.comRolha, comFunil = !!o.comFunil;
-    const BRASS = '#c9a654';
-    const SUSP = mat('#6a3920'), SUSP2 = mat('#a8754c');
-    const GL = new T.MeshLambertMaterial({ color: '#f2fafd', transparent: true, opacity: 0.18, depthWrite: false });
-    const lab500 = labelMat(['500 mL', '20 °C'], '#14213d', '#ffffff', 192, 96);
-    const R = 5.05, hc = 5.45, pts = [];
-    for (let i = 0; i <= 14; i++) {
-      const a = -1.29 + (i / 14) * (1.29 + 1.33);
-      pts.push([R * Math.cos(a), hc + R * Math.sin(a)]);
-    }
-    const prof = [[0, 0.35]].concat(
-      pts.map(function (q, i) { return i === 0 ? [q[0], 0.35] : q; }),
-      [[1.15, 10.5], [1.15, 20.6], [1.48, 21.0], [1.48, 21.6], [1.12, 21.6]]
-    );
-    lathe(g, x, y, z, prof, GL, 30);
-    cyl(g, x, y, z + 15.8, 1.21, 0.22, '#ffffff', 20, null, true);
-    const fill = cheio ? 13.8 : 6.5, liq = [[0, 0.5]];
-    pts.forEach(function (q) { if (q[1] <= Math.min(fill, 10.1) && q[1] > 0.5) liq.push([Math.max(q[0] * 0.9, 1.0), q[1]]); });
-    if (cheio) liq.push([1.0, fill], [0, fill]);
-    else liq.push([Math.sqrt(Math.max(0, R * R - Math.pow(fill - hc, 2))) * 0.9, fill], [0, fill]);
-    lathe(g, x, y, z, liq, cheio ? SUSP : SUSP2, 24);
-    wrapLabel(g, x, y, z + 4.3, 5.08, 2.9, 1.2, lab500);
-    if (comRolha) {
-      lathe(g, x, y, z + 20.2, [[0, 0], [1.05, 0], [1.58, 2.7], [0, 2.7]], '#b87638', 20);
-      cyl(g, x, y, z + 22.9, 0.52, 1.7, BRASS, 12);
-    }
-    if (comFunil) {
-      lathe(g, x, y, z + 20.2, [[0.55, 0], [0.72, 0], [0.72, 4.2], [5.25, 9.4], [5.55, 9.6], [5.32, 9.75], [0.55, 4.2]], '#f4f4f0', 28, true);
-    }
-  };
-
-  // ---- Densímetro ASTM 152H isolado (bulbo apoiado em y = 0; 1.35 * 1.4 = 1.89)
-  PC.densimetro = function (ctx, g, x, y, z) {
-    const box = ctx.box, cyl = ctx.cyl, sphere = ctx.sphere, pivot = ctx.pivot;
-    const hyd = pivot(g, x, y, z);
-    sphere(hyd, 0, 0, 1.89, 1.35, '#2b3136', 1.4);
-    cyl(hyd, 0, 0, 3.29, 1.55, 9.5, '#edf6fa', 16);
-    sphere(hyd, 0, 0, 8.29, 2.1, '#edf6fa', 2.0);
-    cyl(hyd, 0, 0, 13.29, 0.48, 18.5, '#f8fbfd', 10);
-    for (let k = 0; k < 8; k++) {
-      box(hyd, -0.52, 0.34, 18.79 + k * 1.45, 0.72, 0.16, 0.14, '#14213d', false);
-    }
-    return hyd;
-  };
-
-  // ---- Dispersor elétrico de alta rotação isolado
-  PC.dispersor = function (ctx, g, xd, yd, z) {
-    const box = ctx.box, cyl = ctx.cyl, cylX = ctx.cylX, sphere = ctx.sphere, hose = ctx.hose, pivot = ctx.pivot;
-    const STEEL = ctx.STEEL, STEEL2 = ctx.STEEL2;
-    [[-13, -14], [13, -14], [-13, 14], [13, 14]].forEach(function (fp) {
-      cyl(g, xd + fp[0], yd + fp[1], z, 1.3, 0.6, '#1c2024', 10);
-    });
-    box(g, xd - 15, yd - 16, z + 0.6, 30, 32, 1.4, '#eceeec');
-    [[-12, -13], [12, -13], [-12, 13], [12, 13]].forEach(function (q) { cyl(g, xd + q[0], yd + q[1], z + 2.0, 0.55, 0.3, STEEL2, 8); });
-    cyl(g, xd, yd - 11, z + 2.0, 3.0, 4.6, '#2b3136', 18, 1.75);
-    cyl(g, xd, yd - 11, z + 2.0, 0.8, 66, STEEL2, 14);
-    box(g, xd - 2.3, yd - 13.3, z + 44, 4.6, 4.6, 4.6, STEEL2);
-    cylX(g, xd + 2.3, yd - 11, z + 46.3, 0.72, 2.7, '#1f272c', 10);
-    sphere(g, xd + 5.3, yd - 11, z + 46.3, 1.15, '#1f272c');
-    box(g, xd - 1.0, yd - 8.8, z + 45.1, 2.0, 8.2, 2.4, STEEL2);
-
-    const dsp = pivot(g, xd, yd + 2, z);
-    cyl(dsp, 0, 0, 24.0, 3.7, 4.2, '#1f272c', 26);
-    cyl(dsp, 0, 0, 28.2, 3.95, 14.0, '#f4f4f0', 26);
-    cyl(dsp, 0, 0, 42.2, 3.95, 4.5, '#1f272c', 26);
-    cyl(dsp, 0, 0, 46.7, 3.1, 1.5, '#2b3136', 22);
-    box(dsp, -1.6, 3.75, 43.6, 3.2, 0.45, 1.6, '#dc2626', false);
-    cyl(dsp, 0, 0, 8.0, 0.42, 16.2, STEEL, 10);
-    cyl(dsp, 0, 0, 7.6, 1.9, 0.35, STEEL2, 16);
-
-    cyl(g, xd, yd + 2, z + 2.0, 4.7, 2.2, '#1f272c', 26);
-    cyl(g, xd, yd + 2, z + 4.2, 3.6, 14.8, STEEL, 28, 4.55, true);
-    cyl(g, xd, yd + 2, z + 4.3, 3.5, 0.25, STEEL, 24);
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      box(g, xd + Math.cos(a) * 3.3 - 0.18, yd + 2 + Math.sin(a) * 3.3 - 0.18, z + 5.0, 0.36, 0.36, 12.5, STEEL2);
-    }
-    hose(g, [[xd + 2.6, yd + 2, z + 46], [xd + 6, yd - 4, z + 52], [xd + 6, yd - 15, z + 40], [xd + 8, yd - 16, z + 2]], 0.36, '#1f272c');
-    return { dsp: dsp };
-  };
-
-  // ---- Molde Proctor (10 x 12,73 cm) com base, colarinho, tirantes e 4 borboletas isolado
-  PC.moldeProctor = function (ctx, g, cx, cy, zb, opt) {
-    const box = ctx.box, cyl = ctx.cyl, lathe = ctx.lathe, tirante = ctx.tirante, borboleta = ctx.borboleta;
-    const o = opt || {};
-    const GALV2 = '#a4acb1', ZN = '#bcc3c7';   // com as orelhas no alto do molde e no meio do colar
-    cyl(g, cx, cy, zb, 10.8, 1.1, ZN, 44);
-    const z1 = zb + 1.1, HM = 12.73, z2 = z1 + HM + 0.1, HC = 5.0;
-    lathe(g, cx, cy, z1, [[5.0, 0], [5.75, 0], [5.75, HM], [5.0, HM]], ZN, 36, true);
-    if (o.soil !== false) cyl(g, cx, cy, z1 + 0.05, 4.80, 14.2, ctx.soilMat, 28);
-    [-1, 1].forEach(function (sd) {
-      const rx = cx + sd * 8.1;
-      tirante(g, rx, cy, z1, z2 + 6, ZN);
-      [z1 + 8.4, z2 + 2].forEach(function (zo) { box(g, sd > 0 ? cx + 5.6 : cx - 9.8, cy - 1.2, zo, 4.2, 2.4, 0.95, ZN); borboleta(g, rx, cy, zo + 0.95, GALV2); });
-    });
-    lathe(g, cx, cy, z2, [[5.0, 0], [5.75, 0], [5.75, HC], [5.0, HC]], ZN, 36, true);
-  };
-
-  // ---- Soquete Proctor (2,5 kg) com tubo-guia e furos de alívio de ar isolado
-  PC.soqueteProctor = function (ctx, g, cx, cy, zs) {
-    const T = ctx.T, cyl = ctx.cyl, sphere = ctx.sphere, pivot = ctx.pivot;
-    const GALV = '#c6ccd0', GALV2 = '#a4acb1', LT = 40;
-    const sq = pivot(g, cx, cy, 0);
-    cyl(sq, 0, 0, zs, 2.6, 1.3, GALV2, 22);
-    cyl(sq, 0, 0, zs + 1.3, 2.32, LT, GALV, 26);
-    [zs + 4.2, zs + LT - 2.8].forEach(function (hz) {
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 2;
-        const hole = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 10), ctx.mat('#1c2226'));
-        hole.position.set(Math.cos(a) * 2.28, hz, Math.sin(a) * 2.28);
-        hole.rotation.z = Math.PI / 2;
-        hole.rotation.y = -a;
-        sq.add(hole);
-      }
-    });
-    cyl(sq, 0, 0, zs + 1.3 + LT, 2.5, 1.3, GALV2, 22);
-    const haste = pivot(sq, 0, 0, 0); cyl(haste, 0, 0, zs + 1.6, 0.58, LT + 14, GALV, 12); sphere(haste, 0, 0, zs + 2.6 + LT + 13.8, 1.55, '#15181a', 1);
-    return { g: sq, haste: haste };
+    const CO = root.EduSolosModels.compactacao, CP = root.EduSolosCompactar, d = deps(ctx), C = CP ? CP.CIL.pequeno : { R: 5, H: 12.73, HC: 5 }, S = CP ? CP.SOQ.pequeno : { r: 2.5, queda: 30.5, LT: 41 }, x = 74, y = 46, cx = 80, cy = 122;
+    // no chão: a bandeja com o solo e o conjunto montado, com o soquete dentro
+    const chaoG = new ctx.T.Group(); chaoG.name = 'bandeja_chao'; g.add(chaoG); CO.bandeja(d, em(ctx, chaoG, 46, 121, 0), { solo: ctx.soilMat }).solo(2600, 0.5, 0);
+    const co = em(ctx, chaoG, cx + 20, cy, 0); CO.concreto(d, co, 34, 10); const pr = new ctx.T.Group(); pr.position.y = 10; co.add(pr); CO.base(d, pr, C).porcas(1);
+    const mo = new ctx.T.Group(); mo.position.y = CO.BASE_H - 0.06; pr.add(mo); const m = CO.molde(d, mo, C, { solo: ctx.soilMat }); m.solo(8.6, 'batida', []); const cl = new ctx.T.Group(); cl.position.y = C.H; mo.add(cl); CO.colar(d, cl, C);
+    const sq = new ctx.T.Group(); sq.position.y = 8.6; mo.add(sq); const so = CO.soquete(d, sq, S);
+    // na bancada: o que se usa para medir
+    const bancadaG = new ctx.T.Group(); bancadaG.name = 'acessorios_bancada'; g.add(bancadaG); ctx.proveta(bancadaG, x + 22, y - 14, z, 25, 2.2, 0.55); ctx.balanca(bancadaG, x + 28, y + 22, z, '4.326'); ctx.capsula(bancadaG, x - 8, y + 12, z); ctx.capsula(bancadaG, x + 4, y + 18, z); ctx.espatula(bancadaG, x - 30, y + 8, z, 1);
+    return function (t, a) { const ph = (t * 0.9) % 1; so.peso((ph < 0.7 ? Math.sin(ph / 0.7 * Math.PI / 2) : 1 - Math.pow((ph - 0.7) / 0.3, 2)) * S.queda * a); };
   };
 })(this);
