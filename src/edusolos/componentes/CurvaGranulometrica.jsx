@@ -1,4 +1,5 @@
 import { fd } from '../logica/comum.js';
+import { useLargura } from './useLargura.js';
 
 const FONTE = 'Outfit, "Segoe UI", sans-serif';
 
@@ -64,7 +65,7 @@ const formataX = (v) => {
  * - Grade vertical logarítmica fina + linhas de década pretas + limites das frações em vermelho
  * - Curva verde-escura contínua suave com pontos circulares
  */
-export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '', escuro: _escuro = false }) {
+export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falta = '' }) {
   const escuro = false; // gráficos sempre no tema claro
   const validos = (curva || [])
     .filter((q) => q.d > 0 && q.d <= 100 && q.p !== null && q.p !== undefined)
@@ -76,12 +77,15 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
   const logMax = 2; // 100 mm
   const dMin = 10 ** logMin;
 
-  const W = 860;
-  const H = 430;
-  const ml = 66;
-  const mr = 24;
-  const mt = 54;
-  const mb = 58;
+  // Até 860 px de largura o desenho fica 1:1 com a tela (letra de 14 px de verdade); abaixo de 560 px, modo estreito
+  const [caixa, largura] = useLargura(860);
+  const W = Math.round(Math.max(300, Math.min(860, largura)));
+  const estreito = W < 560;
+  const H = estreito ? Math.round(W * 0.95) : Math.round(Math.max(340, W * 0.5));
+  const ml = estreito ? 46 : 66;
+  const mr = estreito ? 16 : 24;
+  const mt = estreito ? 46 : 54;
+  const mb = estreito ? 52 : 58;
   const pw = W - ml - mr;
   const ph = H - mt - mb;
 
@@ -156,6 +160,21 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
     }
   }
   const yTicks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  const yRotulos = estreito ? yTicks.filter((v) => v % 20 === 0) : yTicks;
+
+  // No modo estreito os nomes das frações vão em duas linhas, sem se encostar e sem sair do desenho
+  const nomesEstreito = [];
+  if (estreito) {
+    const ultimo = [-Infinity, -Infinity];
+    faixas.forEach((f) => {
+      const larg = f.nome.length * 14 * 0.7;
+      let xm = (X(f.a) + X(Math.min(f.b, f.nome === 'PEDREGULHO' ? limPedMax : f.b))) / 2;
+      xm = Math.max(larg / 2 + 2, Math.min(W - larg / 2 - 2, xm));
+      const linha = xm - larg / 2 >= ultimo[0] + 6 ? 0 : 1;
+      ultimo[linha] = xm + larg / 2;
+      nomesEstreito.push({ nome: f.nome, x: xm, y: linha ? 37 : 18 });
+    });
+  }
 
   const ptsSvg = validos.map((q) => [X(q.d), Y(q.p), q]);
   const dCurva = caminhoSuave(ptsSvg);
@@ -167,6 +186,22 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
     ['D60', 60, D?.d60],
   ].filter(([, , val]) => val && val >= dMin && val <= 100);
 
+  // Etiquetas de D10, D30 e D60. No estreito: só o nome, sobre a linha tracejada junto do eixo; o valor vai para a legenda
+  const fsD = estreito ? 14 : 12.5;
+  const hD = estreito ? 24 : 22;
+  const etqD = [];
+  dMarcas.forEach(([nome, p, val]) => {
+    const x = X(val);
+    const y = Y(p);
+    if (estreito) {
+      etqD.push({ nome, val, bx: ml + 4, by: y - hD / 2, bw: 42, curto: true });
+      return;
+    }
+    const esq = x > ml + pw * 0.78;
+    const baixo = y < mt + ph - 60;
+    etqD.push({ nome, val, bx: esq || !baixo ? x - 118 : x + 8, by: baixo ? y + 26 : y - 34, bw: 110 });
+  });
+
   const alt = temCurva
     ? 'Curva granulométrica com ' +
       validos.length +
@@ -175,7 +210,7 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
     : 'Curva granulométrica sem pontos ainda';
 
   return (
-    <div className="gf-claro" style={{ width: '100%' }}>
+    <div ref={caixa} className="gf-claro" style={{ width: '100%' }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -223,24 +258,34 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
         </g>
 
         {/* Nomes das frações em vermelho no topo */}
-        <g fontFamily={FONTE} fill={pal.rotuloFrac} textAnchor="middle">
-          {faixas.map((f) => {
-            const xm = (X(f.a) + X(Math.min(f.b, f.nome === 'PEDREGULHO' ? limPedMax : f.b))) / 2;
-            return (
-              <text key={'lbl' + f.nome} x={xm} y={f.nome === 'AREIA' ? 20 : 30} fontSize="14" fontWeight="800" letterSpacing="0.03em">
-                {f.nome}
+        {estreito ? (
+          <g fontFamily={FONTE} fill={pal.rotuloFrac} textAnchor="middle" fontSize="14" fontWeight="800" letterSpacing="0.03em">
+            {nomesEstreito.map((n) => (
+              <text key={'lbl' + n.nome} x={n.x} y={n.y}>
+                {n.nome}
               </text>
-            );
-          })}
-          {subAreia.map((s) => {
-            const xm = (X(s.a) + X(s.b)) / 2;
-            return (
-              <text key={'subl' + s.nome} x={xm} y={44} fontSize="13.5" fontWeight="600">
-                {s.nome}
-              </text>
-            );
-          })}
-        </g>
+            ))}
+          </g>
+        ) : (
+          <g fontFamily={FONTE} fill={pal.rotuloFrac} textAnchor="middle">
+            {faixas.map((f) => {
+              const xm = (X(f.a) + X(Math.min(f.b, f.nome === 'PEDREGULHO' ? limPedMax : f.b))) / 2;
+              return (
+                <text key={'lbl' + f.nome} x={xm} y={f.nome === 'AREIA' ? 20 : 30} fontSize="14" fontWeight="800" letterSpacing="0.03em">
+                  {f.nome}
+                </text>
+              );
+            })}
+            {subAreia.map((s) => {
+              const xm = (X(s.a) + X(s.b)) / 2;
+              return (
+                <text key={'subl' + s.nome} x={xm} y={44} fontSize="13.5" fontWeight="600">
+                  {s.nome}
+                </text>
+              );
+            })}
+          </g>
+        )}
 
         {/* Moldura do gráfico */}
         <rect x={ml} y={mt} width={pw} height={ph} fill="none" stroke={pal.eixo} strokeWidth="2" />
@@ -265,9 +310,7 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
           : null}
 
         {/* Curva granulométrica suave verde-escura */}
-        {validos.length > 0 ? (
-          <path d={dCurva} fill="none" stroke={pal.curva} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-        ) : null}
+        {validos.length > 0 ? <path d={dCurva} fill="none" stroke={pal.curva} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
 
         {/* Pontos circulares */}
         {ptsSvg.map(([cx, cy, q], i) => (
@@ -275,7 +318,7 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
             key={i}
             cx={cx}
             cy={cy}
-            r="5"
+            r={estreito ? 4.5 : 5}
             fill={q.k === 's' ? pal.fundo : pal.curva}
             stroke={q.k === 's' ? pal.curva : pal.pontoBorda}
             strokeWidth="2.2"
@@ -284,36 +327,28 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
 
         {/* Etiquetas de D10, D30, D60 desenhadas por cima, abaixo-à-direita (área livre da curva crescente) */}
         {temCurva
-          ? dMarcas.map(([nome, p, val]) => {
-              const x = X(val);
-              const y = Y(p);
-              const esq = x > ml + pw * 0.78;
-              const baixo = y < mt + ph - 60;
-              const bx = esq || !baixo ? x - 118 : x + 8;
-              const by = baixo ? y + 26 : y - 34;
-              return (
-                <g key={'dt-' + nome}>
-                  <rect x={bx} y={by} width="110" height="22" rx="7" fill={pal.dxCor} />
-                  <text
-                    x={bx + 55}
-                    y={by + 11}
-                    fontFamily={FONTE}
-                    fontSize="12.5"
-                    fontWeight="700"
-                    fill="#ffffff"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                  >
-                    {nome} {fd(val)} mm
-                  </text>
-                </g>
-              );
-            })
+          ? etqD.map((e) => (
+              <g key={'dt-' + e.nome}>
+                <rect x={e.bx} y={e.by} width={e.bw} height={hD} rx="7" fill={pal.dxCor} />
+                <text
+                  x={e.bx + e.bw / 2}
+                  y={e.by + hD / 2}
+                  fontFamily={FONTE}
+                  fontSize={fsD}
+                  fontWeight="700"
+                  fill="#ffffff"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {e.curto ? e.nome : `${e.nome} ${fd(e.val)} mm`}
+                </text>
+              </g>
+            ))
           : null}
 
         {/* Ticks do eixo Y */}
         <g fontFamily={FONTE} fontSize="14" fill={pal.textoSec} textAnchor="end" dominantBaseline="central">
-          {yTicks.map((v) => (
+          {yRotulos.map((v) => (
             <text key={'ty' + v} x={ml - 10} y={Y(v)} style={{ fontVariantNumeric: 'tabular-nums' }}>
               {v}
             </text>
@@ -330,15 +365,15 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
         </g>
 
         {/* Títulos dos eixos */}
-        <text x={ml + pw / 2} y={H - 12} fontFamily={FONTE} fontSize="15" fontWeight="700" fill={pal.texto} textAnchor="middle">
+        <text x={ml + pw / 2} y={H - 12} fontFamily={FONTE} fontSize={estreito ? 14 : 15} fontWeight="700" fill={pal.texto} textAnchor="middle">
           Diâmetro das partículas (mm)
         </text>
         <text
-          x="18"
+          x={estreito ? 14 : 18}
           y={mt + ph / 2}
-          transform={`rotate(-90 18 ${(mt + ph / 2).toFixed(1)})`}
+          transform={`rotate(-90 ${estreito ? 14 : 18} ${(mt + ph / 2).toFixed(1)})`}
           fontFamily={FONTE}
-          fontSize="15"
+          fontSize={estreito ? 14 : 15}
           fontWeight="700"
           fill={pal.texto}
           textAnchor="middle"
@@ -350,9 +385,9 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
         {validos.length === 0 ? (
           <g>
             <rect
-              x={ml + pw * 0.18}
+              x={ml + pw * (estreito ? 0.02 : 0.18)}
               y={mt + ph * 0.4}
-              width={pw * 0.64}
+              width={pw * (estreito ? 0.96 : 0.64)}
               height="52"
               rx="14"
               fill={pal.fundo}
@@ -364,7 +399,7 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
               x={ml + pw / 2}
               y={mt + ph * 0.4 + 26}
               fontFamily={FONTE}
-              fontSize="15"
+              fontSize={estreito ? 14 : 15}
               fontWeight="600"
               fill={pal.textoSec}
               textAnchor="middle"
@@ -391,7 +426,16 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
         }}
       >
         <li style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-          <span aria-hidden="true" style={{ flex: 'none', width: '11px', height: '11px', borderRadius: '50%', background: pal.curva }} />
+          <span
+            aria-hidden="true"
+            style={{
+              flex: 'none',
+              width: '11px',
+              height: '11px',
+              borderRadius: '50%',
+              background: pal.curva,
+            }}
+          />
           Peneiramento
         </li>
         {temSed ? (
@@ -412,9 +456,25 @@ export function CurvaGranulometrica({ curva = [], D = {}, temCurva = false, falt
           </li>
         ) : null}
         <li style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-          <span aria-hidden="true" style={{ flex: 'none', width: '16px', height: '3px', background: pal.limite }} />
+          <span
+            aria-hidden="true"
+            style={{
+              flex: 'none',
+              width: '16px',
+              height: '3px',
+              background: pal.limite,
+            }}
+          />
           Limites das frações (ABNT)
         </li>
+        {estreito && temCurva
+          ? dMarcas.map(([nome, , val]) => (
+              <li key={'lg' + nome} style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <span aria-hidden="true" style={{ flex: 'none', width: '16px', height: '0', borderTop: `2px dashed ${pal.dxCor}` }} />
+                {nome} {fd(val)} mm
+              </li>
+            ))
+          : null}
       </ul>
     </div>
   );

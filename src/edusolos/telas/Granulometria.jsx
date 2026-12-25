@@ -225,7 +225,7 @@ class GranulometriaBase extends Component {
         mc: ruim || ok || on ? '#14213d' : 'var(--tx)',
       };
     });
-    const linha = (lista, chave, al) =>
+    const linha = (lista, chave) =>
       lista.map((r, i) => ({
         n: r.n,
         d: String(r.d).replace('.', ','),

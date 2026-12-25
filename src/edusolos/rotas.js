@@ -1,9 +1,10 @@
+import { ASSUNTOS } from './logica/aprenderAssuntos.js';
+
 /** Todos os endereços usados pelas telas. Troque aqui, e não nos componentes. */
 export const ROTAS = {
   inicio: '/',
   aprender: '/aprender',
-  aprenderIndices: '/aprender/indices',
-  /** Assuntos do Aprender que ainda não têm tela. */
+  /** Tópicos do Aprender (ids em logica/aprenderAssuntos.js). */
   assunto: (id) => `/aprender/${id}`,
   calcular: '/calcular',
   ensaiar: '/ensaiar',
@@ -16,9 +17,6 @@ export const ROTAS = {
   sobre: '/sobre',
 };
 
-/** Assuntos do Aprender com tela pronta. Os outros abrem a tela "em breve". */
-export const ASSUNTOS_PRONTOS = ['indices', 'consistencia'];
-
 const SUFIXO = ' | EduSolos';
 export const TITULO_PADRAO = 'EduSolos: Mecânica dos Solos para aprender e calcular';
 export const DESCRICAO_PADRAO =
@@ -27,8 +25,13 @@ export const DESCRICAO_PADRAO =
 /** Título e descrição de cada endereço (aba do navegador e buscadores). */
 export const META = {
   [ROTAS.inicio]: { titulo: TITULO_PADRAO, descricao: DESCRICAO_PADRAO },
-  [ROTAS.aprender]: { titulo: 'Aprender' + SUFIXO, descricao: 'Treze assuntos de Mecânica dos Solos em resumos com figuras para mexer.' },
-  [ROTAS.aprenderIndices]: { titulo: 'Índices físicos e consistência' + SUFIXO, descricao: 'Grãos, água e vazios: os índices físicos e os limites de consistência, com figuras para mexer.' },
+  [ROTAS.aprender]: { titulo: 'Aprender' + SUFIXO, descricao: 'Catorze tópicos de Mecânica dos Solos, da origem dos solos à estabilidade de taludes, com figuras e teste rápido.' },
+  ...Object.fromEntries(
+    ASSUNTOS.map((a) => [
+      ROTAS.assunto(a.id),
+      { titulo: a.titulo + SUFIXO, descricao: `${a.titulo}, ${a.sub}: tópico ${a.n} do Aprender, com figuras e teste rápido.` },
+    ]),
+  ),
   [ROTAS.calcular]: { titulo: 'Calcular' + SUFIXO, descricao: 'Seis ferramentas de cálculo de Mecânica dos Solos: coloque seus dados e veja resultados e gráficos.' },
   [ROTAS.ensaiar]: { titulo: 'Ensaiar' + SUFIXO, descricao: 'Laboratório de solos em 3D: faça os ensaios passo a passo, do preparo da amostra ao campo.' },
   [ROTAS.indices]: { titulo: 'Índices físicos e limites' + SUFIXO, descricao: 'Calcule índices físicos e os limites de liquidez e de plasticidade a partir dos dados do ensaio.' },

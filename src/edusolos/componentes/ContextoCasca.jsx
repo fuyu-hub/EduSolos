@@ -70,6 +70,7 @@ export function ProvedorCasca({ children }) {
   return <CascaCtx.Provider value={valor}>{children}</CascaCtx.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- o hook mora junto do provedor que ele lê
 export function useCasca() {
   const ctx = useContext(CascaCtx);
   if (!ctx) {
