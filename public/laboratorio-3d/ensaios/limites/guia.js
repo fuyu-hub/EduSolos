@@ -35,9 +35,7 @@
       if (x.bal.moving('bal')) return ['Espere a balança estabilizar.', null, null];
       if (esp.carga && esp.carga.de === 'LL') return ['Ponha o solo numa cápsula da bandeja.', 'esp', 'band'];
       if (held && held.kind === 'bola' && held.st && held.st.quebrou && !held.st.cedo) return ['Ponha os pedaços numa cápsula da bandeja.', 'bola', 'band'];
-      const volta = x.solta(); if (volta) return ['Devolva a cápsula C-' + volta.n + ' à bandeja.', volta.id, 'band'];
-      const est = band.slot && band.slot[0], us = x.usadas(), um = held && held.kind === 'capsula' ? held : us.filter(function (c) { return c.Mu == null; })[0];
-      if (um && um.Mu == null) return ['Pese a cápsula C-' + um.n + ' com o solo úmido.', um.id, 'bal'];
+      const est = band.slot && band.slot[0], um = x.umida(held); if (um) return um;
       const suja = !!esp.carga || x.APS.some(function (k) { return ST[k].sol && ST[k].sol.colhido; });
       const ll = n(function (c) { return c.de === 'LL'; }), lp = n(function (c) { return c.de === 'LP'; }), faltaLP = lp < nLP();
       if (!est && !band.hot && !x.faltaSeca().length) {
@@ -47,18 +45,7 @@
         if (faltaLP && (ll >= NLL || spot === 2)) return passoLP(held);
         if (ll < NLL || suja) return passoLL(held);
       }
-      // estufa, dessecador e pesagem seca
-      const secar = us.some(function (c) { return !root.EduSolosOven.pronta(c, est === 'est') && c.Md == null; });
-      if (secar) {
-        if (!x.forno.naFaixa()) return ['Ajuste a estufa para 105 °C a 110 °C nos botões + e −.', null, 'est'];
-        if (est !== 'est') return ST.est.open ? ['Leve a bandeja de cápsulas à estufa.', 'band', 'est'] : ['Clique na estufa para abrir a porta.', null, 'est'];
-        return ST.est.open ? ['Feche a porta da estufa.', null, 'porta'] : ['Passe o tempo (R) até completar 24 h na estufa.', null, null];
-      }
-      if (est === 'est') return ST.est.open ? ['Com as luvas, leve a bandeja ao dessecador.', 'band', 'des'] : ['Clique na estufa para abrir a porta.', null, 'est'];
-      if (band.hot) return est === 'des' ? ['Passe uns 30 min (R) para as cápsulas esfriarem.', null, null] : ['Leve a bandeja ao dessecador para esfriar.', 'band', 'des'];
-      if (est === 'des') return ['Traga a bandeja de volta à bancada, perto da balança.', 'band', null];
-      const f = held && held.kind === 'capsula' ? held : x.faltaSeca()[0];
-      if (f) return ['Pese a cápsula C-' + f.n + ' seca.', f.id, 'bal'];
+      const s = x.secagem(held); if (s) return s;
       return ['Confira os resultados no caderno (C).', null, 'caderno'];
     }
     function steps() {
@@ -89,19 +76,7 @@
       }
       return [it.name, ''];
     }
-    function hm(h) { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min'; }
-    function clockInfo() {
-      const rows = [];
-      if (band.slot && band.slot[0] === 'est') rows.push(['Estufa ' + Math.round(S.estSP) + ' °C', hm(S.estOk) + (ST.est.open ? ' (aberta)' : ''), x.forno.naFaixa() ? 'est-ok' : 'est-warn']);
-      if (band.slot && band.slot[0] === 'des' && band.hot) rows.push(['Dessecador', hm(band.coolH || 0) + ' de 30 min']);
-      return { h: S.h, rows: rows };
-    }
-    function timeSugs() {
-      const out = [];
-      if (band.slot && band.slot[0] === 'est' && !ST.est.open && S.estOk < 24) out.push(['Até 24 h na estufa', 24.05 - S.estOk]);
-      if (band.slot && band.slot[0] === 'des' && band.hot) out.push(['Até as cápsulas esfriarem', 0.5]);
-      return out;
-    }
-    return { next: next, steps: steps, boardSteps: boardSteps, infoText: infoText, clockInfo: clockInfo, timeSugs: timeSugs };
+    function clockInfo() { return { h: S.h, rows: x.relogio() }; }
+    return { next: next, steps: steps, boardSteps: boardSteps, infoText: infoText, clockInfo: clockInfo, timeSugs: x.timeSugsCap };
   };
 })(this);

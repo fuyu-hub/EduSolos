@@ -58,7 +58,7 @@
       return tg === 'lixo' || naBand ? { label: 'A espátula está limpa' } : null;
     }
     function resolve(h, tg) {
-      const t = IT[tg], naBand = tg === 'band' || (t && t.kind === 'capsula' && t.com === IT.band), porc = tg === 'porcL' || tg === 'porcP' ? ST[tg].lim : null, ap = x.APS.indexOf(tg) >= 0 ? ST[tg] : null;
+      const naBand = x.naBand(tg), porc = tg === 'porcL' || tg === 'porcP' ? ST[tg].lim : null, ap = x.APS.indexOf(tg) >= 0 ? ST[tg] : null;
       switch (h.kind) {
         case 'pisseta':
           if (porc) return x.molhar(h, porc);
@@ -72,10 +72,7 @@
           if (!ap) return null;
           if (!ap.sol) return { label: 'A concha está vazia', msg: 'Ponha a pasta na concha com a espátula antes.' };
           return x.aberta(ap.sol) ? { label: 'A ranhura já está aberta' } : x.ranhura(tg);
-        case 'capsula':
-          if (tg === 'bal') return ST.bal.slots[0].it ? { label: 'Balança ocupada' } : x.pesar(h);
-          return naBand ? { label: 'Devolver à bandeja', go: function () { x.guardaCap(h); } } : null;
-        case 'band_cap': return tg === 'est' || tg === 'des' ? x.levar(tg) : null;
+        case 'capsula': case 'band_cap': return x.resolveCap(h, tg);
         case 'bola':
           if (porc === 'LP') return { label: 'Devolver à cápsula do LP', go: function () { x.devolveBola(); } };
           if (porc) return { label: 'Esta é a cápsula do LL', msg: 'Devolva à cápsula do LP.' };
@@ -98,10 +95,7 @@
     }
     // olhar para uma das porções mostra quanta água tem e como está
     function peek(tg) { return (tg === 'porcL' || tg === 'porcP') && !an.isBusy() ? x.mostrador(ST[tg].lim) : null; }
-    function onPick(it) {
-      if (it.kind === 'capsula' || it.kind === 'band_cap') { const no = x.recusaPegar(it); if (no) return no; if (it.kind === 'capsula') { it.com = null; x.tiraDaBalanca(it); } else x.soltaBand(); return null; }
-      return null;
-    }
+    function onPick(it) { return it.kind === 'capsula' || it.kind === 'band_cap' ? x.pegou(it) : null; }
     // a pasta exposta perde água devagar; na estufa, quem seca são as cápsulas
     function advance(dh) {
       S.h += dh;
@@ -117,7 +111,7 @@
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, peek: peek, onPick: onPick, advance: advance, rate: rate, tickReal: tickReal, session: x.session,
       isPlaced: function (it) { return !!(it.slot || it.com || it.inC || it === ST.bal.slots[0].it); }, readings: function () { return x.lastR; },
       next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, steps: x.steps, boardSteps: x.boardSteps, issues: function () { return S.issues.slice(); }, infoText: x.infoText, clockInfo: x.clockInfo, timeSugs: x.timeSugs,
-      quente: function (it) { return it === IT.band && !!it.hot; }, pegaBola: x.pegaBola, devolveBola: x.devolveBola, guardaCap: x.guardaCap, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor,
+      quente: x.quente, pegaBola: x.pegaBola, devolveBola: x.devolveBola, guardaCap: x.guardaCap, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor,
       resultados: x.resultados, wCap: x.wCap, golpes: x.golpes, estado: x.estado, semPasta: x.semPasta, alvo: x.alvo, setRandom: function (f) { S.rnd = f; }
     };
   }
