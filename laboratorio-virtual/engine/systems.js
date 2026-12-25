@@ -70,7 +70,7 @@
     mesh.position.y = (1 - sy) * 2.15;
   }
 
-  // ---- o começo de toda cena de bancada. opt é o que a casca passa; o = { active, hide, BL, bench: 'car' para a bancada de Caracterização, staticOven, mark: [[x0, y0, x1, y1], ...],
+  // ---- o começo de toda cena de bancada. opt é o que a casca passa; o = { active, hide, BL, bench: 'car' para a bancada de Caracterização, ensaio (nome no quadro, se active não disser), staticOven, mark: [[x0, y0, x1, y1], ...],
   // fundo (cor sem a sala), target e shadow (luz), fov, room: { box, windows, xs }, pillars }
   // o caderno parado da bancada de caracterização: cada ensaio tem o dele
   function cadernoParado(lab, T) {
@@ -83,7 +83,7 @@
     scene.background = MT.col(o.fundo || '#cfc5b3'); scene.add(root3);
     P.lights(scene, MT, { target: o.target || [170, 60, 60], shadow: o.shadow });
     // o laboratório inteiro em volta do balcão; sem ele (testes de cena, estúdio), uma sala simples
-    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.bench ? function (lab) { return cadernoParado(lab, T).concat(o.hide ? o.hide(lab) : []); } : o.hide, leva: o.leva, frame: o.bench ? 'lab' : undefined, staticOven: o.staticOven, c: 860, front: 940 }) : null;
+    const LR = opt.B && opt.labOpt && root.EduSolosLabRoom ? root.EduSolosLabRoom({ T: T, P: P, M: M, MT: MT, kit: K, B: opt.B, labOpt: opt.labOpt, active: o.active, hide: o.bench ? function (lab) { return cadernoParado(lab, T).concat(o.hide ? o.hide(lab) : []); } : o.hide, leva: o.leva, frame: o.bench ? 'lab' : undefined, ensaio: o.ensaio, staticOven: o.staticOven, c: 860, front: 940 }) : null;
     if (LR) {
       root3.add(LR.g); LR.env(scene, cam);
       [o.bench ? [58, 0, 482, 94] : [-2, 0, BL + 2, 94]].concat(o.mark || []).forEach(function (q) { LR.walk.mark(q[0], q[1], q[2], q[3]); });
@@ -282,6 +282,10 @@
     }
     return { open: open, close: function () { if (d && d.buscando) d.sair = true; else finish(!!d && basta()); }, hold: hold, tick: tick, active: function () { return !!d; }, reset: function () { if (d) stopFlow(); d = null; } };
   }
+
+  // pisseta sobre a boca de um recipiente, em a = [x, y, z da borda]: o bico fica sobre o meio, um dedo acima. x completa o despejo
+  const JATO = { color: '#bce4ff', radius: 0.26, opacity: 0.66, arc: 1.2 };
+  function jato(an, h, a, x) { const k = h.g.getObjectByName('socket_bico').position, c = Math.cos(0.42), s = Math.sin(0.42); return Object.assign({ tool: h, at: a, tilt: 0.42, reach: k.x * c + k.y * s + 0.6, lift: 1.6 - (k.y * c - k.x * s), view: [40, 16, 26], snd: 'agua', flow: function (de, para) { an.pourStream(de, para, 0.5, JATO); } }, x); }
 
   // o que muda pouco ao despejar com a concha; x completa (rate, min, max, level, add, gauge, ok, msg)
   function scoopPour(an, h, at, lot, x) {
@@ -676,18 +680,24 @@
     };
   }
 
-  // ---- gráfico para o caderno. o = { w, h, x: { min, max, log, ticks, t }, y: { min, max, ticks, t }, pts: [[x, y, rótulo]], linha: fn(x), marca: [x, y, texto] }
+  // ---- gráfico para o caderno. o = { w, h, x: { min, max, log, ticks, t }, y: { min, max, ticks, t }, pts: [[x, y, rótulo]], linha: fn(x), marca: [x, y, texto],
+  // vazios: pontos provisórios, linhas: [{ f: fn(x), x0, x1, t: nome na ponta, tr: true tracejada }]; y.d: casas decimais }
   function grafico(o) {
     const W = o.w || 300, H = o.h || 190, x0 = 40, x1 = W - 10, y0 = H - 34, y1 = 12, L = function (v, e) { return e.log ? Math.log(v) : v; };
     const X = function (v) { return x0 + (L(v, o.x) - L(o.x.min, o.x)) / (L(o.x.max, o.x) - L(o.x.min, o.x)) * (x1 - x0); }, Y = function (v) { return y0 - (L(v, o.y) - L(o.y.min, o.y)) / (L(o.y.max, o.y) - L(o.y.min, o.y)) * (y0 - y1); };
     const f = function (v) { return v.toFixed(1); }, txt = function (x, y, t, a, x2) { return '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + a + '"' + (x2 || '') + '>' + t + '</text>'; };
     let h = '<svg class="cad-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.alt || o.y.t + ' por ' + o.x.t) + '">';
     o.x.ticks.forEach(function (v) { h += '<path class="gd" d="M' + f(X(v)) + ' ' + y0 + 'V' + y1 + '"/>' + txt(X(v), y0 + 13, num(v, v % 1 ? (v < 0.01 ? 3 : v < 0.1 ? 2 : 1) : 0), 'middle'); });
-    o.y.ticks.forEach(function (v) { h += '<path class="gd" d="M' + x0 + ' ' + f(Y(v)) + 'H' + x1 + '"/>' + txt(x0 - 5, Y(v) + 3.5, num(v, v % 1 ? 1 : 0), 'end'); });
+    o.y.ticks.forEach(function (v) { h += '<path class="gd" d="M' + x0 + ' ' + f(Y(v)) + 'H' + x1 + '"/>' + txt(x0 - 5, Y(v) + 3.5, num(v, o.y.d != null ? o.y.d : v % 1 ? 1 : 0), 'end'); });
     h += txt((x0 + x1) / 2, H - 4, o.x.t, 'middle') + txt(0, 0, o.y.t, 'middle', ' transform="translate(11 ' + f((y0 + y1) / 2) + ') rotate(-90)"');
     // liga: os pontos em ordem de x, unidos por retas (curva granulométrica)
     if (o.liga) h += '<path class="ln" d="' + o.pts.slice().sort(function (a, b) { return a[0] - b[0]; }).map(function (p, i) { return (i ? 'L' : 'M') + f(X(p[0])) + ' ' + f(Y(p[1])); }).join('') + '"/>';
     if (o.linha) { let p = ''; for (let i = 0; i <= 40; i++) { const u = i / 40, v = o.x.log ? o.x.min * Math.pow(o.x.max / o.x.min, u) : o.x.min + (o.x.max - o.x.min) * u, y = o.linha(v); if (y >= o.y.min && y <= o.y.max) p += (p ? 'L' : 'M') + f(X(v)) + ' ' + f(Y(y)); } h += '<path class="ln" d="' + p + '"/>'; }
+    (o.linhas || []).forEach(function (l) {
+      let p = '', u = null; const a = l.x0 == null ? o.x.min : l.x0, b = l.x1 == null ? o.x.max : l.x1; for (let i = 0; i <= 60; i++) { const v = a + (b - a) * i / 60, q = l.f(v); if (q < o.y.min || q > o.y.max) continue; p += (p ? 'L' : 'M') + f(X(v)) + ' ' + f(Y(q)); u = u && l.tr ? u : [v, q]; }
+      if (p) h += '<path class="ln" d="' + p + '"' + (l.tr ? ' style="stroke-dasharray:6 4;opacity:0.65"' : '') + '/>' + (l.t && u ? txt(X(u[0]) + 6, Math.max(y1 + 9, Y(u[1]) + 9), l.t, 'start') : '');
+    });
+    (o.vazios || []).forEach(function (p) { h += '<circle cx="' + f(X(p[0])) + '" cy="' + f(Y(p[1])) + '" r="4" style="fill:none;stroke:currentColor;stroke-width:1.6"/>'; });
     if (o.marca) h += '<path class="mk" d="M' + f(X(o.marca[0])) + ' ' + y0 + 'V' + f(Y(o.marca[1])) + 'H' + x0 + '"/>' + txt(X(o.marca[0]) + 6, Y(o.marca[1]) - 7, o.marca[2], 'start', ' class="mt"');
     (o.pts || []).forEach(function (p) { h += '<circle cx="' + f(X(p[0])) + '" cy="' + f(Y(p[1])) + '" r="4"/>'; });
     return h + '</svg>';
@@ -695,7 +705,7 @@
 
   function sessions(list) {
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
-    function call(fn) { return function (a) { const s = cur(); if (s && s[fn]) s[fn](a); }; }
+    function call(fn) { return function (a, b) { const s = cur(); if (s && s[fn]) s[fn](a, b); }; }
     return { active: function () { return !!cur(); }, hold: call('hold'), close: call('close'), aim: call('aim'),
       tick: function (dt) { list.forEach(function (s) { s.tick(dt); }); }, reset: function () { list.forEach(function (s) { s.reset(); }); } };
   }
@@ -732,5 +742,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, jato: jato, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

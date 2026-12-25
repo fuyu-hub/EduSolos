@@ -425,7 +425,7 @@
     const soilMat = ctx.soilMat;
 
     const x = 74, y = 46;
-    const GALV = '#c6ccd0', GALV2 = '#a4acb1', ZN = '#bcc3c7';
+    const GALV = '#c6ccd0', GALV2 = '#a4acb1';
     const tx = 30, ty = 98, z0 = 0;
 
     // bandeja galvanizada grande no chão com alças laterais (subgrupo nomeado p/ separação na Fase 3)
@@ -441,42 +441,8 @@
     // monte de solo úmido homogeneizado
     lathe(chaoG, tx + 15, ty + 14, z0 + 0.8, [[0, 0], [11.5, 0], [9.2, 1.9], [6.0, 3.7], [2.4, 4.7], [0, 4.9]], soilMat, 26);
 
-    // molde Proctor (10 x 12,73 cm) + base quadrada + tirantes + colarinho + 4 porcas borboleta
-    const cx = tx + 44, cy = ty + 24, zb = z0 + 0.8;
-    box(chaoG, cx - 10.6, cy - 10.6, zb, 21.2, 21.2, 1.1, ZN);
-    const z1 = zb + 1.1, HM = 12.73, z2 = z1 + HM + 0.2, HC = 5.0;
-    lathe(chaoG, cx, cy, z1, [[5.0, 0], [5.75, 0], [5.75, HM], [5.0, HM]], ZN, 36, true);
-    cyl(chaoG, cx, cy, z1 + 0.05, 4.80, 14.2, soilMat, 28);
-    [-1, 1].forEach(function (sd) {
-      const rx = cx + sd * 8.1;
-      tirante(chaoG, rx, cy, z1, z2 + HC + 1.6, GALV2);
-      box(chaoG, sd > 0 ? cx + 5.4 : cx - 9.6, cy - 1.3, z1 + 1.2, 4.2, 2.6, 0.95, ZN);
-      borboleta(chaoG, rx, cy, z1 + 2.15, GALV2);
-      box(chaoG, sd > 0 ? cx + 5.6 : cx - 9.8, cy - 1.3, z2 + HC - 1.6, 4.2, 2.6, 0.95, ZN);
-      borboleta(chaoG, rx, cy, z2 + HC - 0.65, GALV2);
-    });
-    lathe(chaoG, cx, cy, z2, [[5.0, 0], [6.15, 0], [6.15, 0.8], [5.75, 0.8], [5.75, HC], [5.0, HC]], ZN, 36, true);
-    cyl(chaoG, cx, cy, z1 + HM - 0.1, 5.8, 0.14, '#7d868b', 36);
-
-    // soquete Proctor (2,5 kg) com tubo-guia e furos de alívio de ar
-    const zs = z1 + 14.25, LT = 40;
-    const sq = pivot(chaoG, cx, cy, 0);
-    cyl(sq, 0, 0, zs, 2.6, 1.3, GALV2, 22);
-    cyl(sq, 0, 0, zs + 1.3, 2.32, LT, GALV, 26);
-    // furos de respiro de ar perto da base e do topo do tubo-guia
-    [zs + 4.2, zs + LT - 2.8].forEach(function (hz) {
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 2;
-        const hole = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 10), ctx.mat('#1c2226'));
-        hole.position.set(Math.cos(a) * 2.28, hz, Math.sin(a) * 2.28);
-        hole.rotation.z = Math.PI / 2;
-        hole.rotation.y = -a;
-        sq.add(hole);
-      }
-    });
-    cyl(sq, 0, 0, zs + 1.3 + LT, 2.5, 1.3, GALV2, 22);
-    cyl(sq, 0, 0, zs + 2.6 + LT, 0.58, 13.0, GALV, 12);
-    sphere(sq, 0, 0, zs + 2.6 + LT + 13.8, 1.55, '#15181a', 1);
+    // molde e soquete: as mesmas peças separadas do estúdio. O tubo-guia fica parado; sobe só a haste com o soquete
+    const cx = tx + 44, cy = ty + 24, zb = z0 + 0.8; PC.moldeProctor(ctx, chaoG, cx, cy, zb); const haste = PC.soqueteProctor(ctx, chaoG, cx, cy, zb + 15.35).haste;
 
     // acessórios na bancada superior (subgrupo nomeado p/ separação na Fase 3)
     const bancadaG = new T.Group(); bancadaG.name = 'acessorios_bancada'; g.add(bancadaG);
@@ -488,7 +454,7 @@
 
     return function (t, a) {
       const ph = (t * 1.1) % 1;
-      sq.position.y = (ph < 0.7 ? Math.sin((ph / 0.7) * Math.PI / 2) * 15 : 15 * (1 - Math.pow((ph - 0.7) / 0.3, 2))) * a;
+      haste.position.y = (ph < 0.7 ? Math.sin((ph / 0.7) * Math.PI / 2) * 15 : 15 * (1 - Math.pow((ph - 0.7) / 0.3, 2))) * a;
     };
   };
 
@@ -586,21 +552,17 @@
   PC.moldeProctor = function (ctx, g, cx, cy, zb, opt) {
     const box = ctx.box, cyl = ctx.cyl, lathe = ctx.lathe, tirante = ctx.tirante, borboleta = ctx.borboleta;
     const o = opt || {};
-    const GALV2 = '#a4acb1', ZN = '#bcc3c7';
-    box(g, cx - 10.6, cy - 10.6, zb, 21.2, 21.2, 1.1, ZN);
-    const z1 = zb + 1.1, HM = 12.73, z2 = z1 + HM + 0.2, HC = 5.0;
+    const GALV2 = '#a4acb1', ZN = '#bcc3c7';   // com as orelhas no alto do molde e no meio do colar
+    cyl(g, cx, cy, zb, 10.8, 1.1, ZN, 44);
+    const z1 = zb + 1.1, HM = 12.73, z2 = z1 + HM + 0.1, HC = 5.0;
     lathe(g, cx, cy, z1, [[5.0, 0], [5.75, 0], [5.75, HM], [5.0, HM]], ZN, 36, true);
     if (o.soil !== false) cyl(g, cx, cy, z1 + 0.05, 4.80, 14.2, ctx.soilMat, 28);
     [-1, 1].forEach(function (sd) {
       const rx = cx + sd * 8.1;
-      tirante(g, rx, cy, z1, z2 + HC + 1.6, GALV2);
-      box(g, sd > 0 ? cx + 5.4 : cx - 9.6, cy - 1.3, z1 + 1.2, 4.2, 2.6, 0.95, ZN);
-      borboleta(g, rx, cy, z1 + 2.15, GALV2);
-      box(g, sd > 0 ? cx + 5.6 : cx - 9.8, cy - 1.3, z2 + HC - 1.6, 4.2, 2.6, 0.95, ZN);
-      borboleta(g, rx, cy, z2 + HC - 0.65, GALV2);
+      tirante(g, rx, cy, z1, z2 + 6, ZN);
+      [z1 + 8.4, z2 + 2].forEach(function (zo) { box(g, sd > 0 ? cx + 5.6 : cx - 9.8, cy - 1.2, zo, 4.2, 2.4, 0.95, ZN); borboleta(g, rx, cy, zo + 0.95, GALV2); });
     });
-    lathe(g, cx, cy, z2, [[5.0, 0], [6.15, 0], [6.15, 0.8], [5.75, 0.8], [5.75, HC], [5.0, HC]], ZN, 36, true);
-    cyl(g, cx, cy, z1 + HM - 0.1, 5.8, 0.14, '#7d868b', 36);
+    lathe(g, cx, cy, z2, [[5.0, 0], [5.75, 0], [5.75, HC], [5.0, HC]], ZN, 36, true);
   };
 
   // ---- Soquete Proctor (2,5 kg) com tubo-guia e furos de alívio de ar isolado
@@ -621,8 +583,7 @@
       }
     });
     cyl(sq, 0, 0, zs + 1.3 + LT, 2.5, 1.3, GALV2, 22);
-    cyl(sq, 0, 0, zs + 2.6 + LT, 0.58, 13.0, GALV, 12);
-    sphere(sq, 0, 0, zs + 2.6 + LT + 13.8, 1.55, '#15181a', 1);
-    return sq;
+    const haste = pivot(sq, 0, 0, 0); cyl(haste, 0, 0, zs + 1.6, 0.58, LT + 14, GALV, 12); sphere(haste, 0, 0, zs + 2.6 + LT + 13.8, 1.55, '#15181a', 1);
+    return { g: sq, haste: haste };
   };
 })(this);

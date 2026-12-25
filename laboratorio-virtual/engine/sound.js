@@ -15,7 +15,7 @@
     almofariz: 'porcelana_pesada', mao: 'porcelana_pesada', placa: 'porcelana', xicara: 'porcelana', pires: 'porcelana', porcelana: 'porcelana', ceramica: 'porcelana',
     proveta: 'vidro_grosso', proveta1000: 'vidro_grosso', proveta250: 'vidro', densimetro: 'vidro', bagueta: 'vidro', frasco: 'vidro_grosso', bequer: 'vidro_grosso', picnometro: 'vidro', vidro: 'vidro', funil: 'vidro', contagotas: 'vidro',
     pisseta: 'plastico', alcool: 'plastico', garrafa_cafe: 'plastico', plast: 'plastico', escova_malha: 'madeira', fosforo: 'madeira', equipamento: 'equipamento',
-    pano: 'pano', torrao: 'solo', punhado: 'solo', bola: 'solo'
+    molde: 'aco', trava: 'aco', prato: 'aco', colar: 'aco', soquete: 'aco', regua: 'aco', corpo_prova: 'solo', pano: 'pano', torrao: 'solo', punhado: 'solo', bola: 'solo'
   };
   // atritos e correntes, com os nomes que as regras usam
   const ATRITO = { suave: 'esfrega_suave', aspero: 'esfrega_aspero', tato: 'esfrega_aspero', peneira: 'peneira', grind: 'destorroa', corre: 'graos_cai', jato: 'graos_cai', pasta: 'pasta', rolinho: 'rolinho', pano: 'pano', agitar: 'agitar', manivela: 'manivela' };
