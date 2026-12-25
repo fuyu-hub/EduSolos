@@ -54,31 +54,21 @@
     const bolG = grp(root3, 0, 0, -400), bolM = soilM(true), bol = LIM.rolinho(d, bolG, { soilMat: bolM }); bolG.visible = false;
     item('bola', 'bola', bolG, { name: 'Bolinha de solo', drag: false, noDrop: true, home0: [0, 0, -400], r: bol, mat: bolM, lip: 2, st: null });
 
-    // ================================================= bandeja com as dez cápsulas; vai inteira à estufa e ao dessecador
-    const BX = 292, BY = 72, bdG = grp(root3, BX, BY, Z), bd = LIM.bandejaCapsulas(d, bdG), CAPS = [];
-    item('band', 'band_cap', bdG, { name: 'Bandeja de cápsulas', lip: 4, hw: 21, luva: 19.6, luvaY: 1.6, home0: [BX, BY, Z], vagas: bd.vagas, snd: 'bandeja' });
-    [11.42, 11.87, 12.05, 11.63, 11.96, 12.21, 11.74, 11.58, 12.13, 11.69].forEach(function (tara, i) {
-      const g = grp(root3, BX + bd.vagas[i][0], BY + bd.vagas[i][1], Z + bd.vagas[i][2]), m = soilM(true), s = REC.capsulaNumerada({ T: T, M: M, MT: MT, lathe: P.lathe }, g, { label: 'C-' + (i + 1), soilMat: m }).soil;
-      CAPS.push(item('cap' + (i + 1), 'capsula', g, { name: 'Cápsula C-' + (i + 1), n: i + 1, vaga: i, tare: tara, lip: 3.85, hw: 3.4, home0: [BX + bd.vagas[i][0], BY + bd.vagas[i][1], Z + bd.vagas[i][2]], soilMesh: s, mat: m }));
-    });
-
-    // ================================================= bancada da frente: estufa e dessecador, ao longo da outra parede
-    const FR = SYS.FRENTE, estufa = root.EduSolosOven.scene(L, { x: 394, accepts: 'band_cap', vagas: [[417, 23, Z + 16.4]], em: FR });
-    const desP = FR.ponto([352, 18, Z]), desG = grp(root3, desP[0], desP[1], Z), des = LIM.dessecadorGabinete(d, desG); desG.rotation.y = FR.giro;
-    station('des', desG, [[desP[0], desP[1], Z + des.piso]], { name: 'Dessecador', accepts: 'band_cap', porta: des.porta, k: 0, open: false, anchor: [desP[0], desP[1], Z + 20], info: 'Dessecador de gabinete com sílica. A porta abre sozinha; a bandeja esfria em cerca de 30 min.' });
+    // ================================================= bandeja com as dez cápsulas; vai inteira à estufa e ao dessecador, na bancada da frente
+    const SE = root.EduSolosCapsulas.scene(L, { x: 292, y: 72, cols: 5, filas: 2, taras: [11.42, 11.87, 12.05, 11.63, 11.96, 12.21, 11.74, 11.58, 12.13, 11.69], mat: function () { return soilM(true); } });
 
     const grM = soilM(true), grains = SYS.soilGrains(L, 8, 0.4, grM);
     root3.traverse(function (m) { if (m.isMesh && m.material !== M.brass) m.receiveShadow = true; });
     return {
-      T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, CAPS: CAPS, APAR: APAR, estufa: estufa, pinta: pinta, redraw: P.redraw,
+      T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, CAPS: SE.CAPS, APAR: APAR, estufa: SE.estufa, pinta: pinta, redraw: P.redraw,
       posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [],
-      GIRO: FR.giro,           // a bandeja vira junto quando vai à outra bancada
+      GIRO: SE.GIRO,           // a bandeja vira junto quando vai à outra bancada
       SPOTS: [
         { n: 'Pasta do LL', x: 122, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Aparelhos de Casagrande', x: 262, y: 146, yaw: 0, pitch: -0.56 },
-        { n: 'Placa de vidro', x: 366, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Estufa e dessecador', x: 150, y: 470, yaw: Math.PI / 2, pitch: -0.36 }
+        { n: 'Placa de vidro', x: 366, y: 146, yaw: 0, pitch: -0.56 }, SE.SPOT
       ],
-      BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 63, x1: 477, y0: 6, y1: 86 }, { z: Z, x0: 6, x1: 86, y0: 414, y1: 856 }],
-      FOC: { bal: { eye: [bal.pan[0], bal.pan[1] + 36, Z + 28], at: [bal.pan[0], bal.pan[1], Z + 7] }, est: estufa.foco, des: { eye: FR.ponto([352, 84, Z + 30]), at: FR.ponto([352, 20, Z + 8]) } }
+      BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 63, x1: 477, y0: 6, y1: 86 }, SE.DROP],
+      FOC: Object.assign({ bal: { eye: [bal.pan[0], bal.pan[1] + 36, Z + 28], at: [bal.pan[0], bal.pan[1], Z + 7] } }, SE.FOC)
     };
   }
   root.EduSolosLimScene = cena;

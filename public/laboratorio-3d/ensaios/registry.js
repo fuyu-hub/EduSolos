@@ -141,7 +141,15 @@
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
 
-  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed'];
+  register('pc', {
+    n: 'Compactação Proctor',
+    files: ['contas', 'scene', 'molde', 'solo', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/compactacao/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioPc',
+    // 3 kg do ensaio 1, passados em 4,8 mm e secos ao ar; a curva de exemplo está em soil.js (comp)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc'];
   function nextOf(id) {
     const idx = ORDER.indexOf(id);
     if (idx < 0 || idx >= ORDER.length - 1) return null;

@@ -4,7 +4,7 @@
   'use strict';
   root.EduSolosSedPreparo = function (x) {
     const { sc, an, hud, cb, S, IT, ST, SYS, SOIL, NORMA, num, issue, nota, regrab } = x, beq = IT.beq, copo = IT.copo, pro = IT.pro, lastR = {};
-    const GRUDA = 0.04, AGUA_C = { color: '#bce4ff', radius: 0.26, opacity: 0.66, arc: 1.2 }, BARRO = { color: sc.COR, radius: 0.5, opacity: 0.85, arc: 1.2 }, SAL = { color: '#dcecee', radius: 0.32, opacity: 0.7, arc: 1.1 };
+    const GRUDA = 0.04, BARRO = { color: sc.COR, radius: 0.5, opacity: 0.85, arc: 1.2 }, SAL = { color: '#dcecee', radius: 0.32, opacity: 0.7, arc: 1.1 };
     function pos(it, dz) { const p = sc.posOf(it); return [p[0], p[1], p[2] + (dz == null ? it.lip : dz)]; }
 
     // ================================================= balança de precisão, com a tara do béquer
@@ -119,8 +119,7 @@
       }
       return null;
     }
-    // o bico da pisseta fica sobre o meio da boca, um dedo acima da borda
-    function jato(h, it, o) { const a = pos(it, it.lip + 0.4), k = h.g.getObjectByName('socket_bico').position, c = Math.cos(0.42), s = Math.sin(0.42); return Object.assign({ tool: h, at: a, tilt: 0.42, reach: k.x * c + k.y * s + 0.6, lift: 1.6 - (k.y * c - k.x * s), view: [40, 16, 26], snd: 'agua', flow: function (de, para) { an.pourStream(de, para, 0.5, AGUA_C); } }, o); }
+    function jato(h, it, o) { return SYS.jato(an, h, pos(it, it.lip + 0.4), o); }
     // até o traço de 1.000 cm³: corre longe dele e pinga perto, com o menisco ampliado
     function completar(h) {
       const p = S.pro; return { label: 'Completar até o traço', go: function () {

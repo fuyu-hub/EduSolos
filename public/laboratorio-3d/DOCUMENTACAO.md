@@ -376,3 +376,34 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
 58. Versão 36 (25/12/2026), em todos os ensaios (só na cópia de trabalho):
    - **Botão Avançar (tecla V),** ao lado do caderno e do correr: aparece quando a dica manda esperar 30 min ou mais e pula direto para o fim da espera, com a transição de sempre. O relógio (R) continua para escolher outro tempo.
    - **Caderno antes da conclusão:** no fim do ensaio ele abre no gráfico, com o botão "Ver a conclusão". A janela de conclusão ganhou "Ver o caderno".
+
+59. Versão 37 (25/12/2026), ensaio 8, compactação Proctor (só na cópia de trabalho):
+   - **Ensaio novo,** jogável do molde vazio à curva, na ilha de compactação, pela NBR 7182:2025. Processo em `ENSAIOS.md`.
+   - **Modelos** em `models/compactacao.js`, com as medidas por parâmetro para o ISC usar os grandes: molde, colar, prato-base, soquete com guia, régua biselada, extrator, corpo de prova que abre, bandeja, desempenadeira e base de concreto.
+   - **Na engine:** `compactar.js` (energias, golpes, cobertura e trabalho de segurar), `capsulas.js` (saiu do ensaio 5, que passou a usá-lo), `labScene({ bench: 'com' })`, `SYS.jato` (o ensaio 7 passou a usar), mapa no mostrador e, no gráfico, várias linhas, pontos provisórios e casas decimais.
+   - **Solo:** campo `comp` na areia argilosa, com valores de exemplo.
+   - **Testes:** `testes/pc.js`.
+   - **Ao levar para o app:** incluir `models/compactacao.js`, `engine/compactar.js` e `engine/capsulas.js` em `Laboratorio3D.jsx`.
+
+60. Versão 38 (25/12/2026), ensaio 8 refeito depois de jogar (só na cópia de trabalho):
+   - **Lugar:** saiu da ilha e foi para a bancada da frente. O apoio à ilha em `labScene` saiu junto.
+   - **Molde novo,** como o da foto enviada: reto, bicromatizado, com as orelhas no alto e quatro porcas borboleta. Vale também para a estação parada, onde agora sobe só a haste do soquete.
+   - **Montagem na bancada, golpes no chão:** o prato-base leva o conjunto inteiro (`SYS.pilha`). Cliques para apertar e soltar as porcas e para girar e tirar o cilindro complementar.
+   - **Saíram:** riscar entre as camadas, rasar a face de baixo e a desempenadeira.
+   - **Na engine:** `mistura.js` (gotas e mistura com as mãos), arrastar o círculo do soquete no mapa, `hud.pergunta`, `semGiro` nas peças que pousam sempre alinhadas.
+   - **Corpo de prova:** a pele estava virada do avesso; inteiro, agora é um cilindro só.
+   - **Mostrador:** duas linhas do desenho do menisco apareciam por cima do mapa e do nível ampliado.
+   - **Ao levar para o app:** incluir também `engine/mistura.js` em `Laboratorio3D.jsx`.
+   - **Para depois:** primeiros passos separados, sugeridos na tela inicial.
+
+61. Versão 39 (25/12/2026), segunda revisão do ensaio 8 (só na cópia de trabalho):
+   - **Lugares:** base de concreto na frente das balanças; extrator antes da estufa, com a manivela para a pessoa; dessecador 28 cm mais à esquerda, para o extrator não tampar a entrada (`des`, em `EduSolosCapsulas.scene`); soquete deitado.
+   - **Molde** de volta ao cinza de metal, no ensaio e na estação parada.
+   - **Golpes:** o ritmo vai de 0,64 s a 0,52 s por golpe. Antes chegava a 0,27 s.
+   - **Face de baixo:** o papel sai, o molde vira e se rasa com o mesmo gesto do topo.
+   - **Duas amostras por ponto,** com a média no caderno. A bandeja tem 12 cápsulas, para até seis pontos.
+   - **Pular** leva à estufa, com as cápsulas dos cinco pontos secas (`prontaNaEstufa`).
+   - **Extrator refeito** conforme o vídeo enviado: macaco de garrafa num pórtico de dois montantes, anel com rasgos, tirantes articulados com borboletas, cantoneira e alavanca. O prato de trava (`CO.trava`) é uma peça à parte.
+   - **Na engine:** `EduSolosCompactar.alavanca`.
+
+62. Versão 40 (25/12/2026): a base de concreto do ensaio 8 foi mais para fora e deixou livre o corredor da bancada. Enviada ao repositório com o ensaio 8 completo.
