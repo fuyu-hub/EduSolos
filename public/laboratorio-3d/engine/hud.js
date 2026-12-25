@@ -38,14 +38,15 @@
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
       '<div class="ens-dose" hidden role="status"><b></b><span></span><i aria-hidden="true"><u></u></i></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
-      '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
+      '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><div class="mo"><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg></div><p hidden></p><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
       '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 4l8 8-8 8"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
       '<div class="ens-held" hidden role="status"></div>' +
       '<button type="button" class="ens-cadi" aria-label="Caderno, tecla C" aria-expanded="false"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="10" y="10" width="40" height="48" rx="4" fill="#fffdf6" stroke="#2b3a44" stroke-width="2.4"/><rect x="10" y="10" width="7" height="48" rx="2" fill="#1d4fc4"/><g stroke="#9fb3d9" stroke-width="2"><line x1="21" y1="24" x2="44" y2="24"/><line x1="21" y1="31" x2="44" y2="31"/><line x1="21" y1="38" x2="44" y2="38"/><line x1="21" y1="45" x2="38" y2="45"/></g><g fill="none" stroke="#5d666c" stroke-width="2.4" stroke-linecap="round"><path d="M19 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M27 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M35 14 v-7 a3 3 0 0 1 6 0 v4"/><path d="M43 14 v-7 a3 3 0 0 1 6 0 v4"/></g><g transform="rotate(38 46 40)"><rect x="42.5" y="20" width="7" height="30" rx="1.5" fill="#ffc83d" stroke="#8a6a12" stroke-width="1.4"/><polygon points="42.5,50 49.5,50 46,57" fill="#f1d6a8" stroke="#8a6a12" stroke-width="1.2"/><polygon points="45,54.2 47,54.2 46,57" fill="#2b3a44"/><rect x="42.5" y="17" width="7" height="4" rx="1.2" fill="#e88a8a"/></g></svg><kbd>C</kbd><i class="dot" hidden></i></button>' +
+      '<button type="button" class="ens-pula" hidden aria-label="Avançar o tempo, tecla V"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M3 5.5v13l8.5-6.5zM12.5 5.5v13L21 12z"/></svg><span><b></b><small></small></span><kbd>V</kbd></button>' +
       '<div class="ens-runi" role="note" tabindex="0" aria-label="Segure Shift para correr" data-tip="Segure Shift para correr"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M9 10.5 12.2 8.2l3.3 1.3 2.5-1.8M12.2 8.2l-1.5 5.3 3.8 2.3-1.2 4.4M10.7 13.5 7.5 16l-2.5-.4"/><path d="M3.5 8.5h3M2.5 12h2.5"/></svg><kbd>Shift</kbd></div>' +
-      '<aside class="ens-cad" hidden aria-label="Caderno"><div class="ens-cad-hd"><b>Caderno</b><small>C fecha</small><button type="button" class="x" aria-label="Fechar o caderno">×</button></div><div class="ens-cad-b"></div></aside>' +
+      '<aside class="ens-cad" hidden aria-label="Caderno"><div class="ens-cad-hd"><b>Caderno</b><small>C fecha</small><button type="button" class="x" aria-label="Fechar o caderno">×</button></div><div class="ens-cad-b"></div><div class="ens-cad-fim" hidden><p>Ensaio concluído. Confira o resultado.</p><button type="button">Ver a conclusão</button></div></aside>' +
       '<div class="ens-clk" aria-label="Relógio do ensaio"><svg class="ens-clk-f" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#f4f6f8" stroke="#2b3a44" stroke-width="4"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(0 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(30 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(60 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(90 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(120 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(150 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(180 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(210 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(240 32 32)"/><line x1="32" y1="7" x2="32" y2="12" stroke="#2b3a44" stroke-width="3" transform="rotate(270 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(300 32 32)"/><line x1="32" y1="7" x2="32" y2="10" stroke="#2b3a44" stroke-width="1.6" transform="rotate(330 32 32)"/><line class="hh" x1="32" y1="32" x2="32" y2="17" stroke="#14213d" stroke-width="4" stroke-linecap="round"/><line class="mh" x1="32" y1="32" x2="32" y2="11" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="32" r="2.6" fill="#14213d"/></svg><div class="ens-clk-i"><b>08:00</b><small></small><div class="ens-clk-r"></div></div>' +
       '<button type="button" class="ens-clk-go">Passar o tempo<kbd>R</kbd></button></div>' +
       '<div class="ens-tw" hidden role="dialog" aria-modal="true" aria-labelledby="' + idTwh + '"><div class="ens-tw-b"><button type="button" class="x" aria-label="Fechar">×</button>' +
@@ -70,7 +71,16 @@
     const elTl = q('.ens-tl'), elHint = q('.ens-hint'), elHintP = q('.ens-hint p'), elDica = q('.ens-dica');
     const elLcd = q('.ens-lcd'), elRet = q('.fps-reticle'), elPrompt = q('.fps-prompt'), elCur = q('.ens-cur');
     const elInfo = q('.ens-info'), elHeld = q('.ens-held'), elCad = q('.ens-cad'), elCadI = q('.ens-cadi'), elCadDot = q('.ens-cadi .dot'), elCadB = q('.ens-cad-b'), elRes = q('.ens-res');
-    const elRunI = q('.ens-runi');
+    const elRunI = q('.ens-runi'), elPula = q('.ens-pula'), elPulaB = q('.ens-pula b'), elPulaS = q('.ens-pula small'), elCadFim = q('.ens-cad-fim');
+    elPula.addEventListener('click', function () { if (opt.onPula) opt.onPula(); }); q('.ens-cad-fim button').addEventListener('click', function () { if (opt.onCad) opt.onCad(); });
+    // botão de avançar a espera que a dica pede: { t: 'Avançar 24 h', s: 'Até 24 h na estufa' } ou null
+    let pulaK = '';
+    function setPula(p) { const k = p ? p.t + p.s : ''; if (k === pulaK) return; pulaK = k; elPula.hidden = !p; if (p) { elPulaB.textContent = p.t; elPulaS.textContent = p.s; } }
+    // fim do ensaio: o caderno abre no gráfico (ou no resultado), com o botão para a conclusão
+    function fimCad(on) {
+      elCadFim.hidden = !on; if (!on) return; const g = elCadB.querySelector('.cad-gr'), r = g && g.getBoundingClientRect ? g.getBoundingClientRect() : null;
+      elCadB.scrollTop = r && r.height ? elCadB.scrollTop + r.top - elCadB.getBoundingClientRect().top - 44 : elCadB.scrollHeight || 0;
+    }
     const elTw = q('.ens-tw'), elTwNow = q('.ens-tw .now'), elTwSug = q('.ens-tw .sug'), elHH = q('.ens-clk-f .hh'), elMH = q('.ens-clk-f .mh');
     const elFocus = q('.ens-focus'), elFocusP = q('.ens-focus p');
     const elClkT = q('.ens-clk-i b'), elClkS = q('.ens-clk-i small'), elClkR = q('.ens-clk-r'), elClk = q('.ens-clk');
@@ -420,6 +430,7 @@
       elCadI.setAttribute('aria-expanded', String(open));
       elCadI.classList.toggle('on', open);
       if (open && renderFn) renderFn();
+      if (!open) { elCadFim.hidden = true; if (opt.onCadFechou) opt.onCadFechou(); }
     }
     // janela de escolher quanto tempo passar
     function openTime(nowTxt, sugs) {
@@ -450,7 +461,7 @@
         (hasNext ? '<button type="button" class="pri" data-a="next"></button>' : '') +
         '<button type="button"' + (hasNext ? '' : ' class="pri"') + ' data-a="lab">Voltar ao laboratório</button>' +
         '<button type="button" data-a="re">Refazer</button>' +
-        '<button type="button" data-a="ver">Continuar olhando</button></div>';
+        '<button type="button" data-a="cad">Ver o caderno</button><button type="button" data-a="ver">Continuar olhando</button></div>';
       box.innerHTML = h;
       box.querySelector('h2').textContent = r.title || '';
       box.querySelector('.ld').textContent = r.lead || '';
@@ -464,6 +475,7 @@
       }
       box.querySelector('[data-a=lab]').addEventListener('click', onExit);
       box.querySelector('[data-a=re]').addEventListener('click', function () { onReset(); });
+      box.querySelector('[data-a=cad]').addEventListener('click', function () { elRes.hidden = true; if (opt.onResultClose) opt.onResultClose(); if (elCad.hidden && opt.onCad) opt.onCad(); });
       box.querySelector('[data-a=ver]').addEventListener('click', function () { elRes.hidden = true; if (opt.onResultClose) opt.onResultClose(); });
       elRes.hidden = false;
     }
@@ -481,15 +493,24 @@
     }
     function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
     const elG = q('.ens-gauge'), gS = q('.ens-gauge svg'), gL = q('.ens-gauge .g-liq'), gC = q('.ens-gauge .g-cur'), gX = q('.ens-gauge .g-fx'), gB = q('.ens-gauge b'), gT = q('.ens-gauge span');
+    // recipiente graduado visto de perto, à esquerda: { v, alvo, max, cor }. A janela fecha sobre o traço conforme o nível chega
+    function nivelSvg(n, z) {
+      const vao = Math.max(n.max * 0.1, Math.min(n.max, Math.abs(n.alvo - n.v) * 2.1)), alto = Math.min(n.max, n.alvo + vao * 0.32), baixo = Math.max(0, alto - vao), Y = function (v) { return 182 - (v - baixo) / (alto - baixo) * 172; }, f = function (v) { return v.toFixed(1); };
+      const P = [1, 2, 5, 10, 20, 50, 100, 200], g = P.filter(function (p) { return p >= (alto - baixo) / 6; })[0] || 200, m = g / (g === 2 || g === 20 || g === 200 ? 4 : 5), yl = Math.max(4, Math.min(186, Y(n.v))), cor = z === 'ok' ? '#3ecf6e' : '#ff5a47';
+      let h = '<rect x="26" y="4" width="66" height="182" rx="4" fill="#dfeef4"/><path d="M26 ' + f(yl - 3) + 'Q59 ' + f(yl + 5) + ' 92 ' + f(yl - 3) + 'V186H26Z" style="fill:' + n.cor + '"/><path d="M26 ' + f(yl - 3) + 'Q59 ' + f(yl + 5) + ' 92 ' + f(yl - 3) + '" stroke="#fff" stroke-width="1.6"/><path d="M26 4V186M92 4V186" stroke="#8fb0bf" stroke-width="2.4"/>';
+      for (let k = Math.ceil(baixo / m); k * m <= alto + 1e-6; k++) { const v = k * m, y = f(Y(v)), G = Math.abs(v / g - Math.round(v / g)) < 1e-6; h += '<path d="M92 ' + y + 'h' + (G ? 14 : 7) + '" stroke="#f1f4fb" stroke-width="' + (G ? 1.8 : 1) + '"/>'; if (G) h += '<text x="110" y="' + y + '" dominant-baseline="central" font-size="11" fill="#f1f4fb">' + Math.round(v) + '</text>'; }
+      return h + '<path d="M14 ' + f(Y(n.alvo)) + 'H104" stroke="' + cor + '" stroke-width="2.6"/><path d="M6 ' + f(Y(n.alvo) - 5) + 'l8 5-8 5z" style="fill:' + cor + '"/>';
+    }
     function setGauge(g) {
-      const lado = !!g && (g.dy != null || !!g.bands);
+      const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel); elG.classList.toggle('esq', !!g && !!g.nivel);
       elG.hidden = !lado; elDo.hidden = !g || lado;
       setBarra(g); setPronto(g && g.pronto || null);
       if (!g) return;
       if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
       const men = g.dy != null, fx = g.bands;
-      gS.style.display = men || fx ? '' : 'none';
-      gS.setAttribute('class', fx ? 'fx' : '');
+      gS.style.display = men || fx || g.nivel ? '' : 'none';
+      gS.setAttribute('class', fx || g.nivel ? 'fx' : '');
+      if (g.nivel) { gX.innerHTML = nivelSvg(g.nivel, g.z); setText(gB, g.t); setText(gT, g.label || ''); elG.classList.toggle('ok', g.z === 'ok'); elG.classList.toggle('alto', g.z === 'alto'); return; }
       if (fx) {   // coluna em faixas: quanto mais grão em suspensão, mais escura; embaixo, o que já assentou
         const n = fx.length, hz = (172 - g.fundo) / n;
         gX.innerHTML = '<rect x="40" y="8" width="80" height="176" fill="#cfe9f6"/>' + fx.map(function (c, i) { return '<rect x="40" y="' + (8 + i * hz).toFixed(1) + '" width="80" height="' + (hz + 0.6).toFixed(1) + '" fill="' + g.cor + '" opacity="' + (0.92 * c).toFixed(2) + '"/>'; }).join('') +
@@ -509,7 +530,32 @@
     // ler um mostrador: o ponteiro está no valor real, sem número; a pessoa diz quanto leu
     const elRd = q('.ens-read'), rdV = q('.ens-read output');
     let rd = null;
+    // haste graduada (densímetro, régua): { haste: true, value, ini, cor, ajuda }. A pessoa arrasta a barra até o topo do menisco
+    // (também roda do mouse, setas e botões). ajuda mostra onde é, na primeira vez
+    const elMo = q('.ens-read .mo'), elRdS = q('.ens-read svg'), elRdP = q('.ens-read p'), RB = [].slice.call(ui.querySelectorAll('.ens-read [data-d]')), JAN = 0.004, HH = 300, DICA_L = 'Arraste a barra até o topo do menisco: o ponto mais alto que a água alcança na haste.'; let pegou = false;
+    function yHaste(v) { return HH / 2 + (v - rd.c) / JAN * (HH / 2 - 6); }
+    function hasteSvg(o) {
+      const c = rd.c, ys = yHaste(o.value), yl = ys + 24, A = 120, B = 200, br = function (v) { return (v / 1000).toFixed(3).replace('.', ','); }; let h = '<rect width="320" height="300" rx="10" fill="#e4eef3"/><rect x="' + A + '" width="' + (B - A) + '" height="300" fill="#fbfaf3" stroke="#8fa3b0"/>';
+      for (let k = Math.ceil((c - JAN) * 2000); k <= Math.floor((c + JAN) * 2000); k++) { const y = yHaste(k / 2000).toFixed(1), g = k % 2 === 0, m = k % 10 === 0; h += '<path d="M' + A + ' ' + y + 'h' + (g ? 20 : 11) + '" stroke="#14213d" stroke-width="' + (m ? 3 : g ? 2 : 1.1) + '"/>'; if (g) h += '<text x="' + (A + 51) + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="' + (m ? 16 : 14) + '" font-weight="' + (m ? 800 : 500) + '" fill="#14213d">' + br(k / 2) + '</text>'; }
+      const lado = function (a, b) { return 'M' + a + ' ' + yl.toFixed(1) + 'C' + (a + (b - a) * 0.62) + ' ' + yl.toFixed(1) + ' ' + b + ' ' + (ys + 13).toFixed(1) + ' ' + b + ' ' + ys.toFixed(1); }, cor = o.cor || '#a9d3e6';
+      h += '<path d="' + lado(0, A) + 'V300H0Z' + lado(320, B) + 'V300H320Z" fill="' + cor + '"/><rect x="' + A + '" y="' + ys.toFixed(1) + '" width="' + (B - A) + '" height="300" fill="' + cor + '" opacity="0.22"/><path d="' + lado(0, A) + lado(320, B) + '" fill="none" stroke="#ffffff" stroke-width="3"/>';
+      if (o.ajuda) h += '<g><rect x="6" y="' + (ys - 50).toFixed(1) + '" width="96" height="36" rx="8" fill="#14213d"/><text x="54" y="' + (ys - 37).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="#fff">Topo do</text><text x="54" y="' + (ys - 22).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="#fff">menisco</text><path d="M96 ' + (ys - 14).toFixed(1) + 'L' + (A - 5) + ' ' + (ys - 1.5).toFixed(1) + '" stroke="#14213d" stroke-width="3" fill="none"/><circle cx="' + A + '" cy="' + ys.toFixed(1) + '" r="4.5" fill="#14213d"/></g>';
+      return h + '<g class="ln"><path d="M0 0H320" stroke="#e2552c" stroke-width="3"/><rect x="236" y="-15" width="80" height="30" rx="8" fill="#e2552c"/><text class="lv" x="276" y="1" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" fill="#fff"></text></g>';
+    }
+    // y em pixels da tela do ensaio. liga: true pega a barra, false solta, sem ele só move
+    function arrasta(y, liga, x) {
+      if (liga === false) { pegou = false; return false; } if (!rd || !rd.o.haste) return false; const s = stage.getBoundingClientRect(), r = elMo.getBoundingClientRect();
+      if (liga) { const cx = s.left + (x || 0), cy = s.top + y; if (cx < r.left || cx > r.right || cy < r.top || cy > r.top + r.height) return false; pegou = true; } if (!pegou) return false;
+      const u = Math.max(0, Math.min(1, (s.top + y - r.top) / (r.height || 1))) * HH; rd.v = meio(rd.c + (u - HH / 2) / (HH / 2 - 6) * JAN); showRd(); return true;
+    }
+    function passoLeitura(n) { if (!rd || !rd.o.haste) return false; rd.v = meio(rd.v + n * 0.0005); showRd(); return true; }
+    ['pointerdown', 'pointermove', 'pointerup'].forEach(function (ev, i) { elMo.addEventListener(ev, function (e) { if (doc.pointerLockElement) return; arrasta(e.clientY - stage.getBoundingClientRect().top, i === 0 ? true : i === 2 ? false : undefined, e.clientX - stage.getBoundingClientRect().left); if (e.preventDefault) e.preventDefault(); }); });
     function askReading(o) {
+      const hs = !!o.haste; elRdP.hidden = !hs; elMo.classList.toggle('haste', hs); elRdS.setAttribute('viewBox', hs ? '0 0 320 300' : '0 0 220 220'); RB.forEach(function (b) { const d = parseFloat(b.getAttribute('data-d')); b.textContent = (d > 0 ? '+' : '−') + (hs ? (Math.abs(d) > 0.05 ? '0,0025' : '0,0005') : Math.abs(d) > 0.05 ? '0,1' : '0,02'); });
+      if (hs) {
+        rd = { o: o, v: 0, c: Math.round(o.value * 1000 + (o.desvio || 0)) / 1000 }; rd.v = meio(Math.max(rd.c - JAN * 0.8, Math.min(rd.c + JAN * 0.8, o.ini))); if (Math.abs(rd.v - o.value) < 0.0012) rd.v = meio(rd.c - JAN * 0.8); elRdS.innerHTML = hasteSvg(o); q('.ens-read h2').textContent = o.title; elRdP.textContent = DICA_L; elRdP.classList.remove('longe');
+        showRd(); elRd.hidden = false; if (opt.onMenu) opt.onMenu(true); return;
+      }
       rd = { o: o, v: 0 };
       const ang = function (v) { return (-135 + 270 * v / o.max) * Math.PI / 180; }, pt = function (a, r) { return (110 + Math.sin(a) * r).toFixed(1) + ' ' + (110 - Math.cos(a) * r).toFixed(1); };
       let h = '<circle cx="110" cy="110" r="104" fill="#fbfcfd" stroke="#2b3a44" stroke-width="6"/>';
@@ -524,10 +570,18 @@
       showRd(); elRd.hidden = false;
       if (opt.onMenu) opt.onMenu(true);
     }
-    function showRd() { rdV.textContent = rd.v.toFixed(2).replace('.', ',') + ' ' + rd.o.unit; }
-    [].forEach.call(ui.querySelectorAll('.ens-read [data-d]'), function (b) { b.addEventListener('click', function () { rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + parseFloat(b.getAttribute('data-d'))) * 100) / 100)); showRd(); }); });
+    function showRd() {
+      if (!rd.o.haste) { rdV.textContent = rd.v.toFixed(2).replace('.', ',') + ' ' + rd.o.unit; return; }
+      const tx = rd.v.toFixed(4).replace('.', ','), l = q('.ens-read .ln'), lv = q('.ens-read .lv'); rdV.textContent = tx; if (l) l.setAttribute('transform', 'translate(0 ' + Math.max(3, Math.min(HH - 3, yHaste(rd.v))).toFixed(1) + ')'); if (lv) lv.textContent = tx;
+    }
+    function meio(v) { return Math.round(v * 2000) / 2000; }
+    RB.forEach(function (b) { b.addEventListener('click', function () { if (rd.o.haste) { rd.v = meio(rd.v + parseFloat(b.getAttribute('data-d')) * 0.025); showRd(); return; } rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + parseFloat(b.getAttribute('data-d'))) * 100) / 100)); showRd(); }); });
     q('.ens-read .ok').addEventListener('click', confirmReading);
-    function confirmReading() { if (!rd) return; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
+    function confirmReading() {
+      if (!rd) return;
+      // longe do menisco: avisa uma vez, e a pessoa decide
+      if (rd.o.haste && !rd.avisou && Math.abs(rd.v - rd.o.value) > 0.0011) { rd.avisou = true; elRdP.textContent = 'A barra está longe do topo do menisco. Arraste até onde a água encosta na haste, ou confirme assim mesmo.'; elRdP.classList.add('longe'); return; }
+      pegou = false; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
 
     // alvo fora da tela: um círculo verde encosta na borda, na direção dele. a em radianos, para cima positivo
     const elEdge = q('.ens-edge'), elEdgeS = q('.ens-edge svg');
@@ -579,7 +633,7 @@
     }
 
     function reset() {
-      elCad.hidden = true; elCadI.setAttribute('aria-expanded', 'false'); elCadI.classList.remove('on'); elCadDot.hidden = true; seenLogs = 0; elTw.hidden = true;
+      elCadFim.hidden = true; setPula(null); elCad.hidden = true; elCadI.setAttribute('aria-expanded', 'false'); elCadI.classList.remove('on'); elCadDot.hidden = true; seenLogs = 0; elTw.hidden = true;
       elInfo.hidden = true; elHeld.hidden = true; elRes.hidden = true; elFocus.hidden = true;
       if (!elMenu.hidden) { elMenu.hidden = true; elMenuB.classList.remove('on'); elMenuB.setAttribute('aria-expanded', 'false'); }
       if (elIntro) elIntro.hidden = true;
@@ -618,7 +672,7 @@
       updateLupa: updateLupa,
       setNotebook: setNotebook,
       updateClock: updateClock,
-      toggleCad: toggleCad,
+      toggleCad: toggleCad, setPula: setPula, fimCad: fimCad,
       showResult: showResult,
       curtain: curtain,
       timeFade: timeFade,
@@ -626,7 +680,7 @@
       setGauge: setGauge,
       setQuiet: setQuiet,
       setEdge: setEdge,
-      askReading: askReading,
+      askReading: askReading, arrasta: arrasta, passoLeitura: passoLeitura,
       isReading: function () { return !elRd.hidden; },
       scrollCad: function (dy) { elCadB.scrollTop += dy; },
       reset: reset,

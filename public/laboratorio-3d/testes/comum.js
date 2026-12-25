@@ -1,8 +1,8 @@
 // O que a casca promete em qualquer ensaio: relógio, menu, caderno, café, reinício, saída.
-//   node testes/comum.js amo|tat|umi|pic|lim
+//   node testes/comum.js amo|tat|umi|pic|lim|pen|sed
 'use strict';
 const id = process.argv[2] || 'amo', t = require('./tela')(id), ok = t.ok, sb = t.sb;
-const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'], lim: ['pisseta', 'porcL'], pen: ['amostra', 'balG'] }[id];
+const PECA = { amo: ['concha', 'saco'], tat: ['concha', 'band:A'], umi: ['concha', 'bacia'], pic: ['concha', 'solo'], lim: ['pisseta', 'porcL'], pen: ['amostra', 'balG'], sed: ['beq', 'bal'] }[id];
 if (id === 'tat') t.setOrder(['siltoso', 'argiloso', 'arenoso']);
 t.corre(0.1);
 
@@ -36,6 +36,12 @@ ok(t.q('.ens-edge').classList.contains('on') || !t.r.guideTarget(null, 0), 'de c
   ok(lab ? ve(150, D, Math.PI / 2) : ve(D, 150, 0), 'o pátio aparece pela porta'); ok(!(lab ? ve(700, 700, Math.PI) : ve(160, 700, Math.PI / 2)), 'e não é desenhado à toa');
 }
 sb.Math.random = function () { return 0; }; t.tecla('3', 3); ok(t.naMao() === 'xicara', 'às vezes a pessoa volta com um café'); sb.Math.random = function () { return 0.5; };
+
+// peça fina se pega sem mira milimétrica: apontando a uns 2 cm dela
+{
+  const T = t.T, finas = Object.keys(t.IT).filter(function (k) { const it = t.IT[k]; if (!it.drag || !it.g.visible || k === 'punhado' || k === 'torrao' || k === 'bola') return false; const q = it.g.quaternion.clone(); it.g.quaternion.set(0, 0, 0, 1); it.g.updateMatrixWorld(true); const s = new T.Box3().setFromObject(it.g).getSize(new T.Vector3()).toArray().sort(function (a, b) { return b - a; }); it.g.quaternion.copy(q); it.g.updateMatrixWorld(true); return s[1] < 4; });
+  finas.forEach(function (k) { let deu = 0; const c = new T.Box3().setFromObject(t.IT[k].g).getCenter(new T.Vector3()); [[2, 0], [-2, 0], [0, 2], [0, -2]].forEach(function (d) { t.olha(c.x + d[0], c.z + d[1], c.y); if (t.naMao()) t.tecla('q', 1.5); t.clica(0.8); if (t.naMao() === k) deu++; }); ok(deu >= 3, 'pega ' + k + ' sem mirar no meio: ' + deu + ' de 4'); if (t.naMao()) t.tecla('q', 2); });
+}
 
 // bagunça tudo e reinicia no meio de uma animação
 t.tecla('q'); t.mira(PECA[0]); t.clica(0.8); t.mira(PECA[1]); t.clica(0.2);

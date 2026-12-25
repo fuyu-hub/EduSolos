@@ -20,7 +20,7 @@ Os métodos do DNER (1994) servem de apoio e podem diferir da NBR atual. Onde ho
 | 4 | `pic` | Massa específica dos sólidos | NBR 17212:2025 | Pronto |
 | 5 | `lim` | Limites de liquidez e plasticidade | NBR 6459:2025 e NBR 7180:2025 | Pronto para jogar e revisar |
 | 6 | `pen` | Granulometria por peneiramento | NBR 7181, 01/2025, com errata de 12/2025 | Pronto para jogar, conferido com a norma |
-| 7 | `sed` | Sedimentação | NBR 7181, 01/2025, com errata de 12/2025 | Rascunho |
+| 7 | `sed` | Sedimentação | NBR 7181, 01/2025, com errata de 12/2025 | Pronto para jogar, conferido com a norma |
 | 8 | `pc` | Compactação Proctor | NBR 7182, 02/2025 | Rascunho |
 | 9 | `cbr` | Índice de Suporte Califórnia | NBR 9895, 07/2025 | Rascunho |
 | 10 | `per` | Permeabilidade | NBR 13292, 02/2021, e NBR 14545, 03/2021 | Rascunho |
@@ -262,6 +262,45 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 ---
 
+## 7. Sedimentação (`sed`)
+
+**Objetivo.** Completar a curva abaixo de 0,075 mm, medindo a densidade da água com solo enquanto os grãos descem (NBR 7181:2025, 4.3, 5.3, 5.4 e Anexo A).
+
+**Trechos:** Amostra e defloculante; Dispersão; Proveta e banho; Leituras.
+
+**Etapas**
+1. Zerar a balança com o béquer vazio e pôr uns 120 g do que passou em 2,0 mm.
+2. Medir 125 cm³ de defloculante na proveta de 250 cm³, juntar ao solo e misturar com a bagueta.
+3. Deixar 12 h em repouso.
+4. Passar ao copo, lavar o béquer com a pisseta, completar até 5 cm da borda e dispersar por 15 min.
+5. Passar à proveta de 1.000 cm³, lavar o copo e completar até o traço.
+6. Pôr no banho até a temperatura igualar, tirar e agitar por 1 min.
+7. Pousar, mergulhar o densímetro e ler aos 30 s, 1 min e 2 min, sem tirar.
+8. Guardar o densímetro na água limpa, medir a temperatura e levar a proveta ao banho.
+9. Ler aos 4, 8, 15 e 30 min, 1, 2, 4, 8 e 24 h, medindo a temperatura a cada leitura.
+
+**Mecânica própria**
+- **Densímetro:** segurar o clique desce; solto perto do ponto, ele flutua. Fundo demais, balança por mais tempo.
+- **Leitura:** a haste aparece ampliada, e a pessoa arrasta uma barra até o topo do menisco, de 0,0005 em 0,0005. A primeira leitura mostra onde ele fica; longe dele, a tela avisa uma vez. O valor lido é o que vai para a conta.
+- **Relógio:** começa quando a proveta pousa e, nos primeiros minutos, anda como o de verdade. Ele espera pelo densímetro: ninguém perde leitura por demora nem por saltar o tempo.
+- **Lugar certo:** antes de igualar a temperatura, a proveta não se agita; antes das três primeiras leituras, ela não volta ao banho. As recusas explicam por quê.
+- **Medir líquido:** vista de frente, com a ferramenta à direita e o nível ampliado à esquerda.
+- **Suspensão:** a água clareia de cima para baixo e o depósito cresce no fundo, pela mesma conta que gera a leitura.
+
+**Erros que contam:** repouso curto (os finos ficam em grumos e a curva sai baixa); não lavar o béquer; copo cheio demais; passar do traço; densímetro fundo demais; leitura longe do menisco; temperatura que faltou.
+
+**Contas.** d = √(1800 μ ÷ (ρs − 1) × z ÷ t), com μ da Tabela 2. P = (1 ÷ Ms) × ρs ÷ (ρs − 1) × (L − L meio) × 1000 × N. A altura z é `a` nas três primeiras leituras e `a'` nas outras.
+
+**O que vem de outros ensaios:** ρs do 4; umidade higroscópica, N e a parte grossa da curva, do 6.
+
+**Simplificado:** a solução já vem pronta e com o pH certo; a proveta é tampada com rolha, não com a mão; não se mexe com a bagueta enquanto a temperatura iguala; a lavagem final na de 0,075 mm e o peneiramento fino são os do ensaio 6.
+
+**Exemplos nossos, a conferir com um professor:** a parte fina da curva do solo (`fina`, em `soil.js`), a calibração do densímetro (`meio` e `queda`) e a sala a 27,4 °C. A norma pede solo arenoso com 120 g e solo fino com 70 g; usamos 120 g.
+
+**Código.** `contas.js` (fórmulas), `preparo.js` (até a proveta cheia), `leituras.js` (agitar, mergulhar, ler), `guia.js` e `rules.js`.
+
+---
+
 # Parte 2. Rascunhos
 
 ## Ordem sugerida
@@ -270,7 +309,6 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 | :--- | :--- | :--- |
 | 2 | Compactação, depois ISC | O corpo de prova da compactação é o começo do ISC |
 | 3 | SPT e frasco de areia | Abrem o pátio. O frasco fecha a história da compactação, no campo |
-| 1 | Sedimentação | Continua o ensaio 6 e usa a decantação que já existe |
 | 5 | Permeabilidade | O mais simples dos de água |
 | 6 | Adensamento, depois expansão e colapso | São quase o mesmo aparelho |
 | 7 | Cisalhamento direto e instrumentação | Precisam de mais decisão sua |
@@ -302,55 +340,30 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 
 ---
 
-## 7. Sedimentação (`sed`)
-
-**Objetivo.** Completar a curva abaixo de 0,075 mm, medindo a densidade da água com solo enquanto os grãos descem.
-
-**A ideia, em uma frase.** Grão grande cai rápido, pequeno cai devagar: a densidade num certo tempo diz quanto ainda há em suspensão, e de que tamanho.
-
-### Fluxo ✱
-
-1. Pesar uns 70 g (solo argiloso) ou 120 g (arenoso) do que passou em 2,0 mm.
-2. Pôr em defloculante (hexametafosfato de sódio) por 12 h.
-3. Dispersar no copo do dispersor.
-4. Passar à proveta e completar 1.000 mL.
-5. Agitar por 1 min, tampando com a mão, e pousar.
-6. **Ler o densímetro** em 30 s, 1 e 2 min, sem tirar; depois em 4, 8, 15 e 30 min, 1, 2, 4, 8 e 24 h, pondo e tirando com cuidado.
-7. Medir a temperatura a cada leitura.
-8. Lavar na 0,075 mm, secar e seguir para o jogo fino do ensaio 6.
-
-### Mecânica
-
-- **Agitar:** já existe na proveta do ensaio 2.
-- **Densímetro:** descer devagar. Soltar de uma vez faz balançar e atrasa a leitura.
-- **Leitura:** a pessoa lê a haste na superfície, como o ponteiro do speedy.
-- **Tempo:** as três primeiras leituras em tempo real acelerado; as outras, por saltos vistos acontecer.
-- **A coluna** usa `EduSolosSystems.column` com a curva do solo: o que se vê e o que se lê saem da mesma conta.
-
-**Contas.** Lei de Stokes para o diâmetro; porcentagem em suspensão pela leitura corrigida (temperatura e defloculante).
-
-**Erros que contam:** sem defloculante, os grãos grudam e a curva sai grossa; leitura fora do tempo; densímetro mergulhado bruscamente.
-
-**Já existe:** duas provetas de 1.000 mL, densímetro, banho, dispersor, termômetro.
-**Falta modelar:** frasco de defloculante.
-**Decidir com a norma:** concentração e volume do defloculante, massas, tempos e correções. O ensaio 6 pode continuar daqui: vale decidir se são dois ensaios ou um com duas partes.
-
 ## 8. Compactação Proctor (`pc`)
 
 **Objetivo.** Achar a umidade ótima e a massa específica seca máxima, numa certa energia.
 
-**Apoio lido:** DNER-ME 162/94, que usa o cilindro grande. A versão pequena é ✱.
+**Apoio lido:** NBR 7182:2025 e DNER-ME 162/94.
 
 **Lugar.** Ilha de compactação. O cilindro fica no chão, sobre base firme: a pessoa olha de cima.
 
-| Energia | Cilindro pequeno ✱ | Cilindro grande (DNER) |
-| :--- | :--- | :--- |
-| Soquete | 2,5 kg, queda de 30,5 cm | 4,536 kg, queda de 45,72 cm |
-| Normal | 3 camadas, 26 golpes | 5 camadas, 12 golpes |
-| Intermediária | outra combinação da NBR | 5 camadas, 26 golpes |
-| Modificada | outra combinação da NBR | 5 camadas, 55 golpes |
+**Da NBR 7182:2025 (lida em 24/12/2026)**
 
-**Primeira versão:** cilindro pequeno, energia normal, com reúso do solo. É o que o ensaio 1 já prepara (3 kg que passam em 4,8 mm) e o molde e o soquete já existem (10 × 12,7 cm; 2,5 kg).
+| Energia | Cilindro pequeno, 1.000 cm³ | Cilindro grande, 2.085 cm³ |
+| :--- | :--- | :--- |
+| Normal | Soquete pequeno, 3 camadas, 26 golpes | Soquete grande, 5 camadas, 12 golpes |
+| Intermediária | Soquete grande, 3 camadas, 21 golpes | Soquete grande, 5 camadas, 26 golpes |
+| Modificada | Soquete grande, 5 camadas, 27 golpes | Soquete grande, 5 camadas, 55 golpes |
+
+- **Soquete pequeno:** 2.500 g, queda de 305 mm, 50 mm de diâmetro. **Grande:** 4.536 g, queda de 457 mm, 50,8 mm.
+- **Cilindro pequeno:** 100 mm de diâmetro e 127,3 mm de altura; só para solo que passa todo em 4,8 mm. **Grande:** 152,4 mm e 177,8 mm, com disco espaçador de 63,5 mm.
+- Papel-filtro no fundo. Primeiro ponto uns 5 % abaixo da ótima; cada ponto seguinte, mais 2 %. Riscar a camada antes da próxima.
+- Sobra de no máximo 10 mm acima do molde, rasada com a régua. No cilindro pequeno, rasar as duas faces.
+- Umidade do centro do corpo de prova. Cinco pontos: dois no ramo seco, um perto da ótima e dois no úmido. Recomenda-se a curva de saturação.
+- O soquete mecânico pode substituir o manual.
+
+**Decidido:** cilindro e soquete pequenos, energia normal, com reúso. Cilindro, soquete, camadas e golpes entram como configuração na engine, para o CBR usar os grandes.
 
 ### Fluxo
 
@@ -375,13 +388,18 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 
 **Já existe:** molde com colarinho, soquete, bandeja com alças, balança de 20 kg, repartidor, pisseta.
 **Falta modelar:** régua biselada, extrator, proveta de água.
-**Decidir com a norma:** tabela de energias, reúso, tolerância de altura.
 
 ## 9. Índice de Suporte Califórnia (`cbr`)
 
 **Objetivo.** Comparar a resistência do solo à de uma brita padrão, e medir a expansão em água.
 
-**Depende do 8:** usa a umidade ótima. No cilindro grande, com disco espaçador de 6,35 cm (medida lida no DNER-ME 162/94), 5 camadas e 12, 26 ou 55 golpes.
+**Depende do 8:** usa a umidade ótima e os mesmos sistemas de compactar, com o cilindro e o soquete grandes. A pessoa vai trazer o modelo do compactador automático (Marshall).
+
+**Da NBR 9895:2025 e da DNIT 172/2016-ME (lidas em 24/12/2026)**
+- Cinco corpos de prova, sem reúso, com solo que passa em 19 mm. Cinco camadas de 12, 26 ou 55 golpes. A umidade sai da bandeja, logo depois da segunda camada.
+- Expansão: molde invertido sobre o prato perfurado, sobrecarga de 4.540 g em dois discos e 96 h de imersão, com leitura a cada 24 h. Depois, 15 min para escorrer.
+- Penetração: pistão de 49,6 mm, assentado com uns 45 N, a 1,27 mm/min, com 14 leituras de 0,63 a 12,70 mm. A mesma sobrecarga fica no lugar.
+- ISC: pressão em 2,54 mm sobre 6,90 MPa e em 5,08 mm sobre 10,35 MPa. Vale o maior. Curva com inflexão se corrige pela tangente.
 
 ### Fluxo
 
@@ -642,7 +660,7 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 
 ## O que preciso de você
 
-1. **Normas:** 6459, 7180 e 7181 já vieram; a 7181 também serve à sedimentação. Falta a do ensaio que vier depois da granulometria. Não vão para o repositório.
+1. **Normas:** 6459, 7180, 7181, 7182, 9895 e DNIT 172/2016 já vieram. Faltam as dos ensaios depois do CBR. Não vão para o repositório.
 2. **A pasta da versão 14**, se ainda existir, com o ensaio de peneiramento.
 3. **Fotos** do Casagrande elétrico, para conferir o modelo, e do soquete da UFCA, se houver.
 4. **Um professor** para os de água, expansão e cisalhamento: qual método a UFCA usa e o que o aluno mais erra.

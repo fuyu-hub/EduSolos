@@ -30,6 +30,7 @@ const ARQUIVOS = [
   'models/ensaios-car.js',
   'models/limites.js',
   'models/peneiramento.js',
+  'models/sedimentacao.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
