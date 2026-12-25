@@ -175,10 +175,8 @@
       const x = 262 + i * 16, y = 34;
       RS.push([x, y, Z + 2.26]);
       const g = grp(root3, x, y, Z + 2.26);   // em cima do apoio de borracha do suporte
-      // base hexagonal chanfrada de vidro + colar de transição
-      cyl(g, 0, 0, 0, 3.65, 0.65, M.glassEdge, 6);
-      cyl(g, 0, 0, 0.65, 2.75, 0.45, M.glassEdge, 24, 3.25);
-      const H = 32, R = 2.4, wH = 25;
+      // o vidro e a graduação são os mesmos de toda proveta do laboratório; 200 cm³ dão wH de água
+      const H = 32, R = 2.4, wH = 25; root.EduSolosModels.sedimentacao.corpoProveta({ T: T }, g, { R: R * 0.925, H: H + 1.05, y0: 1.05, vcm: 200 / wH, pe: [3.3, 3.65, 0.65] });
       const wM = new T.MeshPhongMaterial({ color: MT.col('#bfe6f8'), transparent: true, opacity: 0.46, shininess: 140, specular: MT.col('#ffffff'), depthWrite: false });
       const wMesh = cyl(g, 0, 0, 1.05, R * 0.91, wH, wM, 24); wMesh.castShadow = false; wMesh.renderOrder = 1;
       const menR = new T.Mesh(new T.TorusGeometry(R * 0.88, 0.08, 8, 24), new T.MeshPhongMaterial({ color: MT.col('#e2f5ff'), transparent: true, opacity: 0.7, shininess: 160, depthWrite: false }));
@@ -202,32 +200,6 @@
       const sedTopM = soilM();
       const sedTop = cyl(g, 0, 0, 2.05, R * 0.885, 1, sedTopM, 24);
       sedTop.visible = false;
-      const glass = cyl(g, 0, 0, 0.95, R, H, M.glass, 28, null, true);
-      glass.castShadow = false; glass.renderOrder = 3;
-      // borda superior virada com bico vertedor
-      const rimT = new T.Mesh(new T.TorusGeometry(R + 0.12, 0.22, 10, 28), M.glassEdge); rimT.rotation.x = Math.PI / 2; rimT.position.y = H + 1.05; g.add(rimT);
-      // escala graduada impressa em vidro (50 a 250 mL) + selo da amostra
-      const proCv = document.createElement('canvas'); proCv.width = 256; proCv.height = 512;
-      const pc = proCv.getContext('2d');
-      pc.clearRect(0, 0, 256, 512);
-      pc.strokeStyle = '#183668'; pc.fillStyle = '#183668';
-      pc.font = 'bold 20px sans-serif'; pc.textAlign = 'center';
-      pc.fillText('250 mL', 128, 34);
-      pc.font = '14px sans-serif'; pc.fillText('±2 mL · 20°C', 128, 54);
-      pc.lineWidth = 2;
-      pc.beginPath(); pc.moveTo(96, 86); pc.lineTo(96, 476); pc.stroke();
-      pc.textAlign = 'left'; pc.font = 'bold 16px sans-serif';
-      for (let m = 1; m <= 25; m++) {
-        const yy = 476 - m * 15.4;
-        const major = (m % 5 === 0);
-        pc.lineWidth = major ? 2.6 : 1.4;
-        pc.beginPath(); pc.moveTo(96, yy); pc.lineTo(96 + (major ? 36 : 18), yy); pc.stroke();
-        if (major) pc.fillText(String(m * 10), 138, yy + 5);
-      }
-      const proTex = new T.CanvasTexture(proCv); proTex.encoding = T.sRGBEncoding;
-      const proScaleM = new T.MeshBasicMaterial({ map: proTex, transparent: true, depthWrite: false, side: T.DoubleSide });
-      const proScale = new T.Mesh(new T.CylinderGeometry(R + 0.04, R + 0.04, H - 2.5, 28, 1, true, -0.95, 1.9), proScaleM);
-      proScale.position.y = H / 2 + 1.0; proScale.renderOrder = 4; g.add(proScale);
       const stop = cyl(g, 0, 0, H + 1.05, R * 0.9, 2, M.rubber, 18, R * 1.05);
       stop.visible = false;
       const lb = new T.MeshLambertMaterial({ map: MT.plateTex([k], { w: 96, h: 96, bg: '#fffdf4', fg: '#14213d' }) });

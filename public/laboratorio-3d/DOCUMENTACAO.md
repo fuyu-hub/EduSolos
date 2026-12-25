@@ -407,3 +407,10 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Na engine:** `EduSolosCompactar.alavanca`.
 
 62. Versão 40 (25/12/2026): a base de concreto do ensaio 8 foi mais para fora e deixou livre o corredor da bancada. Enviada ao repositório com o ensaio 8 completo.
+
+63. Versão 41 (25/12/2026), jato da pisseta e modelos únicos:
+   - **Jato:** a marca da saída estava 1 cm para dentro do bico, e um arco fixo fazia a água dar uma volta por cima dele. Agora ela sai da ponta, na direção do bico, e cai. Vale para todo despejo. Teste em `testes/jato.js`.
+   - **Proveta de 250 cm³:** o traço vermelho era fixo em 125. Agora fica no volume que o ensaio pede.
+   - **Nível ampliado:** apareceu sem o desenho num print do ensaio 8. A classe `so` virou `desenho`, e o desenho fica visível por conta própria. A causa não foi confirmada.
+   - **Modelos únicos:** bandejas, cápsulas e provetas saem de uma fonte só. Na sala, a massa específica, a sedimentação e a compactação usam os aparelhos dos ensaios. As versões simples (`EduSolosModels.pecas`) saíram.
+   - **Ainda diferentes:** a prensa de CBR da sala, que muda com o ensaio 9, e os aparelhos dos ensaios que ainda são rascunho.
