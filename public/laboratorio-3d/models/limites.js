@@ -245,10 +245,9 @@
   // ---- bandeja com vagas para cápsulas (5 × 2, ou opt.cols × opt.filas) e alças isoladas, que vai inteira à estufa
   LIM.bandejaCapsulas = function (d, g, opt) {
     const T = d.T, M = d.M, vagas = [], nc = (opt && opt.cols) || 5, nf = (opt && opt.filas) || 2, W = nc * 6.95 + 0.85, D = nf * 7 + 1;
-    caixa(T, g, W, 0.3, D, M.steel, 0, 0.15, 0);
-    [D / 2 - 0.1, 0.1 - D / 2].forEach(function (z) { caixa(T, g, W, 1.3, 0.3, M.steel, 0, 0.75, z); });
+    root.EduSolosModels.recipientes.chapa({ T: T, M: M }, g, { w: W, d: D, h: 1.4, piso: 0.3, r: 1.6, aba: 0.18, mat: M.steel });
     const al = Math.min(7.4, D - 1.5);
-    [-W / 2 + 0.1, W / 2 - 0.1].forEach(function (x) { caixa(T, g, 0.3, 1.3, D, M.steel, x, 0.75, 0); const a = eixo(T, g, 0.6, al, M.plasticDark, x + (x > 0 ? 1.8 : -1.8), 1.6, 0, 'z'); a.name = 'alca'; [-al * 0.45, al * 0.45].forEach(function (z) { eixo(T, g, 0.25, 1.8, M.chrome, x + (x > 0 ? 0.9 : -0.9), 1.6, z, 'x'); }); });
+    [-W / 2 + 0.1, W / 2 - 0.1].forEach(function (x) { const a = eixo(T, g, 0.6, al, M.plasticDark, x + (x > 0 ? 1.8 : -1.8), 1.6, 0, 'z'); a.name = 'alca'; [-al * 0.45, al * 0.45].forEach(function (z) { eixo(T, g, 0.25, 1.8, M.chrome, x + (x > 0 ? 0.9 : -0.9), 1.6, z, 'x'); }); });
     for (let j = 0; j < nf; j++) for (let i = 0; i < nc; i++) {
       const x = (i - (nc - 1) / 2) * 6.95, z = (j - (nf - 1) / 2) * 7; vagas.push([x, z, 0.32]);
       const an = mesh(T, g, new T.TorusGeometry(3.3, 0.12, 6, 26), M.chrome, x, 0.42, z); an.rotation.x = Math.PI / 2; an.castShadow = false;

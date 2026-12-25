@@ -119,7 +119,7 @@
 
     function ensureStream() {
       if (streamG || !streamHost) return;
-      streamG = new T.Group();
+      streamG = new T.Group(); streamG.name = 'jato';
       streamG.visible = false;
       streamMat = new T.MeshPhongMaterial({
         color: 0xd8eeff,
@@ -155,23 +155,18 @@
       if (o.color != null) streamMat.color.set(o.color);
       if (o.opacity != null) streamMat.opacity = o.opacity;
       const rBase = o.radius || 0.24;
-      const arc = o.arc || 0;
+      // sai na direção do bico e cai pelo próprio peso; o arco nunca passa de um terço da distância, para o filete não dar volta
+      const L = Math.hypot(to[0] - from[0], to[1] - from[1]), arc = from.dir ? 0 : Math.min(o.arc || 0, L * 0.35), q = from.dir ? Math.min(2.2, 0.5 + L * 0.5) : 0, D = from.dir || [0, 0, 0], ponto = function (v, u) {
+        if (!q) { v.set(lerp(from[0], to[0], u), lerp(from[2], to[2], u * u) + Math.sin(Math.PI * u) * arc, lerp(from[1], to[1], u)); return; }
+        const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; v.set(a * from[0] + b * (from[0] + D[0] * q) + c * to[0], a * from[2] + b * (from[2] + D[2] * q) + c * to[2], a * from[1] + b * (from[1] + D[1] * q) + c * to[1]);
+      };
       const fade = Math.min(1, Math.min((k - 0.04) / 0.1, (0.96 - k) / 0.1));
       if (part && !o.solo && Math.random() < 0.4) part.respingo(to);
       streamG.visible = true;
       for (let s = 0; s < STREAM_N; s++) {
         const u0 = s / STREAM_N;
         const u1 = (s + 1) / STREAM_N;
-        _p0.set(
-          lerp(from[0], to[0], u0),
-          lerp(from[2], to[2], u0 * u0) + Math.sin(Math.PI * u0) * arc,
-          lerp(from[1], to[1], u0)
-        );
-        _p1.set(
-          lerp(from[0], to[0], u1),
-          lerp(from[2], to[2], u1 * u1) + Math.sin(Math.PI * u1) * arc,
-          lerp(from[1], to[1], u1)
-        );
+        ponto(_p0, u0); ponto(_p1, u1);
         _mid.addVectors(_p0, _p1).multiplyScalar(0.5);
         _dir.subVectors(_p1, _p0);
         const len = _dir.length();
@@ -334,13 +329,15 @@
       ], o.done);
     }
 
-    const _lipV = new T.Vector3();
+    const _lipV = new T.Vector3(), _dirV = new T.Vector3();
     function lipW(it) {
       it.g.updateMatrixWorld(true);
       const sock = (it.sockets && (it.sockets.bico || it.sockets.boca)) ||
         (it.g.getObjectByName && (it.g.getObjectByName('socket_bico') || it.g.getObjectByName('socket_boca')));
       if (sock) {
         sock.getWorldPosition(_lipV);
+        // o bico diz para onde aponta: a água sai nessa direção
+        const p = [_lipV.x, _lipV.z, _lipV.y], d = sock.userData.dir; if (d) { sock.parent.localToWorld(_lipV.copy(sock.position).add(_dirV.set(d[0], d[1], d[2]))); const n = [_lipV.x - p[0], _lipV.z - p[1], _lipV.y - p[2]], m = Math.hypot(n[0], n[1], n[2]) || 1; p.dir = n.map(function (v) { return v / m; }); } return p;
       } else {
         _lipV.set(it.hw || 0, it.lip || 0, 0);
         it.g.localToWorld(_lipV);

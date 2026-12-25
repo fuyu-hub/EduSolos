@@ -19,7 +19,7 @@
     const beG = grp(root3, 160, 58, Z), be = CAR.buildBequerVidro(d, beG);
     item('beq', 'bequer', beG, { name: 'Béquer de 250 cm³', lip: 9.6, hw: 3.6, tilt: 1.5, tare: 98.42, home0: [160, 58, Z], ref: be });
     const frG = grp(root3, 160, 24, Z), fr = SED.frasco(d, frG); item('frasco', 'frasco', frG, { name: 'Frasco de defloculante', lip: 18.4, hw: 1.7, tilt: 1.35, home0: [160, 24, Z], tampa: fr.tampa });
-    const p2G = grp(root3, 176, 26, Z), p2 = SED.proveta250(d, p2G); item('p250', 'proveta250', p2G, { name: 'Proveta de 250 cm³', lip: p2.H, hw: 2.1, tilt: 1.45, home0: [176, 26, Z], ref: p2 });
+    const p2G = grp(root3, 176, 26, Z), p2 = SED.proveta250(d, p2G); p2.traco(125); item('p250', 'proveta250', p2G, { name: 'Proveta de 250 cm³', lip: p2.H, hw: 2.1, tilt: 1.45, home0: [176, 26, Z], ref: p2 });
     const bgG = grp(root3, 190, 71, Z + 0.36), bgC = new T.Group(); bgC.position.y = -11; bgG.add(bgC); SED.bagueta(d, bgC); bgG.rotation.z = Math.PI / 2; item('bagueta', 'bagueta', bgG, { name: 'Bagueta de vidro', lip: 11, hw: 11, home0: [190, 71, Z + 0.36], restRot: [0, 0, Math.PI / 2] });
 
     // ================================================= trecho 2: água destilada, copo e dispersor
