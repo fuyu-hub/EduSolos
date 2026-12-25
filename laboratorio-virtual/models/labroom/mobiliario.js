@@ -105,6 +105,21 @@
       ],
       formula: 'd = √(1800 μ / (ρs − ρa) × z / t)'
     },
+    pc: {
+      title: 'ENSAIO 8: COMPACTAÇÃO PROCTOR',
+      sub: 'ABNT NBR 7182:2025',
+      lines: [
+        '1. Pesar o molde vazio',
+        '2. Pingar água no solo e misturar com as mãos',
+        '3. Montar na bancada e pôr a primeira camada',
+        '4. No chão, 3 camadas de 26 golpes; desmontar, rasar e pesar',
+        '5. Tirar duas amostras do centro; repetir com mais 2 %',
+        '6. Secar as cápsulas 24 h na estufa',
+        '7. Esfriar e pesar as cápsulas secas',
+        '8. Traçar a curva: umidade ótima e ρd máxima'
+      ],
+      formula: 'ρd = Mu × 100 / (V × (100 + w))'
+    },
     geral: {
       title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',

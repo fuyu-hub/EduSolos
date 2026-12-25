@@ -62,6 +62,13 @@
     proveta250: { offset: [12, -22, -42], rot: [0.04, 0.00, 0.00], label: 'Proveta de 250 cm³', assay: 'sed', catId: 'proveta_250' },
     bagueta:    { offset: [11, -17, -36], rot: [0.10, 0.00, 0.35], label: 'Bagueta de vidro', assay: 'sed', catId: 'bagueta' },
     escova_malha: { offset: [11, -11, -34], rot: [0.12,  1.40,  0.00], label: 'Escova de cerdas metálicas', assay: 'pen', catId: 'escova_peneira' },
+    molde:      { offset: [15, -16, -46], rot: [0.08, 0.00, 0.00], label: 'Molde cilíndrico', assay: 'pc', catId: 'molde_compactacao' },
+    prato:      { offset: [14, -22, -52], rot: [0.08, 0.00, 0.00], label: 'Prato-base', assay: 'pc', catId: 'base_compactacao' },
+    trava:      { offset: [15, -15, -48], rot: [0.30, 0.00, 0.00], label: 'Prato de trava', assay: 'pc', catId: 'trava_extrator' },
+    colar:      { offset: [15, -16, -42], rot: [0.10, 0.00, 0.00], label: 'Cilindro complementar', assay: 'pc', catId: 'colar_compactacao' },
+    soquete:    { offset: [15, -4, -62], rot: [0.04, 0.00, 0.05], label: 'Soquete', assay: 'pc', catId: 'soquete_pequeno' },
+    regua:      { offset: [ 8, -13, -40], rot: [0.30, 0.25, 0.00], label: 'Régua biselada', assay: 'pc', catId: 'regua_biselada' },
+    corpo_prova: { offset: [14, -19, -44], rot: [0.08, 0.00, 0.00], label: 'Corpo de prova', assay: 'pc', catId: 'corpo_prova' },
     band_cap:   { offset: [ 6, -19, -50], rot: [0.10,  0.00,  0.00], label: 'Bandeja de cápsulas',      assay: 'lim',   catId: 'bandeja_capsulas' },
     termometro: { offset: [10, -14, -32], rot: [0.10,  0.00, -0.18], label: 'Termômetro (0,1 °C)',      assay: 'pic',   catId: 'termometro' }
   };

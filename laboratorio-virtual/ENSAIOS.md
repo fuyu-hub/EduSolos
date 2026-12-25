@@ -21,7 +21,7 @@ Os métodos do DNER (1994) servem de apoio e podem diferir da NBR atual. Onde ho
 | 5 | `lim` | Limites de liquidez e plasticidade | NBR 6459:2025 e NBR 7180:2025 | Pronto para jogar e revisar |
 | 6 | `pen` | Granulometria por peneiramento | NBR 7181, 01/2025, com errata de 12/2025 | Pronto para jogar, conferido com a norma |
 | 7 | `sed` | Sedimentação | NBR 7181, 01/2025, com errata de 12/2025 | Pronto para jogar, conferido com a norma |
-| 8 | `pc` | Compactação Proctor | NBR 7182, 02/2025 | Rascunho |
+| 8 | `pc` | Compactação Proctor | NBR 7182, 02/2025 | Pronto para jogar, conferido com a norma |
 | 9 | `cbr` | Índice de Suporte Califórnia | NBR 9895, 07/2025 | Rascunho |
 | 10 | `per` | Permeabilidade | NBR 13292, 02/2021, e NBR 14545, 03/2021 | Rascunho |
 | 11 | `ade` | Adensamento | NBR 16853, 05/2020, confirmada em 01/2025 | Rascunho |
@@ -37,8 +37,8 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 - **Percurso:** a pessoa pega, leva, segura o clique para dosar e solta no ponto. A dica e a seta saem da mesma conta e levam ao fim.
 - **Resultado:** o valor vem do que ela mediu. O erro permitido muda o número e aparece em "Pontos a rever".
-- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1, 3, 5 e 6), `notebook.js` mostra e `index.js` liga à casca.
-- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330). O quinto e o sexto usam a de Caracterização.
+- **Arquivos:** `scene.js` posiciona, `rules.js` decide (em partes nos ensaios 1, 3 e do 5 em diante), `notebook.js` mostra e `index.js` liga à casca.
+- **Lugar:** os quatro primeiros usam a bancada da frente (450 cm; nos ensaios 2 e 3, os aparelhos ocupam os primeiros 330). Do quinto ao sétimo, a de Caracterização. O oitavo volta à da frente.
 
 ---
 
@@ -301,13 +301,72 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 ---
 
+## 8. Compactação Proctor (`pc`)
+
+**Objetivo.** Achar a umidade ótima e a massa específica seca máxima, na energia normal (NBR 7182:2025, cilindro e soquete pequenos, com reúso).
+
+**Trechos:** Montagem do molde; Bandeja e água; Balanças e extrator; Estufa e dessecador.
+
+**Lugar.** Bancada da frente. O molde se monta e desmonta em cima dela; os golpes são no chão, na frente das balanças, sobre uma base de concreto. O extrator fica entre o dessecador e a estufa. A ilha de compactação fica como estava.
+
+**Etapas**
+1. Pesar o molde vazio, na balança de 20 kg.
+2. Medir a água na proveta e pingar por toda a bandeja, com a mão tampando a boca.
+3. Misturar com as mãos até ficar tudo de uma cor só.
+4. Montar na bancada: papel-filtro, molde, cilindro complementar e porcas. Pôr ali a primeira camada.
+5. Levar o conjunto ao chão. Dar 26 golpes, pôr a segunda camada, golpear, pôr a terceira e golpear.
+6. Trazer de volta e desmontar: um clique solta as porcas, outro gira 90° e tira o cilindro complementar.
+7. Rasar o topo com a régua, tirar o papel de baixo, virar o molde, rasar a outra face e pesar.
+8. Pôr o molde no extrator, o prato de trava em cima, levantar e apertar os tirantes e bombear. Levar o corpo de prova à bandeja, abrir ao meio e tirar duas amostras do centro, uma de cada metade, cada uma numa cápsula.
+9. Desmanchar com as mãos, juntar mais 2 % de água e repetir até ter cinco pontos. Depois do primeiro, a tela pergunta se a pessoa quer fazer os outros ou pular para a estufa.
+10. Secar as cápsulas por 24 h, esfriar e pesar.
+
+**Energias da norma**
+
+| Energia | Cilindro pequeno, 1.000 cm³ | Cilindro grande, 2.085 cm³ |
+| :--- | :--- | :--- |
+| Normal | Soquete pequeno, 3 camadas, 26 golpes | Soquete grande, 5 camadas, 12 golpes |
+| Intermediária | Soquete grande, 3 camadas, 21 golpes | Soquete grande, 5 camadas, 26 golpes |
+| Modificada | Soquete grande, 5 camadas, 27 golpes | Soquete grande, 5 camadas, 55 golpes |
+
+Todas estão em `EduSolosCompactar.ENERGIA`, com as medidas dos cilindros e dos soquetes. O ISC só escolhe outra.
+
+**Mecânica própria**
+- **Água:** cada gota molha o lugar onde cai, e o solo escurece ali. Espalhar bem encurta a mistura.
+- **Mistura:** segurar o clique e passar o mouse revolve o solo e junta as cores. Parado, não mistura.
+- **Golpes:** segurar o clique bate, começando devagar. No mapa à esquerda, a pessoa segura o círculo do soquete e arrasta; as marcas mostram onde já bateu. Soltar pausa. Aos 26, o soquete para; insistir dá golpe a mais.
+- **Camada:** o solo solto assenta a cada golpe. As duas primeiras miram um terço do molde; a terceira completa a altura, com menos de 10 mm de sobra.
+- **Extrator:** segurando o clique, a alavanca sobe e desce com o mouse. Só a descida empurra; sete inteiras tiram o corpo de prova. Sem o prato de trava, não bombeia. No fim, um clique solta tudo.
+- **Densidade:** sai do que a pessoa fez: umidade real, golpes dados e quanto da camada eles cobriram.
+- **Curva:** cada ponto aparece no caderno assim que é pesado, vazado, com a umidade calculada pela água. Quando a cápsula seca, ele se enche e passa para o lugar certo.
+- **Quantos pontos:** cinco bastam se dois ficarem depois do pico. Senão, a dica pede mais um, até seis.
+- **Pular:** os pontos que faltam entram como feitos pela equipe do laboratório, com as cápsulas já secas, e o caderno marca quais são. A pessoa volta com a bandeja na estufa, no fim das 24 h: tirar, esfriar e pesar continuam com ela. O botão também fica no caderno, entre um ponto e outro.
+
+**Erros que contam:** golpes a mais ou concentrados; camadas de alturas muito diferentes; sobra maior que 10 mm; menos de dois pontos num dos lados; estufa fora da faixa. Golpes a menos e golpes na bancada são recusados, com explicação.
+
+**Contas.** ρd = Mu × 100 ÷ (V × (100 + w)). Saturação: ρd = Sr ÷ (w ÷ ρw + Sr ÷ ρs). A ótima é o máximo de uma parábola ajustada aos pontos.
+
+**O que vem de outros ensaios:** a amostra passada em 4,8 mm e seca ao ar, do 1; ρs, do 4.
+
+**Diferente da norma, por decisão sua:** não se risca a camada antes da próxima; a NBR 7182 pede uma leve escarificação.
+
+**Umidade do ponto:** média das duas cápsulas.
+
+**Simplificado:** a parte que passa em 4,8 mm depois de desmanchar não se peneira de novo; o solo não descansa depois de receber água.
+
+**Exemplos nossos, a conferir com um professor:** a curva do solo (`comp`, em `soil.js`: 13,2 % e 1,86 g/cm³), quanto a energia muda a densidade e a ótima presumida de 14 %.
+
+**Código.** `contas.js` (fórmulas), `molde.js` (do molde vazio ao corpo de prova), `solo.js` (bandeja, água e amostra), `guia.js` e `rules.js`. Golpes em `engine/compactar.js`; água em gotas e mistura em `engine/mistura.js`; cápsulas, estufa e dessecador em `engine/capsulas.js`.
+
+---
+
 # Parte 2. Rascunhos
 
 ## Ordem sugerida
 
 | Lote | Ensaios | Por quê |
 | :--- | :--- | :--- |
-| 2 | Compactação, depois ISC | O corpo de prova da compactação é o começo do ISC |
+| 2 | ISC | Usa quase tudo da compactação, com cilindro e soquete grandes |
 | 3 | SPT e frasco de areia | Abrem o pátio. O frasco fecha a história da compactação, no campo |
 | 5 | Permeabilidade | O mais simples dos de água |
 | 6 | Adensamento, depois expansão e colapso | São quase o mesmo aparelho |
@@ -327,11 +386,10 @@ O ensaio 5 abriu esta bancada, sem mudar os ensaios 1 a 4. A granulometria usa o
 
 ## Sistemas novos que os rascunhos pedem
 
-Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadência) e `grafico` já existem, feitos no ensaio 5; `pilha` e `enxague`, no 6.
+Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadência) e `grafico` já existem, feitos no ensaio 5; `pilha` e `enxague`, no 6; compactar em camadas (`engine/compactar.js`), no 8.
 
 | Sistema | O que faz | Quem usa |
 | :--- | :--- | :--- |
-| `camadas` | Encher e compactar em camadas, com altura e golpes de cada uma | Compactação, ISC |
 | `leitura` | Ler relógio comparador, régua, bureta, densímetro ou mira. Já existe para o speedy | Oito ensaios |
 | `prensa` | Avanço lento e contínuo, com leituras em pontos marcados | ISC, cisalhamento, adensamento |
 | `serie` | Leituras em tempos marcados, com o relógio saltando de uma à outra | Sedimentação, permeabilidade, adensamento, instrumentação |
@@ -339,55 +397,6 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 **Dados do solo.** Cada perfil de `engine/soil.js` vai precisar de curva granulométrica, umidade ótima e massa específica máxima, ISC, k, parâmetros de adensamento, c′ e φ′. Hoje só há LL, LP, Gs e os passantes em três peneiras.
 
 ---
-
-## 8. Compactação Proctor (`pc`)
-
-**Objetivo.** Achar a umidade ótima e a massa específica seca máxima, numa certa energia.
-
-**Apoio lido:** NBR 7182:2025 e DNER-ME 162/94.
-
-**Lugar.** Ilha de compactação. O cilindro fica no chão, sobre base firme: a pessoa olha de cima.
-
-**Da NBR 7182:2025 (lida em 24/12/2026)**
-
-| Energia | Cilindro pequeno, 1.000 cm³ | Cilindro grande, 2.085 cm³ |
-| :--- | :--- | :--- |
-| Normal | Soquete pequeno, 3 camadas, 26 golpes | Soquete grande, 5 camadas, 12 golpes |
-| Intermediária | Soquete grande, 3 camadas, 21 golpes | Soquete grande, 5 camadas, 26 golpes |
-| Modificada | Soquete grande, 5 camadas, 27 golpes | Soquete grande, 5 camadas, 55 golpes |
-
-- **Soquete pequeno:** 2.500 g, queda de 305 mm, 50 mm de diâmetro. **Grande:** 4.536 g, queda de 457 mm, 50,8 mm.
-- **Cilindro pequeno:** 100 mm de diâmetro e 127,3 mm de altura; só para solo que passa todo em 4,8 mm. **Grande:** 152,4 mm e 177,8 mm, com disco espaçador de 63,5 mm.
-- Papel-filtro no fundo. Primeiro ponto uns 5 % abaixo da ótima; cada ponto seguinte, mais 2 %. Riscar a camada antes da próxima.
-- Sobra de no máximo 10 mm acima do molde, rasada com a régua. No cilindro pequeno, rasar as duas faces.
-- Umidade do centro do corpo de prova. Cinco pontos: dois no ramo seco, um perto da ótima e dois no úmido. Recomenda-se a curva de saturação.
-- O soquete mecânico pode substituir o manual.
-
-**Decidido:** cilindro e soquete pequenos, energia normal, com reúso. Cilindro, soquete, camadas e golpes entram como configuração na engine, para o CBR usar os grandes.
-
-### Fluxo
-
-1. Pesar o cilindro sem o colarinho.
-2. Juntar água ao solo, uns 5 pontos abaixo da ótima ✱, e misturar.
-3. Pôr a primeira camada e golpear, espalhando os golpes. Riscar a superfície e repetir.
-4. Tirar o colarinho, rasar com a régua e pesar.
-5. Extrair, abrir ao meio e tirar solo do centro para a umidade.
-6. Desmanchar, juntar mais água (uns 2 pontos) e repetir. **No mínimo cinco pontos**, com dois de cada lado da ótima ✱.
-
-### Mecânica
-
-- **Umidade:** a pessoa aperta um punhado. Solto, no ponto ou grudando na mão. É o teste de campo, e ensina a prever.
-- **Golpes:** segurar o clique levanta o soquete; soltar no alto deixa cair. O cursor escolhe onde bate. Golpes no mesmo lugar compactam mal.
-- **Para não cansar:** a primeira camada é na mão. Depois, segurar o clique repete no ritmo da pessoa. Do segundo ponto em diante, pode usar o soquete mecânico.
-- **Altura de cada camada:** sobra demais ou de menos aparece ao tirar o colarinho.
-- **Curva:** cada ponto surge no caderno, com a linha de saturação. A pessoa decide se precisa de mais um.
-
-**Contas.** ρd = ρ ÷ (1 + w). Máximo da curva ajustada aos pontos.
-
-**Erros que contam:** golpes a mais ou a menos; camadas desiguais; pontos de um lado só; umidade tirada da borda; reúso de solo que se quebra.
-
-**Já existe:** molde com colarinho, soquete, bandeja com alças, balança de 20 kg, repartidor, pisseta.
-**Falta modelar:** régua biselada, extrator, proveta de água.
 
 ## 9. Índice de Suporte Califórnia (`cbr`)
 
@@ -400,6 +409,11 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 - Expansão: molde invertido sobre o prato perfurado, sobrecarga de 4.540 g em dois discos e 96 h de imersão, com leitura a cada 24 h. Depois, 15 min para escorrer.
 - Penetração: pistão de 49,6 mm, assentado com uns 45 N, a 1,27 mm/min, com 14 leituras de 0,63 a 12,70 mm. A mesma sobrecarga fica no lugar.
 - ISC: pressão em 2,54 mm sobre 6,90 MPa e em 5,08 mm sobre 10,35 MPa. Vale o maior. Curva com inflexão se corrige pela tangente.
+
+**Aparelhos a modelar (das referências recebidas em 25/12/2026)**
+- **Prensa CBR-Marshall automática:** gabinete azul largo, com painel branco inclinado, respiros, chave verde e manivela na frente. Duas colunas, travessa com manípulo no alto, célula de carga, pistão de penetração com o sensor de deslocamento preso ao lado e prato redondo que sobe. O indicador digital, de três teclas, fica numa caixa inclinada à direita.
+- **Cilindro grande:** orelhas a meia altura, borda rebaixada que encaixa no colarinho e disco espaçador dentro, sobre a base. Cinco camadas.
+- **Expansão:** prato perfurado com haste sobre o solo, sobrecarga em anel partido em duas metades, suporte em arco apoiado na borda do molde e relógio comparador em cima da haste. Tudo imerso no tanque, com vários corpos de prova lado a lado.
 
 ### Fluxo
 
