@@ -100,7 +100,7 @@ export class Inicio extends Component {
                     </p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprenderIndices}
+                        to={ROTAS.assunto('indices')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -207,7 +207,7 @@ export class Inicio extends Component {
                     </p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprender}
+                        to={ROTAS.assunto('recalques')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -307,7 +307,7 @@ export class Inicio extends Component {
                     </p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprender}
+                        to={ROTAS.assunto('taludes')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -385,7 +385,7 @@ export class Inicio extends Component {
                     </p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprender}
+                        to={ROTAS.assunto('tensoes')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -490,7 +490,7 @@ export class Inicio extends Component {
                     </p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprender}
+                        to={ROTAS.assunto('tensoes')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -591,7 +591,7 @@ export class Inicio extends Component {
                     <p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '1.3', opacity: '.8' }}>Amostra ilustrativa de uma areia siltosa.</p>
                     <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                       <Link
-                        to={ROTAS.aprender}
+                        to={ROTAS.assunto('classificacao')}
                         style={{
                           minHeight: '50px',
                           padding: '0 24px',
@@ -812,7 +812,7 @@ export class Inicio extends Component {
             <h2 style={{ margin: '14px 0 0', fontSize: '26px', lineHeight: '1.15', fontWeight: '700' }}>Ou comece por um assunto</h2>
             <section id="assunto" aria-label="Assuntos" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
               <Link
-                to={ROTAS.aprenderIndices}
+                to={ROTAS.assunto('indices')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -845,7 +845,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>Do pó à lama</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('classificacao')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -879,7 +879,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>Do pedregulho à argila</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('compactacao')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -910,7 +910,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>O ponto certo de água</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('tensoes')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -943,7 +943,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>O peso de cada camada</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('tensoes')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -975,7 +975,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>Até onde a carga chega</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('recalques')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',
@@ -1006,7 +1006,7 @@ export class Inicio extends Component {
                 <span style={{ fontSize: '15px', lineHeight: '1.3', marginTop: '3px' }}>Por que o prédio afunda</span>
               </Link>
               <Link
-                to={ROTAS.aprender}
+                to={ROTAS.assunto('cisalhamento')}
                 className="tl"
                 style={{
                   flex: '1 1 330px',

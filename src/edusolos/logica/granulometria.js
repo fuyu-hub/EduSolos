@@ -622,7 +622,7 @@ export const lx = (d) => lim(((Math.log10(d) + 3) / 5) * 100, 0, 100);
 export const py = (p) => 100 - lim(p, 0, 100);
 export const CLARA = { ar: '#7a68e0', si: '#3b9be0', af: '#ffdf8f', am: '#ffc83d', ag: '#ff8a5c', pd: '#c9421a', fi: '#5b84e0' };
 export function grafCurva(curva, D, temCurva, falta) {
-  const fx = FRAC.map(([k, n, a, b, c]) => {
+  const fx = FRAC.map(([, , a, b, c]) => {
     const x0 = lx(Math.max(a, 0.001)),
       x1 = lx(Math.min(b, 100));
     return { x: pc(x0), w: pc(x1 - x0), bg: c + '2b' };
@@ -663,7 +663,7 @@ export function grafCurva(curva, D, temCurva, falta) {
     ty: [0, 20, 40, 60, 80, 100].map((v) => ({ n: String(v), p: 100 - v + '%' })),
     leg: FRAC.slice()
       .reverse()
-      .map(([k, n, a, b, c]) => ({ n, c: c + '66' })),
+      .map(([, n, , , c]) => ({ n, c: c + '66' })),
     alt: temCurva
       ? 'Curva granulométrica com ' +
         pts.length +

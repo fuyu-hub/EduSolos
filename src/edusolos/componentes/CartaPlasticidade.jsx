@@ -1,5 +1,6 @@
 import { fm, tem } from '../logica/comum.js';
 import { linhaA } from '../logica/granulometria.js';
+import { useLargura } from './useLargura.js';
 
 const FONTE = 'Outfit, "Segoe UI", sans-serif';
 const LL_IP4_A = 4 / 0.73 + 20; // 25,479...
@@ -51,7 +52,7 @@ const CORES = {
 const poly = (pts, X, Y) =>
   pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join(' ') + ' Z';
 
-export function zonaPlasticidade(LL, IP, np) {
+function zonaPlasticidade(LL, IP, np) {
   if (np || !tem(LL) || !tem(IP) || IP < 0) return null;
   const A = Math.max(0, linhaA(LL));
   if (LL >= 50) return IP >= A ? 'CH' : 'MH ou OH';
@@ -63,19 +64,23 @@ export function zonaPlasticidade(LL, IP, np) {
 /**
  * Carta de Plasticidade de Casagrande no estilo do app antigo (regiões coloridas CL, CH, ML/OL, MH/OH, CL-ML)
  * com a identidade visual nova (Outfit, vírgula, tema claro/escuro e exportação em PNG).
+ * sobe: afasta a etiqueta do ponto para cima, quando ela cobriria o nome de uma região.
  */
-export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false, falta = '' }) {
+export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) {
   const escuro = false; // gráficos sempre no tema claro
   const temPt = !np && tem(ll) && tem(ip) && ip >= 0;
   const xMax = temPt && ll > 100 ? Math.ceil((ll + 10) / 20) * 20 : 100;
   const yMax = temPt && ip > 60 ? Math.ceil((ip + 10) / 10) * 10 : 60;
 
-  const W = 640;
-  const H = 430;
-  const ml = 62;
-  const mr = 22;
-  const mt = 20;
-  const mb = 58;
+  // Até 640 px de largura o desenho fica 1:1 com a tela (letra de 14 px de verdade); abaixo de 520 px, modo estreito
+  const [caixa, largura] = useLargura(640);
+  const W = Math.round(Math.max(280, Math.min(640, largura)));
+  const estreito = W < 520;
+  const H = estreito ? Math.round(W * 0.86) : Math.round(W * 0.672);
+  const ml = estreito ? 48 : 62;
+  const mr = estreito ? 16 : 22;
+  const mt = estreito ? 14 : 20;
+  const mb = estreito ? 50 : 58;
   const pw = W - ml - mr;
   const ph = H - mt - mb;
 
@@ -149,6 +154,12 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
   const textoPt = temPt ? `LL ${fm(ll, 0)}% · IP ${fm(ip, 0)}%` + (zona ? ` (${zona.split(' ')[0]})` : '') : '';
   const dirEsq = px > ml + pw * 0.62;
   const cima = py < mt + 44;
+  // etiqueta do ponto: largura pelo texto, sempre dentro do desenho
+  const fsPt = estreito ? 14 : 13.5;
+  const bw = Math.round(textoPt.length * fsPt * 0.56 + 20);
+  const bx = Math.max(4, Math.min(W - bw - 4, dirEsq ? px - 12 - bw : px + 12));
+  const cobre = bx < px + 10 && bx + bw > px - 10;
+  const by = cima ? py + 22 : py - 12 - sobe - (cobre ? 14 : 0);
 
   // Ângulo da Linha A em pixels para alinhar o rótulo "Linha A"
   const ax1 = X(LL_IP4_A);
@@ -166,7 +177,7 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
       : falta || 'Carta de plasticidade sem ponto ainda.';
 
   return (
-    <div className="gf-claro" style={{ width: '100%' }}>
+    <div ref={caixa} className="gf-claro" style={{ width: '100%' }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -205,16 +216,17 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
 
         {/* Rótulos dentro das regiões */}
         <g fontFamily={FONTE} fontWeight="800" fill={pal.rotulo} textAnchor="middle" dominantBaseline="central">
-          <text x={X(31)} y={Y(24)} fontSize="22">
+          <text x={X(31)} y={Y(24)} fontSize={estreito ? 20 : 22}>
             CL
           </text>
-          <text x={X(Math.min(72, 50 + (xMax - 50) * 0.42))} y={Y(Math.min(yMax - 8, 46))} fontSize="22">
+          {/* CH no começo da região (LL 60), longe do rótulo da Linha A, que fica perto de LL 76 */}
+          <text x={X(60)} y={Y(Math.min(yMax - 8, 46))} fontSize={estreito ? 20 : 22}>
             CH
           </text>
-          <text x={X(37)} y={Y(8)} fontSize="15">
+          <text x={X(37)} y={Y(8)} fontSize={estreito ? 14 : 15}>
             ML ou OL
           </text>
-          <text x={X(Math.min(77, 50 + (xMax - 50) * 0.54))} y={Y(18)} fontSize="17">
+          <text x={X(Math.min(77, 50 + (xMax - 50) * 0.54))} y={Y(18)} fontSize={estreito ? 15 : 17}>
             MH ou OH
           </text>
           <text x={X(13.5)} y={Y(5.5)} fontSize="13">
@@ -241,7 +253,7 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
           {xTicks.map((v) => (
             <g key={'tx' + v}>
               <line x1={X(v)} y1={mt + ph} x2={X(v)} y2={mt + ph + 5} stroke={pal.eixo} strokeWidth="1.4" />
-              {v % 20 === 0 || xMax <= 100 ? (
+              {v % 20 === 0 || (xMax <= 100 && !estreito) ? (
                 <text x={X(v)} y={mt + ph + 21} style={{ fontVariantNumeric: 'tabular-nums' }}>
                   {v}
                 </text>
@@ -263,20 +275,20 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
         </g>
 
         {/* Títulos dos eixos */}
-        <text x={ml + pw / 2} y={H - 12} fontFamily={FONTE} fontSize="15" fontWeight="700" fill={pal.texto} textAnchor="middle">
+        <text x={ml + pw / 2} y={H - 12} fontFamily={FONTE} fontSize={estreito ? 14 : 15} fontWeight="700" fill={pal.texto} textAnchor="middle">
           Limite de liquidez, LL (%)
         </text>
         <text
-          x="18"
+          x={estreito ? 15 : 18}
           y={mt + ph / 2}
-          transform={`rotate(-90 18 ${(mt + ph / 2).toFixed(1)})`}
+          transform={`rotate(-90 ${estreito ? 15 : 18} ${(mt + ph / 2).toFixed(1)})`}
           fontFamily={FONTE}
-          fontSize="15"
+          fontSize={estreito ? 14 : 15}
           fontWeight="700"
           fill={pal.texto}
           textAnchor="middle"
         >
-          Índice de plasticidade, IP (%)
+          {estreito ? 'Plasticidade, IP (%)' : 'Índice de plasticidade, IP (%)'}
         </text>
 
         {/* Ponto do solo */}
@@ -285,35 +297,21 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
             <line x1={px} y1={mt + ph} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
             <line x1={ml} y1={py} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
             <circle cx={px} cy={py} r="7.5" fill={pal.ponto} stroke={pal.pontoBorda} strokeWidth="3" />
-            <g transform={`translate(${dirEsq ? px - 12 : px + 12}, ${cima ? py + 22 : py - 12})`}>
-              <rect
-                x={dirEsq ? -156 : 0}
-                y="-15"
-                width="156"
-                height="28"
-                rx="9"
-                fill={pal.eixo}
-              />
-              <text
-                x={dirEsq ? -78 : 78}
-                y="-1"
-                fontFamily={FONTE}
-                fontSize="13.5"
-                fontWeight="700"
-                fill={pal.fundo}
-                textAnchor="middle"
-                dominantBaseline="central"
-              >
-                {textoPt}
-              </text>
-            </g>
+            {estreito ? null : (
+              <g transform={`translate(${bx}, ${by})`}>
+                <rect x="0" y="-15" width={bw} height="28" rx="9" fill={pal.eixo} />
+                <text x={bw / 2} y="-1" fontFamily={FONTE} fontSize={fsPt} fontWeight="700" fill={pal.fundo} textAnchor="middle" dominantBaseline="central">
+                  {textoPt}
+                </text>
+              </g>
+            )}
           </g>
         ) : (
           <g>
             <rect
-              x={ml + pw * 0.16}
+              x={ml + pw * (estreito ? 0.03 : 0.16)}
               y={mt + ph * 0.38}
-              width={pw * 0.68}
+              width={pw * (estreito ? 0.94 : 0.68)}
               height="52"
               rx="14"
               fill={pal.fundo}
@@ -325,7 +323,7 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
               x={ml + pw / 2}
               y={mt + ph * 0.38 + 26}
               fontFamily={FONTE}
-              fontSize="15"
+              fontSize={estreito ? 14 : 15}
               fontWeight="600"
               fill={pal.textoSec}
               textAnchor="middle"
@@ -336,6 +334,13 @@ export function CartaPlasticidade({ ll, ip, np = false, escuro: _escuro = false,
           </g>
         )}
       </svg>
+      {/* No estreito a etiqueta do ponto cobriria os nomes das regiões: ela vem logo abaixo do desenho */}
+      {estreito && temPt ? (
+        <p style={{ margin: '10px 0 0', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: '700', color: 'var(--tx)' }}>
+          <span aria-hidden="true" style={{ flex: 'none', width: '12px', height: '12px', borderRadius: '50%', background: pal.ponto }} />
+          {textoPt}
+        </p>
+      ) : null}
     </div>
   );
 }
