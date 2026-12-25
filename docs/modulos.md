@@ -14,7 +14,7 @@ Uma pergunta por vez, com uma figura para mexer: água que cabe no solo, subida 
 2. **Comportamento do solo**: compactação, tensões, hidráulica, recalques, cisalhamento.
 3. **Obras de terra**: investigação, empuxo, muros, taludes.
 
-Cada tópico (`/aprender/<id>`) tem cartão de abertura, seções com texto e figuras, fotos de obra, teste rápido, atalhos e referências. Os 25 gráficos usam as contas do Calcular. As 280 ilustrações vieram dos 13 lotes de figuras. Entraram 51 das 103 fotos, com autor e licença; as outras mostram um espaço reservado.
+Cada tópico (`/aprender/<id>`) tem cartão de abertura, seções com texto e figuras, fotos de obra, teste rápido, atalhos e referências. Os 25 gráficos usam as contas do Calcular. As 280 ilustrações vieram dos 13 lotes de figuras. Entraram 68 das 103 fotos, com autor e licença; as outras mostram um espaço reservado.
 
 ## Calcular
 
