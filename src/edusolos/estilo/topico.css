@@ -3,10 +3,10 @@
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
-  padding: clamp(18px, 3vw, 40px) clamp(16px, 4vw, 56px) 64px;
+  padding: clamp(18px, 3vw, 40px) clamp(16px, 2.2vw, 36px) 64px;
   color: var(--tx);
 }
-.topico .tp-in { max-width: 1360px; margin: 0 auto; }
+.topico .tp-in { max-width: 1640px; margin: 0 auto; }
 .topico .tp-erro { font-size: 18px; }
 .topico a { color: var(--lk); }
 .topico button { font-family: inherit; cursor: pointer; }
@@ -48,39 +48,34 @@
 .topico .tp-ab-fonte { margin: 16px 0 0; font-size: 17px; line-height: 1.35; }
 
 /* Sumário e texto */
-.topico .tp-corpo { display: flex; justify-content: center; gap: 48px; align-items: flex-start; margin-top: 34px; }
+.topico .tp-corpo { display: flex; gap: 56px; align-items: flex-start; margin-top: 40px; }
 /* menu à esquerda, texto no meio e o sumário à direita */
 .topico .tp-corpo > .tp-sum { order: 2; }
 .topico .tp-sum {
   position: sticky;
   top: 20px;
-  flex: 0 0 240px;
+  flex: 0 0 250px;
   box-sizing: border-box;
   max-height: calc(var(--vh100, 100vh) - 40px);
   overflow-y: auto;
-  padding: 16px 12px;
-  border: 1px solid var(--ln);
-  border-radius: 18px;
-  background: var(--sb);
+  padding: 4px 0 4px 22px;
+  border-left: 2px solid color-mix(in srgb, var(--tx) 18%, transparent);
 }
-.topico .tp-sum h2 { margin: 0 0 8px 10px; font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--tx2); }
-.topico .tp-sum a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; color: var(--tx); text-decoration: none; font-size: 17px; line-height: 1.3; }
-.topico .tp-sum a:hover { background: var(--sba); }
-.topico .tp-sum a[aria-current='location'] { background: var(--sba); color: var(--lk); font-weight: 700; box-shadow: inset 3px 0 0 var(--lk); }
-.topico article { flex: 0 1 980px; min-width: 0; }
+/* sumário sem caixa: só o traço o separa do texto; a seção em leitura fica azul e um pouco maior */
+.topico .tp-sum h2 { margin: 0 0 6px; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tx2); }
+.topico .tp-sum a { display: flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 5px 0; color: var(--tx2); text-decoration: none; font-size: 17px; line-height: 1.3; transition: color 0.15s, font-size 0.15s; }
+.topico .tp-sum a:hover { color: var(--tx); }
+.topico .tp-sum a[aria-current='location'] { color: var(--lk); font-size: 19px; font-weight: 700; }
+.topico article { flex: 1 1 0; min-width: 0; }
 /* fotos de campo no fim de cada seção, no mesmo cartão das figuras, em colunas mais largas */
 /* galeria: um item por vez, na largura do cartão, como as figuras; só encolhe se passar da altura da tela */
 .topico .tp-gal .tp-item { max-width: min(100%, (var(--vh100, 100vh) - 260px) * 4 / 3); margin: 0 auto; }
 .topico .tp-sec { margin-bottom: 64px; scroll-margin-top: 20px; }
 .topico .tp-sec > h2 { margin: 0 0 16px; font-size: 30px; line-height: 1.2; font-weight: 800; }
-.topico .tp-sec > p { margin: 0 0 16px; font-size: 19px; line-height: 1.65; }
-.topico .tp-sec > ul { margin: 0 0 16px; padding-left: 22px; font-size: 19px; line-height: 1.62; }
+.topico .tp-sec > p { margin: 0 0 16px; font-size: 20px; line-height: 1.65; }
+.topico .tp-sec > ul { margin: 0 0 16px; padding-left: 22px; font-size: 20px; line-height: 1.62; }
 .topico .tp-sec > ul li { margin-bottom: 6px; }
-/* título e texto na mesma coluna de leitura (cerca de 80 caracteres), no meio do artigo;
-   figuras, tabelas e testes usam a largura toda do artigo */
-.topico .tp-sec > h2,
-.topico .tp-sec > p,
-.topico .tp-sec > ul { box-sizing: border-box; max-width: 720px; margin-left: auto; margin-right: auto; }
+/* o texto começa na borda do cartão de abertura e vai até o sumário, como as figuras */
 .topico .tp-sec > .tp-intro { color: var(--tx2); }
 .topico .tp-sec > .tp-ref { font-size: 17px; line-height: 1.5; color: var(--tx2); }
 .topico .tp-tab { overflow-x: auto; margin: 4px 0 18px; }
@@ -173,9 +168,9 @@
 
 @media (max-width: 900px) {
   .topico .tp-corpo { display: block; }
-  .topico .tp-sum { position: static; max-height: none; margin-bottom: 30px; }
+  .topico .tp-sum { position: static; max-height: none; margin-bottom: 30px; padding: 0 0 12px; border-left: 0; border-bottom: 2px solid color-mix(in srgb, var(--tx) 18%, transparent); }
   .topico .tp-sec > p,
-  .topico .tp-sec > ul { font-size: 17px; }
+  .topico .tp-sec > ul { font-size: 18px; }
   .topico .tp-fig { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
