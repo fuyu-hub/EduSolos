@@ -220,7 +220,7 @@
   // ---- gabarito: cilindro de aço de 3 mm por 100 mm
   LIM.gabarito = function (d, g, opt) { const k = (opt && opt.scale) || ESC; eixo(d.T, g, 0.15 * k, 10 * k, d.M.steel, 0, 0.15 * k, 0, 'x'); return { g: g }; };
 
-  // ---- rolinho de solo: set(diâmetro em cm, trinca de 0 a 1); quebra() separa os pedaços. O eixo é x
+  // ---- rolinho de solo: set(diâmetro em cm, trinca de 0 a 1); quebra() separa os pedaços e junta() os amontoa. O eixo é x
   LIM.rolinho = function (d, g, opt) {
     const T = d.T, k = (opt && opt.scale) || ESC, m = opt.soilMat, V = 3.6;   // V: volume da bolinha de 10 g, em cm³
     const n = 8, peca = []; for (let i = 0; i < n; i++) { const q = mesh(T, g, new T.CylinderGeometry(1, 1, 1, 14, 3), m); q.rotation.z = Math.PI / 2; peca.push(q); }
@@ -238,8 +238,10 @@
       return comp;
     }
     function quebra(diam) { set(diam, 1); peca.forEach(function (q, i) { q.position.x *= 1.16; q.position.z += ((i * 37) % 7 - 3) * 0.12; q.rotation.y = ((i * 53) % 9 - 4) * 0.09; }); }
+    // os pedaços juntos num montinho, para caber na palma ou na cápsula
+    function junta() { peca.forEach(function (q, i) { const a = i * 2.4, R = i < 5 ? 0.75 : 0.3; q.position.set(Math.cos(a) * R, q.scale.x + (i < 5 ? 0 : 0.3), Math.sin(a) * R); q.rotation.set(0, i * 0.9, Math.PI / 2); q.scale.y = Math.min(q.scale.y, 1.9); }); }
     set(1.9, 0);
-    return { g: g, set: set, quebra: quebra };
+    return { g: g, set: set, quebra: quebra, junta: junta };
   };
 
   // ---- bandeja com vagas para cápsulas (5 × 2, ou opt.cols × opt.filas) e alças isoladas, que vai inteira à estufa

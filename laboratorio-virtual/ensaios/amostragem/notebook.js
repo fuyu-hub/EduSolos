@@ -16,7 +16,7 @@
     h += '<h3>Secagem ao ar</h3>';
     if (S.ar0 != null) {
       const b = IT.bandeja.lot ? IT.bandeja.lot.md * (1 + IT.bandeja.lot.w) : null;
-      h += '<p>Início: ' + num(S.ar0, 3) + ' kg' + (b != null && ST.balP.slots[0].it ? ' · Agora: ' + num(Math.round(b * 200) / 200, 3) + ' kg' : '') + ' · ' + Math.floor(S.h - S.sacoH) + ' h.</p>';
+      h += '<p>Início: ' + num(S.ar0, 3) + ' kg' + (S.ar1 != null ? ' · Seco ao ar: ' + num(Math.round(S.ar1 * 200) / 200, 3) + ' kg' : b != null && ST.balP.slots[0].it ? ' · Agora: ' + num(Math.round(b * 200) / 200, 3) + ' kg' : '') + ' · ' + Math.floor(S.arH != null ? S.arH : S.h - S.sacoH) + ' h.</p>';
     } else h += '<p class="vz">Ainda não começou.</p>';
     h += '<h3>Destorroamento</h3><p' + (S.mao ? '>' + (S.mao === 'B' ? 'Mão de gral com borracha.' : 'Mão de gral de porcelana: grãos quebrados.') : ' class="vz">Ainda não começou.') + '</p>';
     h += '<h3>Porções</h3><table>';

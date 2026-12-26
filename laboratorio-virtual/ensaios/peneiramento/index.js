@@ -6,7 +6,7 @@
     function daPilha(it) { return it && it.com === sh.sc.IT.fundo; }
     return root.EduSolosShell.create(o, {
       id: 'pen', short: 'Ensaio 6', title: 'Ensaio 6 · Granulometria por peneiramento', enterText: 'Preparando as peneiras…',
-      keys: [['Segurar', 'Despejar / lavar / peneirar']], coffee: { gx: 52, gy: 556, px: 62, py: 578 }, hand: { kind: ['sieve', 'pan'], max: 3 },
+      keys: [['Segurar', 'Despejar / lavar / peneirar']], coffee: { gx: 52, gy: 556, px: 62, py: 578 }, hand: { kind: ['sieve', 'pan'], max: 3, pode: function (it) { return it.kind !== 'sieve' || sh.rules.varias(); } },
       scene: root.EduSolosPenScene, notebook: root.EduSolosPenNotebook,
       rules: function (s, cb) { sh = s; forno = root.EduSolosOven.hooks(s); return root.EduSolosPenRules(s.sc, s.an, s.hud, cb); },
       inside: function (id, held) { if (!held && id === 'pia') return { ids: ['fundo', 'fundo2', 'p6', 'p12'] }; const e = sh.sc.ST.est; return !held && id === 'est' && e.open && e.slots.some(function (s) { return s.it; }) ? { ids: e.slots.map(function (s) { return s.it && s.it.id; }).filter(Boolean) } : null; },

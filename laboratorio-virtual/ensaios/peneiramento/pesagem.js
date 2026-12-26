@@ -41,12 +41,14 @@
     function encheCap(h, c) {
       return { label: 'Encher a cápsula C-' + c.n, go: function () {
         const pas = x.deSolo(), quer = NORMA.cap + [-1.4, 1.9, 0.3][nCap++ % 3] + (Math.random() - 0.5) * 1.6, t = LT.massa(pas.reserva), q = Math.min(quer, t);
-        an.pourTo(h, pos(c), { lot: SOIL.id, dur: 0.5, mid: function () { poe(c, LT.tira(pas.reserva, q / Math.max(1e-6, t))); h.load = Math.max(0, h.load - q); h.show(); cb.sound('solo'); }, done: function () { regrab(h); } });
+        an.pourTo(h, pos(c), { lot: SOIL.id, dur: 0.5, mid: function () { const l = LT.tira(pas.reserva, q / Math.max(1e-6, t)); l.hig *= 1 + [-0.04, 0.03, 0.015][(c.n - 1) % 3]; poe(c, l);   // cada cápsula dá uma umidade um pouco diferente
+          h.load = Math.max(0, h.load - q); h.show(); cb.sound('solo'); }, done: function () { regrab(h); } });
       } };
     }
     // ---- a porção fina: despejar com a concha até a massa pedida, com a cuba no prato
     const pourer = SYS.pourer({ an: an, sc: sc, sound: cb.sound, toast: function (t, k) { hud.toast(t, k); }, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: regrab });
     function dosar(h, v) {
+      if (pesando) return { label: 'Espere a leitura', msg: 'Espere a balança estabilizar.' };
       const pas = x.deSolo(), bom = NORMA.fino, min = NORMA.finoMin, max = NORMA.finoMax;
       return { label: 'Pôr solo na cuba', go: function () {
         let posta = LT.massa(v.lot); const a = pos(v);
@@ -54,7 +56,7 @@
           rate: function () { const f = bom - posta; return f > bom * 0.25 ? bom * 0.3 : f > 0 ? bom * (0.04 + f / bom) : bom * 0.05; },
           add: function (q) { const t = LT.massa(pas.reserva), p = LT.tira(pas.reserva, Math.min(1, q / Math.max(1e-6, t))); h.load = Math.max(0, h.load - q); if (h.load < 0.5) h.load = 0; posta += q; poe(v, v.lot ? LT.junta(v.lot, p) : p); h.show(); bal.show('bal'); },
           gauge: function (q) { return SYS.dose(q, min, max, num(q, 0) + ' g', 'A norma pede uns ' + bom + ' g'); },
-          ok: function () { bal.start('bal', { fim: function (m) { S.Mu = m; nota('porção para o peneiramento fino, Mu = ' + num(m, 2) + ' g.'); } }); },
+          ok: function () { pesando = true; bal.start('bal', { fim: function (m) { pesando = false; S.Mu = m; nota('porção para o peneiramento fino, Mu = ' + num(m, 2) + ' g.'); } }); },
           msg: { start: 'Segure o clique para despejar e solte perto de ' + bom + ' g.', below: 'Ainda falta solo. Segure o clique.', over: 'Já tem solo demais.', empty: 'A concha esvaziou. Pegue mais solo.' } })); } };
     }
 
@@ -99,10 +101,10 @@
     function le(h) { S.emCurso = null; pesando = true; bal.start('bal', { fim: function (v) { pesando = false; S.descarta = true; anota(h, v); } }); }
     function doFundo() { an.pourTo(fundo, pos(cuba, 3), { lot: SOIL.id, dur: 0.7, mid: function () { const q = fundo.lot; poe(fundo, null); poe(cuba, q); bal.show('bal'); cb.sound('solo'); }, done: function () { regrab(fundo); le(fundo); } }); }
     const esc = SYS.escova({ T: sc.T, an: an, sc: sc, it: IT.escova, sound: cb.sound, lot: SOIL.id, toast: function (t, k) { hud.toast(t, k); }, onFocus: cb.onFocus, onVista: cb.onVista, onGauge: cb.onGauge, onEnd: function (h, fim) { regrab(h); if (fim) le(h); } });
-    // por baixo da malha sai o grão preso, que é da peneira seguinte; por cima, o retido, que vai para a cuba (nota de 4.2.2)
+    // primeiro se derrama o retido na cuba, depois se varre a malha. O grão preso, menor que ela, é da peneira seguinte (nota de 4.2.2)
     function escovar(h) {
-      const n = seguinte(h), presos = LT.fino(h.lot, h.i); let cima = null; const baixo = aosPoucos(h, n, presos), resto = presos;
-      esc.open({ h: h, sobre: pos(n, n.lip), em: pos(cuba, 3), baixo: baixo, comeca: function () { S.emCurso = h; cima = aosPoucos(h, cuba, null); }, cima: function (f) { cima(f); }, sai: function () { if (LT.seca(resto) > 0) LT.junta(h.lot, resto); } });
+      const n = seguinte(h), presos = LT.fino(h.lot, h.i); let cima = null;
+      esc.open({ h: h, em: pos(cuba, 3), comeca: function () { S.emCurso = h; cima = aosPoucos(h, cuba, null); }, cima: function (f) { cima(f); }, sai: function (fim) { if (!(LT.seca(presos) > 0)) return; const p = fim ? n : h; p.lot = p.lot ? LT.junta(p.lot, presos) : presos; mostra(p); } });
     }
     // a peça logo abaixo na pilha, ou já solta na bancada com solo; se não houver, o fundo
     function seguinte(h) { const l = lista(); for (let k = l.indexOf(h.i) + 1; k < l.length; k++) { const p = PEN[l[k]]; if (p.com === fundo || (tem(p) && sc.posOf(p)[2] < sc.Z + 10)) return p; } return fundo; }

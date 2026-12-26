@@ -73,7 +73,7 @@
   const AMBIENT_RATE = 24 / 1200; // 24 h in-game em 20 min reais (10 min in-game a cada ~8,33 s reais)
   function createClock(opts) {
     const hud = opts.hud, rules = opts.rules, onResume = opts.onResume;
-    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false, lapse = null;
+    let holdKey = false, holdT = 0, queue = 0, speed = 0, tickAcc = 0, skipping = false;
 
     return {
       win: function (on) {
@@ -87,13 +87,10 @@
           if (onResume) onResume();
         }
       },
-      // saltos de 10 min ou mais: a tela escurece, o tempo passa e a cena volta já mudada
-      // rules.lapse(dh) devolve { secs, focus } quando vale a pena ver acontecer: o tempo corre à vista, começando devagar
+      // avançar o tempo é sempre um salto: a tela escurece, o tempo passa e a cena volta já mudada
       queue: function (dh) {
         if (skipping) return;
-        const L = rules.lapse && rules.lapse(dh);
-        if (L) { skipping = true; lapse = { dh: dh, secs: L.secs, t: 0, u: 0 }; if (opts.onLapse) opts.onLapse(L); return; }
-        if (dh < 0.16 || !hud.timeFade) { queue += dh; return; }
+        if (dh < 0.01 || !hud.timeFade) { queue += dh; return; }
         skipping = true;
         hud.timeFade(spanText(dh), function () {
           for (let i = 0; i < 24; i++) rules.advance(dh / 24);
@@ -104,7 +101,7 @@
       setHold: function (v) { holdKey = !!v; },
       isHold: function () { return holdKey; },
       speed: function () { return speed; },
-      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; lapse = null; },
+      reset: function () { holdKey = false; holdT = 0; queue = 0; speed = 0; skipping = false; },
       step: function (dt, paused) {
         speed = 0;
         if (!paused && !holdKey && dt > 0) {
@@ -116,13 +113,6 @@
           rules.advance(dt * speed);
         } else {
           holdT = 0;
-        }
-        if (lapse && !hud.isMenuOpen()) {
-          const q = lapse, u0 = q.u;
-          q.t += dt; q.u = Math.pow(Math.min(1, q.t / q.secs), 2.2);
-          speed = Math.max(speed, q.dh * (q.u - u0) / dt);
-          rules.advance(q.dh * (q.u - u0));
-          if (q.t >= q.secs) { lapse = null; skipping = false; if (opts.onLapseEnd) opts.onLapseEnd(); }
         }
         if (queue > 1e-6) {
           const st = Math.min(queue, Math.max(queue * dt * 5, dt * 3));
@@ -175,6 +165,7 @@
     let phase = 0;
 
     function resolveTarget(tg) {
+      if (tg && tg.em) return [tg.em[0], tg.em[2] + 17, tg.em[1]];   // um ponto da cena, em vez de uma peça
       const t = tg && sc && ((sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]));
       if (!t || !t.g || !t.g.visible) return null;
       t.g.updateMatrixWorld(true);

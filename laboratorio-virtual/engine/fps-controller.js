@@ -10,7 +10,7 @@
 
     const EYE_Z = opt.eyeZ || 162;      // altura dos olhos em cm
     const CROUCH_Z = opt.crouchZ || 108;// altura agachado em cm (Ctrl)
-    const SPEED = opt.speed || 175;     // cm/s
+    const SPEED = opt.speed || 205;     // cm/s
     const RUN = opt.run || 1.9;         // Shift ou espaço seguros: corre
     const SENS = 0.0022;
     const PITCH_MAX = 1.25;             // ~71°

@@ -24,7 +24,7 @@
           if (conc.load) return devolve; if (x.noChao() || held === IT.prato) return ['Leve o conjunto de volta à bancada.', 'prato', null]; if (S.porcas) return ['Clique no conjunto para soltar as porcas.', null, 'prato'];
           return x.comColar() ? ['Clique de novo para girar e tirar o cilindro complementar.', null, 'prato'] : ['Com a régua, rase o solo na borda do molde.', 'regua', 'prato'];
         }
-        if (!c.n && c.m < x.faixa().min) return ['Complete a ' + n + 'ª camada com a concha.', 'concha', 'prato']; if (!x.falta(c)) return ['Ponha a ' + (n + 1) + 'ª camada com a concha.', 'concha', 'prato'];
+        if (!c.n && c.m < x.faixa().serve) return ['Complete a ' + n + 'ª camada com a concha.', 'concha', 'prato']; if (!x.falta(c)) return ['Ponha a ' + (n + 1) + 'ª camada com a concha.', 'concha', 'prato'];
         return x.noChao() ? ['Dê ' + (c.n ? 'os ' + x.falta(c) + ' golpes que faltam' : NORMA.golpes + ' golpes') + ' na ' + n + 'ª camada, bem espalhados.', 'soq', 'prato'] : ['Leve o conjunto à base de concreto, no chão.', 'prato', 'chao'];
       }
       if (basta) return x.secagem(held) || ['Confira a curva no caderno (C).', null, 'caderno'];

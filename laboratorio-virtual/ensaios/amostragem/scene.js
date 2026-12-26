@@ -7,12 +7,12 @@
   function buildAmoScene(opt) {
     // o solo da amostra: perfil do catálogo (engine/soil.js), escolhido pelo registro do ensaio
     const SOIL = opt.soil || root.EduSolosSoil.get('areia_argilosa');
-    const BL = 450, FX0 = BL + 6, FX1 = BL + 94;   // FX: a mesa do repartidor, ao lado da bancada
-    const L0 = root.EduSolosSystems.labScene(opt, { active: ['amo'], BL: BL, staticOven: false, mark: [[FX0 - 4, 18, FX1 + 4, 118]], target: [260, 60, 60],
+    const BL = 450, FX0 = BL + 6, FX1 = BL + 94, REP_Y = 82;   // FX: a mesa do repartidor, mais à frente que a bancada: de quem está nas peneiras, as duas saídas ficam lado a lado
+    const L0 = root.EduSolosSystems.labScene(opt, { active: ['amo'], BL: BL, staticOven: false, mark: [[FX0 - 4, REP_Y - 6, FX1 + 4, REP_Y + 92]], target: [260, 60, 60],
       room: { box: { x0: -80, x1: BL + 180, y0: -16, y1: 274, h: 290 }, windows: [[6, 134, 154, 236], [170, 292, 154, 236]], xs: [70, 230, 390, 540] }, pillars: [0, 148, 296, 440] });
     const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
     const IT = L0.IT, ST = L0.ST, station = L0.station, posOf = L0.posOf, setPos = L0.setPos;
-    const qx = BL + 48, qy = 64, RZ = 46;
+    const qx = BL + 48, qy = REP_Y + 38, RZ = 46;
     const W0 = SOIL.W0, WH = SOIL.WH, DRY0 = SOIL.DRY0;
     const MAO_X = 300;
     const PASS = SOIL.pass;
@@ -140,9 +140,8 @@
     const sacoG = grp(root3, 24, 48, Z);
     root.EduSolosModels.recipientes.bacia({ M: M, lathe: lathe }, sacoG, { scale: 1, segs: 56 });
     const bcM = soilM();
-    const bcSoil = new T.Mesh(makeOrganicCylGeo(13.6, 10.0, 40, 4, 0.42), bcM);
-    bcSoil.position.set(0, 0.52, 0); sacoG.add(bcSoil);
-    const bcView = soloEm(sacoG, bcSoil, bcM, 8.5, 0.55, 220);
+    const bcSoil = root.EduSolosModels.recipientes.soloBacia({ T: T }, sacoG, { soilMat: bcM });
+    const bcView = root.EduSolosSystems.soilView(T, { g: sacoG, layer: bcSoil.mesh, mat: bcM, r: 8, y: 0.55, n: 220, lvl: function (m, h) { bcSoil.set(h); } });
     const bcRocks = [];
     [
       [-5.2, -3.5, 2.0, [1.22, 0.68, 0.92]], [4.4, 2.6, 2.2, [0.95, 0.72, 1.18]],
@@ -361,7 +360,7 @@
 
     // ---- mesa auxiliar baixa para o repartidor de amostras (M30: altura ergonômica à direita da bancada)
     const repStand = new T.Group(); root3.add(repStand);
-    const sw = FX1 - FX0, sd = 88, sy0 = 26;
+    const sw = FX1 - FX0, sd = 88, sy0 = REP_Y;
     bx(repStand, FX0, sy0, RZ - 3, sw, sd, 3, M.granite);
     bx(repStand, FX0, sy0 + sd - 2.5, RZ - 5.2, sw, 2.5, 2.2, M.graniteEdge);
     [[FX0 + 3, sy0 + 3], [FX1 - 6.5, sy0 + 3], [FX0 + 3, sy0 + sd - 6.5], [FX1 - 6.5, sy0 + sd - 6.5]].forEach(function (lg) {
@@ -412,7 +411,7 @@
       const so = new T.Mesh(new T.CylinderGeometry(9.8, 9.8, 1, 32).translate(0, 0.5, 0), m);
       so.position.set(0, 1.7, 0); g.add(so); lvl(so, 0);
       // o retido: grãos soltos maiores que a malha
-      const gr = root.EduSolosModels.recipientes.graos({ T: T }, g, { soilMat: m, r: 9.2, y: 1.75, n: [70, 130, 220][i] }), tam = root.EduSolosSystems.GRAO[s];
+      const gr = root.EduSolosModels.recipientes.graos({ T: T }, g, { soilMat: m, r: 9.2, y: 1.75, n: 130 }), tam = root.EduSolosSystems.GRAO[s];
       const it = item('pen' + (i + 1), 'sieve', g, {
         name: 'Peneira de ' + s, size: s, tare: 0.46, lip: 6, un: null, ret: 0, tampa: null, soilMesh: so,
         show: function () {
@@ -420,7 +419,7 @@
           const md = this.un ? this.un.md : 0, tot = md + this.ret + (this.passed || 0), q = tot ? md / tot : 0, h = md > 1e-5 ? Math.max(0.05, Math.min(3.5, md / 1.6 * 2.5)) : 0;
           lvl(so, h); so.scale.x = so.scale.z = 0.45 + 0.55 * Math.min(1, q * 2.2);
           gr.mesh.position.y = h * 0.95;
-          gr.set(this.ret > 1e-5 ? Math.min(1, 0.35 + this.ret / 0.4) * Math.min(1, (1 - q) * 1.15) : 0, tam);
+          gr.set(this.ret > 1e-5 ? Math.min(1, 0.3 + this.ret / 0.4) * Math.min(1, (1 - q) * 1.15) : 0, tam);
           if (this.un) this.wRet = this.un.w;   // o retido guarda a cor (e a umidade) do solo que veio
           paint(m, { w: this.wRet != null ? this.wRet : WH });
         }
@@ -477,10 +476,10 @@
         { n: 'Amostra e umidade', x: 92, y: 158, yaw: 0, pitch: -0.46 },
         { n: 'Secagem e destorroamento', x: 258, y: 158, yaw: 0, pitch: -0.46 },
         { n: 'Peneiras e bandejas', x: 366, y: 158, yaw: 0, pitch: -0.34 },
-        { n: 'Repartidor de amostras', x: qx, y: 172, yaw: 0, pitch: -0.32 }
+        { n: 'Repartidor de amostras', x: 412, y: 156, yaw: -1.17, pitch: -0.5 }
       ],
       // superfícies onde se pode soltar o que está na mão: tampo da bancada e mesa auxiliar do repartidor
-      DROPS: [{ z: Z, x0: 4, x1: BL - 4, y0: 6, y1: 86 }, { z: RZ, x0: FX0 + 4, x1: FX1 - 4, y0: 30, y1: 112 }].concat(
+      DROPS: [{ z: Z, x0: 4, x1: BL - 4, y0: 6, y1: 86 }, { z: RZ, x0: FX0 + 4, x1: FX1 - 4, y0: REP_Y + 4, y1: REP_Y + 86 }].concat(
         (LR && LR.benches && LR.benches.esquerda)
           ? [{ z: LR.benches.esquerda.z, x0: LR.benches.esquerda.x0 + 4, x1: LR.benches.esquerda.x1 - 4, y0: LR.benches.esquerda.y0 + 4, y1: LR.benches.esquerda.y1 - 4 }]
           : []
@@ -496,7 +495,7 @@
         balS: { eye: [394, 106, Z + 30], at: [394, 65, Z + 7] },
         balP: { eye: [273, 104, Z + 60], at: [273, 36, Z + 36] },
         des: { eye: [150, 92, Z + 32], at: [150, 46, Z + 8] },
-        rep: { eye: [qx - 50, qy + 68, RZ + 68], at: [qx, qy, RZ + 28] },
+        rep: { eye: [qx - 96, qy + 26, RZ + 72], at: [qx, qy, RZ + 28] },
         est: estufa.foco
       },
       balCTex: balCTex, balPTex: balPTex, balSTex: balSTex,

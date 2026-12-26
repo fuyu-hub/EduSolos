@@ -34,8 +34,8 @@ t.mira('cap2'); t.clica(2); t.tecla('q', 2.5); ok(!I.pegador.cap && Math.abs(t.p
 
 // balanças e repartidor
 t.usa('bandeja', 'balP', 1.5); ok(/1,850/.test(r.lastR.p), 'a bandeja vazia pesa ' + r.lastR.p);
-t.pega('pan1'); const vaga = ST.rep.slots[0].p; t.olha(vaga[0], 64, 76); const f = t.holograma(); ok(f && Math.abs(f[1] - vaga[1]) < 0.1, 'holograma na vaga do repartidor'); t.clica(); ok(I.pan1.slot && I.pan1.slot[0] === 'rep', 'a bandeja encaixa de volta');
-r.unseat(I.pan2); t.sc.setPos(I.pan2, 330, 70, 90); t.pega('pan4'); t.olha(498, 80, 50); t.clica(); ok(I.pan4.slot && I.pan4.slot[0] === 'rep', 'a bandeja extra também');
+t.pega('pan1'); const vaga = ST.rep.slots[0].p; t.olha(vaga[0], 120, 76); const f = t.holograma(); ok(f && Math.abs(f[1] - vaga[1]) < 0.1, 'holograma na vaga do repartidor'); t.clica(); ok(I.pan1.slot && I.pan1.slot[0] === 'rep', 'a bandeja encaixa de volta');
+r.unseat(I.pan2); t.sc.setPos(I.pan2, 330, 70, 90); t.pega('pan4'); t.olha(498, 136, 50); t.clica(); ok(I.pan4.slot && I.pan4.slot[0] === 'rep', 'a bandeja extra também');
 
 // peneira: o solo baixa aos poucos e o retido não some
 const p = I.pen1, graos = function (it) { return it.g.children.filter(function (o) { return o.isInstancedMesh; })[0]; };

@@ -31,11 +31,10 @@
 
     // ---- Ensaio 2: Identificação Tátil-Visual (tat)
     pisseta:   { offset: [15, -20, -46], rot: [0.06,  1.85, -0.05], label: 'Pisseta de água destilada', assay: 'tat',   catId: 'pisseta' },
-    placa:     { offset: [12, -16, -50], rot: [0.12,  0.08,  0.00], label: 'Placa de cerâmica',         assay: 'tat',   catId: 'placa_ceramica' },
+    placa:     { offset: [12, -16, -50], rot: [0.22,  0.08,  0.00], label: 'Placa de cerâmica',         assay: 'tat',   catId: 'placa_ceramica' },
     proveta:   { offset: [12, -23, -44], rot: [0.04,  0.00,  0.00], label: 'Proveta graduada',          assay: 'tat',   catId: 'proveta_grad' },
     torrao:    { offset: [ 0,  -5, -24], rot: [0.18,  0.00,  0.00], label: 'Torrão de solo seco',       assay: 'tat',   catId: 'torrao_solo' },
     punhado:   { offset: [ 8, -10, -30], rot: [0.24,  0.00,  0.00], label: 'Punhado de solo',           assay: 'tat',   catId: 'punhado_solo' },
-    pano:      { offset: [13, -12, -34], rot: [0.14,  0.25,  0.00], label: 'Pano de microfibra',        assay: 'tat',   catId: 'pano_dobrado' },
 
     // ---- Ensaio 3: Umidade por Métodos Rápidos (umi)
     rec:       { offset: [11, -11, -34], rot: [0.10,  0.00,  0.00], label: 'Recipiente do Speedy',      assay: 'umi',   catId: 'recipiente_speedy' },
@@ -55,7 +54,7 @@
     papel:      { offset: [12, -12, -32], rot: [0.16,  0.18,  0.00], label: 'Papel absorvente',         assay: 'pic',   catId: 'papel_absorvente' },
     // ---- Ensaio 5: Limites (lim — NBR 6459 e NBR 7180:2025)
     cinzel:     { offset: [ 7,  -8, -36], rot: [1.27, -2.78, -1.57], label: 'Cinzel',                   assay: 'lim',   catId: 'cinzel_casagrande' },
-    bola:       { offset: [ 7, -10, -30], rot: [0.15,  0.00,  0.00], label: 'Bolinha de solo (LP)',     assay: 'lim',   catId: 'bola_solo' },
+    bola:       { offset: [ 7, -11, -33], rot: [0.42,  0.00,  0.00], label: 'Bolinha de solo (LP)',     assay: 'lim',   catId: 'bola_solo' },
     proveta1000: { offset: [15, -34, -62], rot: [0.03, -0.15, 0.00], label: 'Proveta de 1.000 cm³', assay: 'sed', catId: 'proveta_1000' },
     densimetro: { offset: [12, -24, -46], rot: [0.05, 0.00, 0.06], label: 'Densímetro', assay: 'sed', catId: 'densimetro' },
     frasco:     { offset: [13, -19, -38], rot: [0.06, 0.00, 0.00], label: 'Frasco de defloculante', assay: 'sed', catId: 'frasco_defloculante' },

@@ -1,9 +1,9 @@
 // Roda todos os testes em paralelo e resume. Uso: node testes/rodar.js [filtro]     ex.: node testes/rodar.js umi
 'use strict';
 const { spawn } = require('child_process'), os = require('os'), path = require('path');
-const ENS = ['amo', 'tat', 'umi', 'pic'], filtro = process.argv[2];
-let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['placa.js'], ['som.js'], ['efeitos.js'], ['avisos.js'], ['estudio.js'], ['estudio.js', 'cenas'], ['exemplo.js']].concat(ENS.map(function (e) { return [e + '.js']; }), ENS.map(function (e) { return ['guia.js', e]; }), ENS.concat('lim', 'pen', 'sed', 'pc').map(function (e) { return ['comum.js', e]; }),
-  ['conta', 'preparo', 'jogos', 'erros', 'teimoso 1', 'teimoso 2', 'teimoso 3'].map(function (p) { return ['pen.js'].concat(p.split(' ')); }),
+const ENS = ['amo', 'umi', 'pic'], filtro = process.argv[2];
+let lista = [['../scripts/validate-catalog.js'], ['sobreposicao.js'], ['espaco.js'], ['menu.js'], ['som.js'], ['efeitos.js'], ['avisos.js'], ['estudio.js'], ['estudio.js', 'cenas'], ['exemplo.js']].concat(ENS.map(function (e) { return [e + '.js']; }), [['guia.js', 'tat']], ['placa', 'resto'].map(function (p) { return ['tat.js', p]; }), ENS.map(function (e) { return ['guia.js', e]; }), ENS.concat('lim', 'pen', 'sed', 'pc').map(function (e) { return ['comum.js', e]; }),
+  ['conta', 'preparo', 'inteiro', 'jogos', 'erros', 'teimoso 1', 'teimoso 2', 'teimoso 3'].map(function (p) { return ['pen.js'].concat(p.split(' ')); }),
   ['conta', 'jogo', 'erros', 'teimoso 1', 'teimoso 2'].map(function (p) { return ['sed.js'].concat(p.split(' ')); }),
   ['conta', 'jogo 1', 'jogo 2', 'erros 1', 'erros 2', 'teimoso 1', 'teimoso 2'].map(function (p) { return ['pc.js'].concat(p.split(' ')); }),
   ['tat', 'pic', 'lim', 'sed', 'pc'].map(function (e) { return ['jato.js', e]; }),

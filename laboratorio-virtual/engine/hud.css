@@ -153,7 +153,7 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-read button{min-height:44px;min-width:56px;padding:6px 12px;border:0;border-radius:11px;background:rgba(255,255,255,.12);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;cursor:pointer}
 .ens-read button:hover{background:rgba(255,255,255,.2)}
 .ens-read .ok{width:100%;background:#ffc83d;color:#14213d}
-.ens-read .ok:hover{background:#ffd970}
+.ens-read .ok:hover{background:#eeb11e}
 .ens-perg>div{width:min(440px,92vw)}.ens-perg .out{width:100%}.ens-perg button[hidden]{display:none}
 .ens-gauge .fx .g-liq,.ens-gauge .fx .g-cur,.ens-gauge .fx .g-tr,.ens-gauge svg:not(.fx) .g-fx,.ens-gauge .desenho .g-vid{display:none}
 @media (max-width:560px){.ens-read .rd{flex-wrap:wrap;justify-content:center}}
@@ -174,8 +174,10 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-gauge .g-tr{stroke:#5b9dff;stroke-width:4}
 .ens-gauge.ok .g-tr{stroke:#3ecf6e}.ens-gauge.ok b{color:#5ef296}
 .ens-gauge.alto .g-tr{stroke:#ff8a5c}.ens-gauge.alto b{color:#ffa17c}
+/* a proveta em faixas fica longe do centro, para não cobrir o suporte onde ela se encaixa */
+.ens-gauge.faixas{left:auto;right:calc(50% + 260px)}
 .ens-gauge.esq{left:auto;right:calc(50% + 170px)}.ens-gauge.esq svg{width:252px;height:300px}.ens-gauge.esq b{font-size:22px}
-@media (max-width:760px){.ens-gauge{left:auto;right:10px}.ens-gauge.esq{right:auto;left:10px}.ens-gauge.esq svg{width:150px;height:178px}}
+@media (max-width:760px){.ens-gauge,.ens-gauge.faixas{left:auto;right:10px}.ens-gauge.esq{right:auto;left:10px}.ens-gauge.esq svg{width:150px;height:178px}}
 /* mostrador discreto: uma linha embaixo, com uma barrinha que enche conforme chega ao ponto */
 .ens-dose{position:absolute;left:50%;bottom:calc(16px*var(--s) + 66px);transform:translateX(-50%);z-index:3;display:flex;align-items:baseline;gap:10px;padding:7px 16px;border-radius:12px;background:rgba(13,21,25,.84);color:#f1f4fb;white-space:nowrap;pointer-events:none}
 .ens-dose[hidden]{display:none}
@@ -265,7 +267,7 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens .ens-hint.ok{background:#184a2b;color:#e8faed;border-color:rgba(62,207,110,.55)}.ens .ens-hint.ok::before{background:#3ecf6e}
 .ens .ens-hint.nova{animation:ensNova .45s ease-out}
 .ens .ens-hint.chama{font-size:20px;border:2px solid #ffc83d;animation:ensChama 1.1s ease-in-out 3}
-.ens.perto .ens-hint{bottom:calc(16px*var(--s) + 74px)}.ens.perto.quieto .ens-hint{bottom:calc(16px*var(--s) + 126px)}
+.ens.perto .ens-hint{bottom:calc(16px*var(--s) + 74px)}.ens.comdose .ens-hint,.ens.perto.quieto .ens-hint{bottom:calc(16px*var(--s) + 126px)}
 /* com o caderno aberto, a dica vai para a esquerda dele */
 .ens.comcad .ens-hint{left:calc(20px*var(--s) + 160px);transform:none;animation:none;max-width:max(220px,calc(100% - 860px))}
 @keyframes ensNova{0%{transform:translateX(-50%) translateY(10px)}60%{transform:translateX(-50%) translateY(-3px)}100%{transform:translateX(-50%)}}
@@ -282,7 +284,7 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-in-hd h2{margin:0;font-size:21px;font-weight:700;color:#ffffff}
 .ens-in-hd p{margin:3px 0 0;font-size:13px;color:rgba(241,244,251,.68)}
 .ens-in-go{min-height:42px;padding:6px 18px;border:0;border-radius:11px;background:#ffc83d;color:#14213d;font:700 14.5px 'Outfit',sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.ens-in-go:hover{background:#ffd25c}
+.ens-in-go:hover{background:#eeb11e}
 .ens-in-tip{margin:0;font-size:12px;color:rgba(241,244,251,.62);text-align:center}
 .ens-in-tip kbd{background:rgba(255,255,255,.12);color:#ffc83d}
 
@@ -302,7 +304,7 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .ens-m-acts button{min-height:44px;padding:8px 16px;border:0;border-radius:11px;background:rgba(255,255,255,.09);color:#f1f4fb;font:600 15px 'Outfit',sans-serif;text-align:left;cursor:pointer;transition:background .15s}
 .ens-m-acts button:hover{background:rgba(255,255,255,.17)}
 .ens-m-acts .ens-m-go{background:#ffc83d;color:#14213d;font-weight:700}
-.ens-m-acts .ens-m-go:hover{background:#ffd970}
+.ens-m-acts .ens-m-go:hover{background:#eeb11e}
 .ens-m-acts .ens-m-reset.arm{background:#e2552c;color:#ffffff}
 .ens-mn-op{display:grid;gap:14px;align-content:start}
 .ens-m-opts button,.ens-m-som button{position:relative;display:block;width:100%;min-height:36px;padding:6px 56px 6px 0;border:0;background:transparent;color:#f1f4fb;font:500 15px 'Outfit',sans-serif;text-align:left;cursor:pointer}
@@ -421,7 +423,7 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 @media (max-width:760px){.ens-runi{display:none}}
 /* avançar a espera: aparece só quando a dica manda esperar */
 .ens-pula{position:absolute;left:calc(20px*var(--s) + 158px);bottom:calc(16px*var(--s));height:54px;display:flex;align-items:center;gap:9px;padding:0 12px 0 11px;border:0;border-radius:14px;background:#ffc83d;color:#14213d;box-shadow:0 4px 0 rgba(13,21,25,.28),0 6px 16px rgba(13,21,25,.18);font-family:'Outfit',sans-serif;text-align:left;cursor:pointer;animation:ensPula .5s ease-out}
-.ens-pula[hidden]{display:none}.ens-pula:hover{background:#ffd970;transform:translateY(-2px)}
+.ens-pula[hidden]{display:none}.ens-pula:hover{background:#eeb11e;transform:translateY(-2px)}
 .ens-pula span{display:grid;line-height:1.15}.ens-pula b{font-size:15px;font-weight:700;white-space:nowrap}.ens-pula small{font-size:11.5px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ens-pula kbd{background:#14213d;color:#ffc83d}
 .quieto .ens-pula,.comcad .ens-pula{display:none}

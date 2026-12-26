@@ -30,7 +30,7 @@
       if (vez != null && !tem(PEN[vez])) return ['Nada ficou na de ' + sc.NOME[vez] + ' mm. Guarde na prateleira: o caderno anota zero.', id, 'prat'];
       if (S.descarta) return ['Descarte o solo pesado na bacia da amostra.', 'cuba', x.descarte().id];
       const pc = prontaCuba(); if (pc) return pc;
-      return vez == null ? ['Pese o que ficou no fundo, para conferir com Mg.', 'fundo', 'bal'] : ['Leve a de ' + sc.NOME[vez] + ' mm à cuba e escove a malha.', id, 'bal'];
+      return vez == null ? ['Pese o que ficou no fundo, para conferir com Mg.', 'fundo', 'bal'] : ['Leve a de ' + sc.NOME[vez] + ' mm à cuba: despeje o retido e depois escove a malha.', id, 'bal'];
     }
     // com solo na pilha: tampa, agitador ou mão, até não passar mais, e a tampa de volta
     function peneira(held) {
@@ -123,7 +123,7 @@
         case 'concha': return ['Concha', it.load ? 'Com uns ' + num(it.load, 0) + ' g.' : 'Leva solo da bacia às cápsulas e à cuba.'];
         case 'capsula': return [it.name, 'Vazia: ' + num(it.tare, 2) + ' g.' + (it.Mu != null ? ' Com solo: ' + num(it.Mu, 2) + ' g.' : '') + (it.Md != null ? ' Seca: ' + num(it.Md, 2) + ' g.' : '')];
         case 'band_cap': return [it.name, (it.quente ? 'Quente: use as luvas térmicas. ' : '') + 'Três cápsulas para a umidade higroscópica.'];
-        case 'escova_malha': return [it.name, 'Por baixo, solta os grãos presos, que caem na peneira seguinte; por cima, varre o retido para a cuba. Vem à mão quando você leva a peneira à cuba.'];
+        case 'escova_malha': return [it.name, 'Varre para a cuba o que ficou na malha, depois de despejar o retido. Vem à mão quando você leva a peneira à cuba.'];
         case 'fundo': return [pilha.pecas.length ? 'Pilha de peneiras' : 'Fundo', pilha.pecas.length ? x.camadas().map(function (p) { return sc.NOME[p.i]; }).join('; ') + ' mm, de baixo para cima' + (x.temTampa() ? ', com tampa.' : '.') : com ? 'Com o que passou pela pilha.' : 'Base da pilha. As peneiras se encaixam nele.'];
         case 'fundo2': return [it.name, it.pen ? 'Com a peneira de ' + sc.NOME[it.pen.i] + ' mm. ' + (it.pen.lavada ? 'Solo lavado.' : 'Apara o que cair no caminho.') : 'Leva uma peneira com solo até o tanque.'];
         case 'tampa': return ['Tampa', 'Fecha a pilha para o fino não virar poeira.'];

@@ -1,7 +1,7 @@
 // Joga um ensaio inteiro obedecendo só à dica e à seta-guia. Se o guia travar em algum ponto, o teste para ali.
 //   node testes/guia.js amo|tat|umi|pic [todas]     com "todas", mostra cada dica
 'use strict';
-const { jogo, placa, ok } = require('./base');
+const { jogo, ok, T } = require('./base');
 const id = process.argv[2] || 'amo', mostra = process.argv[3];
 const g = jogo(id, { ordem: id === 'tat' ? ['siltoso', 'argiloso', 'arenoso'] : null });
 const r = g.r, I = g.sc.IT, S = r.getState(), vistas = [];
@@ -23,13 +23,17 @@ const ESPECIAL = {
     if (/Passe o tempo/.test(dica)) { r.advance(4); return true; }
     if (/^Pegue um punhado/.test(dica)) { const p = r.pickPun(alvo.slice(5)); r.rubOpen(p); r.rubDone(p); r.putBack(p); g.assenta(); return true; }
     if (/^pot/.test(alvo || '')) {
-      const k = alvo.slice(4), t = r.pickTor('tor:' + k + ':0');
-      if (k === 'C' || !t) { r.tap(alvo); return true; }
+      const k = alvo.slice(4), t = k === 'C' ? r.pickGraos(k) : r.pickTor('tor:' + k + ':0');
       for (let u = 0; u < 1.02; u += 0.02) { const x = r.squeeze(t, 0.05, u, u); if (x === 'resist') r.returnTor(t); if (x) break; }
       g.assenta(); return true;
     }
     if (/agitar/.test(dica)) { r.shakeStart(I[alvo]); r.shakeEnd(I[alvo], 1.5); return true; }
-    if (/molhe/.test(dica)) { placa(g); return true; }
+    if (/Passe a espátula/.test(dica)) {
+      const k = I.esp.carga, s = r.session, V = new T.Vector3(), p = g.sc.posOf(I.placa), x = p[0] + { A: -7.2, B: 0, C: 7.2 }[k]; r.resolve(I.esp, 'placa').go(); g.assenta();
+      const mira = function (z) { const c = g.sc.cam; c.position.set(x, 125, p[1] + 34); c.lookAt(x, 91, p[1] + 1); c.updateMatrixWorld(true); V.set(x, 90 + g.sc.PZ, p[1] + 1 + z).project(c); s.aim([V.x, V.y]); };
+      mira(-8.4); g.corre(0.6); s.hold(true); for (let z = -8.4; z < 8.4; z += 0.15) { mira(z); g.passo(0.016); } g.corre(0.4); s.hold(false); s.close(); g.assenta(); return true;
+    }
+    if (/Leve a placa ao tanque/.test(dica)) { r.resolve(I.placa, 'pia').go(); g.assenta(); g.corre(1); r.session.hold(true); g.corre(4); r.session.hold(false); r.session.close(); g.corre(1); casa(I.placa); return true; }
     return false;
   },
   umi: function (dica) {

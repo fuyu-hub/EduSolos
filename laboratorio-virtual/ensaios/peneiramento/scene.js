@@ -70,18 +70,17 @@
     [['bandG', 398, 'Bandeja do material grosso', 'G', 284.35], ['bandF', 438, 'Bandeja do material fino', 'F', 281.9]].forEach(function (q) { const g = grp(root3, q[1], 62, Z), m = soilM(), b = PN.bandeja(d, g, { soilMat: m }); item(q[0], 'pan', g, { name: q[2], parte: q[3], tare: q[4], leque: [0, 5.4, 0], luva: 12.1, lip: 3, hw: 10.5, tilt: 1.2, home0: [q[1], 62, Z], mat: m, snd: 'bandeja', mostra: solo(g, { layer: b.soil, mat: m, r: 6.6, y: 0.5, alt: 2.8 }) }); });
 
     // ================================================= tanque da sala e estufa da bancada da frente
-    const pG = grp(root3, 618, 892, 0), alvo = new T.Mesh(new T.BoxGeometry(98, 24, 98), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); alvo.position.y = 96; alvo.castShadow = false; pG.add(alvo);
-    station('pia', pG, [], { name: 'Tanque de lavagem', anchor: [618, 900, 92], info: 'Torneira e ralo. Segure a peneira debaixo da água até ela sair limpa.' });
+    const TQ = SYS.tanque(L, false, MT.col(SOIL.cor).multiplyScalar(0.72));
     const FR = SYS.FRENTE, estufa = root.EduSolosOven.scene(L, { x: 394, accepts: ['pan', 'band_cap'], vagas: [[417, 23, Z + 16.4], [417, 13.5, Z + 31.4], [417, 31, Z + 31.4]], em: FR });
 
     const grM = soilM(), grains = SYS.soilGrains(L, 14, 0.42, grM);
     return {
       T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, PEN: PEN, CAPS: CAPS, AB: AB, NOME: NOME, estufa: estufa, pinta: pinta, redraw: P.redraw, posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [], GIRO: FR.giro, MOLH: MOLH,
-      BICO: [618, 921.5, 99.5], LAVA: [618, 916.5, 77], TANQUE: { x: 618, y: 892, w: 75.6, d: 75.6, fundo: 12.9, cheio: 11, cor: MT.col(SOIL.cor).multiplyScalar(0.72) },   // a peneira fica dentro do tanque, abaixo da borda
+      BICO: TQ.BICO, LAVA: TQ.LAVA, TANQUE: TQ.TANQUE, VISTA_TANQUE: TQ.VISTA,   // a peneira fica dentro do tanque, abaixo da borda
       APOIO: { fundo2: [582, 856, 84.3], fundo: [654, 856, 84.3] },   // cantos da beirada do tanque: o fundo espera ali a lavagem, e o conjunto fica ali depois
       PARADA: [[229, 33, Z], [229, 58, Z], [252, 32, Z]],   // onde fica na bancada a peneira que tem solo
       MONTA: [274, 60, Z],   // onde a pilha se monta, na frente da prateleira
-      SPOTS: [{ n: 'Amostra e balanças', x: 146, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Peneiras', x: 290, y: 146, yaw: 0, pitch: -0.3 }, { n: 'Bandejas e agitador', x: 416, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Tanque de lavagem', x: 618, y: 800, yaw: Math.PI, pitch: -0.62 }, { n: 'Estufa', x: 150, y: 450, yaw: Math.PI / 2, pitch: -0.36 }],
+      SPOTS: [{ n: 'Amostra e balanças', x: 146, y: 146, yaw: 0, pitch: -0.56 }, { n: 'Peneiras', x: 290, y: 146, yaw: 0, pitch: -0.3 }, { n: 'Bandejas e agitador', x: 416, y: 146, yaw: 0, pitch: -0.56 }, TQ.SPOT, { n: 'Estufa', x: 150, y: 450, yaw: Math.PI / 2, pitch: -0.36 }],
       BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 63, x1: 477, y0: 6, y1: 86 }, { z: Z, x0: 6, x1: 86, y0: 414, y1: 856 }],
       FOC: { bal: { eye: [bP.pan[0], bP.pan[1] + 36, Z + 28], at: [bP.pan[0], bP.pan[1], Z + 7] }, est: estufa.foco }
     };

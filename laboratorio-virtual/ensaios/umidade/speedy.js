@@ -41,7 +41,7 @@
     }
     function mouthW() { return sc.SK.sp.localToWorld(new T3.Vector3(-sc.SK.dx, sc.SK.H + 1.5, 0)); }
     // na mão: vem para a frente da câmera, sacode rápido para cima e para baixo (como a proveta) e volta
-    const SHAKE_S = 3.2;
+    const SHAKE_S = 2.4;
     function shakeSpeedy(done) {
       const sp = sc.SK.sp, P = S.spd, p0 = sp.position.clone();
       const _eu = new T3.Euler(0, 0, 0, 'YXZ');
@@ -82,12 +82,13 @@
     }
     // a pessoa lê o ponteiro; a umidade sai da leitura dela, certa ou errada
     function readSpeedy() {
+      S.spd.lendo = true;
       cb.onFocus('speedy');
       cb.onRead({ title: 'Quanto marca o manômetro?', unit: 'kgf/cm²', max: 2.2, step: 0.1, value: S.spd.p, ok: function (v) { cb.onFocus(null); anotaSpeedy(v); } });
     }
     function anotaSpeedy(lido) {
       const sp = S.spd, erro = lido - sp.p;
-      sp.st = 'lido';
+      sp.st = 'lido'; sp.lendo = false;
       const h = lido / (KSP * sp.m) * 100, w = h / (100 - h);
       const r = { m: sp.m, p: lido, real: sp.p, h: h, w: w, ok: lido >= 0.2 && lido <= 1.5 };
       sp.reads.push(r);

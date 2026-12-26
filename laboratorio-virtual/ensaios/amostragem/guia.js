@@ -64,7 +64,7 @@
           return ST_EST.open ? leva(c, 'Ponha a cápsula C-' + c.n + ' na estufa.', 'est') : abra;
         }
         const fora = vez(3);
-        if (fora) return ST_EST.open ? leva(fora, 'Ponha também a cápsula C-' + fora.n + ' na estufa.', 'est') : abra;
+        if (fora) return ST_EST.open ? leva(fora, fora.estH > 0 ? 'A cápsula C-' + fora.n + ' ficou menos de 16 h entre 105 °C e 110 °C. Ponha de volta na estufa.' : 'Ponha também a cápsula C-' + fora.n + ' na estufa.', 'est') : fora.estH > 0 ? ['A cápsula C-' + fora.n + ' ainda precisa de estufa: menos de 16 h entre 105 °C e 110 °C. Abra a porta.', null, 'est'] : abra;
         if (hc && fase(hc) === 5) return leva(hc, 'Ponha a cápsula C-' + hc.n + ' no dessecador para esfriar.', 'des');
         const hot = CAPS.filter(function (c, i) { return st[i] === 5; });
         const solta = hot.filter(function (c) { return !(c.slot && c.slot[0] === 'des'); })[0];
@@ -82,7 +82,7 @@
       const co = IT.concha.lot, sacoCheio = S.sacoH == null && IT.saco.lot && IT.saco.lot.md > 0.05;
       if (co && co.md > 0.001 && co.w > W0 - 0.005 && sacoCheio) return ['Devolva à bacia o solo que sobrou na concha.', 'concha', 'saco'];
       if (sacoCheio) return ['Despeje a bacia na bandeja grande para secar ao ar.', 'saco', 'bandeja'];
-      // destorroar, repartir e peneirar não esperam a secagem ao ar
+      if (x.umido(IT.bandeja.lot)) return ['Passe o tempo (R) até o solo secar ao ar.', null, null];
       if (!S.auto) {
         const mo = IT.almofariz, mao = IT.maoB.inMor ? 'maoB' : IT.maoP.inMor ? 'maoP' : null;
         if (empty(mo)) return ['Com a concha, passe uma porção da bandeja para o almofariz.', 'concha', empty(IT.concha) ? 'bandeja' : 'almofariz'];
@@ -92,7 +92,9 @@
       const bd = IT.bandeja.lot;
       if (bd && bd.md > 0.05 && !S.nsplit) return ['Leve a bandeja grande ao repartidor.', 'bandeja', 'rep'];
       const cheia = SIEVES.filter(function (s) { return s.onF && s.un && s.un.md > 0.001; })[0];
+      if (cheia && !cheia.tampa && !(held && held.kind === 'fundo')) return ['Ponha a tampa na peneira: sem ela, o fino vira poeira.', 'tampa', cheia.id];
       if (cheia) return ['Pegue o conjunto pelo fundo e segure o clique para peneirar.', 'fundo', null];
+      const tampada = SIEVES.filter(function (s) { return s.tampa; })[0]; if (tampada && !(held && held.kind === 'fundo')) return ['Tire a tampa da peneira.', 'tampa', null];
       const pans = ['pan1', 'pan2', 'pan3', 'pan4'].map(function (k) { return IT[k]; });
       // repartir pede uma bandeja vazia em cada saída
       const repartir = function (msg, id) {
