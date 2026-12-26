@@ -78,6 +78,8 @@
 /* o texto começa na borda do cartão de abertura e vai até o sumário, como as figuras */
 .topico .tp-sec > .tp-intro { color: var(--tx2); }
 .topico .tp-sec > .tp-ref { font-size: 17px; line-height: 1.5; color: var(--tx2); }
+.topico .tp-ref a { overflow-wrap: anywhere; }
+.topico .tp-ref-t { margin: 22px 0 10px; font-size: 19px; line-height: 1.3; }
 .topico .tp-tab { overflow-x: auto; margin: 4px 0 18px; }
 .topico .tp-tab table { width: 100%; border-collapse: collapse; font-size: 17px; line-height: 1.45; }
 .topico .tp-tab th,

@@ -5,6 +5,7 @@ import { Foto, Ilustracao, Video } from '../componentes/Ilustracao.jsx';
 import { abasDe } from '../logica/abaCurta.js';
 import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
 import { FOTOS } from '../logica/aprenderFotos.js';
+import { referenciasUfca } from '../logica/referenciasUfca.js';
 import { ROTAS } from '../rotas.js';
 import { NaoEncontrada } from './Apoio.jsx';
 import '../estilo/topico.css';
@@ -31,7 +32,7 @@ function Espaco({ titulo, legendada = false, ...espaco }) {
   );
 }
 
-/** Foto com autor e licença. legendada: o título já aparece na legenda da figura. */
+/** Foto com autor e licença. Imagem gerada por IA (foto.ia) fica sem crédito. legendada: o título já aparece na legenda da figura. */
 function Fotografia({ id, quadro, titulo, legendada, foto }) {
   const base = { id, arquivo: 'fotos/' + foto.arquivo, prop: foto.prop, desc: foto.alt };
   return (
@@ -39,20 +40,22 @@ function Fotografia({ id, quadro, titulo, legendada, foto }) {
       <Ampliavel titulo={foto.titulo ?? titulo} prop={foto.prop} ampliada={<Foto {...base} />}>
         <Foto {...base} quadro={quadro} pos={foto.pos} inteira={foto.inteira} />
       </Ampliavel>
-      <p className="tp-cred">
-        {foto.titulo && !legendada ? foto.titulo + '. ' : null}
-        <a href={foto.fonte} target="_blank" rel="noreferrer">
-          Foto: {foto.autor}
-        </a>
-        {', '}
-        {foto.licencaUrl ? (
-          <a href={foto.licencaUrl} target="_blank" rel="noreferrer license">
-            {foto.licenca}
+      {foto.ia ? null : (
+        <p className="tp-cred">
+          {foto.titulo && !legendada ? foto.titulo + '. ' : null}
+          <a href={foto.fonte} target="_blank" rel="noreferrer">
+            Foto: {foto.autor}
           </a>
-        ) : (
-          foto.licenca
-        )}
-      </p>
+          {', '}
+          {foto.licencaUrl ? (
+            <a href={foto.licencaUrl} target="_blank" rel="noreferrer license">
+              {foto.licenca}
+            </a>
+          ) : (
+            foto.licenca
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -381,7 +384,7 @@ function preCarregaFotos(t) {
   };
 }
 
-function Pagina({ t, parte }) {
+function Pagina({ id, t, parte }) {
   useEffect(() => {
     const alvo = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
     if (alvo) alvo.scrollIntoView();
@@ -496,6 +499,20 @@ function Pagina({ t, parte }) {
                   <li key={r}>{r}</li>
                 ))}
               </ul>
+              <h3 className="tp-ref-t">Trabalhos da Profa. Ana Patrícia Nunes Bandeira (UFCA)</h3>
+              <ul className="tp-ref">
+                {referenciasUfca(id).map((r) => (
+                  <li key={r.texto}>
+                    {r.link ? (
+                      <a href={r.link} target="_blank" rel="noreferrer">
+                        {r.texto}
+                      </a>
+                    ) : (
+                      r.texto
+                    )}
+                  </li>
+                ))}
+              </ul>
             </Secao>
           </article>
         </div>
@@ -531,5 +548,5 @@ export function Topico() {
       </main>
     );
   }
-  return estado.dados ? <Pagina t={estado.dados} parte={assunto.parte} /> : null;
+  return estado.dados ? <Pagina id={assunto.id} t={estado.dados} parte={assunto.parte} /> : null;
 }
