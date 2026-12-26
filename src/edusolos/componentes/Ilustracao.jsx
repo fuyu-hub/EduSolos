@@ -85,6 +85,7 @@ export const Foto = ({ id, arquivo, prop, desc, quadro, pos, inteira = false }) 
     src={BASE + arquivo}
     alt={frase(desc)}
     loading="lazy"
+    decoding="async"
     style={{ aspectRatio: quadro ?? prop, objectPosition: pos }}
   />
 );
