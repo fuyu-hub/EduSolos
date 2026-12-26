@@ -8,7 +8,7 @@
     const ESQUENTA = 0.1;   // h na estufa fechada até a cápsula queimar a mão
     function quente(c) { return !!c.hot || !!(c.slot && c.slot[0] === 'est' && c.estH >= ESQUENTA); }
     // devolve a recusa, ou null se dá para pegar com a mão
-    function onPick(it) { return it.kind === 'capsula' && quente(it) ? 'A cápsula C-' + it.n + ' está quente. Use o pegador que fica em cima da estufa.' : null; }
+    function onPick(it) { return it.kind === 'capsula' && quente(it) ? it.slot && it.slot[0] === 'des' ? 'A cápsula C-' + it.n + ' ainda está quente. Espere esfriar no dessecador, uns 30 min (R).' : 'A cápsula C-' + it.n + ' está quente. Use o pegador que fica em cima da estufa.' : null; }
     const pinca = SYS.gripper({ T: sc.T, an: an, sc: sc, onRegrab: function (h) { cb.onRegrab(h); x.readouts(); }, onGrip: function (c) { x.unseat(c); if (cb.sound) cb.sound('put', 'capsula'); } });
 
     // o pegador: vazio, pega uma cápsula; com ela, faz o que a cápsula faria no equipamento

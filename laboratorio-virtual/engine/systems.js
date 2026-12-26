@@ -3,7 +3,7 @@
 //   soilGrains grãos que caem ao despejar
 //   sceneKit   itens (IT), estações (ST), posições, material e monte de solo
 //   soilView   solo dentro de um recipiente: camada pela massa e grãos soltos quando é pouco ou ficou na peneira
-//   balance    balança que oscila 0,85 s, estabiliza e só então anota
+//   balance    balança que oscila 0,55 s, estabiliza e só então anota
 //   dropper    pingar segurando o clique e soltar no ponto certo (menisco, umedecer aos poucos etc.)
 //   pourer     despejar segurando o clique (líquido ou solo), vendo o quanto já foi
 //   surface    trabalhar sobre uma superfície com uma ferramenta: o cursor diz onde, segurar faz
@@ -58,7 +58,9 @@
   }
 
   // ---- mostrador comum: v de min a max está bom. k (0 a 1) acende a borda da tela; z diz se está no ponto ou passou
-  function dose(v, min, max, t, label) { return { t: t, label: label || '', k: Math.max(0, Math.min(1, v / min)), z: v < min ? '' : v <= max ? 'ok' : 'alto' }; }
+  // 0,5 % de folga: quando o mostrador, arredondado, já diz o mínimo, ele vale
+  const CHEGOU = 0.995;
+  function dose(v, min, max, t, label) { return { t: t, label: label || '', k: Math.max(0, Math.min(1, v / min)), z: v < min * CHEGOU ? '' : v <= max ? 'ok' : 'alto' }; }
 
   // ---- concha: CONCHA é o que ela leva cheia nos ensaios de porção pequena (g); r é a fração cheia
   const CONCHA = 250;
@@ -106,6 +108,17 @@
   // a bancada da frente (450 cm) vista por um ensaio que fica na de caracterização
   const FRENTE = lugar({ x: 0, y: 860, giro: Math.PI / 2 });
 
+  // o tanque de lavagem da sala, em coordenadas do laboratório; daFrente: o ensaio usa a bancada da frente como eixo.
+  // cena(L, daFrente, cor da água suja) põe a estação 'pia' e devolve { BICO, LAVA, TANQUE, SPOT, perto(eye, at) }
+  function tanque(L, daFrente, cor) {
+    const c = function (p) { return daFrente ? [860 - p[1], p[0], p[2]] : p; }, T = L.T, o = c([618, 892, 0]), g = L.grp(L.root3, o[0], o[1], 0);
+    const alvo = new T.Mesh(new T.BoxGeometry(98, 24, 98), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })); alvo.position.y = 96; alvo.castShadow = false; g.add(alvo);
+    L.station('pia', g, [], { name: 'Tanque de lavagem', anchor: c([618, 900, 92]), info: 'Torneira e ralo. Segure a peça debaixo da água até ela sair limpa.' });
+    const e = [618, 916.5, 77], p = c([618, 800, 0]);
+    return { BICO: c([618, 921.5, 99.5]), LAVA: c(e), TANQUE: { x: o[0], y: o[1], w: 75.6, d: 75.6, fundo: 12.9, cheio: 11, cor: cor },   // a peça fica dentro do tanque, abaixo da borda
+      VISTA: { label: 'Segure o clique para abrir a água', eye: c([e[0] + 9, e[1] - 44, e[2] + 50]), at: c([e[0], e[1] - 5, e[2] - 6]) }, SPOT: { n: 'Tanque de lavagem', x: p[0], y: p[1], yaw: daFrente ? Math.PI / 2 : Math.PI, pitch: -0.62 } };
+  }
+
   function soilGrains(L, n, r, mat) {
     const l = [];
     for (let i = 0; i < n; i++) { const g = L.P.rock(L.root3, 0, 0, r, mat); g.visible = false; l.push(g); }
@@ -116,13 +129,14 @@
   // devolve show(lote, altura da camada, massa em kg): camada fina demais vira grãos; o retido na peneira, sempre
   const GRAO = { '4,8 mm': 0.46, '2,0 mm': 0.27, '0,42 mm': 0.16 };
   function soilView(T, o) {
-    const gr = root.EduSolosModels.recipientes.graos({ T: T }, o.g, { soilMat: o.mat, r: o.r, y: o.y, n: o.n || 130 });
+    // a mesma massa mostra a mesma quantidade de grãos em qualquer recipiente, até onde cabe
+    const n = o.n || 130, gr = root.EduSolosModels.recipientes.graos({ T: T }, o.g, { soilMat: o.mat, r: o.r, y: o.y, n: n });
     return function (l, h, m) {
       if (h < 0.12) h = 0;
       o.lvl(o.layer, h);
       const solto = l && m > 1e-4 && (l.ret || !h);
       gr.mesh.position.y = h * 0.92;
-      gr.set(solto ? Math.min(1, 0.22 + m / 0.3) : 0, l && GRAO[l.ret] || 0.2);
+      gr.set(solto ? Math.min(1, 130 / n * (0.3 + m / 0.4)) : 0, l && GRAO[l.ret] || 0.2);
     };
   }
 
@@ -145,7 +159,7 @@
         Object.keys(cur).forEach(function (st) {
           const b = cur[st];
           b.t += dt;
-          const u = Math.min(1, b.t / 0.85);
+          const u = Math.min(1, b.t / 0.55);
           if (u < 1) { b.disp = Math.max(0, b.target * (1 - 0.14 * Math.exp(-u * 4.5) * Math.cos(u * 16))); show(st); return; }
           delete cur[st];
           show(st);
@@ -236,6 +250,8 @@
         if (me.before) me.before(go); else go();
       });
     }
+    // ritmo fixo: perto do mínimo corre cada vez mais devagar, para dar para soltar no ponto. Ritmo em função já cuida disso
+    function vazao() { if (typeof d.rate === 'function') return d.rate(); if (typeof d.min !== 'number') return d.rate; const f = (d.min - d.level()) / (0.25 * d.min); return d.rate * (f <= 0 ? 0.2 : Math.max(0.16, Math.min(1, f))); }
     function finish(done) {
       if (!d || d.closing) return;
       const me = d, a0 = d.a;
@@ -247,7 +263,7 @@
       });
     }
     // min: a quantidade que já serve, ou uma função que diz se já serve
-    function basta() { return typeof d.min === 'function' ? d.min() : d.level() >= d.min; }
+    function basta() { return typeof d.min === 'function' ? d.min() : d.level() >= d.min * CHEGOU; }
     function hold(on) {
       if (d && d.buscando) { d.on = on; return; }
       if (!d || !d.ready || d.closing) return;
@@ -274,7 +290,7 @@
         d.t += dt;
         const resta = d.left ? d.left() : Infinity;
         if (resta <= 1e-6) { if (basta()) finish(true); else busca(); return; }
-        d.add(Math.min((typeof d.rate === 'function' ? d.rate() : d.rate) * dt, d.max - d.level(), resta));
+        d.add(Math.max(0, Math.min(vazao() * dt, d.max - d.level(), resta)));
         d.flow(an.lipW(d.tool), d.at, d.t);
         if (d.level() >= d.max - 1e-6) { o.toast(d.msg.over); finish(true); return; }
       } else d.t = 0;
@@ -514,7 +530,7 @@
       tick: function (dt) {
         if (!d || !(dt > 0)) return;
         const alvo = d.on ? d.auto || d.max : 0;
-        d.v += (alvo - d.v) * Math.min(1, dt / (d.auto ? 0.12 : d.on ? 1.6 : 1.1));
+        d.v += (alvo - d.v) * Math.min(1, dt / (d.auto ? 0.12 : 0.1));
         if (!d.on && d.v < 0.06) d.v = 0;
         d.n += d.v * dt; d.gira(d.n, d.v, dt);
         if (d) o.onGauge(d.gauge(d.v, d.on));
@@ -589,9 +605,8 @@
   }
 
   // ---- escovar a malha de uma peneira, segurando o clique. o = { T, an, sc, it (a escova, cerdas para +x), sound, lot, toast, onVista(pose), onFocus, onGauge, onEnd(h, terminou) }
-  // open({ h, sobre, em, baixo(f), cima(f), comeca() }): primeiro por baixo da malha, com a peneira de pé sobre a peça seguinte
-  // (sobre), para soltar o que ficou preso; depois por cima, com ela virada sobre o recipiente (em). baixo e cima recebem
-  // quanto já caiu, de 0 a 1; comeca() avisa que o retido vai começar a cair, e sai(), que a pessoa largou antes disso
+  // open({ h, em, comeca(), cima(f), sai(terminou) }): segurar vira a peneira sobre o recipiente (em) e o retido cai; depois a escova
+  // varre a malha. cima recebe quanto já caiu, de 0 a 1; comeca avisa que vai começar a cair, e sai, que a vista fechou
   function escova(o) {
     const T = o.T, an = o.an, sc = o.sc, e = o.it, MALHA = 1.25, EIXO = 1.62, V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), DUR = [1.5, 1.9], A = 1.75, yaw = Math.PI + 0.5, dx = Math.cos(yaw), dy = -Math.sin(yaw), ca = Math.cos(A), sa = Math.sin(A); let L = 0, d = null;
     function comp() { if (!L) { const q = e.g.quaternion.clone(); e.g.quaternion.identity(); e.g.updateMatrixWorld(true); L = new T.Box3().setFromObject(e.g).max.x - e.g.getWorldPosition(V).x; e.g.quaternion.copy(q); } return L; }
@@ -600,37 +615,34 @@
     function toca(p, y, t) { const b = base(p, y, t); sc.setPos(e, b[0], b[1], b[2]); e.g.quaternion.setFromEuler(E.set(0, y, t)); }
     function vai(p, y, t, s, done) { an.arcGlide(e, base(p, y, t), [0, y, t], s, done, 3); }
     function calado() { sc.grains.forEach(function (g) { g.visible = false; }); if (o.sound) o.sound('stop'); }
-    const YB = Math.PI / 2 + 0.55, TB = 0.75, YC = yaw - Math.PI, TC = -0.35;
-    function pontoB(u) { const p = d.p; return [p[0] + Math.sin(u * 18.85) * 5, p[1] + Math.cos(u * 9.4) * 2.4, p[2] + MALHA - 0.15]; }
+    const YC = yaw - Math.PI, TC = -0.35, LEVA = 0.88;   // LEVA: o que cai só de virar a peneira; o resto sai na escova
     // ponto da malha a x do centro, para o lado que despeja, com a peneira virada
     function malha(x, s) { const b = d.b, u = x * ca + (MALHA + 0.15) * sa; return [b[0] + dx * u - dy * s, b[1] + dy * u + dx * s, b[2] - x * sa + (MALHA + 0.15) * ca]; }
     // três passadas de cima para baixo, cada uma numa faixa da malha
     function pontoC(u) { const n = Math.min(2.999, u * 3), f = n % 1; return malha(f < 0.7 ? an.lerp(-3, 7, an.sm(f / 0.7)) : an.lerp(7, -3, an.sm((f - 0.7) / 0.3)), an.lerp(-4, 4, u)); }
-    function pronta(me) { if (d !== me) return; me.ready = true; if (me.sair) { encerra(false); return; } if (me.on) { if (o.sound) o.sound('rub', 'aspero'); return; } o.toast(me.fase ? 'Segure o clique para varrer o retido.' : 'Segure o clique para soltar os grãos presos embaixo da malha.', 'info'); }
+    function pronta(me) { if (d !== me) return; me.ready = true; if (me.sair) { encerra(false); return; } o.toast(me.fase ? 'Segure o clique para varrer o que ficou na malha.' : 'Segure o clique para virar a peneira sobre a cuba.', 'info'); }
+    // vira o quanto já se segurou: a peneira para onde a pessoa soltar
+    function inclina(k) { const me = d; me.h.g.position.set(me.b[0], me.b[2] + 1.5 * (1 - k), me.b[1]); me.h.g.quaternion.setFromEuler(E.set(0, yaw, -A * (0.18 + 0.82 * k))); }
     function open(c) {
-      const p = [c.sobre[0], c.sobre[1], c.sobre[2] + 14]; o.onFocus({ label: 'Escovar por baixo', eye: [p[0] + 14, p[1] + 46, p[2] + 3], at: [p[0], p[1], p[2] - 2] });
-      d = Object.assign({ fase: 0, u: 0, on: false, ready: false, sair: false, p: p }, c); const me = d, q = pontoB(0);
-      vai([q[0], q[1], q[2] - 4], YB, TB, 0.45, function () { if (d === me) vai(q, YB, TB, 0.12); }); an.arcGlide(c.h, p, [0, 0, 0], 0.5, function () { an.anim(0.12, function () {}, function () { pronta(me); }); });
+      const em = c.em; d = Object.assign({ fase: 0, u: 0, on: false, ready: false, sair: false, b: [em[0] - dx * 2, em[1] - dy * 2, em[2] + 12.6] }, c); const me = d, h = c.h, p0 = sc.posOf(h), q0 = h.g.quaternion.clone(); me.borda = [me.b[0] + dx * 2.6, me.b[1] + dy * 2.6, me.b[2] - 11];
+      if (me.comeca) me.comeca(); o.onFocus({ label: 'Despejar o retido na cuba', eye: [em[0] - 24, em[1] + 42, em[2] + 26], at: [em[0], em[1], em[2] + 9] });
+      an.anim(0.5, function (u) { an.carry(h, p0, q0, [me.b[0], me.b[1], me.b[2] + 1.5], yaw, -A * 0.18, an.sm(u), 4); }, function () { pronta(me); });
     }
-    function vira() {
-      const me = d, h = d.h, em = d.em; calado(); me.ready = false; me.fase = 1; me.u = 0; o.onGauge(null); if (me.comeca) me.comeca();
-      o.onVista({ label: 'Escovar por cima', eye: [em[0] - 24, em[1] + 42, em[2] + 26], at: [em[0], em[1], em[2] + 9] });
-      const b = me.b = [em[0] - dx * 2, em[1] - dy * 2, em[2] + 12.6], p0 = sc.posOf(h), q0 = h.g.quaternion.clone(); me.borda = [b[0] + dx * 2.6, b[1] + dy * 2.6, b[2] - 11];
-      const fora = malha(-3, 0), s0 = sc.posOf(e); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8;
-      // a escova sai pela frente, sem atravessar o aro, e segue atrás da peneira
-      an.anim(0.2, function (u) { const q = an.sm(u); sc.setPos(e, s0[0] + 3 * q, s0[1] + 14 * q, s0[2] - 5 * q); }, function () { vai(fora, YC, TC, 0.6, function () { vai(malha(-3, -4), YC, TC, 0.32, function () { pronta(me); }); }); });
-      an.anim(0.65, function (u) { an.carry(h, p0, q0, b, yaw, -A, an.sm(u), 4); if (u > 0.62) { an.grainsFlow(me.borda, em, o.lot, 0.05 + (u - 0.62) * 2.3); me.cima((u - 0.62) / 0.38 * 0.75); } }, calado);
+    // derramado: a escova chega pela frente, sem atravessar o aro
+    function varre() {
+      const me = d; calado(); me.ready = false; me.fase = 1; me.u = 0; o.onGauge(null); o.onVista({ label: 'Varrer a malha com a escova', eye: [me.em[0] - 24, me.em[1] + 42, me.em[2] + 26], at: [me.em[0], me.em[1], me.em[2] + 9] });
+      const fora = malha(-3, 0); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8; vai(fora, YC, TC, 0.5, function () { vai(malha(-3, -4), YC, TC, 0.28, function () { pronta(me); }); });
     }
-    function encerra(fim) { const me = d; calado(); d = null; if (!fim && !me.fase && me.sai) me.sai(); o.onGauge(null); o.onFocus(null); guarda(); an.anim(0.2, function () { me.h.g.quaternion.slerp(Q.set(0, 0, 0, 1), 0.3); }, function () { o.onEnd(me.h, fim); }); }
-    function hold(on) { if (!d) return; d.on = on; if (!on) calado(); else if (d.ready && o.sound) o.sound('rub', 'aspero'); }
+    function encerra(fim) { const me = d; calado(); d = null; if (me.sai) me.sai(fim); o.onGauge(null); o.onFocus(null); guarda(); an.anim(0.2, function () { me.h.g.quaternion.slerp(Q.set(0, 0, 0, 1), 0.3); }, function () { o.onEnd(me.h, fim); }); }
+    function hold(on) { if (!d) return; d.on = on; if (!on) calado(); else if (d.ready && o.sound) o.sound('rub', d.fase ? 'aspero' : 'areia'); }
     function tick(dt) {
       if (!d || !d.ready) return;
       if (d.on && dt > 0) {
         d.u = Math.min(1, d.u + dt / DUR[d.fase]); const k = 0.05 + (d.u * 3 % 1) * 0.9;
-        if (!d.fase) { const q = pontoB(d.u); toca(q, YB, TB); an.grainsFlow([q[0], q[1], q[2] - 0.4], d.sobre, o.lot, k); d.baixo(d.u); if (d.u >= 1) { vira(); return; } }
-        else { toca(pontoC(d.u), YC, TC); an.grainsFlow(d.borda, d.em, o.lot, k); d.cima(0.75 + 0.25 * d.u); if (d.u >= 1) { encerra(true); return; } }
+        if (!d.fase) { inclina(an.sm(Math.min(1, d.u * 1.7))); const v = Math.max(0, (d.u - 0.35) / 0.65); if (v > 0) { an.grainsFlow(d.borda, d.em, o.lot, k); d.cima(v * LEVA); } if (d.u >= 1) { varre(); return; } }
+        else { toca(pontoC(d.u), YC, TC); an.grainsFlow(d.borda, d.em, o.lot, k); d.cima(LEVA + (1 - LEVA) * d.u); if (d.u >= 1) { encerra(true); return; } }
       }
-      o.onGauge(d.fase ? { t: 'Varrendo o retido', label: 'Em cima da malha', k: d.u } : { t: 'Soltando os presos', label: 'Embaixo da malha', k: d.u });
+      o.onGauge(d.fase ? { t: 'Varrendo a malha', label: 'O que ficou preso', k: d.u } : { t: 'Despejando o retido', label: 'Vire a peneira sobre a cuba', k: d.u });
     }
     function guarda() { const c = e.home0; an.arcGlide(e, c, [0, 0, 0], 0.4, function () { if (o.sound) o.sound('put', e.kind); }); }
     return { open: open, hold: hold, tick: tick, active: function () { return !!d; }, close: function () { if (!d) return; if (d.ready) encerra(false); else d.sair = true; }, reset: function () { if (d) calado(); d = null; } };
@@ -732,6 +744,22 @@
       guideTarget: function (held, spot) { const q = next(held, spot); return q[1] ? (held && held === IT[q[1]] ? q[2] : q[1]) : q[2]; }
     };
   }
+  // dois ou mais métodos abertos ao mesmo tempo: a dica segue o último em que a pessoa mexeu, até ele terminar.
+  // lista: [{ k, pecas: [ids que são só dele], marca() o que muda quando se mexe nele, feito() }], na ordem do ensaio
+  function metodos(lista) {
+    let atual = null, antes = null;
+    return {
+      reset: function () { atual = null; antes = null; },
+      qual: function (held) {
+        const marcas = lista.map(function (m) { return JSON.stringify(m.marca()); });
+        if (antes) lista.forEach(function (m, i) { if (marcas[i] !== antes[i]) atual = m; });
+        antes = marcas;
+        if (held) lista.forEach(function (m) { if (m.pecas.indexOf(held.id) >= 0) atual = m; });
+        if (!atual || atual.feito()) atual = lista.filter(function (m) { return !m.feito(); })[0] || null;
+        return atual && atual.k;
+      }
+    };
+  }
   // linhas [texto, feitas, total]
   function steps(rows) {
     let cur = false;
@@ -742,5 +770,5 @@
     });
   }
 
-  root.EduSolosSystems = { num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, jato: jato, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { metodos: metodos, num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, tanque: tanque, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, jato: jato, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

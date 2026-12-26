@@ -4,7 +4,7 @@
   'use strict';
   // da norma: massa (solo arenoso, 120 g), 125 cm³ de solução, 12 h, 15 min, 1 min e os tempos. As faixas min e max são nossas.
   // copo: volume até 5 cm da borda. banho e sala: temperaturas deste laboratório
-  const NORMA = { massa: 120, min: 110, max: 130, sol: 125, repouso: 12, disp: 15, agita: 60, copo: 560, banho: 24, sala: 27.4, tempos: [0.5, 1, 2, 4, 8, 15, 30, 60, 120, 240, 480, 1440] };
+  const NORMA = { massa: 120, min: 120, max: 130, sol: 125, repouso: 12, disp: 15, agita: 60, copo: 560, banho: 24, sala: 27.4, tempos: [0.5, 1, 2, 4, 8, 15, 30, 60, 120, 240, 480, 1440] };
   function regras(sc, an, hud, cb) {
     const IT = sc.IT, ST = sc.ST, SYS = root.EduSolosSystems, SOIL = sc.SOIL, S = {}, pro = IT.pro, dn = IT.densi;
     function issue(t) { if (S.issues.indexOf(t) < 0) S.issues.push(t); }
@@ -37,7 +37,7 @@
     function onDrop(it) { if (it === pro) x.pousou(); }
     const G = SYS.guide(IT, x.next); reset();
     return {
-      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: onDrop, heldHoldKind: heldHoldKind, advance: x.advance, rate: x.rate, lapse: x.lapse, timeSugs: x.timeSugs, session: x.session,
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, onDrop: onDrop, heldHoldKind: heldHoldKind, advance: x.advance, rate: x.rate, timeSugs: x.timeSugs, session: x.session,
       tickReal: function (dt) { x.tickPrep(dt); x.tickLei(dt); x.session.tick(dt); }, isPlaced: function (it) { return !!it.slot; }, readings: function () { return x.lastR; },
       next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, steps: x.steps, boardSteps: x.boardSteps, issues: function () { return S.issues.slice(); }, infoText: x.infoText, clockInfo: x.clockInfo,
       podeZerar: x.podeZerar, agitaInicio: x.agitaInicio, agita: x.agita, agitaFim: x.agitaFim, tapPro: x.tapPro, guardaDensi: x.guardaDensi, resultados: x.resultados, hora: x.hora, t: x.t, leituraReal: x.leituraReal, proxima: x.proxima, NORMA: NORMA, termoNoLugar: function () { const p = sc.posOf(IT.termo), c = IT.termo.home0; return Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 2; }, naPro: function () { return !!dn.slot && dn.slot[0] === 'pro'; }

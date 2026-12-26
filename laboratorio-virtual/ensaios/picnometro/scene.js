@@ -94,7 +94,7 @@
     // 6. Dois béqueres graduados 250 mL para imersão de 12 h (B-1 e B-2)
     function buildBeq(id, num, x, y) {
       const g = grp(root3, x, y, Z);
-      const ref = CAR.buildBequerVidro(dCar, g, { demoSoil: false, demoWater: false });
+      const ref = CAR.buildBequerVidro(dCar, g, { demoSoil: false, demoWater: false, corSolo: SOIL.cor });
       return item(id, 'bequer', g, {
         name: 'Béquer ' + num, num: num, lip: 9.6, hw: 3.5, tilt: 1.0,
         home0: [x, y, Z], ref: ref

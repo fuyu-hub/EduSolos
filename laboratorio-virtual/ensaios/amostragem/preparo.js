@@ -35,7 +35,9 @@
         hud.toast('Você destorroou o resto da bandeja do mesmo jeito.', 'ok');
       }
     }
-    function startAir() { S.sacoH = S.h; S.ar0 = mass(IT.bandeja.lot); }
+    // a bacia vazia passa a morar perto das peneiras, onde vai receber o que ficar retido
+    function startAir() { S.sacoH = S.h; S.ar0 = mass(IT.bandeja.lot); IT.saco.home0 = [354, 62, sc.Z]; }
+    function umido(l) { return !!l && l.w > WH + 0.006; }
     function fillDest(d, h) {
       const l = mix(S.parc[d.k] || null, take(h.lot, mass(h.lot))); h.lot = null; h.show();
       // porção menor que o pedido fica na bandeja, à espera do resto
@@ -152,7 +154,7 @@
       const f = IT.fundo;
       // ritmo constante: a mesma porção some por segundo até acabar
       h.q0 = Math.max(h.q0 || 0, h.un.md);
-      let mv = Math.min(h.un.md, h.q0 * ds / 130);
+      let mv = Math.min(h.un.md, h.q0 * ds / 95);
       if (h.un.md - mv < 0.002) mv = h.un.md;
       const part = take(h.un, mv * (1 + h.un.w));
       const pass = Object.assign({}, part, { md: part.md * passa(part, h.size), sv: PASS[h.size] < (PASS[part.sv] || 1) ? h.size : part.sv });
@@ -170,7 +172,7 @@
       h.show(); f.show(); x.readouts();
     }
 
-    return { destRule: destRule, naoMistura: naoMistura, passa: passa, afterMor: afterMor, startAir: startAir, fillDest: fillDest, split: split,
+    return { umido: umido, destRule: destRule, naoMistura: naoMistura, passa: passa, afterMor: afterMor, startAir: startAir, fillDest: fillDest, split: split,
       sieveAll: sieveAll, sieveTake: sieveTake, checkMass: checkMass, morC: morC, pestlePose: pestlePose, putPestle: putPestle, grind: grind,
       putSieve: putSieve, putTampa: putTampa, shake: shake };
   };

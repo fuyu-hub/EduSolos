@@ -414,3 +414,30 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Nível ampliado:** apareceu sem o desenho num print do ensaio 8. A classe `so` virou `desenho`, e o desenho fica visível por conta própria. A causa não foi confirmada.
    - **Modelos únicos:** bandejas, cápsulas e provetas saem de uma fonte só. Na sala, a massa específica, a sedimentação e a compactação usam os aparelhos dos ensaios. As versões simples (`EduSolosModels.pecas`) saíram.
    - **Ainda diferentes:** a prensa de CBR da sala, que muda com o ensaio 9, e os aparelhos dos ensaios que ainda são rascunho.
+
+64. Versão 42 (25/12/2026), correções depois dos relatórios de vídeo, em todos os ensaios:
+   - **Ensaio 6, umidade 0,0 %:** o fundo da peneira nascia sem umidade, e as cápsulas saíam dele. Agora quem recebe solo fica com a umidade média (`junta` e `sacode` em `lote.js`). O teste joga o ensaio do começo ao fim (`pen.js inteiro`). Junto: porção fina anotada uma vez, barro que não fica na peneira de 50 mm e escova que só solta grão quando há grão preso.
+   - **Pouso na bancada:** a colisão usa o contorno da peça em 16 direções, não um quadrado, e procura vaga a até 36 cm. Teste em `testes/espaco.js`.
+   - **Dica por método:** `SYS.metodos`, nos ensaios 3 e 5.
+   - **Avançar o tempo** pula direto em todos; `lapse` saiu.
+   - **Mão:** `models/mao.js` (uma malha com 16 ossos, unhas, dobras, manga fechada) e `engine/maos.js`. Usada nos ensaios 2, 5 e 8. Na proveta do 8, uma mão tampa e a outra segura; o braço vem sempre de quem olha.
+   - **Ensaio 2 refeito:** torrão antes, sem placa cerâmica, com três cápsulas e tudo na palma. A água, uma vez bastante, não volta a faltar. Proveta sem sobreposição no fundo.
+   - **Ensaio 1:** secar ao ar é obrigatório antes de destorroar; a dica pede a tampa; a bacia vazia mora perto das peneiras; o solo passa aos poucos de um recipiente ao outro e não atravessa a bacia (`REC.soloBacia`); o caderno mostra a massa seca ao ar.
+   - **Ensaio 3:** mínimos iguais ao texto (6, 45 e 185 g para "6 a 20", "uns 50" e "uns 200"); a etapa do speedy fecha depois de limpo; a frigideira seca em uns 12 s.
+   - **Ensaio 4:** pisseta com o clique segurado; o solo só escurece com a água.
+   - **Ensaio 5:** pasta do LP pronta só avisa. **Ensaio 8:** o papel-filtro vai até a pilha.
+   - **Ritmo:** balança para em 0,55 s, despejos e concha mais curtos, chama, vácuo, dispersor, agitador e mistura encurtados, andar a 205 cm/s e tela de tempo com metade da duração.
+
+65. Versão 43 (26/12/2026), revisão depois de jogar. Onde ela contraria a versão 42, vale esta:
+   - **Dosar:** todo despejo só termina no mínimo pedido e corre mais devagar nos últimos 25 %.
+   - **Menu:** a barra de volume se clica e se arrasta com o cursor desenhado; o amarelo sob o cursor ficou mais escuro. Teste em `testes/menu.js`.
+   - **Ensaio 1:** a mesa do repartidor veio 56 cm para a frente, e as duas saídas ficam lado a lado para quem está nas peneiras.
+   - **Ensaio 2:** sem mão no punhado, no torrão e na plasticidade. Cápsula, pisseta (um clique, só animação), espátula, placa com três faixas e lavagem no tanque (`SYS.tanque`, o mesmo do ensaio 6). `engine/soil-plate.js` saiu.
+   - **Ensaio 3:** no segundo fogo, o mostrador fala em conferir a massa constante, e não em solo seco.
+   - **Ensaio 5:** água fixa por ponto (35, 30, 25, 20 e 16 golpes), que para sozinha; segurar a manivela dá duas voltas por segundo; a pasta do LP seca e clareia com o tempo; as pastas ficaram mais escuras.
+   - **Ensaio 6:** dica das peneiras conforme a etapa; silhueta fixa no lugar da prateleira, com a seta (`sempre` em `resolve`); primeiro se derrama o retido, depois se varre.
+   - **Umidades:** cada cápsula dá um valor um pouco diferente, nos ensaios 1, 5, 6 e 8.
+   - **Ensaio 7:** o termômetro solto na bancada fica deitado (`deita`).
+   - **Ensaio 8:** sem mãos; extrator na beirada da bancada e sem a cantoneira. A mão ficou só no LP.
+   - **Precisão só onde conta:** no ensaio 4, a água dos béqueres e dos picnômetros voltou a ser um clique com animação. O menisco segue no conta-gotas.
+   - **LP:** a pasta perde água mais depressa, e a bolinha feita mais tarde quebra em menos roladas.

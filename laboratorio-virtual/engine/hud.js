@@ -310,9 +310,14 @@
       return el;
     }
     // clique do cursor desenhado num elemento da interface
-    function uiClick(el) {
+    // barra (volume): o cursor desenhado leva o valor para onde aponta, e segue até soltar
+    let barraUi = null;
+    function puxa(x) { if (!barraUi) return; const r = barraUi.getBoundingClientRect(), u = Math.max(0, Math.min(1, (stage.getBoundingClientRect().left + x - r.left - 8) / Math.max(1, r.width - 16))), a = +barraUi.min || 0, b = barraUi.max === '' ? 100 : +barraUi.max; barraUi.value = Math.round(a + (b - a) * u); barraUi.dispatchEvent(new root.Event('input', { bubbles: true })); }
+    function soltaBarra() { if (!barraUi) return; const b = barraUi; barraUi = null; b.dispatchEvent(new root.Event('change', { bubbles: true })); }
+    function uiClick(el, x) {
       const c = el.closest ? el.closest('button,input,select,label,summary') : el;
       if (!c) return false;
+      if (c.type === 'range') { barraUi = c; puxa(x); return true; }
       if (c.tagName === 'INPUT' || c.tagName === 'SELECT') { c.focus(); if (c.select) c.select(); return true; }
       if (c.tagName === 'LABEL') { const i = c.querySelector('input'); if (i) { i.focus(); if (i.select) i.select(); } return true; }
       c.click();
@@ -504,7 +509,7 @@
     }
     function setGauge(g) {
       const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel || !!g.mapa); elG.classList.toggle('esq', !!g && !!(g.nivel || g.mapa)); comMapa = !!g && !!g.mapa;
-      elG.hidden = !lado; elDo.hidden = !g || lado;
+      elG.classList.toggle('faixas', !!g && !!g.bands); elG.hidden = !lado; elDo.hidden = !g || lado; ui.classList.toggle('comdose', !!g && !lado);
       setBarra(g); setPronto(g && g.pronto || null);
       if (!g) return;
       if (!lado) { setText(doB, g.t); setText(doT, g.label || ''); elDo.classList.toggle('ok', g.z === 'ok'); elDo.classList.toggle('alto', g.z === 'alto'); return; }
@@ -617,9 +622,9 @@
         elFadeS.textContent = mid() || '';
         later(function () {
           elFade.classList.remove('on');
-          later(function () { elFade.hidden = true; covered = false; if (end) end(); }, fast ? 0 : 500);
-        }, fast ? 900 : 1300);
-      }, fast ? 0 : 500);
+          later(function () { elFade.hidden = true; covered = false; if (end) end(); }, fast ? 0 : 350);
+        }, fast ? 700 : 850);
+      }, fast ? 0 : 350);
     }
 
     let curtTimers = [];
@@ -671,7 +676,7 @@
       setPosts: setPosts,
       postsShown: function () { return !elPosts.hidden; },
       uiAt: uiAt,
-      uiClick: uiClick,
+      uiClick: uiClick, puxa: puxa, soltaBarra: soltaBarra,
       updateGuide: updateGuide,
       setGuide3d: setGuide3d, toggleSteps: toggleSteps,
       setFocus: setFocus,

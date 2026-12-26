@@ -22,7 +22,7 @@
         h: 0, logs: [], issues: [], done: false, estSP: 105, estT: 105, estH: 0, estOk: 0, rnd: S.rnd || Math.random,
         porc: { LL: x.nova('LL'), LP: x.nova('LP') }
       });
-      x.resetLiq(); x.resetPla(); x.resetUmi();
+      x.resetLiq(); x.resetPla(); x.resetUmi(); x.resetGuia();
     }
     // acabou quando toda cápsula usada foi pesada seca e os dois limites saíram
     function confere() {
@@ -49,7 +49,8 @@
         const p = S.porc[porc];
         if (x.vazia(porc)) return { label: 'A cápsula está vazia', msg: 'Com a concha, ponha solo seco da bacia antes.' };
         if (p.primeira && p.posta < 1) return { label: 'O solo está seco', msg: 'Junte água com a pisseta antes de misturar.' };
-        return porc === 'LP' || !p.mexido ? x.misturar(porc) : x.pegar();
+        if (porc === 'LP' && p.mexido) return { label: 'A pasta já está homogênea', msg: 'A pasta do LP já está misturada. De mão vazia, clique na cápsula para fazer uma bolinha.' };
+        return !p.mexido ? x.misturar(porc) : x.pegar();
       }
       if (ap) {
         if (!s) return { label: 'A concha está vazia', msg: 'Pegue uma porção de pasta na cápsula do LL.' };
@@ -99,7 +100,8 @@
     // a pasta exposta perde água devagar; na estufa, quem seca são as cápsulas
     function advance(dh) {
       S.h += dh;
-      if (!S.done) ['LL', 'LP'].forEach(function (l) { const p = S.porc[l], m = p.mw - p.ms * 0.004 * dh; if (p.mw > p.ms * WH) { p.mw = Math.max(p.ms * WH, m); p.sup = Math.min(p.sup, p.mw - p.ms * WH); x.mostraPorc(l); } });
+      if (!S.done) ['LL', 'LP'].forEach(function (l) { const p = S.porc[l], m = p.mw - p.ms * (l === 'LP' ? 0.06 : 0.004) * dh;   // a do LP, pouca e espalhada, seca à vista: a cada minuto de jogo, uma rolada a menos por bolinha
+        if (p.mw > p.ms * WH) { p.mw = Math.max(p.ms * WH, m); p.sup = Math.min(p.sup, p.mw - p.ms * WH); x.mostraPorc(l); } });
       x.advanceUmi(dh);
     }
     function rate(r) { return IT.band.slot ? r : 12 / 3600; }   // com a pasta exposta, o relógio anda devagar

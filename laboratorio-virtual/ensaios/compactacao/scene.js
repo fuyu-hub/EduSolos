@@ -39,7 +39,7 @@
     // ================================================= pesar, extrair e tirar a umidade
     const BAL = root.EduSolosModels.balancas; function balanca(id, x, w, dep, round, nome, lcd, extra, info) { const g = new T.Group(); root3.add(g); const b = BAL.bancada({ T: T, M: M, MT: MT, Z: Z, bx: P.bx, cyl: P.cyl, put: P.put }, g, x, 4, w, dep, Z + 6.8, round, lcd, extra); station(id, g, [b.pan], { name: nome, readout: { key: id, post: 2 }, pan: b.pan, tex: b.tex, anchor: b.pan, info: info }); return b; }
     const bG = balanca('balG', 180, 30, 36, 0, 'Balança de 20 kg', { digits: 5, unit: 'g' }, { placa: '20 kg   d = 1 g', placaBg: '#2f5d8a', corpo: '#3f5568' }, 'Precisão de 1 g. Pesa o molde, vazio e com o solo compactado.');
-    const exG = grp(362, 50), ex = CO.extrator(d, exG, CIL); station('ext', exG, [em(362, 50, Z + ex.topo), em(362, 50, Z + ex.topo + CIL.H)], { name: 'Extrator', anchor: em(362, 50, Z + ex.topo), ref: ex, info: 'Macaco hidráulico. O êmbolo empurra o solo por baixo, e o prato de trava segura o molde.' });
+    const exG = grp(362, 71), ex = CO.extrator(d, exG, CIL); station('ext', exG, [em(362, 71, Z + ex.topo), em(362, 71, Z + ex.topo + CIL.H)], { name: 'Extrator', anchor: em(362, 71, Z + ex.topo), ref: ex, info: 'Macaco hidráulico. O êmbolo empurra o solo por baixo, e o prato de trava segura o molde.' });
     const tvG = grp(321, 66); CO.trava(d, tvG, CIL); naMira(tvG, CIL.R + 0.1, 0.1, 0.6); item('trava', 'trava', tvG, { name: 'Prato de trava', lip: 1.7, hw: 12.9, semGiro: true, home0: em(321, 66) });
     const cpM = soilM(0.6), cpG = L.grp(root3, 0, 0, -400), cp = CO.corpo(d, cpG, CIL, { solo: cpM }); cpG.visible = false; item('corpo', 'corpo_prova', cpG, { name: 'Corpo de prova', lip: CIL.H, hw: 5, noDrop: true, home0: [0, 0, -400], ref: cp, mat: cpM });
     const bP = balanca('bal', 274, 24, 30, 7.4, 'Balança de precisão', { digits: 6, unit: 'g' }, { placa: '500 g   d = 0,01 g', placaBg: '#8a2f2f' }, 'Precisão de 0,01 g. Pesa as cápsulas.');
@@ -49,7 +49,7 @@
     const grM = soilM(0.4), grains = SYS.soilGrains(L, 14, 0.42, grM);
     return {
       T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [], redraw: P.redraw, pinta: pinta, tinta: tinta,
-      CAPS: SE.CAPS, estufa: SE.estufa, GIRO: SE.GIRO, CIL: CIL, SOQ: SOQ, EN: EN, BASE_H: CO.BASE_H, CHAO: [BX, BY, BH], EXT: em(362, 50, Z + ex.topo), TRAY: em(TX, TY, Z), BAND: { W: 60, D: 42 },
+      CAPS: SE.CAPS, estufa: SE.estufa, GIRO: SE.GIRO, CIL: CIL, SOQ: SOQ, EN: EN, BASE_H: CO.BASE_H, CHAO: [BX, BY, BH], EXT: em(362, 71, Z + ex.topo), TRAY: em(TX, TY, Z), BAND: { W: 60, D: 42 },
       SPOTS: [{ n: 'Montagem do molde', x: 38, y: 148, yaw: 0, pitch: -0.56 }, { n: 'Bandeja e água', x: 142, y: 148, yaw: 0, pitch: -0.52 }, { n: 'Balanças e extrator', x: 336, y: 150, yaw: 0.35, pitch: -0.46 }, SE.SPOT],
       BOUNDS: L.BOUNDS, BLOCKED: L.BLOCKED, DROPS: [{ z: Z, x0: 4, x1: 446, y0: 6, y1: 86 }],
       FOC: Object.assign({ bal: { eye: [bP.pan[0], bP.pan[1] + 36, Z + 28], at: [bP.pan[0], bP.pan[1], Z + 7] }, balG: { eye: [bG.pan[0], bG.pan[1] + 46, Z + 38], at: [bG.pan[0], bG.pan[1] + 4, Z + 7] } }, SE.FOC)

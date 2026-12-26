@@ -12,7 +12,7 @@
       const id = 'porc' + l[1], e = x.estado(l), p = S.porc[l];
       if (e.z === 'alto') return ['A pasta do ' + l + ' passou do ponto. Clique na lixeira para descartar.', null, 'lixo'];
       if (x.vazia(l)) return IT.concha.load ? ['Ponha o solo seco na cápsula do ' + l + '.', 'concha', id] : ['Com a concha, pegue solo seco na bacia.', 'concha', 'bacia'];
-      if (!e.serve) return [p.primeira ? 'Com a pisseta, junte água ao solo seco do ' + l + ' até a borda ficar verde.' : l === 'LL' ? 'Com a pisseta, junte mais água à pasta do LL: o próximo ponto pede uns ' + x.alvo() + ' golpes.' : 'Com a pisseta, junte mais um pouco de água à pasta do LP.', 'pisseta', id];
+      if (!e.serve) return [p.primeira ? 'Com a pisseta, junte água ao solo seco do ' + l + '.' : l === 'LL' ? 'Com a pisseta, junte mais água à pasta do LL: o próximo ponto pede uns ' + x.alvo() + ' golpes.' : 'Com a pisseta, junte mais um pouco de água à pasta do LP.', 'pisseta', id];
       return p.mexido ? null : ['Com a espátula, misture a pasta do ' + l + '.', 'esp', id];
     }
     function passoLL(held) {
@@ -28,6 +28,11 @@
       if (held && held.kind === 'bola') return held.st.quebrou && held.st.cedo ? ['Devolva os pedaços à cápsula do LP e junte água.', 'bola', 'porcP'] : ['Role a bolinha na placa de vidro até quebrar com 3 mm.', 'bola', 'vidro'];
       return preparo('LP') || (x.semPasta() ? ['Junte um pouco de água à pasta do LP.', 'pisseta', 'porcP'] : ['Com a mão vazia, clique na cápsula do LP para fazer uma bolinha de uns 10 g.', null, 'porcP']);
     }
+    const quais = SYS.metodos([
+      { k: 'LL', pecas: ['cinzel'], marca: function () { const p = S.porc.LL; return [p.posta > 0, p.mexido, p.primeira, !!esp.carga, x.APS.map(function (k) { const s = ST[k].sol; return s ? [s.passo, s.fim, s.colhido] : 0; }), n(function (c) { return c.de === 'LL'; })]; }, feito: function () { return n(function (c) { return c.de === 'LL'; }) >= NLL && !suja(); } },
+      { k: 'LP', pecas: ['bola'], marca: function () { const p = S.porc.LP; return [p.posta > 0, p.mexido, p.primeira, !!IT.bola.st, n(function (c) { return c.de === 'LP'; })]; }, feito: function () { return n(function (c) { return c.de === 'LP'; }) >= nLP(); } }
+    ]);
+    function suja() { return !!esp.carga || x.APS.some(function (k) { return ST[k].sol && ST[k].sol.colhido; }); }
     // o próximo passo: [dica, peça a pegar, onde usar]
     function next(held, spot) {
       if (S.done) return ['Ensaio concluído. Esc abre o menu para sair ou refazer.', null, null];
@@ -36,14 +41,9 @@
       if (esp.carga && esp.carga.de === 'LL') return ['Ponha o solo numa cápsula da bandeja.', 'esp', 'band'];
       if (held && held.kind === 'bola' && held.st && held.st.quebrou && !held.st.cedo) return ['Ponha os pedaços numa cápsula da bandeja.', 'bola', 'band'];
       const est = band.slot && band.slot[0], um = x.umida(held); if (um) return um;
-      const suja = !!esp.carga || x.APS.some(function (k) { return ST[k].sol && ST[k].sol.colhido; });
-      const ll = n(function (c) { return c.de === 'LL'; }), lp = n(function (c) { return c.de === 'LP'; }), faltaLP = lp < nLP();
       if (!est && !band.hot && !x.faltaSeca().length) {
-        // no trecho da placa, a dica é do LP; no resto, o LL vem primeiro
-        if (held && held.kind === 'bola') return passoLP(held);
-        if (suja && spot !== 2) return passoLL(held);
-        if (faltaLP && (ll >= NLL || spot === 2)) return passoLP(held);
-        if (ll < NLL || suja) return passoLL(held);
+        // LL e LP podem andar juntos: a dica segue o último em que se mexeu
+        const qual = quais.qual(held); if (qual) return qual === 'LL' ? passoLL(held) : passoLP(held);
       }
       const s = x.secagem(held); if (s) return s;
       return ['Confira os resultados no caderno (C).', null, 'caderno'];
@@ -77,6 +77,6 @@
       return [it.name, ''];
     }
     function clockInfo() { return { h: S.h, rows: x.relogio() }; }
-    return { next: next, steps: steps, boardSteps: boardSteps, infoText: infoText, clockInfo: clockInfo, timeSugs: x.timeSugsCap };
+    return { resetGuia: quais.reset, next: next, steps: steps, boardSteps: boardSteps, infoText: infoText, clockInfo: clockInfo, timeSugs: x.timeSugsCap };
   };
 })(this);

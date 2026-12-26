@@ -47,6 +47,25 @@
     return ctx.lathe(g, pts, mat, 0, 0, 0, o.segs || 52);
   };
 
+  // ---- solo dentro da bacia: encosta na parede em qualquer altura, com o topo em monte. set(altura em cm)
+  REC.soloBacia = function (ctx, g, opt) {
+    const T = ctx.T, k = (opt && opt.scale) || 1, SEG = 44, PAR = 6, TOPO = 9, N = PAR + TOPO + 1, pos = new Float32Array(N * (SEG + 1) * 3), uv = new Float32Array(N * (SEG + 1) * 2), idx = [];
+    const DENTRO = [[8.4, 0.48], [10.9, 0.85], [12.9, 1.8], [14.4, 3.4], [15.2, 5.2], [15.85, 6.65]];
+    function raio(y) { y /= k; for (let i = 1; i < DENTRO.length; i++) if (y <= DENTRO[i][1]) { const a = DENTRO[i - 1], b = DENTRO[i], t = Math.max(0, (y - a[1]) / (b[1] - a[1])); return (a[0] + (b[0] - a[0]) * t) * k; } return 15.85 * k; }
+    for (let i = 0; i < N - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + SEG + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const m = new T.Mesh(geo, opt.soilMat); m.name = 'solo_bacia'; m.castShadow = false; m.receiveShadow = true; m.visible = false; g.add(m); let atual = -1;
+    return { mesh: m, raio: raio, set: function (h) {
+      m.visible = h > 0.04; if (!m.visible || Math.abs(h - atual) < 0.01) return; atual = h; const y0 = 0.52 * k, Y = y0 + h, R = raio(Y) - 0.14, monte = Math.min(1.7, 0.36 * h);
+      for (let i = 0; i < N; i++) for (let j = 0; j <= SEG; j++) {
+        const a = j / SEG * Math.PI * 2, n = (i * (SEG + 1) + j) * 3; let r, y;
+        if (i < PAR) { y = y0 + h * i / (PAR - 1); r = raio(y) - 0.14; } else { const t = 1 - (i - PAR + 1) / (TOPO + 1); r = i === N - 1 ? 0 : R * t; const q = r / R; y = Y + monte * (1 - q * q) + Math.min(0.35, h * 0.2) * (1 - q * q * 0.9) * (0.5 * Math.sin(a * 3 + 0.6) * q + 0.4 * Math.cos(a * 5 - 1.2) * q + 0.35 * Math.sin(r * 0.9 + a)); }
+        pos[n] = Math.cos(a) * r; pos[n + 1] = y; pos[n + 2] = Math.sin(a) * r; const u = (i * (SEG + 1) + j) * 2; uv[u] = pos[n] / 16; uv[u + 1] = pos[n + 2] / 16 + (i < PAR ? y * 0.1 : 0);
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.uv.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    } };
+  };
+
   // ---- Concha metálica curva em aço inox compartilhada (amostragem, tatil, umidade)
   REC.concha = function (ctx, g, opt) {
     const T = ctx.T, M = ctx.M, K = ctx.K, put = ctx.put;
@@ -862,6 +881,28 @@
     const topMesh = new T.Mesh(topGeo, tileM);
     topMesh.position.y = 0.68; addMesh(g, topMesh, ctx);
     return { g: g, topZ: 1.12 };
+  };
+
+  // ---- rastro de pasta deixado pela espátula numa placa. set({ tipo: 'areia'|'silte'|'argila', a, b (trecho coberto, de 0 a 1), k (o que resta, de 1 a 0) })
+  // areia: grãos soltos e falhas; silte: fosco e rachado; argila: contínuo, liso e brilhante, e o que resta dela é um filme na placa
+  REC.rastro = function (ctx, g, opt) {
+    const T = ctx.T, W = opt.w, L = opt.l, NX = 18, NZ = 72, n = (NX + 1) * (NZ + 1), pos = new Float32Array(n * 3), cor = new Float32Array(n * 4), idx = [], sorte = function (i, j) { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(cor, 4)); geo.setIndex(idx);
+    const mat = new T.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), m = new T.Mesh(geo, mat); m.visible = false; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.raycast = function () {}; g.add(m);
+    const c = new T.Color();
+    return { mesh: m, cor: function (v) { c.copy(v); }, set: function (o) {
+      m.visible = o.b > o.a && o.k > 0.01; if (!m.visible) return; const arg = o.tipo === 'argila', are = o.tipo === 'areia'; mat.shininess = arg ? 90 : are ? 8 : 18; mat.specular.setScalar(arg ? 0.42 : 0.05);
+      for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+        const q = j * (NX + 1) + i, v = j / NZ, u = i / NX * 2 - 1, r = sorte(i, j), onda = 0.06 * Math.sin(v * 23 + 1.3) + 0.05 * Math.sin(v * 51), borda = Math.max(0, Math.min(1, (0.93 + onda - Math.abs(u)) * 7)), ponta = Math.max(0, Math.min(1, Math.min(v - o.a, o.b - v) * 26 + 0.4 + 0.3 * r));
+        let h, a, t = 1;
+        if (are) { const solta = 0.42 + 0.62 * (1 - o.k); a = r > solta ? 1 : 0; h = 0.1 + 0.2 * r; t = 0.75 + 0.5 * sorte(j, i); }
+        else if (arg) { h = 0.05 + 0.2 * o.k * (0.75 + 0.25 * Math.cos(u * 11)); a = Math.min(1, 0.25 + o.k); t = 0.94 + 0.06 * Math.cos(u * 11); }
+        else { const racha = Math.abs(Math.sin(v * 31 + 1.7 * Math.sin(u * 4.1 + v * 6)) * Math.sin(u * 3.3 + 4 * Math.sin(v * 9))); h = 0.17 * o.k * (racha < 0.09 ? 0.3 : 1) + 0.02; a = (racha < 0.09 ? 0.35 : 1) * Math.min(1, o.k * 1.5); t = racha < 0.09 ? 0.7 : 0.92 + 0.12 * r; }
+        const dentro = borda * ponta * (v >= o.a - 0.01 && v <= o.b + 0.01 ? 1 : 0); pos[q * 3] = u * W / 2; pos[q * 3 + 1] = 0.02 + h * dentro; pos[q * 3 + 2] = (v - 0.5) * L; cor[q * 4] = c.r * t; cor[q * 4 + 1] = c.g * t; cor[q * 4 + 2] = c.b * t; cor[q * 4 + 3] = a * dentro;
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; geo.computeVertexNormals();
+    } };
   };
 
   // ---- Pano de microfibra dobrado em 3 camadas com textura atoalhada cacheada

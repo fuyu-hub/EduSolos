@@ -84,7 +84,7 @@
     return {
       open: function (c) { o.onFocus(c.focus); d = Object.assign({ u: 0, t: 0, on: false, ready: false }, c); const me = d, go = function () { if (d !== me) return; me.ready = true; if (me.sair) fim(false); else o.toast(me.start, 'info'); }; if (c.tool) an.arcGlide(c.tool, c.chega[0], c.chega[1], 0.45, go, 8); else go(); },
       hold: function (on) { if (d) d.on = on; if (!on) som(false); }, active: function () { return !!d; }, close: function () { if (!d) return; if (!d.ready) d.sair = true; else fim(false); }, reset: function () { d = null; soa = false; },
-      tick: function (dt) { if (!d || !d.ready || !(dt > 0)) return; const c = d; if (c.on) { som(true); c.t += dt; c.u = Math.min(1, c.u + dt / c.dur); c.anda(c.u, dt); } if (c.pose) c.pose(c.u, c.t); if (c.u >= 1) { fim(true); return; } o.onGauge(c.gauge(c.u)); }
+      tick: function (dt) { if (!d || !d.ready || !(dt > 0)) return; const c = d; if (c.on) { som(true); c.t += dt; c.u = Math.min(1, c.u + dt / c.dur); c.anda(c.u, dt); } if (c.pose) c.pose(c.u, c.t, c.on, dt); if (c.u >= 1) { fim(true); return; } o.onGauge(c.gauge(c.u)); }
     };
   }
   // ---- alavanca de macaco: segurando o clique, ela sobe e desce com o mouse. Só a descida empurra. o = { onFocus, onGauge, toast, sound }

@@ -2,10 +2,11 @@
 //   node testes/pen.js [conta|preparo|jogos|erros|teimoso]      sem nada, roda todas
 'use strict';
 const parte = process.argv[2] || 'tudo', mostra = process.argv.indexOf('v') > 0, mostra2 = mostra;
-if (parte === 'tudo') { const cp = require('child_process'); ['conta', 'preparo', 'jogos', 'erros', 'teimoso 1', 'teimoso 2', 'teimoso 3'].forEach(function (p) { cp.execFile(process.execPath, [__filename].concat(p.split(' ')), function (e, out, err) { process.stdout.write(out + err); if (e) process.exitCode = 1; }); }); }
+if (parte === 'tudo') { const cp = require('child_process'); ['conta', 'preparo', 'inteiro', 'jogos', 'erros', 'teimoso 1', 'teimoso 2', 'teimoso 3'].forEach(function (p) { cp.execFile(process.execPath, [__filename].concat(p.split(' ')), function (e, out, err) { process.stdout.write(out + err); if (e) process.exitCode = 1; }); }); }
 else if (parte === 'conta') {
   const { sb, ok, carrega } = require('./base'), L = sb.EduSolosPenLote, AB = [50, 38, 25, 19, 9.5, 4.8, 2, 1.2, 0.6, 0.42, 0.25, 0.15, 0.075], s = sb.EduSolosSoil.get('areia_argilosa');
   const l = L.cria(1000, s.curva, AB, 0.032), t0 = L.seca(l); ok(Math.abs(t0 - 1000) < 1e-9 && Math.abs(L.soma(l, 7, 14) - 842) < 1e-6, 'o lote segue a curva do solo');
+  const u = L.vazio(0); for (let k = 0; k < 400; k++) L.sacode([{ i: 6, lot: L.cria(100, s.curva, AB, 0.032) }], u, 0.05); ok(Math.abs(u.hig - 0.032) < 1e-9 && Math.abs(L.junta(L.vazio(0), u).hig - 0.032) < 1e-9, 'o que passa na peneira leva a umidade dele');
   const p = L.tira(l, 0.25); ok(Math.abs(L.seca(p) - 250) < 1e-9 && Math.abs(L.seca(l) + L.seca(p) - t0) < 1e-9, 'dividir não cria nem some com solo');
   const F = [12, 11, 10, 9, 8, 7].map(function (i) { return { i: i, lot: L.vazio(0) }; }), fundo = L.vazio(0); F[5].lot = L.cria(100, s.curva, AB, 0); for (let i = 0; i < 7; i++) F[5].lot.m[i] = 0; const a = L.seca(F[5].lot); for (let k = 0; k < 600; k++) L.sacode(F, fundo, 0.05);
   ok(L.falta(F, fundo) < 1e-3 && Math.abs(F.reduce(function (q, x) { return q + L.seca(x.lot); }, L.seca(fundo)) - a) < 1e-9, 'a pilha separa tudo e conserva a massa'); ok(F.every(function (x) { return Math.abs(x.lot.m[x.i] - L.seca(x.lot)) < 0.05; }), 'cada peneira fica com o tamanho dela');
@@ -15,7 +16,7 @@ else if (parte === 'conta') {
   const cw = L.curva(1026.944, 158, 103.2, 0.032, [0, 0, 0, 0, 15, 39], [10, 20, 30, 40, 50, 60]); ok(Math.abs(cw.Ms - 1000) < 0.01 && Math.abs(cw.P[7] - 84.2 * 0.9) < 1e-6, 'a umidade só corrige o que passa em 2,0 mm: Ms ' + cw.Ms.toFixed(2)); ok(Math.abs(L.diametro([10, 1], [100, 0], 50) - Math.sqrt(10)) < 1e-9, 'D50 na reta em log');
 } else {
   const t = require('./tela')('pen'), T = t.T, ok = t.ok, S = t.S(), I = t.IT, ST = t.ST, r = t.r, sc = t.sc, LT = t.sb.EduSolosPenLote, naMao_ = { 2: 1, G: 0, F: 1 };
-  let ultima = '', passos = 0, parado = 0, marca = '';
+  const silhueta = []; let ultima = '', passos = 0, parado = 0, marca = '';
   function soma() { let s = 0; Object.keys(I).forEach(function (k) { if (I[k].lot) s += LT.seca(I[k].lot); if (I[k].reserva) s += LT.seca(I[k].reserva); }); return s; }
   // algo na frente da peça: um passo para o lado, como uma pessoa faria
   function deLado(id, k) {
@@ -36,10 +37,15 @@ else if (parte === 'conta') {
       if (q[1] && q[2] == null) { t.tecla('q', 1.4); continue; }
       if (!q[1] && t.naMao()) { t.tecla('q', 1.4); continue; }
       if (q[2] === 'caderno') { ok(false, 'chegou ao caderno sem concluir'); return; } if (!q[2]) { t.corre(0.5); continue; }
+      if (parte === 'inteiro' && q[2] === 'prat' && h && h.casa) { t.olha(300, 60, 90); const f = t.holograma(); silhueta.push(!!f && Math.hypot(f[0] - h.casa[0], f[1] - h.casa[1], f[2] - h.casa[2]) < 0.5); }
       t.mira(q[2]); t.clica(1.8);
     }
   }
-  if (parte === 'preparo') {
+  if (parte === 'inteiro') {
+    joga(function () { return S.done; }); const R = r.resultados(); ok(S.done, 'do quilo de solo ao fim, pela dica, em ' + passos + ' passos'); ok(R && Math.abs(R.w - 0.032) < 0.002, 'a umidade das cápsulas vem do solo peneirado: ' + (R && (R.w * 100).toFixed(2)) + ' %');
+    if (R) { const d = R.P.map(function (p, i) { return Math.abs(p - sc.SOIL.curva[sc.AB[i]] * 100); }); ok(Math.max.apply(null, d) < 1.2, 'a curva bate com a da amostra, a ' + Math.max.apply(null, d).toFixed(2) + ' ponto'); }
+    ok(S.ret[0] === 0 && S.ret[1] === 0 && S.ret[2] === 0, 'nada fica nas de 50, 38 e 25 mm: ' + [S.ret[0], S.ret[1], S.ret[2]]); ok(silhueta.length > 5 && silhueta.every(Boolean), 'na hora de guardar, a silhueta marca o lugar na prateleira, ' + silhueta.length + ' vezes'); ok(S.logs.filter(function (l) { return /Mu =/.test(l); }).length === 1, 'a porção fina é anotada uma vez'); ok(!r.issues().length, 'nada a rever ' + r.issues().join(' | '));
+  } else if (parte === 'preparo') {
     let agua = 0, turva = 0; const m0 = soma(); joga(function () { agua = Math.max(agua, r.enx.nivel()); turva = Math.max(turva, r.enx.turva()); return S.lavou.G && S.lavou.F && !t.naMao(); });
     ok(S.lavou.G && S.lavou.F, 'do quilo de solo às bandejas lavadas, em ' + passos + ' passos'); ok(Math.abs(S.Mt - 1002.5) < 0.6 && S.Mt * 2 % 1 === 0, 'balança de 5 kg lê de meio em meio grama: Mt ' + S.Mt); ok(S.Mu >= 110 && S.Mu <= 130, 'porção fina, Mu ' + S.Mu + ' g');
     ok(sc.CAPS.every(function (c) { return c.Mu - c.tare >= 30 && c.Mu - c.tare <= 37 && c.com === I.band; }) && new Set(sc.CAPS.map(function (c) { return (c.Mu - c.tare).toFixed(1); })).size > 1, 'três cápsulas de uns 33 g, cada uma com a sua massa, de volta à bandeja'); ok(agua > 1 && turva > 0.15, 'a água junta no fundo do tanque e fica turva: ' + agua.toFixed(1) + ' cm, turva ' + turva.toFixed(2)); t.corre(60); ok(r.enx.nivel() === 0, 'e depois escoa pelo ralo');
@@ -79,18 +85,18 @@ else if (parte === 'conta') {
       // solo molhado, bandeja trocada, retido sem peneirar
       I.bandF.lot.agua = 20; t.usa('bandF', 'fundo', 1.2); ok(/molhado|Seque/.test(t.dica()), 'solo molhado não se peneira'); t.tecla('q', 1.4); t.usa('p7', 'bal', 1); ok(S.ret[7] == null, 'peneira vazia fora de hora não se pesa'); t.tecla('q', 1.4);
       // sem lavar vira ponto a rever e muda o resultado
-      // a escova: por baixo solta o preso, por cima varre o retido. A cuba com solo volta com a tara e só recebe outro depois de esvaziada
+      // primeiro se derrama o retido, depois a escova varre a malha. A cuba com solo volta com a tara e só recebe outro depois de esvaziada
       const varre = function (cada) { t.corre(0.9); t.aperta(); for (let k = 0; k < 700 && r.session.active(); k++) { t.corre(0.016); if (cada) cada(); } t.solta(); t.corre(3); };
       if (t.naMao()) t.tecla('q', 1.4); r.pilha.limpa(); S.parte = 'G'; S.bp = 'passou'; S.p2 = true; [0, 1, 2, 3].forEach(function (i) { S.ret[i] = 0; }); [4, 5].forEach(function (i) { const l = LT.vazio(0); l.m[i] = 20 + i; I['p' + i].lot = l; I['p' + i].com = null; sc.setPos(I['p' + i], sc.PARADA[i - 4][0], sc.PARADA[i - 4][1], sc.Z); });
       I.amostra.lot = null; I.fundo.lot = null; I.p4.lot.m[5] = 0.1; const E = I.escova.g, H = I.p4.g, v = new T.Vector3(), m = new T.Matrix4(); let bate = 0;
-      t.usa('cuba', 'bal', 2); t.mira('bal'); t.clica(1); ok(S.tara === I.cuba.tare, 'zerou com a cuba'); t.usa('p4', 'bal', 0.1); ok(r.session.active(), 'a escova é um gesto da pessoa');
-      t.corre(2); ok(LT.massa(I.cuba.lot) === 0 && LT.massa(I.p4.lot) > 23.9, 'sem segurar, nada cai');
+      t.usa('cuba', 'bal', 2); t.mira('bal'); t.clica(1); ok(S.tara === I.cuba.tare, 'zerou com a cuba'); t.usa('p4', 'bal', 0.1); ok(r.session.active(), 'despejar o retido é um gesto da pessoa');
+      t.corre(2); { const h0 = I.escova.home0, q0 = sc.posOf(I.escova); ok(Math.hypot(q0[0] - h0[0], q0[1] - h0[1]) < 1, 'a escova só vem depois'); } ok(LT.massa(I.cuba.lot) === 0 && LT.massa(I.p4.lot) > 23.9, 'sem segurar, nada cai');
       varre(function () { sc.scene.updateMatrixWorld(true); if (!LT.massa(I.p4.lot)) return; m.copy(H.matrixWorld).invert(); for (let x = -7; x <= 7; x += 0.7) { v.set(x, 1.62, 0).applyMatrix4(E.matrixWorld).applyMatrix4(m); if (v.y > -1.2 && v.y < 5.7 && Math.abs(Math.hypot(v.x, v.z) - 10.4) < 1.2) bate++; } });
       ok(!bate, 'a escova não atravessa o aro da peneira'); ok(Math.abs(I.p5.lot.m[5] - 25.1) < 1e-6 && Math.abs(S.ret[4] - 24) < 0.02 && t.naMao() === 'p4', 'o preso embaixo vai para a peneira seguinte, e só o retido para a cuba: ' + S.ret[4]);
       t.mira('prat'); t.clica(1.5); ok(!t.naMao() && Math.abs(sc.posOf(I.p4)[2] - I.p4.casa[2]) < 1, 'com um clique, a peneira volta à prateleira');
       t.usa('p5', 'bal', 1); ok(!r.session.active() && /Descarte/.test(t.dica()), 'com solo na cuba, a seguinte espera'); t.tecla('q', 1.5);
       t.usa('cuba', 'caderno', 0.6); t.tecla('q', 1.5); t.usa('cuba', 'bal', 2); ok(S.tara === I.cuba.tare, 'cheia, a cuba volta com a tara'); t.usa('cuba', 'amostra', 2); ok(!S.descarta && Math.abs(LT.seca(I.amostra.lot) - 24) < 0.02, 'descarte na bacia da amostra'); t.usa('cuba', 'bal', 2); ok(!S.tara, 'e a tara se faz de novo'); t.mira('bal'); t.clica(1);
-      // largar no meio da escova de baixo não perde solo
+      // largar no meio do despejo não perde solo
       const antes = soma(); t.usa('p5', 'bal', 1.2); t.aperta(); t.corre(0.5); t.solta(); t.direito(); t.corre(1.5); ok(!r.session.active() && Math.abs(soma() - antes) < 1e-9 && S.ret[5] == null, 'largar no meio não perde solo'); t.mira('bal'); t.clica(1); varre(); ok(Math.abs(S.ret[5] - 25.1) < 0.02, 'e dá para retomar: ' + S.ret[5]); t.tecla('q', 1.5);
       // a peneira com solo só atravessa a sala sobre um fundo; lavada, fica com ele na beirada do tanque
       S.parte = null; S.descarta = false; S.lavou = { G: null, F: null }; I.bandG.lot = null; I.bandF.lot = null; I.p6.lot = LT.vazio(0.032); I.p6.lot.m[6] = 100; I.p6.lot.barro = 5; I.p6.com = null; sc.setPos(I.p6, sc.PARADA[0][0], sc.PARADA[0][1], sc.Z);

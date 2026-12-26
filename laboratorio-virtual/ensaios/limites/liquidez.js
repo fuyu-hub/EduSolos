@@ -13,20 +13,18 @@
     function w(l) { const p = S.porc[l]; return p.ms > 1 ? p.mw / p.ms : WH; }
     function vazia(l) { return S.porc[l].ms < 1; }
     function pontos() { return sc.CAPS.filter(function (c) { return c.de === 'LL'; }).length; }
-    // golpes que o próximo ponto pede: o primeiro, uns 35; os outros dividem por igual o que falta até uns 16
-    function alvo() {
-      const l = sc.CAPS.filter(function (c) { return c.de === 'LL'; }); if (!l.length) return 35;
-      const n = Math.min.apply(null, l.map(function (c) { return c.N; }));
-      return Math.round(Math.max(15, n - Math.max(3, (n - 16) / Math.max(1, 5 - l.length))));
-    }
-    function cor(u) { return (u - WH) / (LL * 1.08 - WH); }
+    // golpes que cada ponto pede, do mais seco ao mais molhado: cada um tem a sua água, e dois pontos não saem juntos
+    const PEDE = [35, 30, 25, 20, 16];
+    function alvo() { return PEDE[Math.min(PEDE.length - 1, pontos())]; }
+    // no ponto de uso a pasta já está bem escura. A do LP clareia à vista conforme seca
+    function cor(u, l) { return l === 'LP' ? (u < LP * 0.95 ? 0.4 * (u - WH) / (LP * 0.95 - WH) : 0.4 + 0.6 * (u - LP * 0.95) / (LP * 0.23)) : (u - WH) / (wDe(38) - WH); }
     // ms, mw: solo seco e água (g); sup: água ainda por cima do solo; posta: água desde a última mistura;
     // usada: esta umidade já deu um ponto, e o próximo pede mais água
     function nova(l) { return { ms: CHEIO[l], mw: CHEIO[l] * WH, sup: 0, posta: 0, mexido: false, primeira: true, usada: false }; }
     // a água fica por cima e entra aos poucos; o solo escurece com a que já entrou
     function mostraPorc(l) {
       const st = ST['porc' + l[1]], p = S.porc[l], area = 78 * st.k * st.k;
-      st.nivel(p.ms / (CHEIO[l] * 1.15), Math.min(1.1, p.sup / area * 2.6 / st.k)); if (p.ms > 1) sc.pinta(st.mat, cor((p.mw - p.sup) / p.ms));
+      st.nivel(p.ms / (CHEIO[l] * 1.15), Math.min(1.1, p.sup / area * 2.6 / st.k)); if (p.ms > 1) sc.pinta(st.mat, cor((p.mw - p.sup) / p.ms, l));
     }
     function agua(l) { const p = S.porc[l]; return Math.max(0, p.mw - p.ms * WH); }
 
@@ -36,7 +34,7 @@
       const a = w(l), n = golpes(a), base = a < WH + 0.015 ? 'Solo seco' : a < LP * 0.9 ? 'Úmido, ainda solto' : null;
       if (l === 'LP') {
         const r = a / LP;
-        return { t: base || (r < 1.08 ? 'Firme: trinca ao moldar' : r <= 1.24 ? 'No ponto: molda sem grudar' : 'Mole: gruda na mão'), k: Math.min(1, (a - WH) / (1.1 * LP - WH)), z: r < 1.1 ? '' : r <= 1.24 ? 'ok' : 'alto', serve: r >= 1.06 && r <= 1.24 };
+        return { t: base || (r < 1 ? 'Seca demais: junte água' : r <= 1.24 ? (r > 1.12 ? 'No ponto: ainda úmida, pede mais roladas' : 'No ponto: já perto do limite, quebra logo') : 'Mole: gruda na mão'), k: Math.min(1, (a - WH) / (1.1 * LP - WH)), z: r < 1 ? '' : r <= 1.24 ? 'ok' : 'alto', serve: r >= 1 && r <= 1.24 };
       }
       // só o primeiro ponto não pode passar: sem um acima de 30 golpes, a faixa da norma não fecha
       const q = alvo(), cedo = pontos() ? 14 : 30, usada = S.porc.LL.usada;
@@ -49,21 +47,19 @@
     function molhar(h, l) {
       if (vazia(l)) return { label: 'A cápsula está vazia', msg: 'Com a concha, ponha solo seco da bacia antes.' };
       if (l === 'LL' ? golpes(w(l)) < 13 : estado(l).z === 'alto') return { label: 'Já tem água demais', msg: 'Esta pasta passou do ponto. Clique na lixeira para descartar.' };
+      if (l === 'LP' ? estado(l).z === 'ok' && w(l) > LP * 1.16 : !S.porc.LL.usada && w(l) >= wDe(alvo() + 0.5)) return { label: 'Já tem a água deste ponto', msg: 'Agora misture com a espátula.' };
       return { label: 'Juntar água', go: function () {
         const st = ST['porc' + l[1]], p = S.porc[l], a = [st.anchor[0], st.anchor[1], sc.Z + 3 * st.k], perto = l === 'LL' ? 3 : 2;
-        function falta() { return Math.max(0, (l === 'LL' ? wDe(alvo() + 1.5) : LP * 1.1) * p.ms - p.mw); }
+        function falta() { return Math.max(0, (l === 'LL' ? wDe(alvo()) : LP * 1.18) * p.ms - p.mw); }
+        const a0 = agua(l), total = falta(), pede = l === 'LL' ? 'Para uns ' + alvo() + ' golpes' : 'Até moldar sem grudar';
         pourer.open({ tool: h, at: a, tilt: 0.42, reach: l === 'LL' ? 19 : 15, lift: sc.Z + 0.6 - a[2], view: [40, 18, 42], snd: 'agua',
-          // corre até chegar perto da pasta pedida; daí em diante sai bem devagar, uns dois golpes por segundo
-          rate: function () { const u = Math.min(1, falta() / perto); return 0.4 + 9 * u * u; }, max: 1e9, fica: true,
-          min: function () { return estado(l).z !== ''; },
-          level: function () { return agua(l); }, add: function (v) { p.mw += v; p.sup += v; p.posta += v; p.mexido = false; if (l === 'LL' && golpes(w(l)) <= alvo() + 0.6) p.usada = false; mostraPorc(l); },
+          // a água do ponto é medida: chega ao total e para sozinha
+          rate: function () { const u = Math.min(1, falta() / perto); return 0.8 + 9 * u * u; }, max: a0 + total, min: a0 + total,
+          level: function () { return agua(l); }, add: function (v) { p.mw += v; p.sup += v; p.posta += v; p.mexido = false; if (l === 'LL' && falta() < 0.05 * perto) p.usada = false; mostraPorc(l); },
           flow: function (from, to) { an.pourStream(from, to, 0.5, { color: '#bce4ff', radius: 0.26, opacity: 0.66, arc: 1.2 }); },
-          gauge: function () {
-            const e = estado(l), pede = l === 'LL' && !/golpes/.test(e.t) ? '' : l === 'LL' ? '; este ponto pede uns ' + alvo() : '';
-            return { t: num(agua(l), 0) + ' mL de água', label: e.t + pede, k: e.k, z: e.z, pronto: e.z === 'ok' ? 'Água no ponto.' : e.z === 'alto' ? 'Passou do ponto.' : null };
-          },
-          ok: function () { if (estado(l).z === 'alto') hud.toast(l === 'LL' ? 'Ficou mole demais para ' + (pontos() ? 'mais um ponto' : 'o primeiro ponto, de uns 35 golpes') + '. Clique na lixeira para descartar.' : 'Passou do ponto. Clique na lixeira para descartar.'); else hud.toast('Com a espátula, clique na cápsula para misturar.', 'info'); },
-          msg: { start: 'Segure o clique para juntar água e solte quando a borda ficar verde.', below: 'Ainda falta água. Segure o clique de novo.', over: '' } });
+          gauge: function (v) { return SYS.dose(v - a0, total, 1e9, num(v - a0, 0) + ' de ' + num(total, 0) + ' mL', pede); },
+          ok: function () { if (l === 'LL') p.usada = false; hud.toast('Água no ponto. Com a espátula, clique na cápsula para misturar.', 'ok'); },
+          msg: { start: 'Segure o clique para juntar a água deste ponto.', below: 'Ainda falta água. Segure o clique de novo.', over: 'Água no ponto.' } });
       } };
     }
     // pasta que passou do ponto: vai para a lixeira, e a cápsula volta vazia. O solo seco vem da bacia, na concha
@@ -90,7 +86,7 @@
       return { label: 'Misturar com a espátula (' + min + ' min)', go: function () {
         esp_.poe(id, function () {
           const sup0 = p.sup, h0 = S.h; cb.sound('rub', 'pasta'); esp_.mexe(id);
-          mexer.open({ focus: { label: 'Misturando', eye: [a[0] - 4, a[1] + 30, a[2] + 32], at: [a[0], a[1], a[2] - 2] }, dur: p.primeira ? 3.6 : 2.2,
+          mexer.open({ focus: { label: 'Misturando', eye: [a[0] - 4, a[1] + 30, a[2] + 32], at: [a[0], a[1], a[2] - 2] }, dur: p.primeira ? 2.6 : 1.4,
             step: function (u) { S.h = h0 + min / 60 * u; p.sup = sup0 * Math.pow(1 - u, 1.6); mostraPorc(l); },
             gauge: function (u) { return { t: num(min * u, 0) + ' de ' + min + ' min', label: p.primeira ? 'A norma pede de 15 a 30 min na primeira vez' : 'Depois da primeira vez, bastam 3 min', k: u, z: u > 0.98 ? 'ok' : '' }; },
             fim: function () { esp_.mexe(null); cb.sound('stop'); Object.assign(p, { sup: 0, posta: 0, mexido: true, primeira: false }); mostraPorc(l); esp_.tira(); regrab(esp); hud.toast(l === 'LL' ? 'Pasta homogênea. Clique de novo para pegar uma porção.' : 'Pasta homogênea: ' + estado('LP').t.toLowerCase() + '.', 'info'); } });
@@ -135,7 +131,7 @@
           con.set({ corte: st.sol.corte, p: 0 }); con.monte(c.vol / 16.7); pintaConcha(st); carrega(null); cb.sound('pasta');
         }, function () {
           de.copy(esp.g.position); q0.copy(esp.g.quaternion); cb.sound('rub', 'pasta');
-          mostra.open({ focus: vista(st, 'Espalhando a pasta'), dur: 3.4,
+          mostra.open({ focus: vista(st, 'Espalhando a pasta'), dur: 2.4,
             step: function (u) {
               // chega (até 0,12), quatro passadas cada vez mais rentes, e sai levando a sobra (depois de 0,9)
               const a = Math.max(0, Math.min(1, (u - 0.12) / 0.78)), e = an.sm(Math.min(1, u / 0.12)), s = u > 0.9 ? (u - 0.9) / 0.1 : 0, f = a * 4 * Math.PI, dx = -Math.cos(f) * 2.4, dz = Math.sin(f * 0.5) * 1.3;
@@ -180,7 +176,7 @@
       if (s.fim) { hud.toast(s.colhido ? 'Limpe a concha com a espátula.' : 'A ranhura já fechou com ' + s.N + ' golpes. Tire solo de junto dela com a espátula.', 'info'); return; }
       const a = st.anchor; let ult = 0, ng = 0;
       function mm() { return con.comprimento(s.p) * 10; }
-      ritmo.open({ auto: st.motor ? 2 : 0, max: 3.3, focus: { label: st.motor ? 'Clique para ligar e desligar' : 'Segure o clique para girar a manivela', eye: [a[0] + 7, a[1] + 37, sc.Z + 40], at: [a[0], a[1] + 3, sc.Z + 8] },
+      ritmo.open({ auto: st.motor ? 2 : 0, max: 2, focus: { label: st.motor ? 'Clique para ligar e desligar' : 'Segure o clique para girar a manivela', eye: [a[0] + 7, a[1] + 37, sc.Z + 40], at: [a[0], a[1] + 3, sc.Z + 8] },
         onLiga: function (on) { A.luz(on); cb.sound('chave'); cb.sound(on ? 'liga' : 'desliga', 'motor'); },
         gira: function (n, v) {
           ng = n; A.golpe(n);
@@ -190,7 +186,7 @@
           }
         },
         gauge: function (v, on) {
-          const L = mm(), fechou = L >= 13, bom = Math.abs(v - 2) <= 0.3, g = { t: s.n + (s.n === 1 ? ' golpe' : ' golpes') + (!fechou && L > 0.5 ? ' · fechou ' + num(L, 0) + ' mm de 13' : ''), label: fechou ? 'Fechou em 13 mm' : st.motor ? (on ? 'Duas voltas por segundo' : 'Desligado') : num(v, 1) + ' voltas por segundo; a norma pede 2', k: Math.min(1, v / 2), z: st.motor ? '' : bom ? 'ok' : v > 2.3 ? 'alto' : '' };
+          const L = mm(), fechou = L >= 13, bom = Math.abs(v - 2) <= 0.3, g = { t: s.n + (s.n === 1 ? ' golpe' : ' golpes') + (!fechou && L > 0.5 ? ' · fechou ' + num(L, 0) + ' mm de 13' : ''), label: fechou ? 'Fechou em 13 mm' : st.motor ? (on ? 'Duas voltas por segundo' : 'Desligado') : v > 1.8 ? 'Duas voltas por segundo, como pede a norma' : 'Segure o clique para girar', k: Math.min(1, v / 2), z: st.motor ? '' : bom ? 'ok' : v > 2.3 ? 'alto' : '' };
           if (st.motor) g.k = Math.min(1, s.p);
           if (fechou) { g.z = 'ok'; g.pronto = st.motor && on ? 'A ranhura fechou em 13 mm. Desligue.' : 'A ranhura fechou em 13 mm. Pare de golpear.'; }
           return g;
@@ -204,7 +200,7 @@
           if (s.n > s.real * 1.15) issue('Num dos pontos, os golpes continuaram depois de a ranhura fechar em 13 mm: o número saiu maior.');
           nota('ranhura fechada com ' + s.N + ' golpes, no aparelho ' + (st.motor ? 'elétrico' : 'manual') + '.');
         },
-        msg: { start: st.motor ? 'Clique para ligar. Desligue quando a ranhura fechar em 13 mm.' : 'Segure e solte o clique para manter duas voltas por segundo.' } });
+        msg: { start: st.motor ? 'Clique para ligar. Desligue quando a ranhura fechar em 13 mm.' : 'Segure o clique para girar a manivela, a duas voltas por segundo.' } });
     }
     // solo de junto das bordas que se uniram, para a umidade; depois, o resto sai da concha
     function colher(id) {
@@ -232,7 +228,7 @@
       ['LL', 'LP'].forEach(function (l) { const st = ST['porc' + l[1]]; st.g.rotation.z = 0; st.g.position.set(st.anchor[0], sc.Z, st.anchor[1]); mostraPorc(l); });
     }
 
-    return { APS: APS, golpes: golpes, wDe: wDe, w: w, nova: nova, alvo: alvo, pontos: pontos, estado: estado, mostrador: mostrador, mostraPorc: mostraPorc, vazia: vazia, passada: passada, descartar: descartar, pegaSeco: pegaSeco, poeSeco: poeSeco, devolveSeco: devolveSeco, pourer: pourer, mexer: mexer, mostra: mostra, surf: surf, ritmo: ritmo, esp: esp_, carrega: carrega,
+    return { APS: APS, golpes: golpes, wDe: wDe, w: w, nova: nova, alvo: alvo, cor: cor, pontos: pontos, estado: estado, mostrador: mostrador, mostraPorc: mostraPorc, vazia: vazia, passada: passada, descartar: descartar, pegaSeco: pegaSeco, poeSeco: poeSeco, devolveSeco: devolveSeco, pourer: pourer, mexer: mexer, mostra: mostra, surf: surf, ritmo: ritmo, esp: esp_, carrega: carrega,
       molhar: molhar, misturar: misturar, pegar: pegar, devolver: devolver, espalhar: espalhar, ranhura: ranhura, aberta: aberta, golpear: golpear, colher: colher, limpar: limpar, tickLiq: tick, resetLiq: resetLiq };
   };
 })(this);
