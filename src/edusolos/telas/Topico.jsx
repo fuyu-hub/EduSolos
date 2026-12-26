@@ -139,6 +139,28 @@ function Vistas({ titulo, grupo, vistas }) {
   );
 }
 
+/** Vários itens de uma figura, um por vez e grande, trocados por botões como nas vistas. */
+function Galeria({ titulo, itens }) {
+  const [atual, setAtual] = useState(0);
+  const it = itens[Math.min(atual, itens.length - 1)];
+  return (
+    <div className="tp-gal">
+      {itens.length > 1 ? (
+        <div role="group" aria-label={titulo + ': escolha o que ver'} className="tp-ops">
+          {itens.map((x, i) => (
+            <button key={x.espaco.id} type="button" aria-pressed={i === atual} onClick={() => setAtual(i)}>
+              {x.aba ?? x.nome ?? 'Item ' + (i + 1)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div aria-live="polite">
+        <Item key={it.espaco.id} nome={it.nome} legenda={it.legenda} espaco={it.espaco} />
+      </div>
+    </div>
+  );
+}
+
 function Figura({ selo = 'Figura', titulo, legenda, grupo, vistas, espaco, itens, largo, atalho }) {
   if (!titulo) {
     return (
@@ -156,8 +178,9 @@ function Figura({ selo = 'Figura', titulo, legenda, grupo, vistas, espaco, itens
       </figcaption>
       {vistas ? <Vistas titulo={titulo} grupo={grupo} vistas={vistas} /> : null}
       {espaco ? <Espaco {...espaco} titulo={titulo} /> : null}
-      {itens ? (
-        <div className={largo ? 'tp-larga' : 'tp-grade'}>
+      {itens && !largo ? <Galeria titulo={titulo} itens={itens} /> : null}
+      {itens && largo ? (
+        <div className="tp-larga">
           {itens.map((it) => (
             <Item key={it.espaco.id} {...it} />
           ))}
@@ -233,12 +256,7 @@ function NaObra({ fotos }) {
   if (!fotos.length) return null;
   return (
     <div className="tp-obra">
-      <p className="tp-obra-t">Na obra</p>
-      <div className="tp-grade">
-        {fotos.map((f) => (
-          <Item key={f.espaco.id} nome={f.nome} espaco={f.espaco} />
-        ))}
-      </div>
+      <Figura selo="Fotos" titulo="No campo e na obra" itens={fotos.map((f, i) => ({ aba: 'Foto ' + (i + 1), nome: f.nome, espaco: f.espaco }))} />
     </div>
   );
 }
@@ -332,7 +350,7 @@ function Pagina({ t, parte }) {
   const soltas = t.fotos.filter((f) => !daSecao(f));
   const sumario = [
     ...t.secoes.map((s) => [s.id, s.titulo]),
-    ...(soltas.length ? [['na-obra', 'Na obra']] : []),
+    ...(soltas.length ? [['fotos', 'Fotos']] : []),
     ['teste', 'Teste rápido'],
     ['siga', 'Siga em frente'],
     ['referencias', 'Referências'],
@@ -377,13 +395,13 @@ function Pagina({ t, parte }) {
             ))}
 
             {soltas.length ? (
-              <Secao id="na-obra" titulo="Na obra">
+              <Secao id="fotos" titulo="Fotos">
                 <p className="tp-intro">Fotos de campo e de obra.</p>
-                <div className="tp-grade">
-                  {soltas.map((f) => (
-                    <Item key={f.espaco.id} nome={f.nome} legenda={'Seção: ' + f.secao} espaco={f.espaco} />
-                  ))}
-                </div>
+                <Figura
+                  selo="Fotos"
+                  titulo="No campo e na obra"
+                  itens={soltas.map((f, i) => ({ aba: 'Foto ' + (i + 1), nome: f.nome, legenda: 'Seção: ' + f.secao, espaco: f.espaco }))}
+                />
               </Secao>
             ) : null}
 

@@ -126,6 +126,7 @@ export default {
             titulo: 'O perfil laterítico',
             itens: [
               {
+                aba: 'Perfil',
                 espaco: {
                   id: '02-03',
                   tipo: 'imagem',
@@ -134,6 +135,7 @@ export default {
                 },
               },
               {
+                aba: 'Amostra',
                 espaco: {
                   id: '02-04',
                   tipo: 'foto',
