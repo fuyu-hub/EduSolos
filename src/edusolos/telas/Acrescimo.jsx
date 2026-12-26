@@ -3,8 +3,9 @@ import { Dica } from '../componentes/Dica.jsx';
 import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
-import { CARGAS, EX, LETRAS, ORDEM, PERFIS, TIPOS, carga, delta, fk, fx, numS, pontos } from '../logica/carga.js';
-import { CLARA, LUGAR, desenho, grafico, inicio, janPlanta, janela, planta, somado } from '../logica/acrescimo.js';
+import { afastaMarcas } from '../componentes/afastaMarcas.js';
+import { CARGAS, EX, LETRAS, ORDEM, TIPOS, carga, delta, fk, fx, numS, pontos } from '../logica/carga.js';
+import { CLARA, LUGAR, desenho, grafico, inicio, janPlanta, janela, planta } from '../logica/acrescimo.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, f2, fm, lim, tem } from '../logica/comum.js';
 import '../estilo/ferramentas.css';
 
@@ -153,6 +154,19 @@ class AcrescimoBase extends Component {
               : '',
       temErro: (s.P[i].z !== '' && !p.okZ) || (!p.okX && s.P[i].x !== '') || !p.okY,
     }));
+    // barras de comparação: cada ponto em relação a q (ou ao maior acréscimo, na carga pontual)
+    const okP = P.filter((p) => p.ok),
+      ref = s.t === 'pon' ? Math.max(1e-9, ...okP.map((p) => p.ds)) : K.ok ? K.v.q : 0,
+      barras =
+        ref > 0
+          ? P.map((p, i) => ({
+              le: LETRAS[i % 26],
+              ok: p.ok,
+              w: p.ok ? Math.max(1, Math.min(100, (p.ds / ref) * 100)) + '%' : '0%',
+              t: p.ok ? (s.t === 'pon' ? fk(p.ds) + ' kPa' : fm((p.ds / ref) * 100, 0) + '%') : '–',
+              on: i === sel,
+            }))
+          : [];
     const add = () => {
       const u = s.P[s.P.length - 1];
       set({
@@ -235,9 +249,7 @@ class AcrescimoBase extends Component {
       c[b.t] = { ...c[b.t], ...b.c };
       set({ t: b.t, c, P: b.pts, sel: 0, ex: false, limpando: false });
     };
-    const nP = P.length,
-      algum = K.ok && P.some((p) => p.ok),
-      so = algum ? somado(K, P, s.pf) : { l: [], obs: '' };
+    const nP = P.length;
     return {
       ...tema,
       cor,
@@ -245,6 +257,8 @@ class AcrescimoBase extends Component {
       metodo: 'Método de ' + T.m,
       campos,
       linhas,
+      barras,
+      txtBarras: s.t === 'pon' ? 'Acréscimo de cada ponto, comparado ao maior' : 'Quanto da pressão q chega a cada ponto',
       temY,
       clY: temY ? 'y' : '',
       temP: nP > 0,
@@ -260,18 +274,6 @@ class AcrescimoBase extends Component {
       cg,
       verts,
       liga,
-      pf: {
-        tem: algum,
-        ...so,
-        op: PERFIS.map(([n], k) => ({
-          n,
-          on: k === s.pf ? 'true' : 'false',
-          bg: k === s.pf ? 'var(--on)' : 'var(--sf)',
-          fg: k === s.pf ? '#ffffff' : 'var(--tx)',
-          bd: k === s.pf ? 'var(--on)' : 'var(--ln)',
-          ir: () => set({ pf: k }),
-        })),
-      },
       salvaG: baixarFigura,
       salvaD: baixarFigura,
       limpando: s.limpando,
@@ -303,8 +305,24 @@ class AcrescimoBase extends Component {
   }
   componentDidMount() {
     this.ouve();
+    this.afasta();
+    // o desenho muda de tamanho sem novo render (janela, ampliar): reorganiza as marcas
+    this._ro = new ResizeObserver(() => this.afasta());
+    this.observa();
+  }
+  componentDidUpdate() {
+    this.afasta();
+    this.observa();
+  }
+  observa() {
+    if (!this._ro) return;
+    document.querySelectorAll('.ac-corte, [data-q="planta"]').forEach((c) => this._ro.observe(c));
+  }
+  afasta() {
+    document.querySelectorAll('.ac-corte, [data-q="planta"]').forEach(afastaMarcas);
   }
   componentWillUnmount() {
+    if (this._ro) this._ro.disconnect();
     (this._escutas || []).forEach(([tipo, f]) => document.removeEventListener(tipo, f));
     this._escutas = [];
     this._ouve = false;
@@ -1316,6 +1334,22 @@ class AcrescimoBase extends Component {
                         ))}
                       </div>
                     ) : null}
+                    {tela.barras?.length ? (
+                      <div style={{ marginTop: 'auto', paddingTop: '12px', borderTop: '2px solid var(--ln)' }}>
+                        <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: '700' }}>{tela.txtBarras}</h3>
+                        <ul aria-label={tela.txtBarras} style={{ margin: '0', padding: '0', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {tela.barras.map((b, i) => (
+                            <li key={i} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr) 76px', alignItems: 'center', gap: '10px', fontSize: '16px' }}>
+                              <span style={{ fontWeight: '700', textAlign: 'center' }}>{b.le}</span>
+                              <span aria-hidden="true" style={{ height: '14px', borderRadius: '7px', background: 'var(--sf2)', overflow: 'hidden' }}>
+                                <span style={{ display: 'block', height: '100%', width: b.w, borderRadius: '7px', background: b.on ? 'var(--pri)' : tela.cor }} />
+                              </span>
+                              <span style={{ textAlign: 'right', fontWeight: '600', fontVariantNumeric: 'tabular-nums' }}>{b.t}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                     {tela.semP ? (
                       <p
                         style={{
@@ -1406,7 +1440,7 @@ class AcrescimoBase extends Component {
                     </div>
                     <p style={{ margin: '0 0 28px', fontSize: '16px', color: 'var(--tx2)', textAlign: 'center' }}>Δσz (kPa)</p>
                     <div
-                      className={`gx ${tela.cg?.vz}`}
+                      className={`gx ac-prof ${tela.cg?.vz}`}
                       role="img"
                       aria-label={tela.cg?.alt}
                       style={{ position: 'relative', flex: '1 1 auto', minHeight: tela.cg?.mh, margin: '0 14px 18px 44px' }}
@@ -1541,90 +1575,6 @@ class AcrescimoBase extends Component {
                     ) : null}
                   </section>
                 </div>
-                {tela.pf?.tem ? (
-                  <section
-                    className="en"
-                    style={{
-                      minWidth: '0',
-                      boxSizing: 'border-box',
-                      background: 'var(--sf)',
-                      border: '2px solid var(--ln)',
-                      borderRadius: '22px',
-                      padding: 'clamp(16px, 2vw, 24px)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '16px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 18px' }}>
-                      <div>
-                        <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Somado ao peso do solo</h2>
-                        <p style={{ margin: '3px 0 0', fontSize: '16px', color: 'var(--tx2)' }}>
-                          A carga aplicada sobre um perfil de Tensões geostáticas
-                        </p>
-                      </div>
-                      <div role="group" aria-label="Perfil do terreno" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {(tela.pf?.op || []).map((po, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            aria-pressed={po.on}
-                            onClick={po.ir}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0 16px',
-                              border: `2px solid ${po.bd}`,
-                              borderRadius: '22px',
-                              background: po.bg,
-                              color: po.fg,
-                              fontSize: '16px',
-                              fontWeight: '600',
-                            }}
-                          >
-                            {po.n}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {(tela.pf?.l || []).map((pb, i) => (
-                        <div key={i} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 16px' }}>
-                          <span style={{ flex: '0 0 190px', fontSize: '17px', fontWeight: '600' }}>{pb.n}</span>
-                          <span
-                            aria-hidden="true"
-                            style={{
-                              flex: '1 1 260px',
-                              height: '30px',
-                              display: 'flex',
-                              borderRadius: '8px',
-                              background: 'var(--sf2)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <span style={{ width: pb.a, background: '#b98a5c' }} />
-                            <span style={{ width: pb.b, background: tela.cor }} />
-                          </span>
-                          <span style={{ flex: '0 0 auto', minWidth: '100px', fontSize: '17px', fontVariantNumeric: 'tabular-nums' }}>
-                            {pb.t} <strong>{pb.r}</strong>
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <ul
-                      style={{ margin: '0', padding: '0', listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: '6px 20px', fontSize: '16px' }}
-                    >
-                      <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span aria-hidden="true" style={{ width: '16px', height: '16px', borderRadius: '4px', background: '#b98a5c' }} />
-                        Tensão efetiva do solo, σ′v
-                      </li>
-                      <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span aria-hidden="true" style={{ width: '16px', height: '16px', borderRadius: '4px', background: tela.cor }} />
-                        Acréscimo da carga, Δσz
-                      </li>
-                    </ul>
-                    <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.45', color: 'var(--tx2)' }}>{tela.pf?.obs}</p>
-                  </section>
-                ) : null}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 </div>
               </div>

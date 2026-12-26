@@ -20,6 +20,13 @@
   position: relative;
   min-height: var(--vh100, 100vh);
 }
+/* No celular a barra lateral sai do fluxo e a coluna fica sozinha: com base 0 o navegador
+   media a altura dela como uma tela só, e o fundo da página acabava antes do conteúdo */
+@media (max-width: 900px) {
+  .edusolos-app .casca-dir {
+    flex: 1 1 auto;
+  }
+}
 .edusolos-app .casca-conteudo {
   flex: 1 1 auto;
   min-width: 0;
@@ -83,10 +90,36 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+/* barra de rolar fina e discreta na lateral e no sumário dos tópicos: some até passar o mouse */
+.edusolos-app .sb-meio::-webkit-scrollbar,
+.edusolos-app .tp-sum::-webkit-scrollbar {
+  width: 4px;
+}
+.edusolos-app .sb-meio::-webkit-scrollbar-track,
+.edusolos-app .tp-sum::-webkit-scrollbar-track {
+  background: transparent;
+}
+.edusolos-app .sb-meio::-webkit-scrollbar-thumb,
+.edusolos-app .tp-sum::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: transparent;
+}
+.edusolos-app .sb-meio:hover::-webkit-scrollbar-thumb,
+.edusolos-app .sb-meio:focus-within::-webkit-scrollbar-thumb,
+.edusolos-app .tp-sum:hover::-webkit-scrollbar-thumb,
+.edusolos-app .tp-sum:focus-within::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--tx) 35%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .edusolos-app .sb-meio,
+  .edusolos-app .tp-sum {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--tx) 35%, transparent) transparent;
+  }
 }
 .edusolos-app .sb-rodape {
   flex: none;

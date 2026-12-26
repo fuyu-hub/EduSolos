@@ -1,4 +1,6 @@
 // Perfil do solo em desenho técnico: cada camada é uma área que se escolhe (toque, clique, Enter ou espaço).
+import { useLayoutEffect, useRef, useState } from 'react';
+
 const T = '#14213d';
 const FONTE = 'Outfit, "Segoe UI", sans-serif';
 
@@ -43,13 +45,51 @@ const Padrao = () => (
 
 const Halo = { paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: 7, strokeLinejoin: 'round' };
 
-/** Sem escolhe, o desenho é só para ver: as camadas não viram botões. */
-export function PerfilSolo({ d, escolhe }) {
-  if (!d || !d.cam.length) return null;
+/** Mede a caixa (largura e altura) e só avisa mudanças de 2 px ou mais. */
+function useCaixa() {
+  const ref = useRef(null);
+  const [m, setM] = useState([0, 0, false]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const mede = () => {
+      const amp = !!el.closest('.gc-amp');
+      setM((a) => (Math.abs(a[0] - el.clientWidth) < 2 && Math.abs(a[1] - el.clientHeight) < 2 && a[2] === amp ? a : [el.clientWidth, el.clientHeight, amp]));
+    };
+    mede();
+    const obs = new ResizeObserver(mede);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, m[0], m[1], m[2]];
+}
+
+/**
+ * Sem escolhe, o desenho é só para ver: as camadas não viram botões.
+ * Com gera(W, alt), o perfil se desenha na medida da caixa, 1:1 com a tela: ocupa a largura e,
+ * quando o cartão estica, a altura. A altura mínima é a do desenho pela profundidade.
+ */
+export function PerfilSolo({ d: fixo, gera, escolhe }) {
+  const [caixa, larg, alto, amp] = useCaixa();
+  if (!gera) return fixo && fixo.cam.length ? <Desenho d={fixo} escolhe={escolhe} estilo={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px' }} /> : null;
+  // ampliado, desenha numa escala maior para o texto crescer junto (até 1,6 vez)
+  const k = amp && alto ? Math.max(1, Math.min(1.6, alto / 560)) : 1;
+  const W = Math.min((larg || 440) / k, 1000);
+  const base = gera(W);
+  if (!base.cam.length) return null;
+  const d = alto / k > base.H ? gera(W, alto / k - (base.H - (base.yf - base.y0))) : base;
+  return (
+    <div ref={caixa} style={{ position: 'relative', flex: '1 1 auto', minHeight: base.H + 'px' }}>
+      <Desenho d={d} escolhe={escolhe} estilo={{ position: 'absolute', top: 0, left: '50%', translate: '-50% 0', display: 'block', width: d.W * k + 'px', height: d.H * k + 'px' }} />
+    </div>
+  );
+}
+
+function Desenho({ d, escolhe, estilo }) {
   const { x0, x1 } = d;
   const meio = (x0 + x1) / 2;
   return (
-    <svg viewBox={`0 0 ${d.W} ${d.H}`} role={escolhe ? 'group' : 'img'} aria-label={d.alt} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px', background: '#ffffff' }}>
+    <svg viewBox={`0 0 ${d.W} ${d.H}`} role={escolhe ? 'group' : 'img'} aria-label={d.alt} style={{ ...estilo, background: '#ffffff' }}>
       <Padrao />
       <rect x="0" y="0" width={d.W} height={d.H} fill="#ffffff" />
       {d.cam.map((c) => (
@@ -96,51 +136,94 @@ export function PerfilSolo({ d, escolhe }) {
           </text>
         </g>
       ) : null}
+      {/* nível piezométrico: linha no quadro e tubo do piezômetro do lado de fora, entrando na camada confinada */}
+      {d.piez.map((p, i) => {
+        const tx = x1 + 20 + i * 34,
+          fundo = Math.min(p.yb - 10, p.ya + 40);
+        return (
+          <g key={'pt' + i} pointerEvents="none">
+            <path d={`M${x0 - 14} ${p.y}H${tx}`} stroke="#6d43b8" strokeWidth="3.5" strokeDasharray="3 7" strokeLinecap="round" />
+            <path d={`M${tx} ${p.y}V${fundo}H${x1 + 2}`} stroke="#9fc6ee" strokeWidth="8" fill="none" />
+            <path d={`M${tx - 6} ${p.y - 14}V${fundo + 6}H${x1 + 2}M${tx + 6} ${p.y - 14}V${fundo - 6}H${x1 + 2}`} fill="none" stroke="#4b2a8a" strokeWidth="2.5" />
+            <path d={`M${tx - 9} ${p.y - 12}h18l-9 11z`} fill="#6d43b8" stroke="#ffffff" strokeWidth="1.5" />
+          </g>
+        );
+      })}
       {/* textos das camadas, por cima da franja capilar */}
-      {d.cam.map((c) => (
-        <g key={'t' + c.i} pointerEvents="none">
-      {c.nivel >= 1 ? (
-          <text x={meio} y={c.ty + 20} textAnchor="middle" fontFamily={FONTE} fontSize="18" fontWeight="700" fill={T} style={Halo}>
-            {c.nome}
-            {c.imp && !/imperme/i.test(c.nome) ? ' (impermeável)' : ''}
-          </text>
-        ) : null}
-        {c.nivel === 2 ? (
-          <>
-            <text x={x0 + 12} y={c.ty + 46} fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
-              {c.gn ? (
-                <>
-                  <Sub s="γ" t="nat" /> = {c.gn} kN/m³
-                </>
-              ) : null}
-            </text>
-            <text x={x0 + 12} y={c.ty + (c.gn ? 68 : 46)} fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+      {d.cam.map((c) => {
+        // dados à esquerda (γ) e à direita (h, K0); no quadro estreito, todos numa coluna
+        const esq = [c.gn ? 'gn' : null, 'gs'].filter(Boolean),
+          dir = ['h', c.k0 ? 'k0' : null].filter(Boolean),
+          linhas = d.estreito
+            ? [...esq, ...dir].map((k, n) => ({ k, x: x0 + 12, y: c.ty + 46 + 22 * n, fim: false }))
+            : [...esq.map((k, n) => ({ k, x: x0 + 12, y: c.ty + 46 + 22 * n, fim: false })), ...dir.map((k, n) => ({ k, x: x1 - 12, y: c.ty + 46 + 22 * n, fim: true }))];
+        const valor = (k) =>
+          k === 'gn' ? (
+            <>
+              <Sub s="γ" t="nat" /> = {c.gn} kN/m³
+            </>
+          ) : k === 'gs' ? (
+            <>
               <Sub s="γ" t="sat" /> = {c.gs} kN/m³
-            </text>
-            <text x={x1 - 12} y={c.ty + 46} textAnchor="end" fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+            </>
+          ) : k === 'h' ? (
+            <>
               <tspan fontStyle="italic">h</tspan> = {c.h} m
-            </text>
-            {c.k0 ? (
-              <text x={x1 - 12} y={c.ty + 68} textAnchor="end" fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
-                <tspan fontStyle="italic">K</tspan>
-                <tspan dy="4" fontSize="11">
-                  0
-                </tspan>
-                <tspan dy="-4"> = {c.k0}</tspan>
+            </>
+          ) : (
+            <>
+              <tspan fontStyle="italic">K</tspan>
+              <tspan dy="4" fontSize="11">
+                0
+              </tspan>
+              <tspan dy="-4"> = {c.k0}</tspan>
+            </>
+          );
+        return (
+          <g key={'t' + c.i} pointerEvents="none">
+            {c.nivel >= 1 ? (
+              <text
+                x={c.aperto ? x0 + 10 : meio}
+                y={c.ty + 20}
+                textAnchor={c.aperto ? 'start' : 'middle'}
+                fontFamily={FONTE}
+                fontSize="18"
+                fontWeight="700"
+                fill={T}
+                style={Halo}
+              >
+                {c.nome}
+                {c.imp && !/imperme/i.test(c.nome) ? ' (impermeável)' : ''}
               </text>
             ) : null}
-          </>
-        ) : null}
+            {c.nivel === 2
+              ? linhas.map((l) => (
+                  <text key={l.k} x={l.x} y={l.y} textAnchor={l.fim ? 'end' : 'start'} fontFamily={FONTE} fontSize="15" fill={T} style={Halo}>
+                    {valor(l.k)}
+                  </text>
+                ))
+              : null}
           </g>
-      ))}
-      {d.piez.map((p, i) => (
-        <g key={'pz' + i} pointerEvents="none">
-          <path d={`M${x0 - 14} ${p.y}H${x1}`} stroke="#6d43b8" strokeWidth="3.5" strokeDasharray="3 7" strokeLinecap="round" />
-          <text x={x1 - 8} y={p.y - 7} textAnchor="end" fontFamily={FONTE} fontSize="17" fontWeight="700" fill="#4b2a8a" style={Halo}>
-            NP {p.n}
-          </text>
-        </g>
-      ))}
+        );
+      })}
+      {d.piez.map((p, i) => {
+        // o rótulo fica acima da linha, a não ser que o NA esteja logo acima dela
+        const dNa = d.na ? p.y - d.na.y : 999,
+          baixo = dNa > 0 && dNa < 32,
+          sub = !baixo && !(dNa < 0 && dNa > -48);
+        return (
+          <g key={'pz' + i} pointerEvents="none">
+            <text x={x1 - 6} y={baixo ? p.y + 20 : p.y - 8} textAnchor="end" fontFamily={FONTE} fontSize="17" fontWeight="700" fill="#4b2a8a" style={Halo}>
+              NP {p.n}
+            </text>
+            {sub ? (
+              <text x={x1 - 6} y={p.y + 20} textAnchor="end" fontFamily={FONTE} fontSize="14" fontWeight="600" fill="#4b2a8a" style={Halo}>
+                água da {p.nome}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
       {/* cotas */}
       {d.cotas.map((z, i) => (
         <g key={'z' + i} pointerEvents="none">

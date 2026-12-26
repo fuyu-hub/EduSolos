@@ -422,6 +422,38 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+/* botões que entram na linha do título: sem margem, alinhados ao centro do título;
+   sobre o cartão amarelo do diagrama de fases, um fundo claro para o botão aparecer */
+.edusolos-app .gc-grupo.gc-grupo-cab {
+  margin: 0 0 0 auto;
+  align-self: center;
+}
+.edusolos-app .fase-c .gc-exp {
+  background: color-mix(in srgb, var(--yptx) 14%, transparent);
+  color: var(--yptx);
+}
+/* No cabeçalho, o Ampliar fica junto do Baixar, à direita, e não no meio da linha */
+.edusolos-app .gc-exp[data-acao='ampliar'] {
+  margin-left: auto;
+}
+/* Cartão sem botões próprios: os dois vão para a linha do título, à direita */
+@media (min-width: 601px) {
+  .edusolos-app .gc-solto:not(.gc-amp) {
+    position: relative;
+  }
+  .edusolos-app .gc-solto > .gc-grupo {
+    position: absolute;
+    top: clamp(16px, 2vw, 24px);
+    right: clamp(16px, 2vw, 24px);
+    margin: 0;
+    z-index: 1;
+  }
+  .edusolos-app .gc-solto > .gc-grupo + * {
+    min-height: 44px;
+    padding-right: 290px;
+    box-sizing: border-box;
+  }
+}
 .edusolos-app .gc-fundo {
   position: fixed;
   inset: 0;
@@ -441,11 +473,47 @@
   overflow: auto;
   box-shadow: 0 20px 60px #0008;
 }
-.edusolos-app .gc-amp .gx {
-  flex: none !important;
+/* Ampliado, o gráfico de linhas tem proporção fixa (a altura sai da largura) e altura máxima;
+   a janela fica do tamanho do que mostra, no meio da tela. Assim a curva não estica nem achata. */
+.edusolos-app .gc-amp:not(.gc-ext) {
+  display: flex !important;
+  flex-direction: column;
+}
+.edusolos-app .gc-amp > * {
+  flex-shrink: 0;
+}
+.edusolos-app .gc-amp:has(> .gx) {
+  --prop: 0.62;
+  container-type: inline-size;
+  top: calc(var(--vh100, 100vh) / 2) !important;
+  left: calc(100vw / var(--esc, 1) / 2) !important;
+  translate: -50% -50% !important;
+  height: auto !important;
+  max-height: calc(var(--vh100, 100vh) * 0.94) !important;
+  width: min(100vw / var(--esc, 1) * 0.94, 1240px, (var(--vh100, 100vh) * 0.94 - 210px) / var(--prop) + 110px) !important;
+}
+.edusolos-app .gc-amp:has(> .gx.vz) {
+  --prop: 1;
+}
+/* a altura vem da largura; se o cartão tiver mais linhas e faltar janela, o gráfico cede um pouco */
+.edusolos-app .gc-amp > .gx {
+  flex: 0 1 clamp(300px, (100cqw - 62px) * var(--prop), var(--vh100, 100vh) * 0.94 - 210px) !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 220px !important;
+}
+/* gráfico dentro de uma linha (lista ao lado): altura que cabe na janela, até 520 px */
+.edusolos-app .gc-amp .gx:not(.gc-amp > .gx) {
+  flex: 1 1 auto !important;
   max-height: none !important;
   min-height: 0 !important;
-  height: calc(var(--vh100, 100vh) * 0.94 - 150px) !important;
+  height: min(520px, var(--vh100, 100vh) * 0.94 - 260px) !important;
+  max-width: calc(var(--vh100, 100vh) * 1.5);
+}
+/* o perfil do solo se redesenha na medida da janela */
+.edusolos-app .gc-amp > .pfs {
+  flex: 1 1 0 !important;
+  min-height: 0;
 }
 .edusolos-app .gc-amp .gf-claro {
   height: calc(var(--vh100, 100vh) * 0.94 - 120px);

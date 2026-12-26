@@ -61,15 +61,22 @@ class TensoesBase extends Component {
       const c = P.cam.find((x) => x.i === i),
         t = TIPO[l.tipo] || TIPO.ar,
         nome = l.nome.trim() || 'Camada ' + (i + 1);
-      const partes = [num(l.h) > 0 ? f1(num(l.h)) + ' m' : 'sem espessura', num(l.gs) > 0 ? 'γsat ' + f1(num(l.gs)) : 'sem γsat'];
-      if (num(l.gn) > 0) partes.push('γnat ' + f1(num(l.gn)));
+      // pesos específicos juntos, com a unidade uma vez só
+      const gam = [num(l.gs) > 0 ? 'γsat ' + f1(num(l.gs)) : 'sem γsat'];
+      if (num(l.gn) > 0) gam.push('γnat ' + f1(num(l.gn)));
+      const partes = [num(l.h) > 0 ? 'h ' + f1(num(l.h)) + ' m' : 'sem espessura', gam.join(' e ') + (num(l.gs) > 0 || num(l.gn) > 0 ? ' kN/m³' : '')];
       if (num(l.k0) > 0) partes.push('K0 ' + f2(num(l.k0)));
-      if (c && c.conf && c.pz !== null) partes.push('piezométrico ' + f1(c.pz) + ' m');
+      if (c && c.conf && c.pz !== null) partes.push('NP ' + f1(c.pz) + ' m');
+      // o tipo e o "impermeável" só aparecem quando o nome não os diz
+      const tipo = [nome.toLowerCase().includes(t.n.toLowerCase()) ? '' : t.n, l.imp && !/imperme/i.test(nome) ? 'impermeável' : '']
+        .filter(Boolean)
+        .join(', ')
+        .replace(/^./, (x) => x.toUpperCase());
       return {
         nome,
-        tipo: t.n + (l.imp ? ', impermeável' : ''),
+        tipo,
         d: partes.join(' · '),
-        z: c ? 'De ' + f1(c.z0) + ' a ' + f1(c.z1) + ' m' : 'Fora do perfil até completar',
+        z: c ? 'De ' + f1(c.z0) + ' a ' + f1(c.z1) + ' m de profundidade' : 'Fora do perfil até completar',
         bg: (l.imp ? IMP : '') + t.p + ', ' + t.c,
         ok: !!c,
         ruim: !c,
@@ -287,6 +294,7 @@ class TensoesBase extends Component {
         remove: () => {},
       },
       dsv: desenhoSvg(P, form && form.modo === 'editar' ? form.i : -1),
+      geraP: (W, alt) => desenhoSvg(P, form && form.modo === 'editar' ? form.i : -1, { W, alt }),
       escolhe: abre,
       ds: ((d) => ({ ...d, faixas: d.faixas.map((f) => ({ ...f, ir: () => abre(f.i) })) }))(desenho(P, form && form.modo === 'editar' ? form.i : -1)),
       temP: P.cam.length > 0,
@@ -458,9 +466,18 @@ class TensoesBase extends Component {
                     {tela.temP ? (
                       <div
                         className="pfs"
-                        style={{ margin: '0', borderRadius: '14px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 0 0 2px #14213d' }}
+                        style={{
+                          margin: '0',
+                          borderRadius: '14px',
+                          overflow: 'hidden',
+                          background: '#ffffff',
+                          boxShadow: '0 0 0 2px #14213d',
+                          flex: '1 1 auto',
+                          display: 'flex',
+                          flexDirection: 'column',
+                        }}
                       >
-                        <PerfilSolo d={tela.dsv} escolhe={tela.escolhe} />
+                        <PerfilSolo gera={tela.geraP} escolhe={tela.escolhe} />
                       </div>
                     ) : null}
                     {tela.temP ? (
@@ -542,15 +559,26 @@ class TensoesBase extends Component {
                               }}
                             />
                             <span style={{ flex: '1 1 180px', minWidth: '0', lineHeight: '1.3' }}>
-                              <strong style={{ display: 'block', fontSize: '17px', fontWeight: '700' }}>
-                                {l.nome}{' '}
-                                <span style={{ fontWeight: '400', color: 'var(--tx2)' }}>
-                                  {'· '}
-                                  {l.tipo}
-                                </span>
-                              </strong>
-                              <span style={{ display: 'block', fontSize: '15px', fontVariantNumeric: 'tabular-nums' }}>{l.d}</span>
-                              <span style={{ display: 'block', fontSize: '14px', color: 'var(--tx2)' }}>{l.z}</span>
+                              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
+                                <strong style={{ fontSize: '17px', fontWeight: '700' }}>{l.nome}</strong>
+                                {l.tipo ? (
+                                  <span
+                                    style={{
+                                      fontSize: '14px',
+                                      fontWeight: '600',
+                                      lineHeight: '1',
+                                      padding: '4px 8px',
+                                      borderRadius: '10px',
+                                      background: 'var(--sf2)',
+                                      color: 'var(--tx2)',
+                                    }}
+                                  >
+                                    {l.tipo}
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span style={{ display: 'block', fontSize: '14px', color: 'var(--tx2)', marginTop: '2px' }}>{l.z}</span>
+                              <span style={{ display: 'block', fontSize: '15px', fontVariantNumeric: 'tabular-nums', marginTop: '2px' }}>{l.d}</span>
                             </span>
                             <span style={{ flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
                               <button

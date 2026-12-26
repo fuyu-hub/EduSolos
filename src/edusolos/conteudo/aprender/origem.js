@@ -16,7 +16,7 @@ export default {
     espaco: {
       id: '01-abertura',
       tipo: 'imagem',
-      prop: '4 / 3',
+      prop: '9 / 5',
       desc: 'bloco de rocha cinza em corte, grande, com uma camada bem fina de solo marrom avermelhado no topo, coberta por grama. Uma cota marca a camada de solo com “1 cm”. Pequenas fissuras na rocha logo abaixo do solo, para mostrar que a rocha vira solo de cima para baixo.',
     },
   },

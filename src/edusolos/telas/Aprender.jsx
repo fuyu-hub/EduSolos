@@ -11,16 +11,21 @@ const FUNDO_CHEIO = esticaSvg(FUNDO);
 const CENAS_CHEIAS = CENAS.map(esticaSvg);
 
 let jaAnimou = false;
+const ESTREITO = '(max-width: 999px)';
 
 /**
  * Início do Aprender: 14 tópicos em três partes, com setas e abas embaixo.
  * Prop opcional: parte (1, 2 ou 3), vinda do endereço /aprender?parte=2.
  */
 export class Aprender extends Component {
-  state = { pag: null, dir: 'vemD' };
+  state = { pag: null, dir: 'vemD', estreito: typeof window !== 'undefined' && window.matchMedia(ESTREITO).matches };
   quieta = jaAnimou;
 
   componentDidMount() {
+    // só uma das paisagens fica na página: as duas usam os mesmos ids de gradiente
+    this._mq = window.matchMedia(ESTREITO);
+    this._muda = () => this.setState({ estreito: this._mq.matches });
+    this._mq.addEventListener('change', this._muda);
     // a animação de entrada só toca na primeira vez da visita
     this._t = setTimeout(() => {
       jaAnimou = true;
@@ -29,6 +34,7 @@ export class Aprender extends Component {
 
   componentWillUnmount() {
     clearTimeout(this._t);
+    if (this._mq) this._mq.removeEventListener('change', this._muda);
   }
 
   renderVals() {
@@ -56,6 +62,25 @@ export class Aprender extends Component {
             <p className="ap-rotulo">{parte.rotulo}</p>
             <h1>{parte.titulo.replace('<br>', ' ')}</h1>
             <p className="ap-texto">{parte.texto}</p>
+            <nav aria-label="Partes do Aprender" className="ap-partes">
+              {PARTES.map((p, i) => (
+                <button key={p.nome} type="button" onClick={() => ir(i + 1)} aria-current={i + 1 === pag ? 'true' : 'false'}>
+                  <span>{i + 1}</span>
+                  {p.nome}
+                </button>
+              ))}
+            </nav>
+            {this.state.estreito ? (
+              <div key={pag} className="ap-mini">
+                <div aria-hidden="true" className="ap-camada" dangerouslySetInnerHTML={{ __html: FUNDO }} />
+                <div aria-hidden="true" className="ap-camada" dangerouslySetInnerHTML={{ __html: CENAS[pag - 1] }} />
+                {lista.map((a) => (
+                  <Link key={a.n} to={ROTAS.assunto(a.id)} className="ap-mini-n" tabIndex={-1} aria-hidden="true" style={{ left: a.x + '%', top: a.y + '%' }}>
+                    <span>{a.n}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
             <ul>
               {lista.map((a) => (
                 <li key={a.n}>
@@ -71,16 +96,9 @@ export class Aprender extends Component {
                 </li>
               ))}
             </ul>
-            <nav aria-label="Partes do Aprender" className="ap-partes">
-              {PARTES.map((p, i) => (
-                <button key={p.nome} type="button" onClick={() => ir(i + 1)} aria-current={i + 1 === pag ? 'true' : 'false'}>
-                  <span>{i + 1}</span>
-                  {p.nome}
-                </button>
-              ))}
-            </nav>
           </main>
         </div>
+        {this.state.estreito ? null : (
         <div className="ap-cena">
           <div className="ap-palco">
             <div aria-hidden="true" className="ap-camada" dangerouslySetInnerHTML={{ __html: FUNDO_CHEIO }} />
@@ -146,6 +164,7 @@ export class Aprender extends Component {
             </main>
           </div>
         </div>
+        )}
       </div>
     );
   }
