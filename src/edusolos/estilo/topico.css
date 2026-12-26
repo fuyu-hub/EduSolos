@@ -48,7 +48,7 @@
 .topico .tp-ab-fonte { margin: 16px 0 0; font-size: 17px; line-height: 1.35; }
 
 /* Sumário e texto */
-.topico .tp-corpo { display: flex; gap: 40px; align-items: flex-start; margin-top: 34px; }
+.topico .tp-corpo { display: flex; justify-content: center; gap: 48px; align-items: flex-start; margin-top: 34px; }
 /* menu à esquerda, texto no meio e o sumário à direita */
 .topico .tp-corpo > .tp-sum { order: 2; }
 .topico .tp-sum {
@@ -67,19 +67,20 @@
 .topico .tp-sum a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; color: var(--tx); text-decoration: none; font-size: 17px; line-height: 1.3; }
 .topico .tp-sum a:hover { background: var(--sba); }
 .topico .tp-sum a[aria-current='location'] { background: var(--sba); color: var(--lk); font-weight: 700; box-shadow: inset 3px 0 0 var(--lk); }
-.topico article { flex: 1 1 0; min-width: 0; }
+.topico article { flex: 0 1 980px; min-width: 0; }
 /* fotos de campo no fim de cada seção, no mesmo cartão das figuras, em colunas mais largas */
 /* galeria: um item por vez, na largura do cartão, como as figuras; só encolhe se passar da altura da tela */
 .topico .tp-gal .tp-item { max-width: min(100%, (var(--vh100, 100vh) - 260px) * 4 / 3); margin: 0 auto; }
 .topico .tp-sec { margin-bottom: 64px; scroll-margin-top: 20px; }
 .topico .tp-sec > h2 { margin: 0 0 16px; font-size: 30px; line-height: 1.2; font-weight: 800; }
-.topico .tp-sec > p { margin: 0 0 14px; font-size: 18px; line-height: 1.62; }
-.topico .tp-sec > ul { margin: 0 0 16px; padding-left: 22px; font-size: 18px; line-height: 1.6; }
+.topico .tp-sec > p { margin: 0 0 16px; font-size: 19px; line-height: 1.65; }
+.topico .tp-sec > ul { margin: 0 0 16px; padding-left: 22px; font-size: 19px; line-height: 1.62; }
 .topico .tp-sec > ul li { margin-bottom: 6px; }
-/* linhas de leitura confortável, perto de 70 caracteres (a Outfit é estreita: 32em dá isso); figuras e tabelas usam a coluna toda */
+/* título e texto na mesma coluna de leitura (cerca de 80 caracteres), no meio do artigo;
+   figuras, tabelas e testes usam a largura toda do artigo */
 .topico .tp-sec > h2,
 .topico .tp-sec > p,
-.topico .tp-sec > ul { max-width: 32em; margin-left: auto; margin-right: auto; }
+.topico .tp-sec > ul { box-sizing: border-box; max-width: 720px; margin-left: auto; margin-right: auto; }
 .topico .tp-sec > .tp-intro { color: var(--tx2); }
 .topico .tp-sec > .tp-ref { font-size: 17px; line-height: 1.5; color: var(--tx2); }
 .topico .tp-tab { overflow-x: auto; margin: 4px 0 18px; }

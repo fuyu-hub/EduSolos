@@ -345,12 +345,50 @@ function Atalho({ rotulo, titulo, sub, topico, rota, parte }) {
   );
 }
 
+/**
+ * Baixa de antemão as fotos do tópico, uma de cada vez, na ordem do texto e só com o navegador livre.
+ * Assim a foto já está pronta quando a rolagem chega nela ou quando se troca a aba de um seletor.
+ * Com economia de dados ligada, não baixa nada antes da hora.
+ */
+function preCarregaFotos(t) {
+  if (typeof window === 'undefined' || navigator.connection?.saveData) return () => {};
+  const ids = [...new Set([...JSON.stringify(t).matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]))].filter((id) => FOTOS[id]);
+  const quando = window.requestIdleCallback ?? ((f) => setTimeout(f, 200));
+  const solta = window.cancelIdleCallback ?? clearTimeout;
+  let fila = ids.map((id) => '/aprender/fotos/' + FOTOS[id].arquivo);
+  let espera = 0;
+  let parou = false;
+  const proxima = () => {
+    espera = 0;
+    const src = fila.shift();
+    if (parou || !src) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = img.onerror = () => {
+      if (!parou) espera = quando(proxima);
+    };
+    img.src = src;
+  };
+  // espera a página assentar antes de começar
+  const inicio = setTimeout(() => {
+    espera = quando(proxima);
+  }, 600);
+  return () => {
+    parou = true;
+    fila = [];
+    clearTimeout(inicio);
+    if (espera) solta(espera);
+  };
+}
+
 function Pagina({ t, parte }) {
   useEffect(() => {
     const alvo = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
     if (alvo) alvo.scrollIntoView();
     else window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => preCarregaFotos(t), [t]);
 
   // cada foto de campo entra no fim da seção que ela ilustra; só as sem seção ficam num bloco à parte
   const daSecao = (f) => t.secoes.find((s) => f.secao.split(', ').includes(s.titulo));
