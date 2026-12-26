@@ -20,17 +20,17 @@
     function mostraMolde() {
       const c = ultima(); let h = altura(); if (S.mol.corte) h += (CIL.H - h) * S.mol.corte; if (S.ext > 0) h = 0; mol.ref.solo(h, !c || S.mol.rasa ? 'lisa' : c.n < 3 ? 'solta' : 'batida', c && !S.mol.rasa ? c.bat : null); if (c) sc.pinta(mol.mat, x.tom(c.w)); disco.visible = S.papel === 'prato'; mol.ref.folha.visible = S.papel === 'molde'; mol.ref.sobra(c && S.mol.rasa === 1 && !S.papel ? 1 - (S.mol.corte2 || 0) : 0); x.pesaG.show('balG');
     }
-    // quanto pôr: as duas primeiras miram um terço; a terceira completa a altura, com menos de 10 mm de sobra
+    // serve: com isto já se compacta; min: onde o despejo termina. Quanto pôr: as duas primeiras miram um terço; a terceira completa a altura, com menos de 10 mm de sobra
     function faixa() {
       const n = S.mol.cams.length, c = ultima(), k = c && !c.n ? n - 1 : n, w = S.solo.w, porCm = CS.rd(w, 1) * (1 + w) * AREA, ja = S.mol.cams.slice(0, k).reduce(function (a, q) { return a + q.h; }, 0), falta = CIL.H - ja;
-      return k < NORMA.camadas - 1 ? { min: 4.05 * porCm, alvo: 4.4 * porCm, max: 4.75 * porCm, teto: 5.1 * porCm } : { min: (falta + 0.18) * porCm, alvo: (falta + 0.5) * porCm, max: (falta + 0.85) * porCm, teto: (falta + 1.4) * porCm };
+      return k < NORMA.camadas - 1 ? { serve: 4.05 * porCm, min: 4.3 * porCm, alvo: 4.4 * porCm, max: 4.75 * porCm, teto: 5.1 * porCm } : { serve: (falta + 0.18) * porCm, min: (falta + 0.35) * porCm, alvo: (falta + 0.5) * porCm, max: (falta + 0.85) * porCm, teto: (falta + 1.4) * porCm };
     }
     function falta(c) { return Math.max(0, NORMA.golpes - c.n); }
     function pronto() { return S.mol.cams.length === NORMA.camadas && !falta(ultima()); }
     function montado() { return comColar() && S.porcas; }
     function podePor() {
       const c = ultima(), n = S.mol.cams.length; if (S.mol.rasa || pronto()) return { label: 'As três camadas já estão prontas' }; if (!montado()) return { label: 'Monte o conjunto antes', msg: 'Papel-filtro, molde, cilindro complementar e porcas antes do solo.' };
-      const no = x.soloPronto(); if (no) return no; if (!c) return null; if (!c.n) return c.m >= faixa().min ? { label: 'Compacte esta camada antes', msg: 'A camada já tem solo. Dê os ' + NORMA.golpes + ' golpes' + (noChao() ? '.' : ', no chão.') } : null;
+      const no = x.soloPronto(); if (no) return no; if (!c) return null; if (!c.n) return c.m >= faixa().serve ? { label: 'Compacte esta camada antes', msg: 'A camada já tem solo. Dê os ' + NORMA.golpes + ' golpes' + (noChao() ? '.' : ', no chão.') } : null;
       return falta(c) ? { label: 'Faltam ' + falta(c) + ' golpes', msg: 'Faltam ' + falta(c) + ' golpes na ' + n + 'ª camada.' } : null;
     }
     function porSolo(h) {
@@ -56,7 +56,7 @@
     } });
     function golpear(h) {
       const c = ultima(); if (!montado() || !c) return { label: 'Ponha a camada de solo antes', msg: !montado() ? 'Monte o conjunto na bancada antes.' : 'Ponha solo no molde com a concha antes.' };
-      if (!falta(c)) return { label: 'Esta camada já tem ' + NORMA.golpes + ' golpes' }; if (!c.n && c.m < faixa().min) return { label: 'Falta solo nesta camada', msg: 'Complete a camada com a concha antes de golpear.' };
+      if (!falta(c)) return { label: 'Esta camada já tem ' + NORMA.golpes + ' golpes' }; if (!c.n && c.m < faixa().serve) return { label: 'Falta solo nesta camada', msg: 'Complete a camada com a concha antes de golpear.' };
       if (!noChao()) return { label: 'Leve ao chão antes', msg: 'Compacte no chão, sobre a base de concreto: na bancada, parte da energia se perde.' };
       return { label: 'Compactar a camada', go: function () { const B = fundo(); bater.open({ tool: h, em: [B[0], B[1]], z: function () { return B[2] + altura(); }, cil: CIL, soq: sc.SOQ, n: NORMA.golpes, batidas: c.bat, peso: h.ref.peso, pe: h.pe, focus: { label: 'Compactar', eye: [B[0] + 5, B[1] + 56, 102], at: [B[0], B[1], 30] }, bateu: function () { c.n = c.bat.length; c.cob = CP.cobertura(c.bat, CIL.R, sc.SOQ.r, NORMA.golpes); assenta(c); mostraMolde(); } }); } };
     }
@@ -65,13 +65,13 @@
     function vazio() { return !S.mol.cams.length; }
     function porPapel(h) {   // com o molde na mão, o papel que ficou grudado sai aqui
       if (h) return h !== mol ? null : S.papel !== 'molde' ? { label: 'Ponha o papel no prato antes' } : { label: 'Tirar o papel-filtro e virar', go: tiraPapel };
-      if (S.papel) { hud.toast(S.papel === 'prato' ? 'O papel-filtro já está no prato. Encaixe o molde.' : 'O papel deste ponto está embaixo do molde.', 'info'); return null; } if (naBase() || noChao() || naMao(prato)) { hud.toast('Deixe o prato-base vazio na bancada antes.'); return null; }
+      if (S.papel) { hud.toast(S.papel === 'prato' ? (naBase() ? 'O papel-filtro deste ponto já está no prato, embaixo do molde.' : 'O papel-filtro já está no prato. Encaixe o molde.') : 'O papel deste ponto está embaixo do molde.', 'info'); return null; } if (naBase() || noChao() || naMao(prato)) { hud.toast('Deixe o prato-base vazio na bancada antes.'); return null; }
       const a = papel.g.position, b = prato.g.position, y = sc.BASE_H - 0.1, de = [a.x - b.x, a.y - b.y + 0.8, a.z - b.z]; S.papel = 'prato'; mostraMolde(); cb.sound('pano'); an.anim(0.5, function (u) { const e = an.sm(u); disco.position.set(de[0] * (1 - e), an.lerp(de[1], y, e) + 7 * Math.sin(Math.PI * e), de[2] * (1 - e)); }, function () { disco.position.set(0, y, 0); }); return null;
     }
     function tiraPapel() {
       // inclina o molde, a folha descola e vai para a pilha das usadas
-      const p0 = sc.posOf(mol), q0 = mol.g.quaternion.clone(), a = papel.anchor, em = [a[0] + 14, a[1] + 14, a[2] + 13], f = mol.ref.folha, i = Math.min(papel.usados.length - 1, S.usados), u1 = papel.usados[i]; cb.onFocus({ label: 'Tirar o papel-filtro', eye: [em[0] + 6, em[1] + 44, em[2] + 8], at: [em[0], em[1], em[2] + 2] }, 2);
-      an.seq([[0.45, function (u) { an.carry(mol, p0, q0, em, 0, 0, an.sm(u), 4); }], [0.35, function (u) { mol.g.rotation.set(-0.95 * an.sm(u), 0, 0); }], [0.45, function (u) { if (u > 0 && !f.userData.vai) { f.userData.vai = true; cb.sound('pano'); } f.position.set(0, -4 * an.sm(u), 0); f.rotation.x = 0.9 * an.sm(u); }], [0.3, function (u) { f.scale.setScalar(Math.max(0.02, 1 - u)); f.position.set(-6 * u, -4 - 5 * u, 0); }], [0.3, function (u) { u1.visible = true; mol.g.rotation.set(-0.95 * (1 - an.sm(u)), 0, 0); }]],
+      let ini = null, fim_ = null; const p0 = sc.posOf(mol), q0 = mol.g.quaternion.clone(), a = papel.anchor, em = [a[0] + 14, a[1] + 14, a[2] + 13], f = mol.ref.folha, i = Math.min(papel.usados.length - 1, S.usados), u1 = papel.usados[i]; cb.onFocus({ label: 'Tirar o papel-filtro', eye: [em[0] + 6, em[1] + 44, em[2] + 8], at: [em[0], em[1], em[2] + 2] }, 2);
+      an.seq([[0.45, function (u) { an.carry(mol, p0, q0, em, 0, 0, an.sm(u), 4); }], [0.35, function (u) { mol.g.rotation.set(-0.95 * an.sm(u), 0, 0); }], [0.45, function (u) { if (u > 0 && !f.userData.vai) { f.userData.vai = true; cb.sound('pano'); } f.position.set(0, -4 * an.sm(u), 0); f.rotation.x = 0.9 * an.sm(u); }], [0.55, function (u) { if (!u1.visible) { ini = u1.parent.worldToLocal(f.getWorldPosition(new sc.T.Vector3())); fim_ = u1.position.clone(); f.visible = false; u1.visible = true; } const e = an.sm(u); u1.position.lerpVectors(ini, fim_, e); u1.position.y += 3.5 * Math.sin(Math.PI * e); }], [0.3, function (u) { mol.g.rotation.set(-0.95 * (1 - an.sm(u)), 0, 0); }]],
         function () { f.userData.vai = false; f.scale.setScalar(1); f.position.set(0, 0, 0); f.rotation.x = 0; S.papel = null; S.usados++; cb.onReturn(mol, function () { mostraMolde(); vira(function () { hud.toast('Virado. Rase esta face também, com a régua.', 'ok'); }); }); });
     }
     // de ponta-cabeça, a face de baixo fica para cima. O molde gira em torno do meio dele

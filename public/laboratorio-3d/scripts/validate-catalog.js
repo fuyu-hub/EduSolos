@@ -60,7 +60,7 @@ const CORE_SCRIPTS = [
   'engine/capsulas.js',
   'engine/mistura.js',
   'engine/oven.js',
-  'engine/soil-plate.js',
+  'engine/maos.js',
   'engine/assay-shell.js',
   'scenes/labroom.layout.js',
   'engine/labroom.js',
@@ -69,6 +69,7 @@ const CORE_SCRIPTS = [
   'models/recipientes.js',
   'models/balancas.js',
   'models/termicos.js',
+  'models/mao.js',
   'models/ensaios-prep.js',
   'models/ensaios-car.js',
   'models/limites.js',
@@ -462,7 +463,7 @@ async function main() {
   });
   assert(amoFundoLathe && !amoFundoArc, 'amostragem/scene.js fundo ainda tem tag ou perdeu perfil canônico');
   const tatSc = sb.EduSolosTatScene({ T, kit: ctx.K, soils: sb.EduSolosSoil.list(['arenoso', 'siltoso', 'argiloso']) });
-  assert(!!(tatSc.ST.pia && tatSc.jet && tatSc.jet.name === 'jato_agua' && tatSc.IT.placa && tatSc.IT.pano && tatSc.IT.punhado && tatSc.ST.suporte), 'tatil/scene.js refs quebradas');
+  assert(!!(tatSc.ST.pia && tatSc.IT.placa && tatSc.IT.esp && tatSc.RASTRO.length === 3 && tatSc.CAPS.length === 3 && tatSc.IT.punhado && tatSc.ST.suporte), 'tatil/scene.js refs quebradas');
   const umiSc = sb.EduSolosUmiScene({ T, kit: ctx.K, soils: ctx.soils });
   assert(!!(umiSc.IT.bacia && umiSc.IT.rec && umiSc.IT.vidro && umiSc.IT.vidro.embM && umiSc.emb && umiSc.ST.amp), 'umidade/scene.js refs quebradas');
   // Verifica DROPS de tatil e umidade cobrindo os 450 cm da bancada real (LR.benches.frente) e profundidade completa

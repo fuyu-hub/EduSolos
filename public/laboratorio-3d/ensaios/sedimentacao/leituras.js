@@ -101,9 +101,6 @@
       if (!S.sed && pro.slot && pro.slot[0] === 'banho' && S.pro.vol >= 997 && !igualou()) o.push(['Até a temperatura igualar', 0.32 * Math.log(Math.abs(S.pro.T - NORMA.banho) / 0.25) + 0.01]);
       if (S.sed) { const i = proxima(), f = i < 0 ? 0 : TL[i] - t() - 1 / 3; if (i > 2 && f > 0.02) o.push(['Até 20 s antes da leitura de ' + hora(TL[i]), f / 60]); } return o;
     }
-    // o salto entre leituras se vê: a água clareia de cima para baixo
-    function lapse(dh) { if (!S.sed || dh < 0.03 || S.agita) return null; const p = sc.posOf(pro); return { secs: Math.min(3.4, 1.4 + dh * 0.25), focus: { label: 'Os grãos descem', eye: [p[0] + 16, p[1] + 62, p[2] + 38], at: [p[0], p[1], p[2] + 22] } }; }
-
     // ================================================= resultados
     function resultados() {
       const l = []; if (S.Mu == null) return { C: C, pts: l, Ms: null }; const Ms = S.Mu / (1 + SOIL.WH); let T = null;
@@ -115,6 +112,6 @@
       if (S.leit.some(function (r, i) { return r && i > 1 && r.T == null; })) issue('Faltou medir a temperatura em alguma leitura: a conta usou a anterior.');
       const mal = S.leit.filter(function (r) { return r && Math.abs(r.L - r.real) > 0.0011; }).length; if (mal) issue(mal + (mal === 1 ? ' leitura ficou' : ' leituras ficaram') + ' longe do topo do menisco.'); S.done = true; cb.onCad(); cb.onDone();
     }
-    return { t: t, hora: hora, relogio: relogio, proxima: proxima, pousou: pousou, mostraPro: mostraPro, podeAgitar: podeAgitar, agitaInicio: agitaInicio, agita: agita, agitaFim: agitaFim, poePro: poePro, guardaDensi: guardaDensi, mergulha: mergulha, mergulhar: mergulhar, tapPro: tapPro, faltaT: faltaT, medirT: medirT, advance: advance, igualou: igualou, rate: rate, timeSugs: timeSugs, lapse: lapse, resultados: resultados, leituraReal: leituraReal, tickLei: function () { crono(); if (S.sed) mostraPro(); }, resetLei: function () { ck = ''; ST.crono.k = null; } };
+    return { t: t, hora: hora, relogio: relogio, proxima: proxima, pousou: pousou, mostraPro: mostraPro, podeAgitar: podeAgitar, agitaInicio: agitaInicio, agita: agita, agitaFim: agitaFim, poePro: poePro, guardaDensi: guardaDensi, mergulha: mergulha, mergulhar: mergulhar, tapPro: tapPro, faltaT: faltaT, medirT: medirT, advance: advance, igualou: igualou, rate: rate, timeSugs: timeSugs, resultados: resultados, leituraReal: leituraReal, tickLei: function () { crono(); if (S.sed) mostraPro(); }, resetLei: function () { ck = ''; ST.crono.k = null; } };
   };
 })(this);

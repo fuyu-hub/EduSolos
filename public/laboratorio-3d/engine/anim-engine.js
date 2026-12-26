@@ -209,10 +209,10 @@
       const pourDur = o.dur || (isBowl ? 0.95 : (isScoop ? 0.65 : 0.65));
       const startTilt = isScoop ? 0.09 : (isBowl ? -0.26 : 0);
       const steps = [
-        [0.26, function (k) {
+        [0.2, function (k) {
           carry(h, p0, q0, [bx, by, bz], yaw, startTilt, sm(k), isBowl ? 8 : 6);
         }],
-        [0.28, function (k) {
+        [0.21, function (k) {
           const e = sm(k);
           h.g.rotation.set(0, yaw, lerp(startTilt, -A, e));
         }],
@@ -239,7 +239,7 @@
           hideStream();
         }]);
       }
-      steps.push([0.28, function (k) {
+      steps.push([0.2, function (k) {
         const e = sm(k);
         h.g.rotation.set(0, yaw, lerp(-A, 0, e));
         grains.forEach(function (g) { g.visible = false; });
@@ -264,10 +264,10 @@
         h.g.traverse(function (c) { if (c.name === 'concha_solo') soilMesh = c; });
       }
       seq([
-        [0.25, function (k) {
+        [0.2, function (k) {
           carry(h, p0, q0, [startX, startY, startZ], yaw, -0.44, sm(k), 6); // -25° ponta para baixo
         }],
-        [0.40, function (k) {
+        [0.32, function (k) {
           const e = sm(k);
           const dip = Math.sin(Math.PI * e);
           const adv = 7.5 * e;
@@ -282,7 +282,7 @@
             grainsFlow([startX + adv * cosY, startY - adv * sinY, startZ - 3], [top[0], top[1], top[2] - 2], o.lot, k);
           }
         }],
-        [0.28, function (k) {
+        [0.2, function (k) {
           const e = sm(k);
           setPos(h, startX + 7.5 * cosY, startY - 7.5 * sinY, startZ + 12 * e);
           h.g.rotation.set(0, yaw, lerp(0.18, 0.09, e));
@@ -315,7 +315,7 @@
           if (k > 0.5 && mid) { mid(); mid = null; }
           const from = lipW(h);
           if (streamHost) {
-            pourStream(from, a, k, { color: o.color || '#bce4ff', radius: 0.22, opacity: 0.62, arc: 2.4 });
+            pourStream(from, a, k, { color: o.color || '#bce4ff', radius: 0.26, opacity: 0.66, arc: 1.2 });
           } else {
             drops.forEach(function (d, i) {
               const u = (k * 2.2 + i / drops.length) % 1;

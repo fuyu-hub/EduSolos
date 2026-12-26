@@ -73,14 +73,14 @@
       f.heatT += dt;
       const stirring = S.stir === 'frig';
       if (stirring) f.idleStir = 0; else f.idleStir += dt;
-      it.c.mw *= Math.exp(-(stirring ? 0.14 : 0.06) * dt);
+      it.c.mw *= Math.exp(-(stirring ? 0.36 : 0.12) * dt);
       // sem mexer, o fundo esquenta demais; seco e ainda no fogo, as partículas começam a queimar
       if (f.idleStir > 6) f.queima += dt * 0.0006;
       const dry = it.c.mw / Math.max(1e-6, it.c.mw0) < 0.005;
       if (dry) {
         f.dryT = (f.dryT || 0) + dt;
-        if (f.dryT > 5) f.queima += dt * 0.0004;
-        if (!f.warnDry) { f.warnDry = true; hud.toast('A amostra já está seca. Apague o fogo para não queimar as partículas.'); }
+        if (f.dryT > (f.dry.length ? 9 : 5)) f.queima += dt * 0.0004;
+        if (!f.warnDry && !f.dry.length) { f.warnDry = true; hud.toast('A amostra já está seca. Apague o fogo para não queimar as partículas.'); }
       }
       f.queima = Math.min(0.03, f.queima);
       it.c.ex = it.c.md * f.queima;
@@ -147,6 +147,8 @@
     function frigGauge() {
       const f = S.frig, c = IT.frig.c, u = c.mw / Math.max(1e-6, c.mw0), seco = u <= 0.015;
       if (!(S.fog.lit && IT.frig.on === 'fog')) return { t: IT.frig.on === 'fog' ? 'Fogareiro apagado' : 'Fora do fogo', label: 'Assim o solo não seca', k: 0, z: '' };
+      // já pesada seca: este fogo é só para conferir se a massa muda
+      if (f.dry.length) { const q = f.heatT - f.hw, ok = q >= 3; return { t: ok ? 'Aqueceu mais um pouco' : 'Aquecendo de novo', label: ok ? 'Apague o fogo e pese outra vez' : 'Mexa, para conferir se a massa fica constante', k: Math.min(1, q / 3), z: f.dryT > 9 ? 'alto' : ok ? 'ok' : '' }; }
       const g = { t: u > 0.5 ? 'Solo úmido' : u > 0.12 ? 'Secando' : seco ? 'Parece seco' : 'Quase seco', label: seco ? (f.glassOk ? 'Apague o fogo e pese' : 'Confira com o vidro') : S.stir === 'frig' ? 'Mexendo' : 'Segure na espátula para mexer', k: 1 - u, z: seco ? 'ok' : '' };
       if (f.idleStir > 4 && !seco) { g.z = 'alto'; g.label = 'Mexa: o fundo está esquentando demais'; }
       if (f.dryT > 5) { g.z = 'alto'; g.label = 'Apague o fogo para não queimar os grãos'; }

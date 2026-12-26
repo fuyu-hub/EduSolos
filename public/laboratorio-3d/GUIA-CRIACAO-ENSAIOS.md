@@ -19,7 +19,7 @@ O exemplo da seção 3 é um ensaio inteiro e funciona se for copiado como está
 | :--- | :--- |
 | `engine/assay-shell.js` | A casca: mão, mira, rótulo, holograma, gestos, vistas de perto, teclado, relógio, café, reinício e resultado |
 | `engine/systems.js` | Sistemas prontos para regras e cenas (seção 7) |
-| `engine/soil-plate.js` | Solo e água simulados numa malha |
+| `engine/maos.js` | As mãos: qual pose, presa a quê e em que ponto toca |
 | `engine/assay-runner.js` | Relógio, seta-guia, holograma e ciclo de vida |
 | `engine/hud.js`, `hud.css` | Tudo o que aparece na tela |
 | `engine/anim-engine.js` | Animações |
@@ -274,7 +274,6 @@ Não conhecem mouse nem DOM. Recebem a cena (`sc`), as animações (`an`), os av
 | `peek(alvo, peça)` | Mostrador só de olhar uma peça |
 | `readings()` | Textos das balanças, para a leitura ampliada |
 | `rate(ritmo)` | Horas de ensaio por segundo. O normal é 0,02 (72 vezes o real) |
-| `lapse(horas)` | `{ secs, focus }` para o salto de tempo ser visto acontecer |
 | `cadAction(ação, valores)` | Responde a `data-cad="ação:valor"` do caderno |
 | `boardSteps()` | Etapas para o quadro branco, se forem mais de 6 |
 
@@ -336,7 +335,9 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Solo que aparece mesmo quando é pouco | `soilView` |
 | Concha que guarda o que sobra | `CONCHA` (250 g) e `scoopLoad` |
 | Decantação por tamanho de grão | `column` |
-| Solo e água numa placa | `EduSolosSoilPlate` |
+| Lavar uma peça no tanque da sala | `SYS.tanque` (cena) e `SYS.enxague` (sessão) |
+| Mão da pessoa, com poses (só no LP do ensaio 5) | `EduSolosMaos` (modelo em `models/mao.js`) |
+| Dois métodos abertos ao mesmo tempo: a dica segue o último mexido | `SYS.metodos` |
 | Mostrador com a barrinha de quanto falta | `dose(valor, min, max, texto, rótulo)` |
 | Dica e seta juntas | `guide(IT, next)` |
 | Peças que encaixam umas sobre as outras e andam juntas | `pilha` |
@@ -376,7 +377,8 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 - Vista que prende a câmera cansa. Use para menisco, placa e leitura; para o resto, a pessoa se aproxima andando.
 
 **Tempo**
-- Se vale a pena ver, mostre (`lapse`). Se não, escureça e diga quanto passou.
+- Só se dosa segurando o clique quando a quantidade entra na conta ou é o que se aprende. No resto, um clique e a animação bastam.
+- Avançar o tempo é sempre um salto: a tela escurece e diz quanto passou. Nada de acelerar à vista.
 - Nada seca com a porta aberta, e a dica lembra de fechar.
 
 **Dica e seta**
@@ -470,7 +472,7 @@ O alvo é notebook com vídeo integrado e 8 GB. Medidas de dezembro de 2026, por
 - Muitas peças iguais: `InstancedMesh`, como em `recipientes.graos`.
 - Não use `MeshPhysicalMaterial`: a compilação trava em vídeo integrado.
 - Texturas e materiais compartilhados têm `userData.shared` e não podem ser descartados.
-- Simulação própria para sozinha quando ninguém mexe, como a placa do ensaio 2.
+- Simulação própria para sozinha quando ninguém mexe, como as partículas.
 
 ## 15. Conferir antes de entregar
 
@@ -521,6 +523,7 @@ Cada aparelho tem um modelo só, o mais refinado que houver, e ele vale para tod
 
 | Aparelho | Modelo |
 | :--- | :--- |
+| Mão | `models/mao.js`, uma malha com ossos; pose nova entra em `POSES` |
 | Bandejas, cubas e a bandeja de cápsulas | `REC.chapa` e `REC.alca`, em `models/recipientes.js`; com solo em relevo, `CO.bandeja` |
 | Cápsula de alumínio | `REC.capsulaNumerada`; sem número, `REC.capsula` (o mesmo perfil) |
 | Provetas de até 250 cm³ | `SED.corpoProveta`; pronta, `SED.proveta250`. `traco(v)` põe o traço vermelho onde o ensaio pede |

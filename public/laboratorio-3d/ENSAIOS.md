@@ -88,25 +88,25 @@ As datas vêm de catálogos de venda (Target e normas.com.br), consultados em 23
 
 **Objetivo.** Descobrir qual das amostras A, B e C é arenosa, siltosa e argilosa. A ordem é sorteada.
 
-**Trechos:** Amostras e torrões; Placa e pia; Provetas.
+**Trechos:** Amostras e torrões; Cápsulas e placa; Provetas; Tanque de lavagem.
 
 **Testes, em cada amostra**
 1. Cor e aspecto: pegar um punhado.
 2. Tato: esfregar, com vista ampliada. Mesmo pouco já vale.
-3. Plasticidade e dilatância: pôr solo na placa, molhar, amassar com a espátula, sacudir e lavar na pia.
-4. Resistência a seco: apertar um torrão.
+3. Resistência a seco: apertar um torrão entre os dedos. Na areia, uma pitada de grãos que escorre.
+4. Plasticidade e lavagem: molhar o solo da cápsula com a pisseta (um clique), mexer com a espátula e deixar um rastro na faixa da placa. Com os três rastros, levar a placa ao tanque: a areia e o silte saem, e da argila fica um filme. A dilatância saiu: quase não se vê no virtual.
 5. Sedimentação: pôr solo na proveta, agitar e esperar.
 
 | Teste | Areia | Silte | Argila |
 | :--- | :--- | :--- | :--- |
-| Placa | A água entra logo | Aflora ao sacudir | Fica por cima, turva |
-| Lavar | Sai toda | Deixa resíduo leve | Só sai com o pano |
+| Rastro | Grãos soltos, falhado | Fosco, racha | Contínuo e brilhante |
+| Lavar | Sai toda | Sai, mais devagar | Fica um filme |
 | Torrão | Não forma | Quebra fácil | Resiste |
 | Proveta | Clareia em segundos | Em minutos | Fica turva por horas |
 
 **Mecânicas próprias**
-- **Placa simulada** (`engine/soil-plate.js`): 39 × 39 pontos com altura de solo, água nos poros, água livre, turbidez e quanto foi amassado. A água se conserva.
-- **Provetas** (`EduSolosSystems.column`): cada tamanho de grão cai na sua velocidade. O relógio anda devagar enquanto decanta, e saltos de até 12 h são vistos acontecer.
+- **Rastro** (`REC.rastro`): uma malha por amostra, com espessura, falhas e brilho conforme o solo, que vai sumindo na lavagem.
+- **Provetas** (`EduSolosSystems.column`): cada tamanho de grão cai na sua velocidade. O relógio anda devagar enquanto decanta; avançar o tempo pula direto.
 
 **Fim.** Classificar no caderno. Com menos de três testes numa amostra, a entrega é aceita e vira ponto a rever.
 

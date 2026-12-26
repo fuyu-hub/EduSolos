@@ -39,7 +39,7 @@
     const msG = grp(root3, 368, 46, Z), bor = MT.lamShared ? MT.lamShared('#2f3a42') : MT.lam('#2f3a42'); P.cyl(msG, 0, 0, 0, 7.4, 0.35, bor, 44); const anel = new T.Mesh(new T.RingGeometry(5.5, 5.9, 48).rotateX(-Math.PI / 2), MT.lam('#d9b24a')); anel.position.y = 0.37; msG.add(anel);
     station('mesa', msG, [[368, 46, Z + 0.4]], { name: 'Lugar das primeiras leituras', accepts: ['proveta1000'], anchor: [368, 46, Z + 1], info: 'Depois de agitar, a proveta fica parada aqui nos primeiros 2 min.' });
     const suG = grp(root3, 398, 40, Z); SED.suporteTermo(d, suG); station('suporte', suG, [[398.4, 40, Z + 1.05]], { name: 'Suporte do termômetro', anchor: [398, 40, Z + 14] });
-    const tmG = grp(root3, 398.4, 40, Z + 1.05); K.termometro(tmG, 0, 0, 0).quaternion.identity(); item('termo', 'termometro', tmG, { name: 'Termômetro', lip: 1.2, hw: 1, home0: [398.4, 40, Z + 1.05] });
+    const tmG = grp(root3, 398.4, 40, Z + 1.05); K.termometro(tmG, 0, 0, 0).quaternion.identity(); item('termo', 'termometro', tmG, { name: 'Termômetro', lip: 1.2, hw: 1, deita: 0.55, home0: [398.4, 40, Z + 1.05] });
     const crG = grp(root3, 420, 56, Z), cr = MT.lcdTex({ w: 200, h: 124, digits: 4, unit: '' }); REC.cronometro({ T: T, M: M, display: function (g) { const m = new T.Mesh(new T.PlaneGeometry(5.1, 3.2), new T.MeshBasicMaterial({ map: cr, toneMapped: false })); m.position.set(0, 4.8, 1.62); g.add(m); } }, crG); station('crono', crG, [], { name: 'Cronômetro', anchor: [420, 56, Z + 9], info: 'Conta desde que a proveta parou de ser agitada.', tex: cr });
 
     const grM = soilM(), grains = SYS.soilGrains(L, 14, 0.36, grM);

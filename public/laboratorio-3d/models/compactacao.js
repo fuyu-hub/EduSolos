@@ -95,8 +95,8 @@
   }
   CO.extrator = function (d, g, c) {
     const T = d.T, az = d.MT.phoShared('#1d5a96', 70), pr = d.MT.stdShared({ color: '#2a2d30', roughness: 0.5, metalness: 0.4 }), ouro = d.MT.stdShared({ color: '#8f7434', roughness: 0.42, metalness: 0.6 }), prata = d.MT.stdShared({ color: '#a9b0b4', roughness: 0.36, metalness: 0.65 }), TO = XT.topo, YA = XT.anel, X = XT.tir, RD = c.R - 0.12;
-    // chapa de base, com furos, e a cantoneira que segura o tranco da alavanca
-    bloco(T, g, 24, 1, 18, 0.5, az, 0, 0, 0); [[-10.6, -7.6], [10.6, -7.6], [-10.6, 7.6], [10.6, 7.6]].forEach(function (p) { const f = cil(T, g, 0.42, 0.04, pr, p[0], 1, p[1], 16); f.castShadow = false; }); bloco(T, g, 4.4, 0.5, 21, 0.15, az, 9.4, 0, 17.5); bloco(T, g, 0.5, 3.4, 21, 0.12, az, 11.6, 0, 17.5); solda(T, g, az, 9.4, 1, 9.05, 3.6, 'x');
+    // chapa de base, com furos
+    bloco(T, g, 24, 1, 18, 0.5, az, 0, 0, 0); [[-10.6, -7.6], [10.6, -7.6], [-10.6, 7.6], [10.6, 7.6]].forEach(function (p) { const f = cil(T, g, 0.42, 0.04, pr, p[0], 1, p[1], 16); f.castShadow = false; });
     // montantes e anel
     [-1, 1].forEach(function (s) { bloco(T, g, 2, YA - 2.1, 3, 0.45, az, s * 8.9, 0.95, 0); solda(T, g, az, s * 8.9, 1.1, 1.6, 2, 'x'); solda(T, g, az, s * 8.9, YA - 1.3, 1.6, 2, 'x'); });
     mesh(T, g, anelRasgado(T, 12.3, 8.1, 10.3, 1.7, 1.2, 0.12), az, 0, YA - 1.2, 0);

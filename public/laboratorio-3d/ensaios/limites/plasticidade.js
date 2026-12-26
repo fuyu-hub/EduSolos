@@ -4,14 +4,17 @@
   'use strict';
   root.EduSolosLimPlasticidade = function (x) {
     const { sc, an, hud, cb, S, IT, ST, SYS, SOIL, LL, LP, WH, num, regrab, aviso } = x;
-    const D0 = 1.9, FIM = 0.3, b = IT.bola;
-    const rola = SYS.surface({ T: sc.T, an: an, sc: sc, sound: cb.sound, toast: aviso, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: function () { regrab(b); } });
+    const D0 = 1.9, FIM = 0.3, b = IT.bola, MA = sc.maos;
+    // na mão, a bolinha ou os pedaços ficam na palma; na placa, os dedos esticados rolam por cima, deixando ver uma ponta
+    function naPalma() { MA.usa('d', { pai: b.g, em: [0, 0.1, 0], toca: 'palma', rot: [0, 0.25, 0], pose: 'concha' }); }
+    function rolando(on) { if (!on || !b.st || b.st.quebrou) { if (MA.ativa('d')) MA.move('d', [2.6, 2.6, 0]); MA.some('d'); return; } MA.usa('d', { pai: b.g, em: [2.6, b.st.d * 1.3 + 0.2, 0], toca: [0, 0.95, -6.6], rot: [-0.24, 0.12, Math.PI], pose: 'plana', ritmo: 14 }); }
+    const rola = SYS.surface({ T: sc.T, an: an, sc: sc, sound: cb.sound, toast: aviso, onFocus: cb.onFocus, onGauge: cb.onGauge, onEnd: function () { if (b.st && b.st.quebrou) b.r.junta(); naPalma(); regrab(b); } });
     let espera = 0;
 
-    function pinta() { if (b.st) sc.pinta(b.mat, (b.st.w - WH) / (LL * 1.08 - WH)); }
+    function pinta() { if (b.st) sc.pinta(b.mat, x.cor(b.st.w, 'LP')); }
     function semPasta() {
       const p = S.porc.LP, r = x.w('LP') / LP;
-      return x.vazia('LP') ? 'A cápsula do LP está vazia. Ponha solo seco com a concha.' : p.primeira || !p.mexido ? (p.posta > 0 ? 'Misture a pasta do LP com a espátula antes.' : 'O solo do LP está seco. Junte água com a pisseta.') : r < 1.02 ? 'Seca demais: a bolinha se desfaz na mão. Junte água e misture.' : r > 1.3 ? 'Mole demais: gruda na mão. Clique na lixeira para descartar.' : null;
+      return x.vazia('LP') ? 'A cápsula do LP está vazia. Ponha solo seco com a concha.' : p.primeira || !p.mexido ? (p.posta > 0 ? 'Misture a pasta do LP com a espátula antes.' : 'O solo do LP está seco. Junte água com a pisseta.') : r < 1 ? 'Seca demais: a bolinha se desfaz na mão. Junte água e misture.' : r > 1.3 ? 'Mole demais: gruda na mão. Clique na lixeira para descartar.' : null;
     }
     // o que se vê na pasta, do mole ao limite: [texto, trinca de 0 a 1]
     function aspecto(s) {
@@ -25,10 +28,10 @@
       const a = ST.porcP.anchor, p = S.porc.LP;
       b.st = { w: x.w('LP'), d: D0, quebrou: false, cedo: false, voltas: 0, limite: LP * (1.03 + (S.rnd() * 2 - 1) * 0.012) }; 
       const ms = 10 / (1 + b.st.w); p.mw *= (p.ms - ms) / p.ms; p.ms -= ms; x.mostraPorc('LP');
-      b.r.set(D0, 0); pinta(); b.name = 'Bolinha de solo'; b.g.position.set(a[0], a[2] + 3, a[1]); b.g.rotation.set(0, 0, 0); b.g.visible = true;
+      b.r.set(D0, 0); pinta(); b.name = 'Bolinha de solo'; b.g.position.set(a[0], a[2] + 3, a[1]); b.g.rotation.set(0, 0, 0); b.g.visible = true; naPalma();
       return b;
     }
-    function some() { b.st = null; b.g.visible = false; sc.setPos(b, 0, 0, -400); }
+    function some() { MA.some('d', true); b.st = null; b.g.visible = false; sc.setPos(b, 0, 0, -400); }
     function devolveBola(done) {
       const a = ST.porcP.anchor, p0 = sc.posOf(b), p = S.porc.LP;
       an.anim(0.32, function (u) { const e = an.sm(u); sc.setPos(b, an.lerp(p0[0], a[0], e), an.lerp(p0[1], a[1], e), an.lerp(p0[2], a[2], e) + 5 * Math.sin(Math.PI * u)); }, function () {
@@ -41,7 +44,7 @@
         let zf = 0, xf = 0;
         rola.open({ tool: b, center: C, R: 10, height: function () { return 0; }, snd: 'rub', sndA: 'rolinho',
           focus: { label: 'Segure o clique e mova para a frente e para trás', eye: [C[0] + 2, C[1] + 26, C[2] + 36], at: [C[0], C[1] - 1, C[2]] },
-          pose: function (h, p, on) { if (on) { zf = p[1] - C[1]; xf = (p[0] - C[0]) * 0.25; } h.g.position.set(C[0] + xf, C[2], C[1] + zf); },
+          pose: function (h, p, on) { if (on) { zf = p[1] - C[1]; xf = (p[0] - C[0]) * 0.25; } h.g.position.set(C[0] + xf, C[2], C[1] + zf); rolando(on); },
           onHold: function (on) {
             if (on || !b.st || s.quebrou || s.d > FIM + 0.01) return;
             // chegou a 3 mm inteiro: amassa e volta a ser bolinha
@@ -66,12 +69,13 @@
       } };
     }
     function tick(dt) {
+      MA.tick(dt);
       if (!b.st || !b.st.quebrou || espera <= 0) return;
       espera -= dt; if (espera > 0) return;
       rola.close();
       if (b.st.cedo) hud.toast('Quebrou antes de 3 mm: solo seco demais. Devolva à cápsula, junte água e espatule por 3 min.'); else hud.toast('Quebrou com 3 mm. Ponha os pedaços numa cápsula, logo.', 'ok');
     }
-    function reset() { espera = 0; b.st = null; b.g.visible = false; }
+    function reset() { espera = 0; MA.reset(); b.st = null; b.g.visible = false; }
     return { rola: rola, pegaBola: pegaBola, someBola: some, devolveBola: devolveBola, rolar: rolar, semPasta: semPasta, tickPla: tick, resetPla: reset };
   };
 })(this);
