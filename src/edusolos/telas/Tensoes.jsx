@@ -746,15 +746,19 @@ class TensoesBase extends Component {
                     ) : null}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '2px solid var(--ln)', paddingTop: '16px' }}>
                       <h3 style={{ margin: '0', fontSize: '19px', fontWeight: '700' }}>Água e sobrecarga</h3>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', alignItems: 'start', gap: '14px 16px' }}>
+                      <div className="tn-agua" style={{ display: 'grid', alignItems: 'start', gap: '14px 16px' }}>
                         {(tela.camposA || []).map((c, i) => (
                           <div key={i} style={{ minWidth: '0' }}>
                             <label
                               htmlFor={c.id}
                               style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px', minHeight: '40px' }}
                             >
-                              {c.n}
-                              <Dica nome={c.n} />
+                              {/* a última palavra anda junto com a dica, para o "?" não ficar sozinho na linha de baixo */}
+                              {c.n.slice(0, c.n.lastIndexOf(' ') + 1)}
+                              <span style={{ whiteSpace: 'nowrap' }}>
+                                {c.n.slice(c.n.lastIndexOf(' ') + 1)}
+                                <Dica nome={c.n} />
+                              </span>
                             </label>
                             <span style={{ position: 'relative', display: 'block' }}>
                               <input

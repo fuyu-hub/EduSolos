@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ampliavel } from '../componentes/Ampliavel.jsx';
 import { Foto, Ilustracao, Video } from '../componentes/Ilustracao.jsx';
+import { abasDe } from '../logica/abaCurta.js';
 import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
 import { FOTOS } from '../logica/aprenderFotos.js';
 import { ROTAS } from '../rotas.js';
@@ -251,12 +252,18 @@ function Bloco({ b }) {
   return <Figura {...b.figura} />;
 }
 
+/** Cada foto ganha o rótulo curto da aba, tirado do nome que aparece nela. */
+const comAbas = (fotos) => {
+  const abas = abasDe(fotos.map((f) => FOTOS[f.espaco.id]?.titulo ?? f.nome));
+  return fotos.map((f, i) => ({ ...f, aba: abas[i] }));
+};
+
 /** Fotos de campo de uma seção, logo depois do texto dela. */
 function NaObra({ fotos }) {
   if (!fotos.length) return null;
   return (
     <div className="tp-obra">
-      <Figura selo="Fotos" titulo="No campo e na obra" itens={fotos.map((f, i) => ({ aba: 'Foto ' + (i + 1), nome: f.nome, espaco: f.espaco }))} />
+      <Figura selo="Fotos" titulo="No campo e na obra" itens={comAbas(fotos).map((f) => ({ aba: f.aba, nome: f.nome, espaco: f.espaco }))} />
     </div>
   );
 }
@@ -356,6 +363,36 @@ function Pagina({ t, parte }) {
     ['referencias', 'Referências'],
   ];
 
+  // seção em leitura, destacada no sumário: a última cujo título já passou do terço de cima da tela
+  const [ativa, setAtiva] = useState(sumario[0][0]);
+  const ids = sumario.map(([id]) => id).join(' ');
+  useEffect(() => {
+    let quadro = 0;
+    const lista = ids.split(' ');
+    const mede = () => {
+      quadro = 0;
+      const linha = window.innerHeight * 0.3;
+      let atual = lista[0];
+      for (const id of lista) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= linha) atual = id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) atual = lista[lista.length - 1];
+      setAtiva(atual);
+    };
+    const agenda = () => {
+      if (!quadro) quadro = requestAnimationFrame(mede);
+    };
+    mede();
+    window.addEventListener('scroll', agenda, { passive: true });
+    window.addEventListener('resize', agenda);
+    return () => {
+      window.removeEventListener('scroll', agenda);
+      window.removeEventListener('resize', agenda);
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, [ids]);
+
   return (
     <main className="topico">
       <div className="tp-in">
@@ -377,7 +414,7 @@ function Pagina({ t, parte }) {
             <h2>Nesta página</h2>
             <nav>
               {sumario.map(([id, nome]) => (
-                <a key={id} href={'#' + id}>
+                <a key={id} href={'#' + id} aria-current={ativa === id ? 'location' : undefined}>
                   {nome}
                 </a>
               ))}
@@ -400,7 +437,7 @@ function Pagina({ t, parte }) {
                 <Figura
                   selo="Fotos"
                   titulo="No campo e na obra"
-                  itens={soltas.map((f, i) => ({ aba: 'Foto ' + (i + 1), nome: f.nome, legenda: 'Seção: ' + f.secao, espaco: f.espaco }))}
+                  itens={comAbas(soltas).map((f) => ({ aba: f.aba, nome: f.nome, legenda: 'Seção: ' + f.secao, espaco: f.espaco }))}
                 />
               </Secao>
             ) : null}

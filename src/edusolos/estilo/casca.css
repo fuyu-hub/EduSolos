@@ -243,7 +243,10 @@
   color: var(--tx);
   white-space: nowrap;
 }
-.edusolos-app .bto-marca span {
+.edusolos-app .bto-logo {
+  display: inline-flex;
+}
+.edusolos-app .bto-marca > span:not(.bto-logo) {
   color: var(--lk);
 }
 .edusolos-app .bto-bar .bto {
@@ -274,6 +277,10 @@
   .edusolos-app .bto-marca.vis {
     visibility: visible;
     pointer-events: auto;
+  }
+  /* com a barra recolhida o logo já está nela; no topo fica só o nome */
+  .edusolos-app .bto-logo {
+    display: none;
   }
   /* escondida, a marca não pode segurar espaço: entre 901 e 1000 px ela empurrava os links para fora */
   .edusolos-app .bto-marca:not(.vis) {
