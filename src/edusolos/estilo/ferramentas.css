@@ -848,3 +848,11 @@
     top: 16px;
   }
 }
+
+/* gráficos de linha em cartão largo: números e rótulos dos eixos de 14 para 16 px,
+   no tamanho dos da carta de plasticidade; no celular ficam nos 14 px */
+@container (min-width: 520px) {
+  .edusolos-app .gx > span[style*='font-size: 14px'] {
+    font-size: 16px !important;
+  }
+}

@@ -228,6 +228,21 @@ function Bloco({ b }) {
   return <Figura {...b.figura} />;
 }
 
+/** Fotos de campo de uma seção, logo depois do texto dela. */
+function NaObra({ fotos }) {
+  if (!fotos.length) return null;
+  return (
+    <div className="tp-obra">
+      <p className="tp-obra-t">Na obra</p>
+      <div className="tp-grade">
+        {fotos.map((f) => (
+          <Item key={f.espaco.id} nome={f.nome} espaco={f.espaco} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Secao({ id, titulo, children }) {
   return (
     <section id={id} aria-labelledby={'h-' + id} className="tp-sec">
@@ -312,9 +327,12 @@ function Pagina({ t, parte }) {
     else window.scrollTo(0, 0);
   }, []);
 
+  // cada foto de campo entra no fim da seção que ela ilustra; só as sem seção ficam num bloco à parte
+  const daSecao = (f) => t.secoes.find((s) => f.secao.split(', ').includes(s.titulo));
+  const soltas = t.fotos.filter((f) => !daSecao(f));
   const sumario = [
     ...t.secoes.map((s) => [s.id, s.titulo]),
-    ['na-obra', 'Na obra'],
+    ...(soltas.length ? [['na-obra', 'Na obra']] : []),
     ['teste', 'Teste rápido'],
     ['siga', 'Siga em frente'],
     ['referencias', 'Referências'],
@@ -354,17 +372,20 @@ function Pagina({ t, parte }) {
                 {s.blocos.map((b, i) => (
                   <Bloco key={i} b={b} />
                 ))}
+                <NaObra fotos={t.fotos.filter((f) => daSecao(f) === s)} />
               </Secao>
             ))}
 
-            <Secao id="na-obra" titulo="Na obra">
-              <p className="tp-intro">Fotos de campo e de obra.</p>
-              <div className="tp-grade">
-                {t.fotos.map((f) => (
-                  <Item key={f.espaco.id} nome={f.nome} legenda={'Seção: ' + f.secao} espaco={f.espaco} />
-                ))}
-              </div>
-            </Secao>
+            {soltas.length ? (
+              <Secao id="na-obra" titulo="Na obra">
+                <p className="tp-intro">Fotos de campo e de obra.</p>
+                <div className="tp-grade">
+                  {soltas.map((f) => (
+                    <Item key={f.espaco.id} nome={f.nome} legenda={'Seção: ' + f.secao} espaco={f.espaco} />
+                  ))}
+                </div>
+              </Secao>
+            ) : null}
 
             <Teste perguntas={t.teste} />
 

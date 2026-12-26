@@ -137,6 +137,27 @@
   color: var(--tx2);
   white-space: nowrap;
 }
+/* título de parte que abre e fecha, só na gaveta do celular */
+.edusolos-app .sb .tt-acc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.edusolos-app .sb .tt-acc:hover { background: color-mix(in srgb, var(--tx) 8%, transparent); }
+.edusolos-app .sb .tt-acc svg { flex: none; transition: rotate 0.2s; }
+.edusolos-app .sb .tt-acc[aria-expanded='true'] { color: var(--tx); }
+.edusolos-app .sb .tt-acc[aria-expanded='true'] svg { rotate: 180deg; }
 .edusolos-app .sb .pl {
   display: flex;
   align-items: center;
