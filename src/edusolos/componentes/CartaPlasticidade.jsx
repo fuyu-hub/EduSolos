@@ -152,15 +152,6 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
   const py = temPt ? Y(ip) : 0;
   const zona = zonaPlasticidade(ll, ip, np);
   const textoPt = temPt ? `LL ${fm(ll, 0)}% · IP ${fm(ip, 0)}%` + (zona ? ` (${zona.split(' ')[0]})` : '') : '';
-  const dirEsq = px > ml + pw * 0.62;
-  const cima = py < mt + 44;
-  // etiqueta do ponto: largura pelo texto, sempre dentro do desenho
-  const fsPt = estreito ? 14 : 13.5;
-  const bw = Math.round(textoPt.length * fsPt * 0.56 + 20);
-  const bx = Math.max(4, Math.min(W - bw - 4, dirEsq ? px - 12 - bw : px + 12));
-  const cobre = bx < px + 10 && bx + bw > px - 10;
-  const by = cima ? py + 22 : py - 12 - sobe - (cobre ? 14 : 0);
-
   // Ângulo da Linha A em pixels para alinhar o rótulo "Linha A"
   const ax1 = X(LL_IP4_A);
   const ay1 = Y(4);
@@ -169,6 +160,43 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
   const angA = (Math.atan2(ay2 - ay1, ax2 - ax1) * 180) / Math.PI;
   const midAx = X(Math.min(76, (50 + Math.min(xMax, llTopoA)) / 2));
   const midAy = Y(ipA(Math.min(76, (50 + Math.min(xMax, llTopoA)) / 2)));
+
+  // etiqueta do ponto: largura pelo texto, sempre dentro do desenho e longe dos nomes das regiões
+  const fsPt = estreito ? 14 : 13.5;
+  const bw = Math.round(textoPt.length * fsPt * 0.56 + 20);
+  const fsCL = estreito ? 20 : 22,
+    yCH = estreito ? Math.min(yMax - 6, 54) : Math.min(yMax - 8, 46),
+    xCH = estreito ? 61 : 60,
+    xMHo = Math.min(77, 50 + (xMax - 50) * 0.54);
+  const caixaTx = (x, y, t, fs) => {
+    const w = t.length * fs * 0.62 + 8;
+    return [x - w / 2, y - fs * 0.7, x + w / 2, y + fs * 0.7];
+  };
+  const nomes = [
+    caixaTx(X(31), Y(24), 'CL', fsCL),
+    caixaTx(X(xCH), Y(yCH), 'CH', fsCL),
+    caixaTx(X(37), Y(8), 'ML ou OL', estreito ? 14 : 15),
+    caixaTx(X(xMHo), Y(18), 'MH ou OH', estreito ? 15 : 17),
+    caixaTx(X(13.5), Y(5.5), 'CL-ML', 13),
+    [midAx - 34, midAy - 32, midAx + 34, midAy + 12],
+  ];
+  const dirEsq = px > ml + pw * 0.62;
+  const opcoes = [
+    [dirEsq ? px - 12 - bw : px + 12, py - 12 - sobe],
+    [dirEsq ? px + 12 : px - 12 - bw, py - 12 - sobe],
+    [px - bw / 2, py - 26 - sobe],
+    [dirEsq ? px - 12 - bw : px + 12, py + 26],
+    [dirEsq ? px + 12 : px - 12 - bw, py + 26],
+    [px - bw / 2, py + 34],
+    [dirEsq ? px - 12 - bw : px + 12, py - 44],
+    [px - bw / 2, py - 52],
+  ].map(([x, y]) => [Math.max(4, Math.min(W - bw - 4, x)), Math.max(mt + 17, Math.min(mt + ph - 15, y))]);
+  const bateEm = ([x, y]) => {
+    const r = [x, y - 15, x + bw, y + 13];
+    const toca = (q) => r[0] < q[2] && q[0] < r[2] && r[1] < q[3] && q[1] < r[3];
+    return nomes.some(toca) || toca([px - 10, py - 10, px + 10, py + 10]);
+  };
+  const [bx, by] = opcoes.find((o) => !bateEm(o)) || opcoes[0];
 
   const alt = temPt
     ? `Carta de plasticidade de Casagrande com o ponto em LL ${fm(ll, 0)}% e IP ${fm(ip, 0)}% na zona ${zona}.`
@@ -219,14 +247,14 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
           <text x={X(31)} y={Y(24)} fontSize={estreito ? 20 : 22}>
             CL
           </text>
-          {/* CH no começo da região (LL 60), longe do rótulo da Linha A, que fica perto de LL 76 */}
-          <text x={X(60)} y={Y(Math.min(yMax - 8, 46))} fontSize={estreito ? 20 : 22}>
+          {/* CH no começo da região, longe do rótulo da Linha A, que fica perto de LL 76; no estreito, mais acima */}
+          <text x={X(xCH)} y={Y(yCH)} fontSize={estreito ? 20 : 22}>
             CH
           </text>
           <text x={X(37)} y={Y(8)} fontSize={estreito ? 14 : 15}>
             ML ou OL
           </text>
-          <text x={X(Math.min(77, 50 + (xMax - 50) * 0.54))} y={Y(18)} fontSize={estreito ? 15 : 17}>
+          <text x={X(xMHo)} y={Y(18)} fontSize={estreito ? 15 : 17}>
             MH ou OH
           </text>
           <text x={X(13.5)} y={Y(5.5)} fontSize="13">

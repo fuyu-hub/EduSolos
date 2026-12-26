@@ -1233,7 +1233,7 @@ class GranulometriaBase extends Component {
                       ))}
                     </nav>
                     {tela.ePen ? (
-                      <div className="en" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div className="en gr-par" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <section
                           style={{
                             minWidth: '0',

@@ -297,6 +297,13 @@
   min-height: clamp(260px, 80cqw, 430px) !important;
   max-height: max(260px, min(680px, 112cqw)) !important;
 }
+/* Acréscimo: o gráfico com a profundidade tem a altura da linha, ao lado da tabela de pontos,
+   sem deixar meio cartão vazio; sozinho (celular), fica com a altura mínima */
+.edusolos-app .gc:not(.gc-amp) > .gx.ac-prof:not(.vz) {
+  flex: 1 1 0 !important;
+  min-height: clamp(260px, 45cqw, 360px) !important;
+  max-height: none !important;
+}
 .edusolos-app .gx.vz {
   min-height: 200px !important;
   max-height: 240px !important;
@@ -788,6 +795,36 @@
 
 /* Acréscimo: no corte estreito (celular) a etiqueta do valor cobre os pontos vizinhos e os nomes das linhas
    se encostam. O valor já aparece no cartão logo abaixo, e fica uma linha nomeada sim, outra não. */
+/* marca deslocada para não cobrir outra: ponto no lugar real e traço até a etiqueta */
+.edusolos-app .pa.pa-sai::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 50%;
+  width: 2px;
+  height: var(--ls);
+  transform-origin: 50% 0;
+  rotate: var(--ang);
+  background: #14213d;
+  pointer-events: none;
+}
+.edusolos-app .pa.pa-sai::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 5px);
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #14213d;
+  pointer-events: none;
+}
+.edusolos-app .pa > span {
+  position: relative;
+  z-index: 1;
+}
 .edusolos-app .ac-corte {
   container-type: inline-size;
 }
@@ -795,5 +832,19 @@
   .edusolos-app .ac-corte .ac-val,
   .edusolos-app .ac-corte .ac-rot-par {
     display: none;
+  }
+}
+
+/* Granulometria completa: em tela larga, a tabela de peneiras e a curva ficam lado a lado;
+   a curva fica presa no alto e acompanha a digitação */
+@media (min-width: 1100px) {
+  .edusolos-app .gr-par {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+  .edusolos-app .gr-par > .gc:not(.gc-amp) {
+    position: sticky;
+    top: 16px;
   }
 }

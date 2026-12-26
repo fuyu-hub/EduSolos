@@ -2946,7 +2946,7 @@ class IndicesLimitesBase extends Component {
                         ))}
                       </dl>
                     </section>
-                    <div className="en2" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px' }}>
+                    <div className="en2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 600px), 1fr))', gap: '16px', alignItems: 'stretch' }}>
                       <section
                         style={{
                           minWidth: '0',
@@ -2956,6 +2956,7 @@ class IndicesLimitesBase extends Component {
                           borderRadius: '22px',
                           padding: 'clamp(16px, 2vw, 24px)',
                           flex: '1 1 470px',
+                          gridColumn: '1 / -1',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
@@ -3147,8 +3148,8 @@ class IndicesLimitesBase extends Component {
                             Ver dados
                           </button>
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px 28px', alignItems: 'center' }}>
-                          <div style={{ flex: '1 1 200px', minWidth: '0' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                          <div style={{ minWidth: '0' }}>
                             <table className="rs" style={{ width: '100%', fontSize: '17px' }}>
                               <tbody>
                                 {(tela.tabL || []).map((r, i) => (
@@ -3185,7 +3186,7 @@ class IndicesLimitesBase extends Component {
                             </table>
                           </div>
                           {tela.gr?.mostra ? (
-                            <div style={{ flex: '1 1 400px', minWidth: '0' }}>
+                            <div style={{ minWidth: '0' }}>
                               <p style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--tx2)' }}>Umidade (%)</p>
                               <div
                                 className="gx"
@@ -3386,7 +3387,6 @@ class IndicesLimitesBase extends Component {
                           ) : null}
                         </div>
                       </section>
-                    </div>
                     <section
                       className="gc en3"
                       style={{
@@ -3396,6 +3396,8 @@ class IndicesLimitesBase extends Component {
                         border: '2px solid var(--ln)',
                         borderRadius: '22px',
                         padding: 'clamp(16px, 2vw, 24px)',
+                        display: 'flex',
+                        flexDirection: 'column',
                       }}
                     >
                       <div
@@ -3430,7 +3432,7 @@ class IndicesLimitesBase extends Component {
                           </button>
                         ) : null}
                       </div>
-                      <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                      <div style={{ width: '100%', margin: 'auto 0' }}>
                         <CartaPlasticidade
                           ll={tela.caLL}
                           ip={tela.caIP}
@@ -3440,6 +3442,7 @@ class IndicesLimitesBase extends Component {
                         />
                       </div>
                     </section>
+                    </div>
                   </>
                 ) : null}
               </div>
