@@ -20,7 +20,7 @@
 // peça encaixa (a da mão, se não disser outra). O holograma só aparece com fit, e uma estação com vaga (slots) atrai a peça solta perto dela.
 // Contrato das regras: reset, getState, resolve(h, tg), next(h, posto), steps, issues, infoText(id), clockInfo, timeSugs,
 // advance(h), tickReal(dt) e, se houver: tap(tg), holdKind(tg), heldHoldKind(h), onPick(it) (devolve a recusa),
-// onDrop(it, aoLugar), rate(ritmo) e lapse(horas) (o tempo à vista), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
+// onDrop(it, aoLugar), rate(ritmo), readings(), session (EduSolosSystems.sessions), peek(alvo, mão) (mostrador ao olhar uma peça).
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
@@ -52,7 +52,7 @@
     const hands = Object.assign({ kind: null, max: 1 }, cfg.hand);
 
     // kind pode ser uma lista: cada tipo só se junta com o mesmo tipo
-    function junta(a, b) { return !!a && !!b && !!hands.kind && [].concat(hands.kind).indexOf(a.kind) >= 0 && a.kind === b.kind && !a.sozinha && !b.sozinha; }
+    function junta(a, b) { return !!a && !!b && !!hands.kind && [].concat(hands.kind).indexOf(a.kind) >= 0 && a.kind === b.kind && !a.sozinha && !b.sozinha && (!hands.pode || hands.pode(b)); }
     // ---- sons pedidos pelas regras, com os mesmos nomes em todos os ensaios
     function after(fn, ms) { const id = setTimeout(function () { timers = timers.filter(function (x) { return x !== id; }); if (open) fn(); }, ms); timers.push(id); return id; }
     function stopTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(rubT); }
@@ -154,12 +154,11 @@
         hud.menu(true);
       },
       onMoveInFocus: function () { leaveFocus(); }, size: function () { return io.size(); },
-      onCursor: function (on, x, y) { hud.setCursor(on, x, y); if (on) { curX = x; curY = y; hud.arrasta(y); } }
+      onCursor: function (on, x, y) { hud.setCursor(on, x, y); if (on) { curX = x; curY = y; hud.arrasta(y); hud.puxa(x); } }
     });
     const clock = AR.createClock({
       hud: hud, rules: rules, onResume: resume,
       // de vez em quando, de mão vazia, a pessoa volta da espera com um café
-      onLapse: function (L) { enterFocus(L.focus); }, onLapseEnd: function () { leaveFocus(); },
       onSkipped: function (dh) {
         if (dh < 0.5 || held || !coffee || Math.random() > 0.08 || !coffee.gift()) return;
         pickUp(coffee.xItem);
@@ -228,7 +227,7 @@
       let tg = pick(sx, sy); if (!held && !(tg && sc.IT[tg])) tg = perto(sx, sy, tg) || tg;
       if (tg && cfg.redirect) tg = cfg.redirect(tg, held);
       if (tg || !held || isCup(held)) return tg;
-      const dp = dropPoint(held, sx, sy, true) || io.rawDropPos();
+      const livre = dropPoint(held, sx, sy, true), dp = io.rawDropPos() || livre;
       if (!dp) return null;
       let best = null, bd = 13;
       Object.keys(sc.ST).forEach(function (k) {
@@ -267,6 +266,8 @@
       heldCard();
       return true;
     }
+    // peça comprida que mora em pé num suporte: solta na bancada, fica deitada (deita: raio, em cm)
+    function soltaRot(it, yaw) { return it.deita ? [0, yaw, Math.PI / 2] : layRot(it, yaw); }
     function layRot(it, yaw) { const r = it.restRot || [0, 0, 0]; return [r[0], yaw == null ? r[1] : yaw, r[2]]; }
     function putSnd(it) { return function () { if (SND) SND.put(it.snd || it.kind); }; }
     // o lugar da peça; só desvia se outra peça tirada do lugar estiver em cima dele
@@ -293,7 +294,7 @@
     }
     function dropYaw(it) { return it.semGiro ? 0 : fps.state.yaw + (it.holdRot ? it.holdRot[1] : 0) + ghost.getYaw(); }
     function dropPoint(it, sx, sy, preview) {
-      return io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, ignore: sh.hand(), rot: layRot(it, dropYaw(it)), maxDist: focusOn ? REACH_FOCUS : REACH, preview: preview });
+      return io.dropAt(sx || 0, sy || 0, 0, sc.DROPS, { item: it, sc: sc, ignore: sh.hand(), rot: soltaRot(it, dropYaw(it)), maxDist: focusOn ? REACH_FOCUS : REACH, preview: preview });
     }
     function useHeld(tg, sx, sy) {
       const it = held;
@@ -310,14 +311,14 @@
       const dp = dropPoint(it, sx, sy, false);
       if (!dp) {
         const cheio = io.wasDropBlocked();
-        hud.toast(cheio ? 'Sem espaço livre aqui. Aponte para uma área vazia ou aperte Q para devolver.' : 'Aponte para a bancada para soltar. Q devolve ao lugar.');
+        hud.toast(cheio ? 'Esta peça não cabe aqui. Aponte para uma área mais livre ou aperte Q para devolver.' : 'Aponte para a bancada para soltar. Q devolve ao lugar.');
         if (cheio && SND) SND.no();
         return;
       }
-      const rot = layRot(it, dropYaw(it));
+      const rot = soltaRot(it, dropYaw(it));
       nextHeld();
       if (isCup(it)) coffee.onReturn(it, false); else if (rules.onDrop) rules.onDrop(it, false);
-      an.glide(it, [dp[0], dp[1], dp[2] + (it.restZ || 0)], rot, 0.22, function () { putSnd(it)(); if (H.land) H.land(it); });
+      an.glide(it, [dp[0], dp[1], dp[2] + (it.deita || it.restZ || 0)], rot, 0.22, function () { putSnd(it)(); if (H.land) H.land(it); });
     }
     function organize() {
       let n = 0;
@@ -413,7 +414,7 @@
       if (fps.state.locked && fps.state.cursor) {   // cursor desenhado
         px = fps.state.cx; py = fps.state.cy;
         const el = hud.uiAt(px, py);
-        if (el) { if (e.button === 0) hud.uiClick(el); return; }
+        if (el) { if (e.button === 0) hud.uiClick(el, px); return; }
       } else { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }
       if (blocked()) return;
       if (drop && drop.active()) { if (e.button === 0) { capturing = true; drop.hold(true); } else leaveFocus(); return; }
@@ -430,7 +431,7 @@
       if (!open || (fps.state.locked && fps.state.cursor)) return;
       const r = cv.getBoundingClientRect(); curX = e.clientX - r.left; curY = e.clientY - r.top;
     });
-    on(doc, 'pointerup', function () { hud.arrasta(0, false); release(); });
+    on(doc, 'pointerup', function () { hud.arrasta(0, false); hud.soltaBarra(); release(); });
     on(cv, 'wheel', function (e) { if (!open) return; e.preventDefault(); if (hud.passoLeitura(e.deltaY > 0 ? 1 : -1)) return; if (hud.isCadOpen()) hud.scrollCad(e.deltaY); else if (held && !blocked()) ghost.rotate(e.deltaY > 0 ? 0.28 : -0.28); }, { passive: false });
     const KEYS = {
       v: pulaEspera, g: toggleArrow, r: function () { clock.win(true); }, x: swapHeld,
@@ -474,7 +475,7 @@
         if (hk && hk.label) return { kind: 'ok', text: 'Segure o clique para ' + hk.label };
         if (held.noDrop) return { kind: '', text: '' };
         const dp = dropPoint(held, sx, sy, true);
-        if (!dp && io.wasDropBlocked()) return { kind: 'no', text: 'Sem espaço livre aqui' };
+        if (!dp && io.wasDropBlocked()) return { kind: 'no', text: 'Não cabe aqui' };
         return { kind: dp ? 'hit' : '', text: dp ? 'Soltar ' + low(held.name) : '' };
       }
       if (!tg) return { kind: '', text: '' };
@@ -483,6 +484,10 @@
     }
     // minúscula só na primeira letra: "cápsula C-2", "picnômetro P-1"
     function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+    // lugar com 'sempre': enquanto a dica manda guardar ali, a silhueta fica à vista no lugar exato, com a seta em cima
+    function lugarDaDica() {
+      if (!held || isCup(held) || blocked() || quiet) return null; const g = rules.guideTarget(held, fps.state.spotIndex), r = g && rules.resolve(held, g); return r && r.sempre && r.go ? r.fit : null;
+    }
     function updateGhost(tg, lb, sx, sy) {
       if (!held || hold || an.isBusy() || (isCup(held) && coffee.isBusy())) { ghost.hide(); return; }
       if (tg) {
@@ -491,6 +496,7 @@
         if (fit) ghost.showFit(q, fit[0], fit[1] || layRot(q)); else ghost.hide();
         return;
       }
+      const casa = lugarDaDica(); if (casa) { ghost.showFit(held, casa[0], casa[1] || layRot(held)); return; }
       if (held.noDrop) { ghost.hide(); return; }
       const dp = dropPoint(held, sx, sy, true), raw = !dp && io.wasDropBlocked() ? io.rawDropPos() : null;
       if (dp || raw) ghost.showBench(held, dp || raw, !!dp, dropYaw(held)); else ghost.hide();
@@ -533,6 +539,7 @@
     // o alvo da dica e, quando a seta já está no lugar de uso, os outros lugares que também servem
     function alvos(spot) {
       const tg = blocked() ? null : rules.guideTarget(held, spot); if (!tg) return null;
+      const casa = lugarDaDica(); if (casa) return [{ em: casa[0] }];
       const q = rules.next(held, spot); return q[3] && tg === q[2] ? [tg].concat(q[3]) : [tg];
     }
 

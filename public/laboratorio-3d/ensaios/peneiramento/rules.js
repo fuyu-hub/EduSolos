@@ -4,7 +4,7 @@
   'use strict';
   // fino: porção de 4.2.4 a. cap: cada uma das três determinações de umidade, que somam uns 100 g. estufa: NBR 6457, de 16 h a 24 h.
   // agita e esfria não estão na norma: são da prática. total: o que o ensaio 1 separa para a granulometria
-  const NORMA = { total: 1000, fino: 120, finoMin: 110, finoMax: 130, cap: 33, estufa: 24, esfria: 0.5, agita: 10 };
+  const NORMA = { total: 1000, fino: 120, finoMin: 120, finoMax: 130, cap: 33, estufa: 24, esfria: 0.5, agita: 10 };
   const G = [0, 1, 2, 3, 4, 5], F = [7, 8, 9, 10, 11, 12];   // peneiras do peneiramento grosso e do fino
   function regras(sc, an, hud, cb) {
     const IT = sc.IT, ST = sc.ST, PEN = sc.PEN, CAPS = sc.CAPS, SYS = root.EduSolosSystems, LT = root.EduSolosPenLote, SOIL = sc.SOIL, num = SYS.num, S = {}, fundo = IT.fundo, fundo2 = IT.fundo2, cuba = IT.cuba, band = IT.band, ag = ST.agit.ag, BANDS = [IT.bandG, IT.bandF], BAC = [IT.passou, IT.amostra], OV = root.EduSolosOven;
@@ -50,9 +50,9 @@
     function medidor() { const f = falta(), ok = f < 0.004; return { t: ok ? 'Não passa mais solo' : f > 0.25 ? 'Passando bastante solo' : 'Ainda passa um pouco', label: fase() === '2' ? 'Peneira de 2,0 mm' : 'Peneiramento ' + (fase() === 'G' ? 'grosso' : 'fino'), k: 1 - Math.min(1, f / 0.5), z: ok ? 'ok' : '' }; }
     function empilha(h) {
       if (fundo.slot) return { label: 'Tire a pilha do agitador antes' };
-      if (h.kind === 'sieve' && tem(h) && (VAI.indexOf(h.i) < 0 || pilha.pecas.length || tem(fundo) || S.parte)) return { label: 'Esta peneira tem solo', msg: 'Esvazie a peneira antes de empilhar.' };
+      if (h.kind === 'sieve' && tem(h) && (VAI.indexOf(h.i) < 0 || pilha.pecas.length || tem(fundo) || S.parte)) return { label: 'Esta peneira tem solo', msg: 'Esta é a pilha. Leve a peneira à cuba para escovar, ou esvazie antes de empilhar.' };
       if (temTampa()) return { label: 'A pilha já está com a tampa' };
-      if (h.kind === 'sieve' && comSolo()) return { label: 'A pilha já tem solo', msg: 'Separe e esvazie a pilha antes de mudar as peneiras.' };
+      if (h.kind === 'sieve' && comSolo()) return { label: 'A pilha já tem solo', msg: 'Esta é a pilha, que ainda tem solo. Para guardar a peneira, aponte para a prateleira.' };
       if (h === IT.tampa && !camadas().length) return { label: 'Ponha as peneiras antes' };
       return { label: h === IT.tampa ? 'Pôr a tampa' : 'Encaixar na pilha', fit: [pilha.onde(), [0, 0, 0]], go: function () { S.pondo = true; pilha.poe(h); } };
     }
@@ -65,7 +65,7 @@
       if (S.vib) { hud.toast('Agitando. Espere os ' + NORMA.agita + ' min.', 'info'); return; }
       if (!comSolo()) { hud.toast('A pilha está vazia. Despeje o solo na peneira de cima antes.'); return; }
       if (falta() < 0.004) { hud.toast('Já peneirou. Pegue a pilha e leve à bancada.', 'info'); return; }
-      S.vib = { t: 0, dur: 6, h0: S.h }; cb.sound('chave'); cb.sound('liga', 'agitador'); ag.ledMat.color.set('#22c55e'); hud.toast('Agitando por ' + NORMA.agita + ' min.', 'info');
+      S.vib = { t: 0, dur: 4, h0: S.h }; cb.sound('chave'); cb.sound('liga', 'agitador'); ag.ledMat.color.set('#22c55e'); hud.toast('Agitando por ' + NORMA.agita + ' min.', 'info');
     }
     function visorAgit(s) { const t = Math.max(0, Math.round(s)); ag.lcdMin.draw(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')); }
     function tickAgit(dt) {
@@ -98,7 +98,7 @@
       if (!tem(h)) return { label: 'A peneira está vazia' }; if (h.lavada) return { label: 'Já foi lavado', msg: 'Passe o solo lavado para a bandeja.' }; if (tem(b)) return { label: 'Esvazie o fundo antes', msg: 'O fundo ainda tem solo. Esvazie antes de levar ao tanque.' };
       return { label: 'Lavar na torneira', go: function () {
         const e = sc.LAVA; h.suja0 = h.suja0 || LT.sujeira(h.lot, h.i) || 1; separa(b, h); lavando = S.passando = b; an.arcGlide(b, sc.APOIO[b.id], [0, 0, 0], 0.45, function () { cb.sound('put', 'fundo'); });
-        enx.open({ tool: h, bico: sc.BICO, em: e, focus: { label: 'Segure o clique para abrir a água', eye: [e[0] + 9, e[1] - 44, e[2] + 50], at: [e[0], e[1] - 5, e[2] - 6] },
+        enx.open({ tool: h, bico: sc.BICO, em: e, focus: sc.VISTA_TANQUE,
           suja: function () { return LT.sujeira(h.lot, h.i) / h.suja0; }, lava: function (dt) { LT.lava(h.lot, h.i, dt); mostra(h); S.h += dt / 60; },
           gauge: function () { const s = LT.sujeira(h.lot, h.i) / h.suja0, ok = s < 0.03; return { t: ok ? 'Água limpa' : s > 0.45 ? 'Água barrenta' : s > 0.12 ? 'Água turva' : 'Quase limpa', label: h.i === LT.G2 ? 'Tira o fino grudado nos grãos' : 'Leva silte e argila embora', k: 1 - s, z: ok ? 'ok' : '', pronto: ok ? 'A água sai limpa.' : null }; },
           msg: { start: 'Segure o clique para lavar, até a água sair limpa.' } });
@@ -112,7 +112,7 @@
       if (h.i !== (t.parte === 'G' ? LT.G2 : 12)) return { label: 'É a outra bandeja', msg: 'O grosso, da peneira de 2,0 mm, vai na bandeja do grosso; o fino, da de 0,075 mm, na do fino.' };
       if (!h.lavada) return { label: 'Lave antes', msg: 'Lave no tanque até a água sair limpa. Depois o solo vai para a bandeja.' };
       if (tem(t) || t.slot) return { label: 'A bandeja está ocupada' };
-      return { label: 'Passar o solo para a bandeja', go: function () { if (b) { separa(b, h); regrab(b); } passa(h, t, null, function () { S.lavou[t.parte] = true; h.lavada = false; h.suja0 = 0; if (b) junta(b, h); else regrab(h); })(); } };
+      return { label: 'Passar o solo para a bandeja', go: function () { if (b) { separa(b, h); regrab(b); } passa(h, t, null, function () { LT.solta(t.lot); S.lavou[t.parte] = true; h.lavada = false; h.suja0 = 0; if (b) junta(b, h); else regrab(h); })(); } };
     }
 
     // ================================================= a concha leva parte da bacia; a reserva é o que está nela
@@ -211,13 +211,13 @@
       }
       return null;
     }
-    function guardar(h) { return { label: 'Guardar na prateleira', fit: [h.casa || h.home0, [0, 0, 0]], go: function () { cb.onReturn(h); } }; }   // a vazia que faltava anotar fica com retido zero (sendHome, em index.js)
+    function guardar(h) { return { label: 'Guardar na prateleira', sempre: true, fit: [h.casa || h.home0, [0, 0, 0]], go: function () { cb.onReturn(h); } }; }   // a vazia que faltava anotar fica com retido zero (sendHome, em index.js)
     function tap(tg) {
       if (tg === 'agit') { ligar(); return true; }
       if (tg === 'bal') { x.toqueBal(); return true; }
       if (tg === 'balG') { x.toqueBalG(); return true; }
-      if (tg === 'escova') { hud.toast('A escova vem à mão quando você leva uma peneira com retido à cuba.', 'info'); return true; }
-      if (tg === 'prat') { hud.toast('Pegue até três peneiras por vez. Para guardar, clique aqui com a peneira na mão.', 'info'); return true; }
+      if (tg === 'escova') { hud.toast('A escova vem à mão depois que você despeja o retido na cuba.', 'info'); return true; }
+      if (tg === 'prat') { hud.toast(!S.lavou.G || !S.lavou.F ? 'Para a lavagem servem só a de 2,0 mm e a de 0,075 mm, uma por vez.' : 'Pegue até três peneiras por vez. Para guardar, clique aqui com a peneira na mão.', 'info'); return true; }
       if (tg === 'pia') { hud.toast('Traga a peneira de 2,0 mm ou a de 0,075 mm encaixada num fundo.', 'info'); return true; }
       if (tg === 'lixo') { hud.toast('Para o solo que já foi pesado.', 'info'); return true; }
       return false;
@@ -254,7 +254,7 @@
     x.session = SYS.sessions([x.pourer, enx, x.esc]); Object.assign(x, root.EduSolosPenGuia(x)); const GD = SYS.guide(IT, x.next);
     reset();
     return {
-      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, lift: lift, advance: advance, session: x.session, heldHoldKind: heldHoldKind, chacoalha: chacoalha, medidor: medidor,
+      reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, lift: lift, advance: advance, session: x.session, heldHoldKind: heldHoldKind, chacoalha: chacoalha, varias: function () { return !!(S.lavou.G && S.lavou.F); }, medidor: medidor,
       tickReal: function (dt) { forno.tick(dt); x.tickPes(dt); tickAgit(dt); pilha.tick(); lugar.tick(); levaPeneira(); x.session.tick(dt); }, rate: function (r) { return LEVA.some(function (b) { return naEst(b) || b.quente; }) ? r : 12 / 3600; },
       isPlaced: function (it) { return !!(it.slot || it.com); }, readings: function () { return x.lastR; }, next: GD.next, hintText: GD.hintText, guideTarget: GD.guideTarget, steps: x.steps, boardSteps: x.boardSteps, issues: function () { return S.issues.slice(); }, infoText: x.infoText, clockInfo: x.clockInfo, timeSugs: x.timeSugs,
       estAdjust: forno.adjust, setDoor: forno.setDoor, podeZerar: x.podeZerar, podeZerarG: x.podeZerarG, quente: function (it) { return !!it.quente; }, deSolo: deSolo, descarte: descarte, deLavar: deLavar, fundoDe: fundoDe, noAgit: noAgit, pilha: pilha, guardaCap: lugar.guarda, resultados: x.resultados, acumula: x.acumula, esc: x.esc, anotaVazia: x.anotaVazia, wCap: x.wCap, NORMA: NORMA, erro: erro, falta: falta, sacode: sacode, enx: enx, tem: tem, cheia: cheia

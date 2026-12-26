@@ -47,9 +47,14 @@
     };
   }
   // malha de um campo: um vértice por célula atravessada, na média dos cruzamentos das arestas
-  function malhaDoCampo(f, mn, mx, h) {
+  function malhaDoCampo(f, mn, mx, h, folga) {
     const n = [0, 1, 2].map(function (i) { return Math.ceil((mx[i] - mn[i]) / h) + 1; }), V = new Float32Array(n[0] * n[1] * n[2]), id = function (i, j, k) { return i + n[0] * (j + n[1] * k); }, cel = new Int32Array(V.length).fill(-1), pos = [], tri = [];
-    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) V[id(i, j, k)] = f(mn[0] + i * h, mn[1] + j * h, mn[2] + k * h).d;
+    // com folga, um bloco de 4 pontos de lado que está longe da superfície (mais que a folga, em cm) não se calcula ponto a ponto
+    const B = folga ? 4 : 1;
+    for (let k0 = 0; k0 < n[2]; k0 += B) for (let j0 = 0; j0 < n[1]; j0 += B) for (let i0 = 0; i0 < n[0]; i0 += B) {
+      let longe = 0; if (folga) { const c = f(mn[0] + (i0 + 1.5) * h, mn[1] + (j0 + 1.5) * h, mn[2] + (k0 + 1.5) * h).d; if (Math.abs(c) > folga) longe = c; }
+      for (let k = k0; k < Math.min(n[2], k0 + B); k++) for (let j = j0; j < Math.min(n[1], j0 + B); j++) for (let i = i0; i < Math.min(n[0], i0 + B); i++) V[id(i, j, k)] = longe || f(mn[0] + i * h, mn[1] + j * h, mn[2] + k * h).d;
+    }
     const AR = []; for (let a = 0; a < 8; a++) [1, 2, 4].forEach(function (b) { if (!(a & b)) AR.push([a, a | b]); });
     for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
       const c = []; let m = 0; for (let b = 0; b < 8; b++) { const v = V[id(i + (b & 1), j + (b >> 1 & 1), k + (b >> 2))]; c.push(v); if (v < 0) m++; } if (!m || m === 8) continue;
@@ -511,6 +516,7 @@
 
   root.EduSolosModels.termicos = {
     luva: buildLuva,
+    malha: malhaDoCampo,
     estufa: buildEstufa,
     suporteAlcool: buildSuporteAlcool,
     pote: buildPote,

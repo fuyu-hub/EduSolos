@@ -23,6 +23,8 @@
     return { CAPS: CAPS, estufa: estufa, GIRO: FR.giro, SPOT: o.aqui ? { n: 'Estufa e dessecador', x: 390, y: 150, yaw: 0, pitch: -0.36 } : { n: 'Estufa e dessecador', x: 150, y: 470, yaw: Math.PI / 2, pitch: -0.36 }, DROP: { z: Z, x0: 6, x1: 86, y0: 414, y1: 856 }, FOC: { est: estufa.foco, des: { eye: FR.ponto([DX, 84, Z + 30]), at: FR.ponto([DX, 20, Z + 8]) } } };
   }
 
+  // de uma cápsula para outra a umidade nunca sai igual: fração da umidade, para mais ou para menos
+  const VARIA = [-0.012, 0.009, 0.004, -0.007, 0.011, -0.004, 0.007, -0.01, 0.003, 0.008, -0.006, 0.012];
   function rules(x, o) {
     const { sc, an, hud, cb, S, IT, ST, SYS, WH, num, issue, nota, regrab } = x;
     const CAPS = sc.CAPS, band = IT.band;
@@ -42,7 +44,7 @@
       return { label: 'Pôr na cápsula C-' + c.n, go: function () {
         const p = vaga(c), p0 = sc.posOf(h), q0 = h.g.quaternion.clone(), esp = h.kind === 'esp', y = an.yawTo(p0, p) + Math.PI, em = esp ? [p[0] + 6.6 * Math.cos(y), p[1] - 6.6 * Math.sin(y), p[2] + 5.5] : [p[0], p[1], p[2] + 4.5];
         an.anim(0.45, function (u) { an.carry(h, p0, q0, em, esp ? y : 0, esp ? 0.35 : 0, an.sm(u), 5); }, function () {
-          Object.assign(c, { de: d.de, N: d.N || null, ms: o.m / (1 + d.w), estH: 0, estOk: 0, estLow: 0, estHigh: 0 }); c.mw = c.ms * d.w; mostraCap(c); cb.sound('pasta');
+          Object.assign(c, { de: d.de, N: d.N || null, ms: o.m / (1 + d.w), estH: 0, estOk: 0, estLow: 0, estHigh: 0 }); c.mw = c.ms * d.w * (1 + VARIA[c.vaga % VARIA.length]); mostraCap(c); cb.sound('pasta');
           o.solta(h, esp);
           hud.toast('Pese logo a cápsula C-' + c.n + ', antes que o solo seque.', 'info'); cb.onCad(); if (o.depos) o.depos(c, d);
         });

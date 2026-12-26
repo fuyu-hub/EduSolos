@@ -72,7 +72,7 @@ function jogo(id, o) {
       for (let n = 0; s.active() && n < 900; n++) {
         g.passo(0.016);
         const m = g.mostrador, a = m && (/mL/.test(m.t) ? [0, 18] : ALVO.filter(function (q) { return q[0].test(m.label); })[0]);
-        if (!a || valor(m) >= a[1]) break;
+        if (a ? valor(m) >= a[1] && m.z !== '' : !m || m.z == null || m.k == null || m.z === 'ok') break;
       }
       s.hold(false); g.assenta(); g.corre(0.3);
     }
@@ -90,21 +90,4 @@ function jogo(id, o) {
   };
   return g;
 }
-// molha, amassa e sacode a placa do ensaio 2, com o cursor andando sobre ela
-function placa(g, o) {
-  o = o || {};
-  const r = g.r, I = g.sc.IT, PR = g.sc.placa.prato, s = r.session, c = g.sc.posOf(I.placa);
-  g.sc.cam.position.set(156, 116, 82); g.sc.cam.lookAt(156, 91, 51); g.sc.cam.updateMatrixWorld();
-  function cursor(x, z) { const v = new T.Vector3(c[0] + x, c[2] + 1.2, c[1] + z).project(g.sc.cam); s.aim([v.x, v.y]); }
-  function trabalha(peca, segundos, onde) {
-    r.resolve(I[peca], 'placa').go(); g.assenta(); s.hold(true);
-    for (let i = 0; i < segundos * 60; i++) { onde(i); g.passo(1 / 60); }
-    s.hold(false); s.close(); g.assenta();
-    return PR.stats();
-  }
-  const molhou = trabalha('pisseta', o.agua || 4.5, function (i) { cursor(Math.cos(i * 0.05) * 2.4, Math.sin(i * 0.05) * 2.4); });
-  const amassou = trabalha('esp', o.mexe || 9, function (i) { const q = i * 0.11, R = 3 * Math.abs(Math.sin(i * 0.013)) + 0.4; cursor(Math.cos(q) * R, Math.sin(q) * R); });
-  for (let i = 0; i < 135; i++) { r.sacudir(1 / 60); g.passo(1 / 60); }
-  return { molhou: molhou, amassou: amassou, sacudiu: PR.stats() };
-}
-module.exports = { RAIZ, sb, T, ctx, carrega, canvas, naTela, ok, jogo, placa };
+module.exports = { RAIZ, sb, T, ctx, carrega, canvas, naTela, ok, jogo };

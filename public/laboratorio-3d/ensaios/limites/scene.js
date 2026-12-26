@@ -8,7 +8,7 @@
     const L = SYS.labScene(opt, { active: ['lim'], leva: { pic: -40, pen: -180, sed: -192 }, staticOven: false, mark: [[13, 29, 51, 67]], bench: 'car', BL: 480, target: [250, 60, 60], shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 } });
     const T = L.T, K = L.K, MT = L.MT, M = L.M, P = L.P, Z = L.Z, root3 = L.root3, IT = L.IT, ST = L.ST, item = L.item, station = L.station, grp = L.grp;
     const d = { T: T, M: M, MT: MT, K: K, lathe: P.lathe };
-    const SECO = MT.col(SOIL.cor), PASTA = MT.col(SOIL.cor).multiplyScalar(0.52);
+    const SECO = MT.col(SOIL.cor), PASTA = MT.col(SOIL.cor).multiplyScalar(0.4);
     function soilM(umido) { const m = L.soilMat((umido ? PASTA : SECO).clone()); if (umido) m.roughness = 0.5; return m; }
     // pasta: do solo seco (u = 0) à pasta mole (u = 1), a cor escurece e o brilho aumenta sem salto
     function pinta(m, u) { const k = Math.max(0, Math.min(1, u)); m.color.copy(SECO).lerp(PASTA, k); m.roughness = 0.95 - 0.62 * k * k; }
@@ -51,7 +51,7 @@
     // ================================================= trecho 3: placa de vidro, bolinha e gabarito
     const vG = grp(root3, 350, 40, Z), vid = LIM.placaVidro(d, vG), gb = grp(vG, 0, -10, vid.topo); LIM.gabarito(d, gb);
     station('vidro', vG, [], { name: 'Placa de vidro esmerilhado', anchor: [350, 40, Z + 2], topo: Z + vid.topo });
-    const bolG = grp(root3, 0, 0, -400), bolM = soilM(true), bol = LIM.rolinho(d, bolG, { soilMat: bolM }); bolG.visible = false;
+    const bolG = grp(root3, 0, 0, -400), bolM = soilM(true), bol = LIM.rolinho(d, bolG, { soilMat: bolM }), maos = root.EduSolosMaos.create({ T: T }); maos.pronta(); bolG.visible = false;
     item('bola', 'bola', bolG, { name: 'Bolinha de solo', drag: false, noDrop: true, home0: [0, 0, -400], r: bol, mat: bolM, lip: 2, st: null });
 
     // ================================================= bandeja com as dez cápsulas; vai inteira à estufa e ao dessecador, na bancada da frente
@@ -60,6 +60,7 @@
     const grM = soilM(true), grains = SYS.soilGrains(L, 8, 0.4, grM);
     root3.traverse(function (m) { if (m.isMesh && m.material !== M.brass) m.receiveShadow = true; });
     return {
+      maos: maos,
       T: T, Z: Z, SOIL: SOIL, LR: L.LR, scene: L.scene, cam: L.cam, root3: root3, IT: IT, ST: ST, mats: MT, CAPS: SE.CAPS, APAR: APAR, estufa: SE.estufa, pinta: pinta, redraw: P.redraw,
       posOf: L.posOf, setPos: L.setPos, paint: function () {}, grains: grains, grM: grM, drops: [],
       GIRO: SE.GIRO,           // a bandeja vira junto quando vai à outra bancada

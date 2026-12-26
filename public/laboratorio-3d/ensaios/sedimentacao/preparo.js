@@ -44,9 +44,9 @@
     function tampa(abre) { return function (fim) { const t = IT.frasco.tampa; an.anim(0.35, function (u) { const e = abre ? an.sm(u) : 1 - an.sm(u); t.position.y = 17 + 7 * e; t.rotation.y = 9 * e; t.visible = e < 0.96; }, fim); }; }
     function medir(h) {
       const bom = NORMA.sol; return { label: 'Medir o defloculante', go: function () {
-        cb.sound('rosca'); pourer.open({ tool: h, at: pos(IT.p250), tilt: 1.75, reach: 17.4, lift: 5.5, min: bom - 3, max: 150, lado: { dist: 50, desce: 9 }, snd: 'agua', before: tampa(true), after: tampa(false),
+        cb.sound('rosca'); pourer.open({ tool: h, at: pos(IT.p250), tilt: 1.75, reach: 17.4, lift: 5.5, min: bom - 0.5, max: 150, lado: { dist: 50, desce: 9 }, snd: 'agua', before: tampa(true), after: tampa(false),
           rate: function () { const f = bom - S.p250; return f > 25 ? 34 : f > 0 ? 3 + f * 0.9 : 4; }, level: function () { return S.p250; }, add: function (v) { S.p250 += v; IT.p250.ref.volume(S.p250); },
-          flow: function (de, para) { an.pourStream(de, para, 0.5, SAL); }, gauge: function (v) { return Object.assign(SYS.dose(v, bom - 3, bom + 3, num(v, 0) + ' cm³', v < bom - 3 ? 'Até o traço de ' + bom + ' cm³' : v <= bom + 3 ? 'No traço: solte' : 'Passou do traço'), { nivel: { v: v, alvo: bom, max: 250, cor: '#a9cdd3' } }); }, ok: function () {},
+          flow: function (de, para) { an.pourStream(de, para, 0.5, SAL); }, gauge: function (v) { return Object.assign(SYS.dose(v, bom - 0.5, bom + 3, num(v, 0) + ' cm³', v < bom - 0.5 ? 'Até o traço de ' + bom + ' cm³' : v <= bom + 3 ? 'No traço: solte' : 'Passou do traço'), { nivel: { v: v, alvo: bom, max: 250, cor: '#a9cdd3' } }); }, ok: function () {},
           msg: { start: 'Segure o clique para despejar e solte no traço vermelho, em ' + bom + ' cm³.', below: 'Ainda não chegou ao traço. Segure o clique.', over: 'Passou do traço. Devolva ao frasco e meça de novo.', empty: '' } }); } };
     }
     // despeja um líquido de uma vez: anda(u) de 0 a 1, fim()
@@ -123,8 +123,8 @@
     // até o traço de 1.000 cm³: corre longe dele e pinga perto, com o menisco ampliado
     function completar(h) {
       const p = S.pro; return { label: 'Completar até o traço', go: function () {
-        pourer.open(jato(h, pro, { min: 997, max: 1012, rate: function () { const f = 1000 - p.vol; return f > 60 ? 150 : f > 0 ? 2.5 + f * 1.1 : 3; }, lado: { dist: 62, desce: 15 }, level: function () { return p.vol; }, add: function (v) { p.vol += v; p.h0 = S.h; x.mostraPro(); },
-          gauge: function (v) { const f = v - 1000; return { t: num(v, 0) + ' cm³', label: f < -3 ? 'Até o traço de 1.000 cm³' : f <= 3 ? 'No traço: solte' : 'Passou do traço', k: v / 1000, z: f < -3 ? '' : f <= 3 ? 'ok' : 'alto', nivel: { v: v, alvo: 1000, max: 1050, cor: sc.COR } }; },
+        pourer.open(jato(h, pro, { min: 999.5, max: 1012, rate: function () { const f = 1000 - p.vol; return f > 60 ? 150 : f > 0 ? 2.5 + f * 1.1 : 3; }, lado: { dist: 62, desce: 15 }, level: function () { return p.vol; }, add: function (v) { p.vol += v; p.h0 = S.h; x.mostraPro(); },
+          gauge: function (v) { const f = v - 1000; return { t: num(v, 0) + ' cm³', label: f < -0.5 ? 'Até o traço de 1.000 cm³' : f <= 3 ? 'No traço: solte' : 'Passou do traço', k: v / 1000, z: f < -0.5 ? '' : f <= 3 ? 'ok' : 'alto', nivel: { v: v, alvo: 1000, max: 1050, cor: sc.COR } }; },
           ok: function (v) { if (v > 1003.2) issue('A proveta passou do traço de 1.000 cm³: a suspensão ficou mais diluída que a conta supõe.'); nota('proveta completa até 1.000 cm³.'); }, msg: { start: 'Segure o clique e solte quando o menisco chegar ao traço de 1.000 cm³.', below: 'Ainda não chegou ao traço. Segure o clique.', over: 'Passou do traço.', empty: '' } }));
       } };
     }

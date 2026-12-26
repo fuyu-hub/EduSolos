@@ -123,6 +123,29 @@
       });
       return target;
     }
+    // contorno de uma peça visto de cima, em 16 direções: o quanto ela alcança em cada uma. Uma bacia redonda ocupa um círculo, não um quadrado
+    const DIR = Array.from({ length: 16 }, function (_, i) { return [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]; }), _alc = new WeakMap(), _p = new T.Vector3();
+    function alcanceMalha(o) {
+      const e = o.matrixWorld.elements, at = o.geometry.attributes.position, c = _alc.get(o);
+      if (c && c.at === at && c.m.every(function (v, i) { return Math.abs(v - e[i]) < 1e-3; })) return c.d;
+      const d = new Float64Array(16).fill(-Infinity);
+      for (let i = 0; i < at.count; i++) { _p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); for (let k = 0; k < 16; k++) { const v = _p.x * DIR[k][0] + _p.z * DIR[k][1]; if (v > d[k]) d[k] = v; } }
+      _alc.set(o, { at: at, m: Array.from(e), d: d }); return d;
+    }
+    // só conta o que está visível, faz sombra de peça (sem ns) e fica abaixo de teto
+    function alcance(g, teto) {
+      const d = new Float64Array(16).fill(-Infinity);
+      (function anda(o) {
+        if (!o.visible) return;
+        if (o.isMesh && o.geometry && !(o.userData && o.userData.ns)) {
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          if (o.geometry.boundingBox && !(_bbSub.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).min.y > teto)) { const m = alcanceMalha(o); for (let k = 0; k < 16; k++) if (m[k] > d[k]) d[k] = m[k]; }
+        }
+        o.children.forEach(anda);
+      })(g);
+      return d;
+    }
+    function retangulo(x0, x1, y0, y1) { return DIR.map(function (q) { return (q[0] > 0 ? x1 : x0) * q[0] + (q[1] > 0 ? y1 : y0) * q[1]; }); }
     const _footCache = {};
     let _fpSeq = 0;
 
@@ -139,7 +162,7 @@
     function itemFootprint(item, rot) {
       const r = rot || [0, 0, 0];
       const g = item.g;
-      if (!g) return { x0: -5, x1: 5, y0: -5, y1: 5 };
+      if (!g) return { x0: -5, x1: 5, y0: -5, y1: 5, d: retangulo(-5, 5, -5, 5) };
       if (!item._fpId) item._fpId = ++_fpSeq;
       const sx = g.scale.x, sy = g.scale.y, sz = g.scale.z;
       const key = item._fpId + '|' + r[0].toFixed(2) + ',' + r[1].toFixed(2) + ',' + r[2].toFixed(2) + '|' + sx.toFixed(2) + ',' + sy.toFixed(2) + ',' + sz.toFixed(2);
@@ -152,14 +175,15 @@
       g.rotation.set(r[0], r[1], r[2]);
       g.updateMatrixWorld(true);
       setBoxNoNs(_bb, g);
+      const alc = _bb.isEmpty() ? retangulo(-5, 5, -5, 5) : alcance(g, Infinity);
       g.position.set(ox, oy, oz);
       g.rotation.set(rx, ry, rz);
       g.scale.set(sx, sy, sz);
       g.visible = vis;
       g.updateMatrixWorld(true);
       const fp = _bb.isEmpty()
-        ? { x0: -5, x1: 5, y0: -5, y1: 5 }
-        : { x0: _bb.min.x, x1: _bb.max.x, y0: _bb.min.z, y1: _bb.max.z };
+        ? { x0: -5, x1: 5, y0: -5, y1: 5, d: alc }
+        : { x0: _bb.min.x, x1: _bb.max.x, y0: _bb.min.z, y1: _bb.max.z, d: alc };
       _footCache[key] = fp;
       return fp;
     }
@@ -181,7 +205,7 @@
           if (_bb.isEmpty()) return;
           // só bloqueia objetos na mesma cota vertical (bancada vs chão vs prateleira alta)
           if (_bb.min.y > surfaceZ + 18 || _bb.max.y < surfaceZ - 4) return;
-          obs.push({ x0: _bb.min.x, x1: _bb.max.x, y0: _bb.min.z, y1: _bb.max.z });
+          const d = alcance(g, surfaceZ + 18); if (d[0] > -Infinity) obs.push({ d: d });
         });
       }
       addDict(sc.IT);
@@ -190,13 +214,13 @@
       if (sc.LR && sc.LR.hasStaticOven && sc.LR.benches && sc.LR.benches.estufa) {
         const es = sc.LR.benches.estufa;
         if (Math.abs((es.z || 0) - surfaceZ) <= 4) {
-          obs.push({ x0: es.x, x1: es.x + es.w, y0: es.y, y1: es.y + es.d });
+          obs.push({ d: retangulo(es.x, es.x + es.w, es.y, es.y + es.d) });
         }
       }
       if (sc.extraObstacles && sc.extraObstacles.length) {
         sc.extraObstacles.forEach(function (eo) {
           if (eo && Math.abs((eo.z != null ? eo.z : surfaceZ) - surfaceZ) <= 4) {
-            obs.push({ x0: eo.x0, x1: eo.x1, y0: eo.y0, y1: eo.y1 });
+            obs.push({ d: retangulo(eo.x0, eo.x1, eo.y0, eo.y1) });
           }
         });
       }
@@ -204,11 +228,11 @@
     }
 
     function overlapsAny(cx, cy, fp, obs, gap) {
-      const ax0 = cx + fp.x0 - gap, ax1 = cx + fp.x1 + gap;
-      const ay0 = cy + fp.y0 - gap, ay1 = cy + fp.y1 + gap;
+      // livres quando, em alguma direção, um acaba antes de o outro começar
       for (let i = 0; i < obs.length; i++) {
-        const b = obs[i];
-        if (ax0 < b.x1 && ax1 > b.x0 && ay0 < b.y1 && ay1 > b.y0) return true;
+        const b = obs[i].d; let solto = false;
+        for (let k = 0; k < 16 && !solto; k++) solto = fp.d[k] + cx * DIR[k][0] + cy * DIR[k][1] + gap <= -b[(k + 8) % 16];
+        if (!solto) return true;
       }
       return false;
     }
@@ -237,7 +261,7 @@
         return res;
       }
       // busca espiral em anéis concêntricos pelo espaço livre mais próximo
-      const maxR = (opt && opt.maxR) || 48;
+      const maxR = (opt && opt.maxR) || 36;
       for (let rad = 2.0; rad <= maxR; rad += 2.0) {
         const steps = rad < 10 ? 12 : 18;
         let best = null, bestD = 1e9;
@@ -294,7 +318,7 @@
                 _obsCacheKey = cKey; _obsCacheT = now;
               }
               const gap = (opt.gap != null) ? opt.gap : (opt.item.kind === 'capsula' ? 0.35 : 0.55);
-              const snapped = resolveOnSurface(hp.x, hp.z, s, lift, opt.item, opt.sc, Object.assign({}, opt, { gap: gap, maxR: 18, _obs: _obsCache }));
+              const snapped = resolveOnSurface(hp.x, hp.z, s, lift, opt.item, opt.sc, Object.assign({}, opt, { gap: gap, _obs: _obsCache }));
               if (snapped) return snapped;
               lastDropBlocked = true; return null;
             }

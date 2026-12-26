@@ -855,7 +855,7 @@
     }
 
     // Camada de solo no fundo
-    const soilMat = new T.MeshLambertMaterial({ color: MT ? MT.col('#8a5a38') : 0x8a5a38 });
+    const soilMat = new T.MeshLambertMaterial({ color: MT ? MT.col(o.corSolo || '#c98a5c') : 0xc98a5c }); soilMat.color.multiplyScalar(0.5);   // no picnômetro o solo está sempre molhado
     const solo = new T.Mesh(new T.CylinderGeometry(4.6, 4.75, 1.6, 28), soilMat);
     solo.name = 'solo';
     solo.position.y = 0.95;
@@ -1187,7 +1187,7 @@
       g.add(scaleMesh);
     }
 
-    const soloM = new T.MeshLambertMaterial({ color: MT ? MT.col('#8a5a38') : 0x8a5a38 });
+    const soloM = new T.MeshLambertMaterial({ color: MT ? MT.col(o.corSolo || '#c98a5c') : 0xc98a5c }), corSeca = soloM.color.clone();
     const solo = new T.Mesh(new T.CylinderGeometry(R - 0.44, R - 0.44, 1.45, 24), soloM);
     solo.name = 'solo'; solo.position.y = 1.15; solo.visible = !!o.demoSoil; g.add(solo);
 
@@ -1209,7 +1209,7 @@
       setState: function (hasSoil, waterFrac, turbid) {
         solo.visible = !!hasSoil;
         const wf = Math.max(0, Math.min(1, waterFrac || 0));
-        agua.visible = wf > 0.02;
+        agua.visible = wf > 0.02; soloM.color.copy(corSeca).multiplyScalar(1 - 0.5 * Math.min(1, wf * 6));   // escurece com a água, não antes
         agua.scale.y = Math.max(0.1, wf * (H - 2.0));
         const isBrown = !!(turbid || (hasSoil && wf > 0.02));
         if (MT) aguaM.color.copy(MT.col(isBrown ? '#855836' : '#b4dff5'));

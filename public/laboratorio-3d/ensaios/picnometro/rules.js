@@ -244,7 +244,7 @@
         const r = S.reps[cup.num];
         if (!r.copoHasSusp) { hud.toast('O copo está vazio. Despeje o béquer nele antes.'); return true; }
         if (r.copoDispersed) { hud.toast('Esta amostra já foi dispersa. Passe ao picnômetro com o funil.', 'info'); return true; }
-        dispAnims[d] = { t: 0, dur: 2.6, rep: cup.num };
+        dispAnims[d] = { t: 0, dur: 1.8, rep: cup.num };
         snd('chave'); snd('liga', 'dispersor');
         hud.toast('Dispersando por 15 min.', 'info');
         return true;
@@ -261,7 +261,7 @@
           return true;
         }
         if (use.some(function (n) { return S.funilOn === 'pic' + n || S.balItem === 'pic' + n; })) { hud.toast('Deixe os picnômetros na bancada, sem o funil, antes do vácuo.'); return true; }
-        vacAnim = { t: 0, dur: 4.2, cycle: c1.length ? 1 : 2, use: use };
+        vacAnim = { t: 0, dur: 2.6, cycle: c1.length ? 1 : 2, use: use };
         sc.animHelpers.setVacuumHoses(true, use.indexOf(1) >= 0, use.indexOf(2) >= 0);
         snd('chave'); snd('liga', 'bomba');
         hud.toast((c1.length ? '1º' : '2º') + ' vácuo: 88 kPa por 15 min.', 'info');
@@ -308,13 +308,13 @@
         if (!t || t.kind !== 'capsula') return null;
         if (!h.load) return { label: 'A concha está vazia', msg: 'Encha a concha na bacia antes.' };
         if (moved(r)) return { label: 'Cápsula já usada', msg: 'O solo desta cápsula já foi para o ensaio.' };
-        if (t.massG > MS_ALVO * (1 + WH) - 8) return { label: 'Já tem solo', msg: 'Pese a cápsula, ou devolva o solo à bacia para recomeçar.' };
+        if (t.massG >= MS_ALVO - 0.01) return { label: 'Já tem solo', msg: 'Pese a cápsula, ou devolva o solo à bacia para recomeçar.' };
         return { label: 'Pôr solo na cápsula', go: function () {
           const alvo = MS_ALVO * (1 + WH);
           pourer.open(SYS.scoopPour(an, h, topOf(t.id, 0.5), SOIL.id, {
-            rate: 26, min: alvo - 8, max: alvo + 12, level: function () { return t.massG || 0; }, left: function () { return h.load; }, mais: { de: function () { return topOf('solo', -1); }, pega: function () { h.load = SYS.CONCHA; h.show(); return true; } },
+            rate: 34, min: MS_ALVO, max: alvo + 12, level: function () { return t.massG || 0; }, left: function () { return h.load; }, mais: { de: function () { return topOf('solo', -1); }, pega: function () { h.load = SYS.CONCHA; h.show(); return true; } },
             add: function (dv) { t.massG = (t.massG || 0) + dv; h.load = Math.max(0, h.load - dv); h.show(); t.show(); readouts(); },
-            gauge: function (v) { return SYS.dose(v, alvo - 8, alvo + 12, fmtNum(v, 0) + ' g', 'O método pede uns ' + MS_ALVO + ' g'); },
+            gauge: function (v) { return SYS.dose(v, MS_ALVO, alvo + 8, fmtNum(v, 0) + ' g', 'O método pede uns ' + MS_ALVO + ' g'); },
             ok: function () { t.massG = Number(t.massG.toFixed(2)); t.show(); if (S.balItem === t.id) bal.start('bal', t); },
             msg: { start: 'Segure o clique para pôr o solo e solte perto de ' + MS_ALVO + ' g.', below: 'Ainda é pouco solo. Segure o clique para pôr mais.', over: 'A cápsula encheu.', empty: 'A concha esvaziou. Encha de novo para completar.' }
           }));
@@ -360,7 +360,7 @@
         if (!r.beqHasSoil) return { label: 'Ponha o solo antes', msg: 'Passe o solo da cápsula ao béquer antes da água.' };
         if (r.beqHasWater) return { label: 'Já tem água' };
         return { label: 'Cobrir o solo com água', go: function () {
-          snd('agua', 'jato');
+          snd('agua', 'jato');   // estas águas não entram na conta: um clique basta. A precisão fica no menisco
           an.squirt(h, topOf(t.id, -1), {
             dur: 1.15, onProgress: function (k) { t.ref.setState(true, an.sm(k) * 0.68, true); },
             mid: function () { r.beqHasWater = true; r.beqImmH = 0; }, done: function () { syncVisuals(); regrab(h); }
@@ -410,8 +410,7 @@
           snd('agua', 'jato');
           an.squirt(h, topOf(t.id, 0.5), {
             dur: 1.25, onProgress: function (k) { t.ref.setY(an.lerp(y0, y1, an.sm(k)), true); },
-            mid: function () { r.nivel = y1; if (segunda) { r.agua3 = true; r.rep = 0; } else r.agua2 = true; },
-            done: function () { syncVisuals(); regrab(h); }
+            mid: function () { r.nivel = y1; if (segunda) { r.agua3 = true; r.rep = 0; } else r.agua2 = true; }, done: function () { syncVisuals(); regrab(h); }
           });
         } };
       }

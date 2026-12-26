@@ -3,7 +3,7 @@
 'use strict';
 const id = process.argv[2] || 'pc', t = require('./tela')(id), ok = t.ok, S = t.S(), I = t.IT, T = t.T, sc = t.sc;
 if (id === 'pc') S.Mm = 2386; if (id === 'sed') Object.assign(S, { Mu: 120, sol: 125 }), Object.assign(S.pro, { m: 1, vol: 700, T: 24 }), S.copo.disp = true;
-const alvo = { tat: 'placa', pic: 'beq1', lim: 'porcL', sed: 'pro', pc: 'p250' }[id]; let n = 0, longe = 0, sobe = -9;
+const alvo = { tat: 'cap:A', pic: 'beq1', lim: 'porcL', sed: 'pro', pc: 'p250' }[id]; let n = 0, longe = 0, sobe = -9;
 if (id === 'pic') { const k = Object.keys(I).filter(function (q) { return I[q].kind === 'bequer'; })[0]; Object.keys(S).forEach(function (q) { const l = S[q]; if (l && typeof l === 'object') Object.keys(l).forEach(function (j) { if (l[j] && l[j].beqHasSoil === false) l[j].beqHasSoil = true; }); }); t.pega('pisseta'); t.mira(k); } else { t.pega('pisseta'); t.mira(alvo); }
 const p = I.pisseta, bico = p.g.getObjectByName('socket_bico'), v = new T.Vector3(), q = new T.Vector3(); let jato = null;
 t.aperta(); for (let k = 0; k < 260; k++) {

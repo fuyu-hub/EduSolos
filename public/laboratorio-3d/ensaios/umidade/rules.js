@@ -15,13 +15,13 @@
   const KSP = 0.38;          // kgf/cm² por grama de água na garrafa (curva de calibração de exemplo)
   // solo posto aos poucos com a concha: g por segundo, mínimo para valer, até onde está bom e o que cabe
   const DOSE = {
-    rec: { rate: 5, min: 4, bom: 20, max: 20, alvo: 'O método pede de 6 a 20 g' },
-    pote: { rate: 20, min: 35, bom: 60, max: 70, alvo: 'O método pede uns 50 g' },
-    frig: { rate: 70, min: 150, bom: 230, max: 260, alvo: 'O método pede uns 200 g' }
+    rec: { rate: 6, min: 6, bom: 20, max: 20, alvo: 'O método pede de 6 a 20 g' },
+    pote: { rate: 26, min: 50, bom: 60, max: 70, alvo: 'O método pede uns 50 g' },
+    frig: { rate: 90, min: 200, bom: 230, max: 260, alvo: 'O método pede uns 200 g' }
   };
   const ALC = { min: 12, bom: 26, max: 40, rate: 9 };   // mL: o que cobre a amostra, o que já é demais e o que cabe
-  const BURN_ML = 0.8;       // segundos de chama por mL de álcool
-  const FRIG_MIN = 150;      // menos que isto na frigideira ainda não conta como amostra (o método pede uns 200 g)
+  const BURN_ML = 0.5;       // segundos de chama por mL de álcool
+  const FRIG_MIN = 195;      // menos que isto na frigideira ainda não conta como amostra (o método pede uns 200 g)
   function fmt(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
 
   function createUmiRules(sc, an, hud, cb) {
@@ -37,6 +37,7 @@
         fog: { lit: false },
         stir: null
       });
+      if (x.resetGuia) x.resetGuia();
       ['rec', 'pote', 'frig'].forEach(function (id) { const it = IT[id]; it.c = { md: 0, mw: 0, mw0: 0, ex: 0 }; it.on = it.home || null; showC(it); });
       // a espátula volta para a bancada, fora de qualquer recipiente
       const e = IT.esp;
@@ -136,7 +137,7 @@
         S.frig.hw = S.frig.heatT;   // daqui em diante, só vale pesar de novo depois de mais fogo
         const last = S.frig.dry.length ? S.frig.dry[S.frig.dry.length - 1] : null;
         if (last != null && Math.abs(last - g) < 1e-6) return;
-        if (S.frig.mta != null && S.frig.mta - S.frig.mt < FRIG_MIN) issue('A frigideira secou menos de 150 g de solo; o método pede uns 200 g.');
+        if (S.frig.mta != null && S.frig.mta - S.frig.mt < FRIG_MIN) issue('A frigideira secou menos de 195 g de solo; o método pede uns 200 g.');
         if (S.frig.mta == null) {
           // foi ao fogo sem pesar o solo úmido: sem a massa úmida não há umidade a calcular
           issue('A frigideira foi ao fogo sem pesar o solo úmido antes.');

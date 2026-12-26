@@ -4,9 +4,7 @@
 (function (root) {
   'use strict';
   root.EduSolosEnsaioTat = function (o) {
-    const T = o.T;
     let sh = null, LUPA = null, rubDx = 0, rubLast = 0, glowOn = null;
-    const _o = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ');
 
     // torrão na mira: brilho no próprio material
     function glow(tg) {
@@ -21,7 +19,7 @@
     return root.EduSolosShell.create(o, {
       id: 'tat', short: 'Ensaio 2', title: 'Ensaio 2 · Identificação tátil-visual',
       enterText: 'Preparando a bancada da identificação tátil-visual…',
-      keys: [['Segurar', 'Esfregar / apertar / molhar / sacudir']],
+      keys: [['Segurar', 'Esfregar / apertar / molhar / lavar']],
       coffee: { gx: 354, gy: 58, px: 372, py: 68 },
       scene: root.EduSolosTatScene, notebook: root.EduSolosTatNotebook,
       rules: function (s, cb) {
@@ -33,24 +31,11 @@
       inside: function (id, held) { return !held && id.indexOf('pot:') === 0 ? { ids: Object.keys(sh.sc.ST).filter(function (k) { return k.indexOf('tor:' + id.slice(4)) === 0; }) } : null; },
       label: function (tg, it, st) {
         if (tg.indexOf('band:') === 0) return 'Amostra ' + st.letter + ' · clique para pegar um punhado';
+        if (tg.indexOf('cap:') === 0) return 'Cápsula da amostra ' + st.letter;
         if (tg.indexOf('pot:') === 0) return 'Pote ' + st.letter + ' · clique para testar';
         return tg.indexOf('tor:') === 0 ? 'Torrão seco da amostra ' + st.letter + ' · clique para pegar' : null;
       },
       gestures: {
-        sacudir: {
-          pose: true,
-          start: function () { if (sh.SND) sh.SND.rub('suave'); },
-          step: function (dt, h) {
-            const it = sh.held();
-            _e.setFromQuaternion(sh.sc.cam.quaternion, 'YXZ');
-            // de frente para a pessoa, indo e voltando de lado: dá para ver a água na superfície
-            const w = Math.sin(h.t * 17);
-            it.g.quaternion.slerp(_q.setFromEuler(_e.set(0.72, _e.y, w * 0.07, 'YXZ')), 0.35);
-            it.g.position.lerp(_o.set(w * 3, -9 + Math.abs(w) * 0.5, -42).applyMatrix4(sh.sc.cam.matrixWorld), 0.4);
-            sh.hud.setGauge(sh.rules.sacudir(dt));
-          },
-          end: function () { sh.hud.setGauge(null); }
-        },
         agitar: {
           pose: true,
           start: function () { sh.rules.shakeStart(sh.held()); if (sh.SND) sh.SND.agua(1.2, 'agitar'); },
@@ -84,7 +69,7 @@
             if (h.u >= 1 && !h.done) { h.done = true; sh.rules.rubDone(sh.held()); }
           },
           end: function (h) {
-            LUPA.close(); sh.fps.state.paused = false;
+            LUPA.close(); sh.fps.state.paused = false; if (sh.held()) sh.rules.rubFim(sh.held());
             if (!h.done) sh.rules.rubDone(sh.held());   // esfregar, mesmo pouco, já vale como observação
           }
         }
@@ -93,6 +78,7 @@
         press: function (tg) {
           if (!tg) return false;
           if (tg.indexOf('tor:') === 0) { take(tg); return true; }
+          if (tg.indexOf('cap:') === 0) { sh.hud.toast(sh.rules.infoText(tg)[1], 'info'); return true; }
           if (tg.indexOf('band:') === 0) {
             const k = sh.sc.ST[tg].letter;
             sh.pickUp(sh.rules.pickPun(k)); sh.sound('solo', sh.rules.getState().slots[k]);
@@ -101,7 +87,9 @@
           if (tg.indexOf('pot:') === 0) {
             const k = sh.sc.ST[tg].letter, pot = sh.sc.POTS.filter(function (q) { return q.k === k; })[0];
             const t = pot && pot.tors.filter(function (q) { return !q.broken && q.m.visible; })[0];
-            return !!t && take('tor:' + k + ':' + t.j);
+            if (t) return take('tor:' + k + ':' + t.j);
+            if (sh.rules.PROPS[sh.rules.getState().slots[k]].torrao) return false;
+            sh.pickUp(sh.rules.pickGraos(k)); sh.sound('solo', sh.rules.getState().slots[k]); return true;
           }
           return false;
         },
