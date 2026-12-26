@@ -18,6 +18,11 @@ const GraficoAprender = lazy(() => import('../componentes/GraficoAprender.jsx').
 /** Texto com trechos em **negrito**. */
 const rico = (texto) => texto.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t));
 
+const razao = (p) => {
+  const [a, b] = String(p ?? '').split('/').map(Number);
+  return a > 0 && b > 0 ? a / b : a > 0 ? a : 4 / 3;
+};
+
 /** Lugar de uma ilustração, animação, vídeo, gráfico ou foto. Tudo abre ampliado, menos o vídeo, que já tem tela cheia. */
 function Espaco({ titulo, legendada = false, ...espaco }) {
   if (espaco.tipo === 'foto') {
@@ -35,10 +40,17 @@ function Espaco({ titulo, legendada = false, ...espaco }) {
 /** Foto com autor e licença. Imagem gerada por IA (foto.ia) fica sem crédito. legendada: o título já aparece na legenda da figura. */
 function Fotografia({ id, quadro, titulo, legendada, foto }) {
   const base = { id, arquivo: 'fotos/' + foto.arquivo, prop: foto.prop, desc: foto.alt };
+  // o quadro segue a foto: deitada aparece inteira na proporção dela (até 3,2:1); em pé, num quadro 4:3,
+  // cortada (pos) ou inteira sobre um fundo desfocado dela mesma. O Ampliar mostra a foto inteira.
+  const r = razao(foto.prop),
+    alta = r < 4 / 3 - 0.01,
+    q = alta ? '4 / 3' : r > 3.2 ? '3.2' : foto.prop,
+    // foto pequena não estica além de 1,5 vez o tamanho dela, para não borrar
+    larg = Number(String(foto.prop).split('/')[0]) * 1.5;
   return (
-    <div className="tp-foto">
+    <div className="tp-foto" style={larg ? { maxWidth: larg + 'px', marginInline: 'auto' } : undefined}>
       <Ampliavel titulo={foto.titulo ?? titulo} prop={foto.prop} ampliada={<Foto {...base} />}>
-        <Foto {...base} quadro={quadro} pos={foto.pos} inteira={foto.inteira} />
+        <Foto {...base} quadro={q ?? quadro} pos={foto.pos ?? (alta ? '50% 35%' : undefined)} inteira={foto.inteira} />
       </Ampliavel>
       {foto.ia ? null : (
         <p className="tp-cred">
@@ -159,7 +171,7 @@ function Galeria({ titulo, itens }) {
         </div>
       ) : null}
       <div aria-live="polite">
-        <Item key={it.espaco.id} nome={it.nome} legenda={it.legenda} espaco={it.espaco} />
+        <Item key={it.espaco.id} nome={it.nome} legenda={it.legenda} espaco={it.espaco} titulada={it.titulada} />
       </div>
     </div>
   );
@@ -199,12 +211,12 @@ function Figura({ selo = 'Figura', titulo, legenda, grupo, vistas, espaco, itens
   );
 }
 
-function Item({ nome: previsto, legenda, espaco }) {
+function Item({ nome: previsto, legenda, espaco, titulada = false }) {
   // a foto pode mostrar algo diferente do previsto no conteúdo
   const nome = previsto && (FOTOS[espaco.id]?.titulo ?? previsto);
   return (
     <figure className="tp-item">
-      <Espaco {...espaco} legendada={Boolean(previsto)} titulo={nome ?? legenda ?? 'Figura'} />
+      <Espaco {...espaco} legendada={Boolean(previsto) || titulada} titulo={nome ?? legenda ?? 'Figura'} />
       {nome || legenda ? (
         <figcaption>
           {nome ? <strong>{nome}</strong> : null}
@@ -255,6 +267,8 @@ function Bloco({ b }) {
   return <Figura {...b.figura} />;
 }
 
+const tituloFoto = (f) => FOTOS[f.espaco.id]?.titulo ?? f.nome;
+
 /** Cada foto ganha o rótulo curto da aba, tirado do nome que aparece nela. */
 const comAbas = (fotos) => {
   const abas = abasDe(fotos.map((f) => FOTOS[f.espaco.id]?.titulo ?? f.nome));
@@ -262,11 +276,18 @@ const comAbas = (fotos) => {
 };
 
 /** Fotos de campo de uma seção, logo depois do texto dela. */
-function NaObra({ fotos }) {
+function NaObra({ fotos, secao }) {
   if (!fotos.length) return null;
+  // título próprio: uma foto leva o nome dela; várias, o assunto da seção
+  const so = fotos.length === 1,
+    titulo = so ? tituloFoto(fotos[0]) : secao;
   return (
     <div className="tp-obra">
-      <Figura selo="Fotos" titulo="No campo e na obra" itens={comAbas(fotos).map((f) => ({ aba: f.aba, nome: f.nome, espaco: f.espaco }))} />
+      <Figura
+        selo={so ? 'Foto' : 'Fotos'}
+        titulo={titulo}
+        itens={comAbas(fotos).map((f) => ({ aba: f.aba, nome: so ? undefined : f.nome, titulada: so, espaco: f.espaco }))}
+      />
     </div>
   );
 }
@@ -468,7 +489,7 @@ function Pagina({ id, t, parte }) {
                 {s.blocos.map((b, i) => (
                   <Bloco key={i} b={b} />
                 ))}
-                <NaObra fotos={t.fotos.filter((f) => daSecao(f) === s)} />
+                <NaObra fotos={t.fotos.filter((f) => daSecao(f) === s)} secao={s.titulo} />
               </Secao>
             ))}
 
@@ -476,8 +497,8 @@ function Pagina({ id, t, parte }) {
               <Secao id="fotos" titulo="Fotos">
                 <p className="tp-intro">Fotos de campo e de obra.</p>
                 <Figura
-                  selo="Fotos"
-                  titulo="No campo e na obra"
+                  selo={soltas.length === 1 ? 'Foto' : 'Fotos'}
+                  titulo={soltas.length === 1 ? tituloFoto(soltas[0]) : 'Outras fotos de ' + t.titulo.replace(/^./, (c) => c.toLowerCase())}
                   itens={comAbas(soltas).map((f) => ({ aba: f.aba, nome: f.nome, legenda: 'Seção: ' + f.secao, espaco: f.espaco }))}
                 />
               </Secao>

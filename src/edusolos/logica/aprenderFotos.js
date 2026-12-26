@@ -590,7 +590,7 @@ export const FOTOS = {
     licenca: 'CC BY-SA 2.5',
     licencaUrl: 'https://creativecommons.org/licenses/by-sa/2.5/deed.pt-br',
     fonte: 'https://commons.wikimedia.org/wiki/File:Concrete_wall_drainage.jpg',
-    pos: '50% 45%',
+    pos: '50% 28%',
   },
   '08-foto6': {
     arquivo: 'p3-08-foto6_b.webp',
@@ -862,6 +862,7 @@ export const FOTOS = {
   },
   '13-abertura': {
     arquivo: 'p3-13-abertura.webp',
+    pos: '50% 28%',
     prop: '1280 / 1920',
     titulo: 'Muro de concreto atirantado, com água saindo por uma barbacã',
     alt: 'muro de concreto manchado de umidade, com água escorrendo de uma barbacã até a base e as cabeças dos tirantes aparecendo',
@@ -935,7 +936,7 @@ export const FOTOS = {
     licenca: 'CC BY-SA 4.0',
     licencaUrl: 'https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br',
     fonte: 'https://commons.wikimedia.org/wiki/File:Cada_um_tem_sua_luz.JPG',
-    pos: '50% 100%',
+    pos: '50% 60%',
   },
   '14-foto1': {
     arquivo: '72c.webp',

@@ -78,17 +78,24 @@ export function Ilustracao({ id, prop, desc, animada = false }) {
 }
 
 /** quadro: proporção do espaço na página; sem ele, a imagem aparece inteira, como na janela ampliada. */
-export const Foto = ({ id, arquivo, prop, desc, quadro, pos, inteira = false }) => (
-  <img
-    className={'tp-ilu' + (inteira ? ' tp-inteira' : '')}
-    data-espaco={id}
-    src={BASE + arquivo}
-    alt={frase(desc)}
-    loading="lazy"
-    decoding="async"
-    style={{ aspectRatio: quadro ?? prop, objectPosition: pos }}
-  />
-);
+export const Foto = ({ id, arquivo, prop, desc, quadro, pos, inteira = false }) =>
+  // inteira num quadro: a foto toda, sobre ela mesma desfocada preenchendo as sobras
+  inteira && quadro ? (
+    <span className="tp-ilu tp-moldura" style={{ aspectRatio: quadro }}>
+      <img className="tp-borrao" src={BASE + arquivo} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img className="tp-inteira" data-espaco={id} src={BASE + arquivo} alt={frase(desc)} loading="lazy" decoding="async" />
+    </span>
+  ) : (
+    <img
+      className={'tp-ilu' + (inteira ? ' tp-inteira' : '')}
+      data-espaco={id}
+      src={BASE + arquivo}
+      alt={frase(desc)}
+      loading="lazy"
+      decoding="async"
+      style={{ aspectRatio: quadro ?? prop, objectPosition: pos }}
+    />
+  );
 
 export const Video = ({ id, arquivo, prop, desc }) => (
   <video
