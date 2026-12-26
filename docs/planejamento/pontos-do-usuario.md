@@ -19,7 +19,7 @@ Conferida contra o código e o histórico do git. Os caminhos citados nas seçõ
 | J. Compactação | Feito (comportamento mantido). |
 | K. Tensões | Feito: desenho técnico, camadas escolhíveis, edição em janela, avisos K0 > 1 e γnat > γsat. |
 | L. Acréscimo | O ábaco de Newmark entrou e depois saiu a pedido (P.5). |
-| **M. Recalque** | **Pendente.** Plano em `plano-recalque.md`. |
+| **M. Recalque** | **Feito.** Perfil em três períodos (passado, presente e futuro), como no app antigo, com o visual de hoje. Refino do usuário depois. |
 | N. Auditoria e processo | Feito. Auditoria em `auditoria-antigo-novo.md`. |
 | O. Longo prazo | Pendentes: Cisalhamento, conteúdo dos 11 assuntos do Aprender, migração gradual de `logica/` para TypeScript. README e docs reescritos e avisos de lint zerados em 24/12. |
 | P. Rodada seguinte | Feito (commit `312905b` e seguintes). |

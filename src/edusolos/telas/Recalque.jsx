@@ -1,11 +1,12 @@
 import { Component, Fragment } from 'react';
-import { Dica } from '../componentes/Dica.jsx';
 import { JanelaExemplos } from '../componentes/JanelaExemplos.jsx';
 import { comRascunho } from '../logica/comRascunho.js';
 import { baixarFigura } from '../componentes/baixarFigura.js';
-import { CAM, CASO, EXR, VAZR, camadas, caminho, cm, inicio, lg, noTempo, tTxt, tempoEm, terreno } from '../logica/recalque.js';
+import { ACIMA, CASO, EXR, PERIODOS, VAZR, calcula, caminho, camadasDe, cm, inicio, lg, noTempo, tTxt, tempoEm, terreno } from '../logica/recalque.js';
+import { TIPOS, desenhoSvg } from '../logica/tensoes.js';
 import { BORDA, CINZA, ERRO, RED, casca, copia, fm, num, tem } from '../logica/comum.js';
-import { PERFIS, fx } from '../logica/carga.js';
+import { fx } from '../logica/carga.js';
+import { CartaoPerfil, JanelaCamada } from './RecalquePerfil.jsx';
 import '../estilo/ferramentas.css';
 
 class RecalqueBase extends Component {
@@ -13,136 +14,225 @@ class RecalqueBase extends Component {
   renderVals() {
     const s = { ...(this._i = this._i || inicio(this.props || {})), ...this.state },
       set = (o) => this.setState(o),
-      tema = casca(this, this.props || {}),
-      esc = false;
-    const tra = s.modo === 'tra',
-      R = camadas(s),
-      sel = Math.min(s.sel, s.L.length - 1),
-      l = s.L[sel],
-      r = R[sel],
+      tema = casca(this, this.props || {});
+    const C = calcula(s),
+      R = C.R,
+      r = C.r,
       ok = R.filter((q) => q.ok),
       S = ok.reduce((a, q) => a + q.s, 0),
       todas = ok.length === R.length && ok.length > 0,
       temT = ok.length > 0 && ok.every((q) => q.temT);
     const t90 = temT ? tempoEm(R, 0.9) : null,
+      t50 = temT ? tempoEm(R, 0.5) : null,
       t99 = temT ? tempoEm(R, 0.98) : null,
       tmax = t99 || 1,
       t = tmax * (s.x / 100) ** 2,
       st = ok.reduce((a, q) => a + q.s * (q.temT ? q.U(t) : 0), 0);
-    const setL = (k, v) => set({ L: s.L.map((q, i) => (i === sel || ((k === 'dr' || k === 'cv') && l.g && q.g === l.g) ? { ...q, [k]: v } : q)) });
-    const c = (k, n, u, ph, h) => {
-      const ruim = r.ruim[k];
+    // ---------- perfil do período escolhido
+    const pk = s.per,
+      Pd = C.per[pk],
+      form = s.form,
+      proprio = pk === 'pre' || !!s.cam[pk],
+      nomeP = { pas: 'passado', pre: 'presente', fut: 'futuro' };
+    const lista = (p) => (p === 'pre' ? s.cam.pre : s.cam[p] || copia(s.cam.pre)),
+      gravaLista = (p, L) => set({ cam: { ...s.cam, [p]: L }, form: null });
+    const abre = (i) => {
+      if (i < Pd.nA) set({ form: { k: 'acima', modo: 'editar', i, d: { ...camadasDe(s, pk)[i] } } });
+      else if (i === Pd.arg) set({ form: { k: 'argila', d: { ...s.ag } } });
+      else set({ form: { k: 'base' } });
+    };
+    const selD = form ? (form.k === 'acima' && form.modo === 'editar' ? form.i : form.k === 'argila' ? Pd.arg : form.k === 'base' ? Pd.base : -1) : -1;
+    const geraP = (W, alt) => {
+      const d = desenhoSvg(Pd.Pd, selD, { W, alt });
+      // a base é só a fronteira de baixo da argila: sem cota no fim e sem os dados de γ
       return {
-        id: 'r-' + k,
-        hid: 'rh-' + k,
-        n,
-        u,
-        ph,
-        v: l[k],
-        ruim,
-        im: 'decimal',
-        pr: u ? (u.length > 3 ? '74px' : '48px') : '14px',
-        h: ruim ? 'Use um número maior que zero.' : h,
-        hc: ruim ? RED : CINZA,
-        bd: ruim ? ERRO : BORDA,
-        set: (e) => setL(k, e.target.value),
+        ...d,
+        cotas: d.cotas.slice(0, -1),
+        cam: d.cam.map((c) => (c.i === Pd.base ? { ...c, nivel: Math.min(c.nivel, 1), ed: 'Escolher a base: ' + c.nome } : c.i === Pd.arg ? { ...c, ed: 'Editar a argila' } : c)),
       };
     };
-    const cvn = num(l.cv),
-      pot = (v) => {
-        const x = (v * 1e4) / 31557600,
-          e = Math.floor(lg(x));
-        return (
-          fm(x / 10 ** e, 1) +
-          ' × 10' +
-          String(e)
-            .replace('-', '⁻')
-            .replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) +
-          ' cm²/s'
-        );
-      };
-    const c1 = [
-      c('h', 'Espessura, H', 'm', 'Ex.: 6', 'Da camada de argila'),
-      c('e0', 'Vazios iniciais, e₀', '', 'Ex.: 2,0', 'Antes da carga'),
-      c('cc', 'Compressão, Cc', '', 'Ex.: 0,90', 'Inclinação da reta virgem'),
-      c('cs', 'Recompressão, Cs', '', 'Ex.: 0,10', 'Só se for pré-adensada'),
-      c('vm', 'Pré-adensamento, σ′vm', 'kPa', 'Ex.: 120', 'Vazio: normalmente adensada'),
-      c('cv', 'Adensamento, cv', 'm²/ano', 'Ex.: 1,5', tem(cvn) && cvn > 0 ? 'Igual a ' + pot(cvn) : 'Para saber o tempo'),
-    ];
-    const c2 = tra
-      ? []
-      : [
-          c('s0', 'σ′v0 no meio da camada', 'kPa', 'Ex.: 40', 'De Tensões geostáticas'),
-          c('ds', 'Δσz no meio da camada', 'kPa', 'Ex.: 36', 'De Acréscimo de tensões'),
-        ];
-    const ztn = num(s.zt),
-      ctopo = [
-        {
-          id: 'r-zt',
-          hid: 'rh-zt',
-          n: 'Topo da primeira argila',
-          u: 'm',
-          ph: 'Ex.: 4',
-          v: s.zt,
-          ruim: isNaN(ztn),
-          im: 'decimal',
-          pr: '48px',
-          h: isNaN(ztn) ? 'Use um número, como 4,0.' : 'Profundidade a partir da superfície',
-          hc: isNaN(ztn) ? RED : CINZA,
-          bd: isNaN(ztn) ? ERRO : BORDA,
-          set: (e) => set({ zt: e.target.value }),
-        },
-      ];
-    const seg = (a, v, f) =>
-      a.map(([k, n]) => ({
-        n,
-        on: v === k ? 'true' : 'false',
-        bg: v === k ? 'var(--on)' : 'transparent',
-        fg: v === k ? '#ffffff' : 'var(--tx)',
-        ir: () => f(k),
-      }));
-    const ch = (a, v, f) =>
-      a.map(([k, n]) => ({
-        n,
-        on: v === k ? 'true' : 'false',
-        bd: v === k ? 'var(--pri)' : 'var(--ln)',
-        bg: v === k ? 'var(--sf2)' : 'var(--sf)',
-        ir: () => f(k),
-      }));
-    const abas = R.map((q, i) => ({
-      n: q.nome,
-      v: q.ok ? cm(q.s) + ' cm' : 'incompleta',
-      on: i === sel ? 'true' : 'false',
-      bd: i === sel ? 'var(--pri)' : 'var(--ln)',
-      bg: i === sel ? 'var(--sf2)' : 'var(--sf)',
-      ir: () => set({ sel: i }),
+    const kPa = (v) => (tem(v) ? fm(v, 1) + '\u00a0kPa' : 'incompleto');
+    const periodos = PERIODOS.map(([p, n, sg, d]) => ({
+      n,
+      sg,
+      d,
+      v: sg + ' ' + kPa(C.per[p].sig),
+      on: p === pk ? 'true' : 'false',
+      bg: p === pk ? 'var(--on)' : 'var(--sf)',
+      fg: p === pk ? '#ffffff' : 'var(--tx)',
+      bd: p === pk ? 'var(--on)' : 'var(--ln)',
+      ir: () => set({ per: p, form: null }),
     }));
-    const meia2 = (v) => fx(num(v) / 2),
-      T = (n, v, u, d) => ({ n, v, u, bg: d ? '#ffc83d' : 'var(--tl)', fg: d ? '#14213d' : 'var(--tltx)' });
+    const naN = num(s.na),
+      naRuim = s.na !== '' && !(tem(naN) && naN >= 0);
+    const cNA = {
+      id: 'r-na',
+      hid: 'rh-na',
+      n: "Nível d'água hoje",
+      u: 'm',
+      ph: 'Ex.: 1,0',
+      v: s.na,
+      ruim: naRuim,
+      im: 'decimal',
+      pr: '48px',
+      h: naRuim
+        ? 'Use um número, como 1,0.'
+        : pk !== 'pre' && tem(Pd.na) && s.na !== ''
+          ? 'No ' + nomeP[pk] + ', fica a ' + fx(Math.max(0, Pd.na)) + ' m'
+          : 'Profundidade a partir do terreno',
+      hc: naRuim ? RED : CINZA,
+      bd: naRuim ? ERRO : BORDA,
+      set: (e) => set({ na: e.target.value }),
+    };
+    // ---------- janela de edição
+    const cf = (d, setD, k, n, u, ph, h, ruim, txt) => ({
+      id: 'f-' + k,
+      hid: 'fh-' + k,
+      n,
+      u,
+      ph,
+      v: d[k],
+      ruim,
+      im: 'decimal',
+      pr: u ? (u.length > 3 ? '74px' : '48px') : '14px',
+      h: ruim ? txt : h,
+      hc: ruim ? RED : CINZA,
+      bd: ruim ? ERRO : BORDA,
+      set: (e) => setD(k, e.target.value),
+    });
+    const pos = (v) => tem(num(v)) && num(v) > 0;
+    let F = null;
+    if (form && form.k === 'acima') {
+      const d = form.d,
+        setD = (k, v) => set({ form: { ...form, d: { ...d, [k]: v } } }),
+        gn = num(d.gn),
+        gs = num(d.gs);
+      const pode = pos(d.h) && pos(d.gs) && !(d.gn !== '' && !pos(d.gn));
+      F = {
+        acima: true,
+        t: form.modo === 'nova' ? 'Nova camada no ' + nomeP[pk] : 'Editar ' + ((d.nome || '').trim() || 'camada ' + (form.i + 1)),
+        sub: proprio ? '' : 'O ' + nomeP[pk] + ' passa a ter as suas próprias camadas, copiadas do presente.',
+        nome: d.nome,
+        setNome: (e) => setD('nome', e.target.value),
+        tipos: TIPOS.filter(([k]) => k !== 'ag').map(([k, nm, c, p]) => ({
+          n: nm,
+          on: d.tipo === k ? 'true' : 'false',
+          bd: d.tipo === k ? 'var(--pri)' : 'var(--ln)',
+          bg: p + ', ' + c,
+          ir: () => setD('tipo', k),
+        })),
+        campos: [
+          cf(d, setD, 'h', 'Espessura', 'm', 'Ex.: 2', 'Obrigatória', d.h !== '' && !pos(d.h), 'Use um número maior que zero.'),
+          cf(d, setD, 'gs', 'Peso específico saturado, γsat', 'kN/m³', 'Ex.: 19', 'Obrigatório', d.gs !== '' && !pos(d.gs), 'Use um número maior que zero.'),
+          cf(
+            d,
+            setD,
+            'gn',
+            'Peso específico natural, γnat',
+            'kN/m³',
+            'Ex.: 17,5',
+            'Acima da água. Vazio: usa o γsat',
+            d.gn !== '' && (!pos(d.gn) || (tem(gs) && gn > gs)),
+            pos(d.gn) ? 'Ficou maior que o γsat.' : 'Use um número maior que zero.',
+          ),
+        ],
+        pode,
+        op: pode ? 1 : 0.5,
+        txtSalva: form.modo === 'nova' ? 'Adicionar ao ' + nomeP[pk] : 'Salvar camada',
+        salva: () => {
+          if (!pode) return;
+          const L = lista(pk).slice();
+          if (form.modo === 'nova') L.unshift(d);
+          else L[form.i] = d;
+          gravaLista(pk, L);
+        },
+        ed: form.modo === 'editar',
+        remove: () => form.modo === 'editar' && gravaLista(pk, lista(pk).filter((_, j) => j !== form.i)),
+      };
+    } else if (form && form.k === 'argila') {
+      const d = form.d,
+        setD = (k, v) => set({ form: { ...form, d: { ...d, [k]: v } } }),
+        cvn = num(d.cv),
+        pot = (v) => {
+          const x = (v * 1e4) / 31557600,
+            e = Math.floor(lg(x));
+          return fm(x / 10 ** e, 1) + ' × 10' + String(e).replace('-', '⁻').replace(/\d/g, (q) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[q]) + ' cm²/s';
+        };
+      const opc = (k) => d[k] !== '' && !pos(d[k]);
+      const pode = pos(d.h) && pos(d.gs) && !['gn', 'e0', 'cc', 'cs', 'cv'].some(opc);
+      F = {
+        argila: true,
+        t: 'Editar a argila',
+        sub: 'A argila é a mesma nos três períodos. O recalque é calculado no meio dela.',
+        nome: d.nome,
+        setNome: (e) => setD('nome', e.target.value),
+        campos: [
+          cf(d, setD, 'h', 'Espessura, H', 'm', 'Ex.: 8', 'Obrigatória', opc('h'), 'Use um número maior que zero.'),
+          cf(d, setD, 'gs', 'Peso específico saturado, γsat', 'kN/m³', 'Ex.: 16,5', 'Obrigatório', opc('gs'), 'Use um número maior que zero.'),
+          cf(d, setD, 'gn', 'Peso específico natural, γnat', 'kN/m³', 'Ex.: 16', 'Acima da água. Vazio: usa o γsat', opc('gn'), 'Use um número maior que zero.'),
+          cf(d, setD, 'e0', 'Vazios iniciais, e₀', '', 'Ex.: 1,2', 'Antes da carga nova', opc('e0'), 'Use um número maior que zero.'),
+          cf(d, setD, 'cc', 'Compressão, Cc', '', 'Ex.: 0,45', 'Inclinação da reta virgem', opc('cc'), 'Use um número maior que zero.'),
+          cf(d, setD, 'cs', 'Recompressão, Cs', '', 'Ex.: 0,06', 'Para a argila pré-adensada', opc('cs'), 'Use um número maior que zero.'),
+          cf(d, setD, 'cv', 'Adensamento, cv', 'm²/ano', 'Ex.: 2,5', pos(d.cv) ? 'Igual a ' + pot(cvn) : 'Para saber o tempo', opc('cv'), 'Use um número maior que zero.'),
+        ],
+        pode,
+        op: pode ? 1 : 0.5,
+        txtSalva: 'Salvar argila',
+        salva: () => pode && set({ ag: d, form: null }),
+        ed: false,
+        remove: () => {},
+      };
+    } else if (form && form.k === 'base') {
+      F = {
+        base: true,
+        t: 'Base da argila',
+        sub: 'O que fica embaixo da argila decide por onde a água sai.',
+        bases: [
+          ['2', 'Areia: drenante', 'A água sai por cima e por baixo da argila, e o adensamento é mais rápido.', 'var(--sf)'],
+          ['1', 'Rocha: impermeável', 'A água só sai por cima. A distância de drenagem dobra e o tempo fica quatro vezes maior.', 'var(--sf)'],
+        ].map(([k, n, d]) => ({
+          n,
+          d,
+          on: s.dr === k ? 'true' : 'false',
+          bd: s.dr === k ? 'var(--pri)' : 'var(--ln)',
+          bg: s.dr === k ? 'var(--sf2)' : 'var(--sf)',
+          ir: () => set({ dr: k, form: null }),
+        })),
+      };
+    }
+    if (F) F.cancela = () => set({ form: null });
+    // ---------- resultado
+    const T = (n, v, u, d) => ({ n, v, u, bg: d ? '#ffc83d' : 'var(--tl)', fg: d ? '#14213d' : 'var(--tltx)' });
+    const tt = (x) => (x ? tTxt(x).split(' ') : ['–', 'falta o cv']);
     const bnd = todas
       ? [
           T('Recalque total', cm(S), 'cm', true),
           T(temT ? 'Depois de ' + tTxt(t) : 'No tempo', temT ? cm(st) : '–', temT ? 'cm' : 'falta o cv'),
-          T('Adensamento', temT ? fm((st / S) * 100, 0) : '–', temT ? '%' : 'falta o cv'),
-          T('90% do recalque em', temT ? tTxt(t90).split(' ')[0] : '–', temT ? tTxt(t90).split(' ')[1] : 'falta o cv'),
+          T('50% do recalque em', ...tt(t50)),
+          T('90% do recalque em', ...tt(t90)),
+          T('Pré-adensamento, σ′vm', fm(C.vm, 1), 'kPa'),
+          T('Hoje, σ′v0', fm(C.s0, 1), 'kPa'),
+          T('No futuro, σ′vf', fm(C.sf, 1), 'kPa'),
+          T('OCR', fm(r.ocr, 2), r.na ? 'normal' : 'pré-adensada'),
         ]
       : [];
-    const av = R.flatMap((q) => q.av),
+    // aviso igual nos três períodos aparece uma vez só, sem o nome do período
+    const avP = PERIODOS.flatMap(([p, n]) => C.per[p].av.map((x) => [n, x])),
+      nosTres = (x) => PERIODOS.every(([p]) => C.per[p].av.includes(x)),
+      av = [
+        ...new Set([
+          ...(Pd.agOk ? [] : ['Toque na argila no desenho para informar a espessura, o γsat e os índices dela.']),
+          ...avP.map(([n, x]) => (nosTres(x) ? x : n + ': ' + x)),
+          ...(Pd.agOk ? C.av : []),
+        ]),
+      ],
       cg = caminho(r),
       gt = noTempo(R, tmax, t),
-      ds = terreno(R, s, t, tra),
-      linhas = R.map((q) => ({
-        n: q.nome,
-        s0: tem(q.s0) ? fm(q.s0, 1) : '–',
-        ds: tem(q.ds) ? fm(q.ds, 1) : '–',
-        sf: q.ok ? fm(q.sf, 1) : '–',
-        c: q.ok ? CASO[q.caso] : 'Incompleta',
-        s: q.ok ? cm(q.s) : '–',
-      }));
+      ds = terreno(R, s, t, false);
     const carrega = (x) => {
       this.para();
       const b = copia(x);
-      set({ modo: b.modo, pf: b.pf, cg: b.cg, zt: b.zt, L: b.L, sel: 0, x: 55, ex: false, limpando: false });
+      set({ cam: b.cam, ag: b.ag, dr: b.dr, na: b.na, per: 'fut', form: null, x: 55, ex: false, limpando: false });
     };
     const toca = () => {
       if (this._tm) {
@@ -164,69 +254,25 @@ class RecalqueBase extends Component {
         } else this.setState({ x });
       }, 60);
     };
+    const meio = Pd.ok ? 'No meio da argila, a ' + fx(Pd.zc) + ' m de profundidade: ' + PERIODOS.find(([p]) => p === pk)[2] + ' de ' + kPa(Pd.sig) + '.' : '';
     return {
       ...tema,
-      modos: seg(
-        [
-          ['dig', 'Digitar as tensões'],
-          ['tra', 'Trazer do perfil e da carga'],
-        ],
-        s.modo,
-        (k) => set({ modo: k, zt: k === 'tra' && s.zt === '' ? '4' : s.zt }),
-      ),
-      tra,
-      dig: !tra,
-      perfis: ch(
-        PERFIS.map(([n], i) => [i, n]),
-        s.pf,
-        (k) => set({ pf: k }),
-      ),
-      cargas: ch(
-        [
-          ['ret', 'Sapata 6 × 8 m'],
-          ['fai', 'Faixa de 3 m'],
-          ['cir', 'Tanque'],
-          ['pon', 'Pontual'],
-        ],
-        s.cg,
-        (k) => set({ cg: k }),
-      ),
-      ctopo,
-      abas,
-      nome: l.n,
-      setNome: (e) => setL('n', e.target.value),
-      phN: 'Camada ' + (sel + 1),
-      c1,
-      c2,
-      temC2: !tra,
-      vindo: tra && tem(r.s0) && tem(r.ds),
-      txtVindo:
-        tra && tem(r.s0) && tem(r.ds)
-          ? 'No meio da camada, a ' + fx(r.zm) + ' m: σ′v0 de ' + fm(r.s0, 1) + ' kPa e Δσz de ' + fm(r.ds, 1) + ' kPa sob o centro da carga.'
-          : '',
-      dren: seg(
-        [
-          ['2', 'Por cima e por baixo'],
-          ['1', 'Só por um lado'],
-        ],
-        l.dr,
-        (k) => setL('dr', k),
-      ),
-      mais: () => {
-        const u = s.L[s.L.length - 1];
-        set({ L: [...s.L, CAM({ cv: u.cv })], sel: s.L.length });
-      },
-      podeDiv: tra && tem(num(l.h)) && num(l.h) > 0,
-      divide: () => {
-        const nm = r.nome.replace(/, parte \d+$/, ''),
-          m = { ...l, h: meia2(l.h), g: l.g || 'g' + Date.now() };
-        const L = s.L.slice();
-        L.splice(sel, 1, { ...m, n: nm + ', parte 1' }, { ...m, n: nm + ', parte 2' });
-        let np = 0;
-        set({ L: L.map((q) => (q.g === m.g && / parte \d+$/.test(q.n) ? { ...q, n: q.n.replace(/\d+$/, ++np) } : q)) });
-      },
-      podeTirar: s.L.length > 1,
-      tira: () => set({ L: s.L.filter((_, i) => i !== sel), sel: Math.max(0, sel - 1) }),
+      periodos,
+      descP: PERIODOS.find(([p]) => p === pk)[3],
+      geraP,
+      escolhe: abre,
+      temPerfil: Pd.ok,
+      meio,
+      igual: !proprio,
+      txtIgual: 'Igual ao presente. Mude uma camada para o ' + nomeP[pk] + ' ter as suas.',
+      podeIgualar: pk !== 'pre' && proprio,
+      txtIgualar: 'Voltar a ser igual ao presente',
+      iguala: () => set({ cam: { ...s.cam, [pk]: null }, form: null }),
+      nova: () => set({ form: { k: 'acima', modo: 'nova', d: ACIMA({ tipo: pk === 'fut' ? 'at' : 'ar' }) } }),
+      txtNova: 'Adicionar camada acima',
+      cNA,
+      temF: !!F,
+      F: F || {},
       av,
       temAv: av.length > 0,
       ds,
@@ -241,45 +287,44 @@ class RecalqueBase extends Component {
       toca,
       legT: temT
         ? 'A água sai da argila, os vazios diminuem e o terreno desce. O movimento está exagerado.'
-        : 'Informe o cv para ver o terreno descer com o tempo.',
+        : 'Informe o cv da argila para ver o terreno descer com o tempo.',
       bnd,
       temB: bnd.length > 0,
       semB: !bnd.length,
-      txtB: 'Complete os dados das camadas para calcular o recalque.',
+      txtB: C.todos ? 'Complete os dados da argila (e₀ e Cc) para calcular o recalque.' : 'Complete o perfil nos três períodos para calcular o recalque.',
       cg,
       gt,
-      cor: esc ? '#b3a6ff' : '#5a46c9',
-      alR: tra || R.length > 1 ? 'flex-start' : 'stretch',
-      titC: 'Caminho da ' + (/^camada/i.test(r.nome) ? r.nome.toLowerCase() : 'camada ' + r.nome),
+      cor: '#5a46c9',
+      alR: 'flex-start',
+      titC: 'Caminho da argila',
       caso: r && r.ok ? CASO[r.caso] : '',
       temCaso: !!(r && r.ok),
-      linhas,
-      temTab: R.length > 1,
-      soma: todas ? cm(S) + ' cm' : '–',
+      linhas: [],
+      temTab: false,
+      soma: '',
       salvaG: baixarFigura,
       salvaT: baixarFigura,
+      salvaP: baixarFigura,
       limpando: s.limpando,
       normal: !s.limpando,
-      txtLimpar: 'Apagar as camadas?',
+      txtLimpar: 'Apagar o perfil?',
       pedeLimpar: () => set({ limpando: true }),
       naoLimpa: () => set({ limpando: false }),
       limpa: () => carrega(VAZR),
       exAberto: s.ex,
       abreEx: () => set({ ex: true }),
       fechaEx: () => set({ ex: false }),
-      exemplos: [...Object.values(EXR), ...s.meus].map((x) => ({ nome: x.nome, txt: x.txt, cor: x.cor, ir: () => carrega(x) })),
+      // exemplos guardados no formato antigo (sem o perfil) ficam de fora
+      exemplos: [...Object.values(EXR), ...s.meus.filter((x) => x && x.cam && x.ag)].map((x) => ({ nome: x.nome, txt: x.txt, cor: x.cor, ir: () => carrega(x) })),
       nomeEx: s.nomeEx,
-      setNomeEx: 0,
       setNomeX: (e) => set({ nomeEx: e.target.value }),
       semNome: !s.nomeEx.trim(),
       opNome: s.nomeEx.trim() ? 1 : 0.5,
       guardaEx: (info) =>
-        info && info.nome.trim() &&
+        info &&
+        info.nome.trim() &&
         set({
-          meus: [
-            ...s.meus,
-            copia({ nome: info.nome.trim(), txt: info.txt || 'Guardado por você.', cor: info.cor || '#1d4fc4', modo: s.modo, pf: s.pf, cg: s.cg, zt: s.zt, L: s.L }),
-          ],
+          meus: [...s.meus, copia({ nome: info.nome.trim(), txt: info.txt || 'Guardado por você.', cor: info.cor || '#1d4fc4', cam: s.cam, ag: s.ag, dr: s.dr, na: s.na })],
           nomeEx: '',
         }),
     };
@@ -388,443 +433,7 @@ class RecalqueBase extends Component {
                   </div>
                 </div>
                 <div className="en" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
-                  <section
-                    style={{
-                      minWidth: '0',
-                      boxSizing: 'border-box',
-                      background: 'var(--sf)',
-                      border: '2px solid var(--ln)',
-                      borderRadius: '22px',
-                      padding: 'clamp(16px, 2vw, 24px)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      flex: '1.1 1 500px',
-                      gap: '18px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 12px' }}>
-                      <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Camadas de argila</h2>
-                      <button
-                        type="button"
-                        className="cl"
-                        onClick={tela.mais}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0 18px',
-                          border: '0',
-                          borderRadius: '22px',
-                          background: 'var(--sf2)',
-                          color: 'var(--tx)',
-                          fontSize: '16px',
-                          fontWeight: '600',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        Adicionar camada
-                      </button>
-                    </div>
-                    <div
-                      role="group"
-                      aria-label="De onde vêm as tensões"
-                      style={{
-                        alignSelf: 'flex-start',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '4px',
-                        padding: '4px',
-                        borderRadius: '24px',
-                        background: 'var(--sf2)',
-                      }}
-                    >
-                      {(tela.modos || []).map((m, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={m.ir}
-                          aria-pressed={m.on}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0 16px',
-                            border: '0',
-                            borderRadius: '22px',
-                            fontSize: '16px',
-                            fontWeight: '600',
-                            background: m.bg,
-                            color: m.fg,
-                          }}
-                        >
-                          {m.n}
-                        </button>
-                      ))}
-                    </div>
-                    {tela.tra ? (
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '14px',
-                          padding: '14px',
-                          borderRadius: '16px',
-                          background: 'var(--sf2)',
-                        }}
-                      >
-                        <div>
-                          <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: '600' }}>Perfil do terreno</h3>
-                          <div role="group" aria-label="Perfil do terreno" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            {(tela.perfis || []).map((k, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                aria-pressed={k.on}
-                                onClick={k.ir}
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0 14px',
-                                  border: `2px solid ${k.bd}`,
-                                  borderRadius: '22px',
-                                  background: k.bg,
-                                  color: 'var(--tx)',
-                                  fontSize: '16px',
-                                  fontWeight: '600',
-                                }}
-                              >
-                                {k.n}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <div>
-                          <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: '600' }}>Carga na superfície</h3>
-                          <div role="group" aria-label="Carga na superfície" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            {(tela.cargas || []).map((k, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                aria-pressed={k.on}
-                                onClick={k.ir}
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0 14px',
-                                  border: `2px solid ${k.bd}`,
-                                  borderRadius: '22px',
-                                  background: k.bg,
-                                  color: 'var(--tx)',
-                                  fontSize: '16px',
-                                  fontWeight: '600',
-                                }}
-                              >
-                                {k.n}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <div style={{ maxWidth: '300px' }}>
-                          {(tela.ctopo || []).map((c, i) => (
-                            <div key={i} style={{ minWidth: '0' }}>
-                              <label
-                                htmlFor={c.id}
-                                style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
-                              >
-                                {c.n}
-                                <Dica nome={c.n} />
-                              </label>
-                              <span style={{ position: 'relative', display: 'block' }}>
-                                <input
-                                  id={c.id}
-                                  inputMode={c.im}
-                                  autoComplete="off"
-                                  value={c.v}
-                                  placeholder={c.ph}
-                                  aria-describedby={c.hid}
-                                  aria-invalid={c.ruim}
-                                  onChange={c.set}
-                                  style={{
-                                    boxSizing: 'border-box',
-                                    width: '100%',
-                                    minHeight: '48px',
-                                    border: `2px solid ${c.bd}`,
-                                    borderRadius: '12px',
-                                    background: 'var(--sf)',
-                                    color: 'var(--tx)',
-                                    fontSize: '19px',
-                                    fontWeight: '600',
-                                    fontVariantNumeric: 'tabular-nums',
-                                    padding: `0 ${c.pr} 0 14px`,
-                                  }}
-                                />
-                                <span
-                                  aria-hidden="true"
-                                  style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
-                                >
-                                  {c.u}
-                                </span>
-                              </span>
-                              <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
-                                {c.h}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                    <div role="group" aria-label="Escolher a camada" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {(tela.abas || []).map((k, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          aria-pressed={k.on}
-                          onClick={k.ir}
-                          style={{
-                            minHeight: '54px',
-                            padding: '6px 16px',
-                            border: `2px solid ${k.bd}`,
-                            borderRadius: '16px',
-                            background: k.bg,
-                            color: 'var(--tx)',
-                            textAlign: 'left',
-                            lineHeight: '1.25',
-                          }}
-                        >
-                          <strong style={{ display: 'block', fontSize: '17px', fontWeight: '700' }}>{k.n}</strong>
-                          <span style={{ fontSize: '15px', color: 'var(--tx2)', fontVariantNumeric: 'tabular-nums' }}>{k.v}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <div>
-                      <label htmlFor="r-n" style={{ display: 'block', fontSize: '16px', fontWeight: '600', marginBottom: '5px' }}>
-                        Nome da camada
-                      </label>
-                      <input
-                        id="r-n"
-                        autoComplete="off"
-                        value={tela.nome}
-                        placeholder={tela.phN}
-                        onChange={tela.setNome}
-                        style={{
-                          boxSizing: 'border-box',
-                          width: '100%',
-                          minHeight: '48px',
-                          padding: '0 14px',
-                          border: '2px solid var(--bd)',
-                          borderRadius: '12px',
-                          background: 'var(--sf)',
-                          color: 'var(--tx)',
-                          fontSize: '18px',
-                          fontWeight: '600',
-                        }}
-                      />
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(140px, 28%), 1fr))', gap: '14px 12px' }}>
-                      {(tela.c1 || []).map((c, i) => (
-                        <div key={i} style={{ minWidth: '0' }}>
-                          <label
-                            htmlFor={c.id}
-                            style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
-                          >
-                            {c.n}
-                            <Dica nome={c.n} />
-                          </label>
-                          <span style={{ position: 'relative', display: 'block' }}>
-                            <input
-                              id={c.id}
-                              inputMode={c.im}
-                              autoComplete="off"
-                              value={c.v}
-                              placeholder={c.ph}
-                              aria-describedby={c.hid}
-                              aria-invalid={c.ruim}
-                              onChange={c.set}
-                              style={{
-                                boxSizing: 'border-box',
-                                width: '100%',
-                                minHeight: '48px',
-                                border: `2px solid ${c.bd}`,
-                                borderRadius: '12px',
-                                background: 'var(--sf)',
-                                color: 'var(--tx)',
-                                fontSize: '19px',
-                                fontWeight: '600',
-                                fontVariantNumeric: 'tabular-nums',
-                                padding: `0 ${c.pr} 0 14px`,
-                              }}
-                            />
-                            <span
-                              aria-hidden="true"
-                              style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
-                            >
-                              {c.u}
-                            </span>
-                          </span>
-                          <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
-                            {c.h}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    {tela.temC2 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px 12px' }}>
-                        {(tela.c2 || []).map((c, i) => (
-                          <div key={i} style={{ minWidth: '0' }}>
-                            <label
-                              htmlFor={c.id}
-                              style={{ display: 'block', fontSize: '16px', fontWeight: '600', lineHeight: '1.25', marginBottom: '5px' }}
-                            >
-                              {c.n}
-                              <Dica nome={c.n} />
-                            </label>
-                            <span style={{ position: 'relative', display: 'block' }}>
-                              <input
-                                id={c.id}
-                                inputMode={c.im}
-                                autoComplete="off"
-                                value={c.v}
-                                placeholder={c.ph}
-                                aria-describedby={c.hid}
-                                aria-invalid={c.ruim}
-                                onChange={c.set}
-                                style={{
-                                  boxSizing: 'border-box',
-                                  width: '100%',
-                                  minHeight: '48px',
-                                  border: `2px solid ${c.bd}`,
-                                  borderRadius: '12px',
-                                  background: 'var(--sf)',
-                                  color: 'var(--tx)',
-                                  fontSize: '19px',
-                                  fontWeight: '600',
-                                  fontVariantNumeric: 'tabular-nums',
-                                  padding: `0 ${c.pr} 0 14px`,
-                                }}
-                              />
-                              <span
-                                aria-hidden="true"
-                                style={{ position: 'absolute', right: '14px', top: '13px', fontSize: '16px', color: 'var(--tx2)' }}
-                              >
-                                {c.u}
-                              </span>
-                            </span>
-                            <span id={c.hid} style={{ display: 'block', marginTop: '4px', fontSize: '14px', lineHeight: '1.3', color: c.hc }}>
-                              {c.h}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                    {tela.vindo ? (
-                      <p
-                        style={{
-                          margin: '0',
-                          padding: '11px 14px',
-                          borderRadius: '12px',
-                          background: 'var(--sf2)',
-                          fontSize: '16px',
-                          lineHeight: '1.4',
-                        }}
-                      >
-                        {tela.txtVindo}
-                      </p>
-                    ) : null}
-                    <div>
-                      <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: '600' }}>Por onde a água sai</h3>
-                      <div
-                        role="group"
-                        aria-label="Por onde a água sai"
-                        style={{
-                          alignSelf: 'flex-start',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '4px',
-                          padding: '4px',
-                          borderRadius: '24px',
-                          background: 'var(--sf2)',
-                        }}
-                      >
-                        {(tela.dren || []).map((m, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={m.ir}
-                            aria-pressed={m.on}
-                            style={{
-                              minHeight: '44px',
-                              padding: '0 16px',
-                              border: '0',
-                              borderRadius: '22px',
-                              fontSize: '16px',
-                              fontWeight: '600',
-                              background: m.bg,
-                              color: m.fg,
-                            }}
-                          >
-                            {m.n}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    {tela.temAv ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {(tela.av || []).map((t, i) => (
-                          <p
-                            key={i}
-                            role="status"
-                            style={{
-                              margin: '0',
-                              padding: '11px 14px',
-                              borderRadius: '12px',
-                              background: 'var(--wn)',
-                              color: 'var(--wntx)',
-                              fontSize: '16px',
-                              lineHeight: '1.35',
-                            }}
-                          >
-                            {t}
-                          </p>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {tela.podeDiv ? (
-                        <button
-                          type="button"
-                          className="cl"
-                          onClick={tela.divide}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0 18px',
-                            border: '0',
-                            borderRadius: '22px',
-                            background: 'var(--sf2)',
-                            color: 'var(--tx)',
-                            fontSize: '16px',
-                            fontWeight: '600',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Dividir em duas
-                        </button>
-                      ) : null}
-                      {tela.podeTirar ? (
-                        <button
-                          type="button"
-                          className="cl"
-                          onClick={tela.tira}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0 18px',
-                            border: '0',
-                            borderRadius: '22px',
-                            background: 'var(--sf2)',
-                            color: 'var(--tx)',
-                            fontSize: '16px',
-                            fontWeight: '600',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Remover camada
-                        </button>
-                      ) : null}
-                    </div>
-                  </section>
+                  <CartaoPerfil tela={tela} />
                   <section
                     className="gc"
                     style={{
@@ -1838,10 +1447,11 @@ class RecalqueBase extends Component {
                 </div>
               </div>
         </main>
+        {tela.temF ? <JanelaCamada tela={tela} /> : null}
         {tela.exAberto ? <JanelaExemplos tela={tela} /> : null}
       </>
     );
   }
 }
 
-export const Recalque = comRascunho(RecalqueBase, { ferr: 'recalque', chaves: ['modo','pf','cg','zt','L'], inicio });
+export const Recalque = comRascunho(RecalqueBase, { ferr: 'recalque', chaves: ['cam', 'ag', 'dr', 'na'], inicio });
