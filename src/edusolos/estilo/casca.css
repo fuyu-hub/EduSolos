@@ -275,6 +275,12 @@
     visibility: visible;
     pointer-events: auto;
   }
+  /* escondida, a marca não pode segurar espaço: entre 901 e 1000 px ela empurrava os links para fora */
+  .edusolos-app .bto-marca:not(.vis) {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
   .edusolos-app .bto-mob {
     display: none;
   }
@@ -313,6 +319,10 @@
     background: #ffffff;
     color: #14213d;
   }
+}
+@media (min-width: 901px) and (max-width: 1099px) {
+  .edusolos-app .bto-in { padding: 0 16px; }
+  .edusolos-app .bto-bar .bto a { padding: 0 12px; }
 }
 @media (min-width: 1000px) {
   .edusolos-app .bto-bar.bto-sobreposta {

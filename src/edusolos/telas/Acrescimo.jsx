@@ -710,6 +710,7 @@ class AcrescimoBase extends Component {
                     </div>
                   </section>
                   <section
+                    className="gc ac-corte-c"
                     style={{
                       minWidth: '0',
                       boxSizing: 'border-box',

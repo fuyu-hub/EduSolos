@@ -510,6 +510,15 @@
   height: min(520px, var(--vh100, 100vh) * 0.94 - 260px) !important;
   max-width: calc(var(--vh100, 100vh) * 1.5);
 }
+/* corte do Acréscimo: proporção fixa de 1,4; a janela tem a largura que deixa o corte inteiro na altura da tela */
+.edusolos-app .gc-amp.ac-corte-c {
+  top: calc(var(--vh100, 100vh) / 2) !important;
+  left: calc(100vw / var(--esc, 1) / 2) !important;
+  translate: -50% -50% !important;
+  height: auto !important;
+  max-height: calc(var(--vh100, 100vh) * 0.94) !important;
+  width: min(100vw / var(--esc, 1) * 0.94, 1240px, (var(--vh100, 100vh) * 0.94 - 250px) * 1.4 + 90px) !important;
+}
 /* o perfil do solo se redesenha na medida da janela */
 .edusolos-app .gc-amp > .pfs {
   flex: 1 1 0 !important;
