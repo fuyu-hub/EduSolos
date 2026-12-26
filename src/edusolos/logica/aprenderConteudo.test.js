@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSUNTOS } from './aprenderAssuntos.js';
 import { FOTOS } from './aprenderFotos.js';
+import { referenciasUfca } from './referenciasUfca.js';
 import { ROTAS } from '../rotas.js';
 
 const CONTEUDO = import.meta.glob('../conteudo/aprender/*.js', { import: 'default', eager: true });
@@ -37,8 +38,18 @@ describe('conteúdo do Aprender', () => {
     for (const [id, f] of Object.entries(FOTOS)) {
       expect(lugares).toContain(id);
       expect(existsSync('public/aprender/fotos/' + f.arquivo), id).toBe(true);
-      for (const k of ['alt', 'autor', 'licenca', 'fonte']) expect(f[k], id + ' ' + k).toBeTruthy();
+      expect(f.alt, id).toBeTruthy();
+      if (f.ia) continue;
+      for (const k of ['autor', 'licenca', 'fonte']) expect(f[k], id + ' ' + k).toBeTruthy();
       if (f.licenca.startsWith('CC')) expect(f.licencaUrl, id).toMatch(/^https:\/\/creativecommons\.org\//);
+    }
+  });
+
+  it('todo tópico tem trabalhos da UFCA nas referências', () => {
+    for (const id of ids) {
+      const lista = referenciasUfca(id);
+      expect(lista.length, id).toBeGreaterThan(0);
+      for (const r of lista) expect(r?.texto, id).toMatch(/Bandeira/);
     }
   });
 
