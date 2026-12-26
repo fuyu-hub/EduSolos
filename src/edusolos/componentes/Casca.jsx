@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ExpandirGraficos } from './ExpandirGraficos.jsx';
+import { vigiaColunasFixas } from './colunaFixa.js';
 import { AlertaErros } from './AlertaErros.jsx';
 import { ROTAS } from '../rotas.js';
 import { BarraLateral } from './BarraLateral.jsx';
@@ -37,6 +38,8 @@ export function Casca() {
   useEffect(() => {
     fechaMenu();
   }, [pathname, search, fechaMenu]);
+
+  useEffect(() => vigiaColunasFixas(), []);
 
   const modoAtual = modoDaRota(pathname);
   const sobreposta = pathname === ROTAS.aprender;

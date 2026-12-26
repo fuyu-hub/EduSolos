@@ -843,10 +843,23 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     align-items: start;
   }
-  .edusolos-app .gr-par > .gc:not(.gc-amp) {
+  .edusolos-app .gr-par > .gc:not(.gc-amp),
+  .edusolos-app .col-fixa {
     position: sticky;
-    top: 16px;
+    top: var(--col-top, 16px);
   }
+}
+
+/* Tensões, água e sobrecarga: cinco campos, três em cima e dois embaixo dividindo a largura toda;
+   no celular, dois por linha e o último na largura toda */
+.edusolos-app .tn-agua { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.edusolos-app .tn-agua > * { grid-column: span 2; }
+.edusolos-app .tn-agua > :nth-child(n + 4) { grid-column: span 3; }
+@media (max-width: 600px) {
+  .edusolos-app .tn-agua { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edusolos-app .tn-agua > *,
+  .edusolos-app .tn-agua > :nth-child(n + 4) { grid-column: span 1; }
+  .edusolos-app .tn-agua > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* gráficos de linha em cartão largo: números e rótulos dos eixos de 14 para 16 px,

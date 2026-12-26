@@ -630,3 +630,27 @@
   margin-top: 4px;
   font-weight: 700;
 }
+
+/* cartão sendo baixado: desenhado fora da tela, sempre com a mesma largura, para o PNG sair igual em qualquer tela */
+.edusolos-app .gc-baixa,
+.edusolos-app .gc-baixa.gc {
+  position: fixed !important;
+  left: -30000px !important;
+  top: 0 !important;
+  translate: none !important;
+  z-index: -1 !important;
+  width: var(--baixa-larg, 1000px) !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  flex: none !important;
+}
+
+/* o perfil do solo tira a altura do espaço que tem: baixando, ganha uma altura fixa boa de ler */
+.edusolos-app .gc-baixa > .pfs {
+  flex: none !important;
+  height: 680px !important;
+  max-height: none !important;
+}

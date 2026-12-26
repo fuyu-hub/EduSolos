@@ -138,13 +138,20 @@ function Desenho({ d, escolhe, estilo }) {
       ) : null}
       {/* nível piezométrico: linha no quadro e tubo do piezômetro do lado de fora, entrando na camada confinada */}
       {d.piez.map((p, i) => {
+        // tubo em pé ao lado do quadro: sai acima do terreno e desce até o meio da camada confinada;
+        // o trecho dentro da camada é o filtro (paredes tracejadas) e a água sobe nele até o NP
         const tx = x1 + 20 + i * 34,
-          fundo = Math.min(p.yb - 10, p.ya + 40);
+          topo = Math.min(d.y0 - 10, p.y - 18),
+          fundo = Math.max(p.ya + 16, Math.min(p.yb - 8, (p.ya + p.yb) / 2)),
+          agua = Math.min(p.y, fundo);
         return (
           <g key={'pt' + i} pointerEvents="none">
             <path d={`M${x0 - 14} ${p.y}H${tx}`} stroke="#6d43b8" strokeWidth="3.5" strokeDasharray="3 7" strokeLinecap="round" />
-            <path d={`M${tx} ${p.y}V${fundo}H${x1 + 2}`} stroke="#9fc6ee" strokeWidth="8" fill="none" />
-            <path d={`M${tx - 6} ${p.y - 14}V${fundo + 6}H${x1 + 2}M${tx + 6} ${p.y - 14}V${fundo - 6}H${x1 + 2}`} fill="none" stroke="#4b2a8a" strokeWidth="2.5" />
+            <path d={`M${tx - 9} ${p.ya}H${tx + 9}M${tx - 9} ${p.yb}H${tx + 9}`} stroke={T} strokeWidth="1.5" strokeOpacity=".45" />
+            <rect x={tx - 5} y={agua} width="10" height={fundo - agua} fill="#9fc6ee" />
+            <path d={`M${tx - 6} ${topo}V${p.ya}M${tx + 6} ${topo}V${p.ya}`} fill="none" stroke="#4b2a8a" strokeWidth="2.5" />
+            <path d={`M${tx - 6} ${p.ya}V${fundo}M${tx + 6} ${p.ya}V${fundo}`} fill="none" stroke="#4b2a8a" strokeWidth="2.5" strokeDasharray="4 3" />
+            <path d={`M${tx - 7.5} ${fundo}H${tx + 7.5}`} stroke="#4b2a8a" strokeWidth="3" strokeLinecap="round" />
             <path d={`M${tx - 9} ${p.y - 12}h18l-9 11z`} fill="#6d43b8" stroke="#ffffff" strokeWidth="1.5" />
           </g>
         );
