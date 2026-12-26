@@ -1,9 +1,11 @@
 import Marca from './Marca.jsx';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
 import { ROTAS } from '../rotas.js';
 import { useCasca } from './ContextoCasca.jsx';
+
+const GAVETA = '(max-width: 900px)';
 
 const MODOS = [
   ['inicio', ROTAS.inicio, 'Início', 'M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5'],
@@ -55,6 +57,21 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
   const item = (classe, rota) => classe + (pathname === rota ? ' at' : '');
   const emAprender = modoAtual === 'aprender';
 
+  // na gaveta do celular as partes do Aprender viram sanfona, com a parte de agora aberta
+  const [gaveta, setGaveta] = useState(() => typeof window !== 'undefined' && window.matchMedia(GAVETA).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(GAVETA);
+    const muda = () => setGaveta(mq.matches);
+    mq.addEventListener('change', muda);
+    return () => mq.removeEventListener('change', muda);
+  }, []);
+  const parteAtual =
+    ASSUNTOS.find((a) => ROTAS.assunto(a.id) === pathname)?.parte ??
+    (Number(new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('parte')) || 1);
+  const [grupo, setGrupo] = useState(null);
+  useEffect(() => setGrupo(null), [pathname, c.mc]);
+  const aberto = grupo ?? parteAtual;
+
   return (
     <>
       <button type="button" className={`ve ${c.mc}`} aria-label="Fechar menu" onClick={c.fechaMenu} />
@@ -105,8 +122,22 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
           {emAprender ? (
             PARTES.map((p, i) => (
               <Fragment key={p.nome}>
-                <p className="tt">{p.nome}</p>
-                {ASSUNTOS.filter((a) => a.parte === i + 1).map((a) => {
+                {gaveta ? (
+                  <button
+                    type="button"
+                    className="tt tt-acc"
+                    aria-expanded={aberto === i + 1}
+                    onClick={() => setGrupo(aberto === i + 1 ? 0 : i + 1)}
+                  >
+                    {p.nome}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+                ) : (
+                  <p className="tt">{p.nome}</p>
+                )}
+                {gaveta && aberto !== i + 1 ? null : ASSUNTOS.filter((a) => a.parte === i + 1).map((a) => {
                   const rota = ROTAS.assunto(a.id);
                   return (
                     <Link
