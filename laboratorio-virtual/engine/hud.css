@@ -376,6 +376,8 @@ html:has(.stage.ens-on),html:has(.stage:fullscreen){scrollbar-gutter:auto!import
 .tat-mx td{width:25%}
 .tat-mx td.nd{color:#a3a9b4;text-align:center}
 .cad-gr{display:block;width:100%;height:auto;margin:4px 0 8px;font:500 11px 'Outfit',sans-serif;fill:#4a566e}
+.cad-gr.cad-puxa{cursor:ew-resize;touch-action:none;user-select:none}
+.cad-bt{display:flex;gap:8px;margin:0 0 10px}
 .cad-gr .gd{stroke:#e3ddcc;stroke-width:1}
 .cad-gr .ln{fill:none;stroke:#1d4fc4;stroke-width:2}
 .cad-gr .mk{fill:none;stroke:#c0392b;stroke-width:1.5;stroke-dasharray:4 3}

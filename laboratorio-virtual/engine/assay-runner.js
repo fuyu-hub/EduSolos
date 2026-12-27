@@ -327,7 +327,7 @@
       hide: function () { host.visible = false; },
       rotate: function (d) { yawOffset += d; },
       getYaw: function () { return yawOffset; },
-      resetYaw: function () { yawOffset = 0; },
+      resetYaw: function () { yawOffset = 0;  clearClone(); },
       destroy: function () {
         clearClone();
         if (host.parent) host.parent.remove(host);

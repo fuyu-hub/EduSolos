@@ -3,8 +3,8 @@
 const { jogo, T, ok } = require('./base');
 // contatos de propósito: o anel do suporte abraça a proveta; a porta é parte da estufa; o pegador apoia nela
 // a proveta de água limpa e o densímetro moram dentro do banho; o termômetro passa pelo anel do suporte
-const PODE = [/^banho (limpa|densi)$/, /^limpa densi$/, /^suporte termo$/, /^suporte pro:/, /^est porta$/, /^est pegador$/];
-['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc'].forEach(function (id) {
+const PODE = [/^banho (limpa|densi)$/, /^limpa densi$/, /^suporte termo$/, /^suporte pro:/, /^est porta$/, /^est pegador$/, /^prensa (sobe|desce|corre)$/];   // as teclas são da prensa
+['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc', 'cbr'].forEach(function (id) {
   const sc = jogo(id).sc, G = {}, achou = []; sc.scene.updateMatrixWorld(true);
   function junta(k, g) {
     G[k] = [];

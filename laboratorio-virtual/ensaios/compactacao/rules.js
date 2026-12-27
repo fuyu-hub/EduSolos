@@ -53,28 +53,28 @@
         case 'soquete': return mol ? x.golpear(h) : tray ? { label: 'Compacte dentro do molde' } : null;
         case 'regua': return x.rasar(h, tg);
         case 'esp': if (h.carga) return x.naBand(tg) ? x.depositar(h, h.carga) : mol || tray ? { label: 'Ponha numa cápsula da bandeja' } : null; return tray ? x.espatulaCorpo(h) : x.naBand(tg) ? { label: 'A espátula está limpa', msg: 'Tire a amostra do centro do corpo de prova.' } : null;
-        case 'prato': return x.pratoPara(tg); case 'molde': return x.moldePara(h, tg); case 'colar': return x.colarPara(tg); case 'trava': return x.travaPara(tg); case 'corpo_prova': return x.corpoPara(h, tg);
+        case 'papel_filtro': return x.porPapel(tg); case 'prato': return x.pratoPara(tg); case 'molde': return x.moldePara(h, tg); case 'colar': return x.colarPara(tg); case 'trava': return x.travaPara(tg); case 'corpo_prova': return x.corpoPara(h, tg);
         case 'capsula': case 'band_cap': return x.resolveCap(h, tg);
       }
       return null;
     }
     const DIZ = { bal: 'Ponha na balança uma cápsula com solo.', des: 'A bandeja quente esfria aqui em cerca de 30 min.' };
-    function tap(tg) { if (tg === 'papel') { x.porPapel(null); return true; } if (tg === 'tray') { x.tocaTray(); return true; } if (tg === 'ext') { x.tocaExt(); return true; } const t = DIZ[tg] || (ST[tg] && ST[tg].info); if (t) hud.toast(t, 'info'); return !!t; }
+    function tap(tg) { if (tg === 'papel') { x.pegaFolha(); return true; } if (tg === 'tray') { x.tocaTray(); return true; } if (tg === 'ext') { x.tocaExt(); return true; } const t = DIZ[tg] || (ST[tg] && ST[tg].info); if (t) hud.toast(t, 'info'); return !!t; }
     function onPick(it) {
       if (it.kind === 'capsula' || it.kind === 'band_cap') return x.pegou(it); if (it === IT.prato) return x.pegaPrato(); if (it === IT.colar) return x.pegaColar(); if (it === IT.trava) return x.pegaTrava(); if (it === IT.mol) return x.pegaMolde();
       if (it === IT.corpo) { if (!S.corpo) return 'Termine de extrair o corpo de prova.'; if (S.corpo.onde === 'tray') return 'O corpo de prova já está na bandeja.'; S.corpo.onde = 'mao'; } return null;
     }
     function advance(dh) { S.h += dh; x.advanceUmi(dh); }
     function reset() {
-      Object.assign(S, { h: 0, logs: [], issues: [], done: false, estSP: 105, estT: 105, estH: 0, estOk: 0, solo: { md: NORMA.massa / (1 + WH), w: WH, w0: WH, wc: WH, mist: 1, torrao: 0 }, p250: 0, dose: false, regou: false, vol: 0, papel: null, usados: 0, porcas: false, perguntou: false, Mm: null, mol: x.nova(), ext: 0, presa: false, corpo: null, pts: [], aguas: [], });
+      Object.assign(S, { h: 0, logs: [], issues: [], done: false, estSP: 105, estT: 105, estH: 0, estOk: 0, solo: { md: NORMA.massa / (1 + WH), w: WH, w0: WH, wc: WH, mist: 1, torrao: 0 }, p250: 0, dose: false, regou: false, vol: 0, papel: null, folha: null, usados: 0, porcas: false, perguntou: false, Mm: null, mol: x.nova(), ext: 0, presa: false, corpo: null, pts: [], aguas: [], });
       Object.keys(IT).forEach(function (k) { IT[k].slot = null; }); x.resetUmi(); x.resetSolo(); x.resetMolde();
     }
     const G = SYS.guide(IT, x.next); reset();
     return {
       reset: reset, getState: function () { return S; }, resolve: resolve, tap: tap, onPick: onPick, advance: advance, rate: function (r) { return IT.band.slot ? r : 12 / 3600; }, session: x.session, timeSugs: x.timeSugsCap,
-      tickReal: function (dt) { x.tickUmi(dt); x.pesaG.tick(dt); x.session.tick(dt); x.conj.tick(); if (!S.perguntou && S.pts.length === 1 && !cb.mao().length && !an.isBusy() && entrePontos()) pergunta(); }, isPlaced: function (it) { return !!(it.slot || it.com || it === ST.bal.slots[0].it || (it === IT.mol && x.virado())); }, readings: function () { return x.lastR; },
+      tickReal: function (dt) { x.tickUmi(dt); x.pesaG.tick(dt); x.session.tick(dt); x.conj.tick(); if (!S.perguntou && S.pts.length === 1 && !cb.mao().length && !an.isBusy() && entrePontos()) pergunta(); }, isPlaced: function (it) { return !!(!it.g.visible || it.slot || it.com || it === ST.bal.slots[0].it || (it === IT.mol && x.virado())); }, readings: function () { return x.lastR; },
       next: G.next, hintText: G.hintText, guideTarget: G.guideTarget, steps: x.steps, boardSteps: x.boardSteps, issues: function () { return S.issues.slice(); }, infoText: x.infoText, clockInfo: x.clockInfo,
-      quente: x.quente, guardaCap: x.guardaCap, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor, wCap: x.wCap, resultados: resultados, acao: x.acao, acaoExt: x.acaoExt, virado: x.virado, usadas: x.usadas, acaoTray: x.acaoTray, cadAction: cadAction, entrePontos: entrePontos, noChao: x.noChao, fundo: x.fundo, noMolde: x.noMolde, comColar: x.comColar, naBase: x.naBase, voltaCorpo: x.voltaCorpo, alvo: x.alvo, altura: x.altura, NORMA: NORMA
+      quente: x.quente, guardaCap: x.guardaCap, pesavel: x.pesavel, estAdjust: x.forno.adjust, setDoor: x.forno.setDoor, wCap: x.wCap, resultados: resultados, acao: x.acao, acaoMol: x.acaoMol, voltaFolha: x.voltaFolha, acaoExt: x.acaoExt, virado: x.virado, usadas: x.usadas, acaoTray: x.acaoTray, cadAction: cadAction, entrePontos: entrePontos, noChao: x.noChao, fundo: x.fundo, noMolde: x.noMolde, comColar: x.comColar, naBase: x.naBase, voltaCorpo: x.voltaCorpo, alvo: x.alvo, altura: x.altura, NORMA: NORMA
     };
   }
   root.EduSolosPcRules = regras;

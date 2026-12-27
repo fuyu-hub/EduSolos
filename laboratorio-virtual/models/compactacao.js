@@ -1,5 +1,5 @@
 // Peças da compactação (ABNT NBR 7182:2025), paramétricas: o ensaio 8 usa o cilindro e o soquete pequenos; o CBR, os grandes.
-// Centímetros, com a base em y = 0. cil = { R raio interno, H altura útil, HC altura do colar }; soq = { r raio, queda, LT tubo }.
+// Centímetros, com a base em y = 0. cil = { R raio interno, H altura útil, HC altura do colar, disco: altura do espaçador, se houver }; soq = { r raio, queda, LT tubo }.
 (function (root) {
   'use strict';
   root.EduSolosModels = root.EduSolosModels || {};
@@ -9,31 +9,35 @@
   function cil(T, g, r, h, m, x, y, z, seg, r2) { return mesh(T, g, new T.CylinderGeometry(r2 == null ? r : r2, r, h, seg || 28), m, x, y + h / 2, z); }
   // ruído suave e repetível, para o solo e a fratura
   function ruido(x, y, z) { return Math.sin(x * 1.7 + 0.3) * Math.cos(y * 2.1 - z * 1.3) * 0.5 + Math.sin(x * 4.1 + z * 3.3) * Math.cos(y * 3.7 + 1.1) * 0.3 + Math.sin(x * 9.3 - y * 7.1 + z * 8.7) * 0.2; }
-  function galv(d) { return d.MT.stdShared({ color: '#8d959a', roughness: 0.46, metalness: 0.6 }); }
+  function galv(d) { return d.M.alum || d.MT.stdShared({ color: '#b2bbc3', roughness: 0.3, metalness: 0.84 }); }   // alumínio escovado, o mesmo das cápsulas
   // orelha soldada na parede, com o rasgo do tirante aberto para um lado só: girando, ela sai dos tirantes. x é a distância do eixo da peça ao tirante
-  function orelha(T, g, m, r0, x, y, h, lado) {
+  function orelha(T, g, m, r0, x, y, h, lado, leve) {
     const s = new T.Shape(), a = x - r0, L = a + 1.7, w = 1.2, f = 0.52; s.moveTo(-0.35, -w); s.lineTo(L, -w); s.lineTo(L, w); s.lineTo(a + f, w); s.lineTo(a + f, 0); s.absarc(a, 0, f, 0, Math.PI, true); s.lineTo(a - f, w); s.lineTo(-0.35, w); s.lineTo(-0.35, -w);
-    const geo = new T.ExtrudeGeometry(s, { depth: h - 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 16 }); geo.rotateX(-Math.PI / 2); const q = mesh(T, g, geo, m, lado * r0, y + 0.06, 0); if (lado < 0) q.rotation.y = Math.PI;
-    [-1, 1].forEach(function (k) { mesh(T, g, new T.SphereGeometry(0.34, 10, 8), m, lado * (r0 + 0.05), y + h / 2, k * w); }); return q;   // cordão de solda
+    const geo = new T.ExtrudeGeometry(s, { depth: h - 0.12, bevelEnabled: !leve, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: leve ? 5 : 16 }); geo.rotateX(-Math.PI / 2); const q = mesh(T, g, geo, m, lado * r0, y + 0.06, 0); if (lado < 0) q.rotation.y = Math.PI;
+    if (!leve) [-1, 1].forEach(function (k) { mesh(T, g, new T.SphereGeometry(0.34, 10, 8), m, lado * (r0 + 0.05), y + h / 2, k * w); }); return q;   // cordão de solda
   }
+  CO.ALTO = function (c) { return c.H + (c.disco || 0); };   // altura do molde inteiro, com o lugar do disco espaçador
   CO.TIRANTE = function (c) { return c.R + 0.75 + 2.3; };   // distância do eixo aos tirantes
 
   // altura das orelhas: a do molde fica no alto dele, a do colar no meio (OH: espessura)
-  const OH = 0.95; function altM(c) { return c.H * 0.66; } function altC(c) { return c.HC * 0.4; }
+  const OH = 0.95; function alt(c) { return c.H + (c.disco || 0); } function altM(c) { return alt(c) * 0.66; } function altC(c) { return c.HC * 0.4; }
   // ---- prato-base redondo com dois tirantes roscados e quatro porcas borboleta, duas para o molde e duas para o colar.
   // porcas(k): 0, soltas em cima do prato; 1, apertadas sobre as orelhas
-  CO.base = function (d, g, c) {
-    const T = d.T, m = galv(d), X = CO.TIRANTE(c), RB = X + 2.8, alt = c.H + altC(c) + OH + 3, P = []; perfil(T, g, [[0, 0], [RB - 0.12, 0], [RB, 0.12], [RB, BASE_H - 0.12], [RB - 0.12, BASE_H], [c.R + 0.83, BASE_H], [c.R + 0.8, BASE_H - 0.14], [0, BASE_H - 0.14]], m, 72);
-    const prata = d.MT.stdShared({ color: '#a9b0b4', roughness: 0.4, metalness: 0.65 }); [-1, 1].forEach(function (s) {
-      const rosca = []; for (let i = 0; i <= 110; i++) rosca.push(new T.Vector2(i % 2 ? 0.36 : 0.42, i / 110 * alt)); mesh(T, g, new T.LatheGeometry(rosca, 14), m, s * X, BASE_H - 0.1, 0);
-      [altM(c), c.H + altC(c)].forEach(function (y, i) {
-        const b = new T.Group(); g.add(b); perfil(T, b, [[0.44, 0], [0.85, 0], [0.8, 0.5], [0.62, 0.95], [0.44, 0.95], [0.44, 0]], prata, 20); [-1, 1].forEach(function (k) { const as = new T.Shape(); as.moveTo(0.4, 0.1); as.quadraticCurveTo(1.2, 0.3, 1.7, 1.2); as.quadraticCurveTo(2.0, 2.0, 1.45, 1.95); as.quadraticCurveTo(0.8, 1.6, 0.4, 0.85); const e = new T.ExtrudeGeometry(as, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 }); const q = mesh(T, b, e, prata, 0, 0, -0.11); if (k < 0) q.rotation.y = Math.PI; });
+  // o.furada: o prato perfurado da expansão, com duas porcas, que seguram o molde invertido. o.leve: tirantes sem rosca, para as peças de fundo
+  CO.base = function (d, g, c, o) {
+    const fur = !!(o && o.furada), leve = !!(o && o.leve), Hm = CO.ALTO(c), T = d.T, m = galv(d), X = CO.TIRANTE(c), RB = X + 2.8, NIV = fur ? [Hm - altM(c) - OH] : [altM(c), Hm + altC(c)], alt = NIV[NIV.length - 1] + OH + 3, P = []; perfil(T, g, [[0, 0], [RB - 0.12, 0], [RB, 0.12], [RB, BASE_H - 0.12], [RB - 0.12, BASE_H], [c.R + 0.83, BASE_H], [c.R + 0.8, BASE_H - 0.14], [0, BASE_H - 0.14]], m, leve ? 32 : 72);
+    if (fur && !leve) { const CB = root.EduSolosModels.cbr; CB.furos(T, g, CB.malhaFuros(c.R - 0.6, 1.5, 0), 0.16, BASE_H - 0.135, d.MT.stdShared({ color: '#14181b', roughness: 0.9, metalness: 0 })); }
+    const nr = leve ? 1 : 110, prata = d.MT.stdShared({ color: '#a9b0b4', roughness: 0.4, metalness: 0.65 }); [-1, 1].forEach(function (s) {
+      const rosca = []; for (let i = 0; i <= nr; i++) rosca.push(new T.Vector2(i % 2 ? 0.36 : 0.42, i / nr * alt)); mesh(T, g, new T.LatheGeometry(rosca, leve ? 8 : 14), m, s * X, BASE_H - 0.1, 0);
+      NIV.forEach(function (y, i) {
+        const b = new T.Group(); g.add(b); if (leve) { cil(T, b, 0.8, 0.95, prata, 0, 0, 0, 8); [-1, 1].forEach(function (k) { mesh(T, b, new T.BoxGeometry(1.1, 1.3, 0.3), prata, k * 1.15, 1.2, 0); }); P.push({ b: b, s: s, i: i, y: BASE_H + y + OH }); return; }
+        perfil(T, b, [[0.44, 0], [0.85, 0], [0.8, 0.5], [0.62, 0.95], [0.44, 0.95], [0.44, 0]], prata, 20); [-1, 1].forEach(function (k) { const as = new T.Shape(); as.moveTo(0.4, 0.1); as.quadraticCurveTo(1.2, 0.3, 1.7, 1.2); as.quadraticCurveTo(2.0, 2.0, 1.45, 1.95); as.quadraticCurveTo(0.8, 1.6, 0.4, 0.85); const e = new T.ExtrudeGeometry(as, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 }); const q = mesh(T, b, e, prata, 0, 0, -0.11); if (k < 0) q.rotation.y = Math.PI; });
         P.push({ b: b, s: s, i: i, y: BASE_H + y + OH });
       });
     });
     function porcas(k) { P.forEach(function (p) {
       // as de baixo entram primeiro e saem por último
-      const q = Math.max(0, Math.min(1, k * 1.35 - p.i * 0.35)), u = Math.min(1, q / 0.55), v = Math.max(0, (q - 0.55) / 0.45), topo = BASE_H + alt + 0.4, x0 = p.s * 2.7, z0 = p.i ? -8.1 : 8.1; p.b.position.set(x0 + (p.s * X - x0) * u, BASE_H + (topo - BASE_H) * Math.sin(u * Math.PI / 2) * (1 - v) + (p.y - BASE_H) * v, z0 * (1 - u)); p.b.rotation.y = v * 14;
+      const q = Math.max(0, Math.min(1, k * 1.35 - p.i * 0.35)), u = Math.min(1, q / 0.55), v = Math.max(0, (q - 0.55) / 0.45), topo = BASE_H + alt + 0.4, x0 = p.s * 2.7, z0 = (p.i ? -1 : 1) * (c.R + 3.1); p.b.position.set(x0 + (p.s * X - x0) * u, BASE_H + (topo - BASE_H) * Math.sin(u * Math.PI / 2) * (1 - v) + (p.y - BASE_H) * v, z0 * (1 - u)); p.b.rotation.y = v * 14;
     }); }
     porcas(0); return { g: g, porcas: porcas, alto: alt };
   };
@@ -54,14 +58,14 @@
     };
   }
   // parede reta, com as quinas quebradas
-  function parede(T, g, R, H, m) { return perfil(T, g, [[R + 0.05, 0], [R + 0.69, 0], [R + 0.75, 0.06], [R + 0.75, H - 0.06], [R + 0.69, H], [R + 0.05, H], [R, H - 0.05], [R, 0.05], [R + 0.05, 0]], m, 72); }
+  function parede(T, g, R, H, m, seg) { return perfil(T, g, [[R + 0.05, 0], [R + 0.69, 0], [R + 0.75, 0.06], [R + 0.75, H - 0.06], [R + 0.69, H], [R + 0.05, H], [R, H - 0.05], [R, 0.05], [R + 0.05, 0]], m, seg || 72); }
   // ---- molde cilíndrico reto, que assenta no rebaixo do prato, com as orelhas no alto. solo(h, estado, batidas): coluna de solo, medida do fundo
   // folha: o papel-filtro grudado embaixo. sobra(k): o solo que passa da face de baixo, de 1 a 0, visto com o molde virado
   CO.molde = function (d, g, c, opt) {
-    const T = d.T, R = c.R, H = c.H, m = galv(d); parede(T, g, R, H, m); [-1, 1].forEach(function (s) { orelha(T, g, m, R + 0.75, CO.TIRANTE(c), altM(c), OH, s); });
+    const T = d.T, R = c.R, H = CO.ALTO(c), m = galv(d), sg0 = new T.Group(); sg0.position.y = c.disco || 0; g.add(sg0); parede(T, g, R, H, m, opt.leve ? 32 : 72); [-1, 1].forEach(function (s) { orelha(T, g, m, R + 0.75, CO.TIRANTE(c), altM(c), OH, s, opt.leve); }); if (opt.leve) return { g: g };
     const tx = d.MT.plateTex([c.nome || 'PROCTOR', c.vol || '1.000 cm³'], { w: 256, h: 128, bg: '#c4ccd1', fg: '#39434b', weight: 700 }); const pl = mesh(T, g, new T.CylinderGeometry(R + 0.78, R + 0.78, 2.4, 18, 1, true, -0.27, 0.54), new T.MeshLambertMaterial({ map: tx }), 0, H * 0.36, 0); pl.castShadow = false;
-    const pa = mesh(T, g, new T.CylinderGeometry(R - 0.04, R - 0.04, 0.05, 44), d.MT.lam('#efe9da'), 0, 0.0, 0); pa.visible = false; const sg = new T.CylinderGeometry(R - 0.1, R - 0.35, 0.34, 48, 1), sq = mesh(T, g, sg, opt.solo, 0, -0.17, 0); function sobra(k) { sq.visible = k > 0.02; sq.scale.y = Math.max(0.02, k); sq.position.y = -0.17 * Math.max(0.02, k); }
-    sobra(0); return { g: g, solo: colunaSolo(d, g, R, opt.solo), folha: pa, sobra: sobra };
+    const pa = mesh(T, sg0, new T.CylinderGeometry(R - 0.04, R - 0.04, 0.05, 44), d.MT.lam('#efe9da'), 0, 0.0, 0); pa.visible = false; const sg = new T.CylinderGeometry(R - 0.1, R - 0.35, 0.34, 48, 1), sq = mesh(T, sg0, sg, opt.solo, 0, -0.17, 0); function sobra(k) { sq.visible = k > 0.02; sq.scale.y = Math.max(0.02, k); sq.position.y = -0.17 * Math.max(0.02, k); }
+    sobra(0); return { g: g, solo: colunaSolo(d, sg0, R, opt.solo), folha: pa, sobra: sobra };
   };
   // ---- cilindro complementar (colar), reto, do mesmo diâmetro do molde
   CO.colar = function (d, g, c) { const m = galv(d); parede(d.T, g, c.R, c.HC, m); [-1, 1].forEach(function (s) { orelha(d.T, g, m, c.R + 0.75, CO.TIRANTE(c), altC(c), OH, s); }); return { g: g }; };
@@ -165,6 +169,7 @@
   reg('colar_compactacao', 'Cilindro complementar (colar)', function (d, g) { CO.colar(d, g, PEQ); });
   reg('base_compactacao', 'Prato-base com tirantes', function (d, g) { CO.base(d, g, PEQ); });
   reg('soquete_pequeno', 'Soquete de 2,5 kg com guia', function (d, g) { CO.soquete(d, g, SQ).peso(9); });
+  reg('papel_filtro', 'Papel-filtro circular', function (d, g) { cil(d.T, g, 4.95, 0.05, d.MT.lam('#f2efe6'), 0, 0, 0, 48); });
   reg('regua_biselada', 'Régua biselada', function (d, g) { CO.regua(d, g); });
   reg('extrator_hidraulico', 'Extrator de corpo de prova', function (d, g) { CO.extrator(d, g, PEQ); });
   reg('trava_extrator', 'Prato de trava do extrator', function (d, g) { CO.trava(d, g, PEQ); });

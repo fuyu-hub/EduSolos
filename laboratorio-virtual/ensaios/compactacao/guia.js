@@ -11,6 +11,7 @@
       if (IT.esp.carga) return band.slot || band.hot ? x.secagem(held) || ['Traga a bandeja de cápsulas de volta à bancada.', 'band', null] : ['Ponha a amostra numa cápsula da bandeja.', 'esp', 'band'];
       if (co && co.onde === 'tray' && co.aberto && co.amostras && co.amostras < NORMA.amostras && !held) return ['Com a espátula, tire a segunda amostra, da outra metade.', 'esp', 'tray']; if (co && co.amostras === 1 && held === IT.esp) return ['Tire a segunda amostra, da outra metade.', 'esp', 'tray'];
       const um = x.umida(held); if (um) return um; if (band.slot || band.hot || x.faltaSeca().length) { const s = x.secagem(held); if (s) return s; }
+      if (S.folha === 'usada') return ['Ponha o papel com as folhas usadas.', 'folha', 'papel'];
       if (S.Mm == null) return ['Pese o molde vazio na balança de 20 kg.', 'mol', 'balG'];
       if (co) {
         if (co.onde !== 'tray') return ['Leve o corpo de prova à bandeja.', 'corpo', 'tray']; if (!co.aberto) return ['Com a espátula, abra o corpo de prova ao meio.', 'esp', 'tray']; if (co.amostras < NORMA.amostras) return ['Com a espátula, tire solo do centro do corpo de prova.', 'esp', 'tray'];
@@ -19,7 +20,7 @@
       const devolve = ['Devolva à bandeja o solo que sobrou na concha.', 'concha', 'tray'];
       if (n) {
         if (l === 'ext') return !IT.trava.slot ? ['Ponha o prato de trava em cima do molde.', 'trava', 'ext'] : !S.presa ? ['Clique no extrator para levantar os tirantes e apertar as borboletas.', null, 'ext'] : ['Clique no extrator, segure e leve a alavanca para cima e para baixo.', null, 'ext']; if (m.pt) return ['Ponha o molde no extrator.', 'mol', 'ext'];
-        if (m.rasa) return S.papel ? ['Leve o molde à pilha de papel, para tirar a folha de baixo e virar.', 'mol', 'papel'] : m.rasa < 2 ? held === mol ? ['Pouse o molde na bancada.', 'mol', null] : ['Com a régua, rase também a face de baixo.', 'regua', 'mol'] : ['Pese o molde com o solo.', 'mol', 'balG'];
+        if (m.rasa) return S.papel ? held === mol ? ['Pouse o molde na bancada. Ele pousa de cabeça para baixo.', 'mol', null] : x.virado() ? ['Com a mão vazia, tire o papel-filtro do solo.', null, 'mol'] : ['Vire o molde de cabeça para baixo na bancada.', 'mol', null] : m.rasa < 2 ? held === mol ? ['Pouse o molde na bancada.', 'mol', null] : ['Com a régua, rase também a face de baixo.', 'regua', 'mol'] : ['Pese o molde com o solo.', 'mol', 'balG'];
         if (x.pronto()) {
           if (conc.load) return devolve; if (x.noChao() || held === IT.prato) return ['Leve o conjunto de volta à bancada.', 'prato', null]; if (S.porcas) return ['Clique no conjunto para soltar as porcas.', null, 'prato'];
           return x.comColar() ? ['Clique de novo para girar e tirar o cilindro complementar.', null, 'prato'] : ['Com a régua, rase o solo na borda do molde.', 'regua', 'prato'];
@@ -31,7 +32,7 @@
       if (!S.dose) { if (conc.load) return devolve; return !S.regou && S.p250 < x.alvo() - 2 ? ['Meça ' + x.alvo() + ' cm³ de água na proveta para o ' + p + 'º ponto.', 'pisseta', 'p250'] : ['Pingue a água por toda a bandeja.', 'p250', 'tray']; }
       if (S.solo.mist < 1) return conc.load ? devolve : ['Com a mão vazia, clique na bandeja e misture até ficar de uma cor só.', null, 'tray'];
       if (l === 'ext' && S.presa) return ['Clique no extrator para soltar a trava.', null, 'ext'];
-      if (!x.naBase()) return !S.papel ? ['Com a mão vazia, clique no papel-filtro para pôr no prato-base.', null, 'papel'] : ['Encaixe o molde no prato-base.', 'mol', 'prato'];
+      if (!x.naBase()) return !S.papel ? S.folha ? ['Ponha o papel-filtro no prato-base.', 'folha', 'prato'] : ['Pegue uma folha de papel-filtro na pilha.', null, 'papel'] : ['Encaixe o molde no prato-base.', 'mol', 'prato'];
       return !x.comColar() ? ['Encaixe o cilindro complementar sobre o molde.', 'colar', 'prato'] : !S.porcas ? ['Clique no conjunto para apertar as porcas.', null, 'prato'] : ['Ponha a 1ª camada com a concha, ainda na bancada.', 'concha', 'prato'];
     }
     function steps() {
@@ -43,6 +44,7 @@
     function infoText(id) {
       const it = IT[id], st = ST[id], m = S.mol, n = m.cams.length; if (st) return [st.name, id === 'tray' ? 'Solo a ' + num(S.solo.wc * 100, 1) + ' % de umidade, pela água que já entrou.' + (S.solo.mist < 1 ? ' Falta misturar.' : '') : st.info || ''];
       switch (it.kind) {
+        case 'papel_filtro': return [it.name, S.folha === 'usada' ? 'Ponha com as folhas usadas, ao lado da pilha.' : 'Vai no prato-base, embaixo do molde.'];
         case 'pisseta': return [it.name, 'Água destilada. Meça na proveta antes de juntar ao solo.']; case 'proveta250': return [it.name, S.p250 > 0.5 ? 'Com ' + num(S.p250, 0) + ' cm³ de água. Pingue com a mão na boca, em gotas.' : 'Vazia. Mede a água de cada ponto.'];
         case 'soquete': return [it.name, 'Cai de 30,5 cm dentro do tubo. Todo golpe tem a mesma energia.']; case 'colar': return [it.name, 'Segura o solo da última camada, que passa da borda do molde.'];
         case 'molde': return [it.name, n ? (m.pt ? 'Com o ponto ' + m.pt.n + ', já pesado.' : S.papel ? 'Topo raso. Falta tirar o papel de baixo.' : m.rasa < 2 ? 'Falta rasar a face de baixo.' : 'Duas faces rasas. Falta pesar.') : S.Mm != null ? 'Vazio: ' + num(S.Mm, 0) + ' g. Volume de 1.000 cm³.' : 'Vazio. Pese antes de usar.'];

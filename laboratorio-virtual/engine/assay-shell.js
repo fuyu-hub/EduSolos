@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
   const REACH = 240, REACH_FOCUS = 260, HOLD_MIN = 0.2;
-  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', proveta1000: 'a', proveta250: 'a', bagueta: 'a', escova_malha: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', bola: 'a', band_cap: 'a', regua: 'a' };
+  const ART = { concha: 'a', pisseta: 'a', capsula: 'a', placa: 'a', proveta: 'a', proveta1000: 'a', proveta250: 'a', bagueta: 'a', escova_malha: 'a', frig: 'a', esp: 'a', vidro: 'a', bandeja: 'a', saco: 'a', pan: 'a', sieve: 'a', tampa: 'a', mao: 'a', xicara: 'a', fosforo: 'os', bola: 'a', band_cap: 'a', regua: 'a', sobrecarga: 'a' };
 
   function create(o, cfg) {
     const T = o.T, renderer = o.renderer, stage = o.stage, reduce = o.reduce, cv = renderer.domElement, doc = document;
@@ -75,7 +75,7 @@
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: cfg.short, title: cfg.title, controls: base, wideCad: cfg.wideCad !== false,
       onNitidez: function (v) { return io.nitidez(v); }, onPrimeiros: function () { prim.start(true); },
-      onExit: function () { exit(); }, onCad: function () { hud.toggleCad(renderCad); }, onPula: function () { pulaEspera(); }, onCadFechou: function () { if (!fimPend) return; fimPend = false; after(showResult, reduce.matches ? 0 : 250); }, onFull: function () { io.toggleFull(); },
+      onExit: function () { exit(); }, onCad: function () { hud.toggleCad(renderCad); }, onPula: function () { pulaEspera(); }, onArrasta: function (n, p, solta) { if (rules.cadDrag) { rules.cadDrag(n, p, solta); renderCad(); } }, onCadFechou: function () { if (!fimPend) return; fimPend = false; after(showResult, reduce.matches ? 0 : 250); }, onFull: function () { io.toggleFull(); },
       onTime: function (dh) { clock.queue(dh); }, onTimeWin: function (on) { clock.win(on); }, onFocusBack: function () { leaveFocus(); },
       onResultClose: function () { resume(); }, onPost: function (i) { leaveFocus(); fps.teleport(i); },
       onMenu: function (on) { if (!lc.isOpen()) return; fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
@@ -268,6 +268,7 @@
     }
     // peça comprida que mora em pé num suporte: solta na bancada, fica deitada (deita: raio, em cm)
     function soltaRot(it, yaw) { return it.deita ? [0, yaw, Math.PI / 2] : layRot(it, yaw); }
+    // viraZ: peça que pousa de cabeça para baixo (com restRot de meia volta): a altura da origem acima da bancada
     function layRot(it, yaw) { const r = it.restRot || [0, 0, 0]; return [r[0], yaw == null ? r[1] : yaw, r[2]]; }
     function putSnd(it) { return function () { if (SND) SND.put(it.snd || it.kind); }; }
     // o lugar da peça; só desvia se outra peça tirada do lugar estiver em cima dele
@@ -283,7 +284,7 @@
       const end = function () { putSnd(it)(); if (H.land) H.land(it); if (done) done(); };
       if (H.sendHome && H.sendHome(it, end)) return;
       if (rules.onDrop) rules.onDrop(it, true);
-      an.glide(it, homeSpot(it), layRot(it), 0.3, end);
+      const p = homeSpot(it); an.glide(it, [p[0], p[1], p[2] + (it.viraZ || 0)], layRot(it), 0.3, end);
     }
     function putBack() {
       if (!held || (isCup(held) && coffee.isBusy())) return;
@@ -318,7 +319,7 @@
       const rot = soltaRot(it, dropYaw(it));
       nextHeld();
       if (isCup(it)) coffee.onReturn(it, false); else if (rules.onDrop) rules.onDrop(it, false);
-      an.glide(it, [dp[0], dp[1], dp[2] + (it.deita || it.restZ || 0)], rot, 0.22, function () { putSnd(it)(); if (H.land) H.land(it); });
+      an.glide(it, [dp[0], dp[1], dp[2] + (it.deita || it.viraZ || it.restZ || 0)], rot, 0.22, function () { putSnd(it)(); if (H.land) H.land(it); });
     }
     function organize() {
       let n = 0;

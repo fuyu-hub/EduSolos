@@ -404,7 +404,7 @@
     // ---- Mobiliário interno detalhado (models/labroom/mobiliario.js)
     const MB = root.EduSolosModels && root.EduSolosModels.mobiliario;
     const mCtx = { T: T, K: K, M: M, MT: MT };
-    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, pen: 1, sed: 1, pc: 1, geral: 1 };
+    const _validBoard = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, pen: 1, sed: 1, pc: 1, cbr: 1, geral: 1 };
     const activeEnsaio = (o.ensaio && _validBoard[o.ensaio]) ? o.ensaio : ((o.active && _validBoard[o.active[0]]) ? o.active[0] : 'geral');
     let boardCtrl = null, clockCtrl = null;
     // quadro branco dinâmico por ensaio na parede da esquerda
@@ -460,12 +460,12 @@
         mob.add(jg);
       });
     }
-    // banquetas giratórias de laboratório do lado da ilha do meio
+    // banquetas giratórias, na frente do balcão de amostras indeformadas: o corredor da ilha fica livre
     if (MB && MB.banquetaLab) {
-      [610, 700, 790].forEach(function (yy) {
+      [120, 215, 310].forEach(function (xx) {
         const bg = new T.Group();
         MB.banquetaLab(mCtx, bg);
-        bg.position.set(372, 0, yy);
+        bg.position.set(xx, 0, 838);
         mob.add(bg);
         footEns(bg);
       });
@@ -644,7 +644,7 @@
       putAO(620, R.y1 - 38, 142, 62, 0.25, aoMat);
       putAO(693, R.y1 - 40, 86, 48, 0.25, aoSoft);
       putAO(C - FRONT + 48, 618, 116, 116, 0.25, aoSoft);
-      [610, 700, 790].forEach(function (yy) { putAO(372, yy, 54, 54, 0.26, aoSoft); });
+      [120, 215, 310].forEach(function (xx) { putAO(xx, 838, 54, 54, 0.26, aoSoft); });
       // sombras de contato extras nas caixas e equipamentos de piso
       putAO(C - FRONT + 46, 210, 62, 62, 0.25, aoSoft);
       putAO(C - FRONT + 46, 558, 66, 66, 0.25, aoSoft);

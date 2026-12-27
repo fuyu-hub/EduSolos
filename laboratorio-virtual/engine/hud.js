@@ -428,6 +428,12 @@
       cadHtml = html; elCadB.innerHTML = html;
     }
 
+    // arrastar num gráfico do caderno, [data-arrasta="nome"]: opt.onArrasta(nome, [x, y] no desenho, soltou). O caderno se redesenha no meio, então o gráfico é procurado de novo
+    let arrN = null; function noGrafico(e) { const s = elCadB.querySelector('[data-arrasta="' + arrN + '"]'); if (!s) return null; const r = s.getBoundingClientRect(), v = (s.getAttribute('viewBox') || '0 0 1 1').split(' '); return [(e.clientX - r.left) / (r.width || 1) * v[2], (e.clientY - r.top) / (r.height || 1) * v[3]]; }
+    function arrCad(e, solta) { if (!arrN) return; const p = noGrafico(e), n = arrN; if (solta) arrN = null; if (p && opt.onArrasta) opt.onArrasta(n, p, !!solta); if (!p) arrN = null; }
+    elCadB.addEventListener('pointerdown', function (e) { const s = e.target && e.target.closest ? e.target.closest('[data-arrasta]') : null; if (!s) return; arrN = s.getAttribute('data-arrasta'); if (elCadB.setPointerCapture && e.pointerId != null) elCadB.setPointerCapture(e.pointerId); if (e.preventDefault) e.preventDefault(); arrCad(e); });
+    elCadB.addEventListener('pointermove', function (e) { arrCad(e); }); elCadB.addEventListener('pointerup', function (e) { arrCad(e, true); }); elCadB.addEventListener('pointercancel', function () { arrN = null; });
+
     function toggleCad(renderFn) {
       const open = elCad.hidden;
       elCad.hidden = !open;
@@ -570,6 +576,7 @@
         rd = { o: o, v: 0, c: Math.round(o.value * 1000 + (o.desvio || 0)) / 1000 }; rd.v = meio(Math.max(rd.c - JAN * 0.8, Math.min(rd.c + JAN * 0.8, o.ini))); if (Math.abs(rd.v - o.value) < 0.0012) rd.v = meio(rd.c - JAN * 0.8); elRdS.innerHTML = hasteSvg(o); q('.ens-read h2').textContent = o.title; elRdP.textContent = DICA_L; elRdP.classList.remove('longe');
         showRd(); elRd.hidden = false; if (opt.onMenu) opt.onMenu(true); return;
       }
+      if (o.relogio) { relogioSvg(o); return; }
       rd = { o: o, v: 0 };
       const ang = function (v) { return (-135 + 270 * v / o.max) * Math.PI / 180; }, pt = function (a, r) { return (110 + Math.sin(a) * r).toFixed(1) + ' ' + (110 - Math.cos(a) * r).toFixed(1); };
       let h = '<circle cx="110" cy="110" r="104" fill="#fbfcfd" stroke="#2b3a44" stroke-width="6"/>';
@@ -584,17 +591,27 @@
       showRd(); elRd.hidden = false;
       if (opt.onMenu) opt.onMenu(true);
     }
+    // relógio comparador: { relogio: true, value, ini, title }. O ponteiro grande dá uma volta por milímetro; o pequeno conta as voltas
+    function relogioSvg(o) {
+      const pt = function (v, r, x, y) { const a = v * Math.PI * 2; return ((x || 110) + Math.sin(a) * r).toFixed(1) + ' ' + ((y || 110) - Math.cos(a) * r).toFixed(1); }; rd = { o: o, v: o.ini || 0 }; let h = '<circle cx="110" cy="110" r="105" fill="#fbfcfd" stroke="#2b3a44" stroke-width="6"/>';
+      for (let i = 0; i < 100; i++) { const g = i % 10 === 0, m = i % 5 === 0; h += '<path d="M' + pt(i / 100, g ? 84 : m ? 89 : 93) + 'L' + pt(i / 100, 99) + '" stroke="#14213d" stroke-width="' + (g ? 2.6 : m ? 1.6 : 0.9) + '"/>'; if (g) { const p = pt(i / 100, 72).split(' '); h += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#14213d">' + i + '</text>'; } }
+      h += '<circle cx="110" cy="148" r="22" fill="#eef2f4" stroke="#4a566e" stroke-width="1.4"/>'; for (let i = 0; i < 10; i++) { const p = pt(i / 10, 15, 110, 148).split(' '); h += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="central" font-size="8.5" font-weight="600" fill="#14213d">' + i + '</text>'; }
+      h += '<path d="M110 148L' + pt(o.value / 10, 11, 110, 148) + '" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"/><path d="M' + pt(o.value + 0.5, 16) + 'L' + pt(o.value, 92) + '" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/><circle cx="110" cy="110" r="6" fill="#14213d"/>';
+      elRdS.innerHTML = h; q('.ens-read h2').textContent = o.title; elRdP.hidden = false; elRdP.classList.remove('longe'); elRdP.textContent = 'O ponteiro pequeno mostra os milímetros inteiros; o grande, os centésimos.'; RB.forEach(function (b) { const d = parseFloat(b.getAttribute('data-d')); b.textContent = (d > 0 ? '+' : '−') + (Math.abs(d) > 0.05 ? '0,1' : '0,01'); });
+      showRd(); elRd.hidden = false; if (opt.onMenu) opt.onMenu(true);
+    }
     function showRd() {
       if (!rd.o.haste) { rdV.textContent = rd.v.toFixed(2).replace('.', ',') + ' ' + rd.o.unit; return; }
       const tx = rd.v.toFixed(4).replace('.', ','), l = q('.ens-read .ln'), lv = q('.ens-read .lv'); rdV.textContent = tx; if (l) l.setAttribute('transform', 'translate(0 ' + Math.max(3, Math.min(HH - 3, yHaste(rd.v))).toFixed(1) + ')'); if (lv) lv.textContent = tx;
     }
     function meio(v) { return Math.round(v * 2000) / 2000; }
-    RB.forEach(function (b) { b.addEventListener('click', function () { if (rd.o.haste) { rd.v = meio(rd.v + parseFloat(b.getAttribute('data-d')) * 0.025); showRd(); return; } rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + parseFloat(b.getAttribute('data-d'))) * 100) / 100)); showRd(); }); });
+    RB.forEach(function (b) { b.addEventListener('click', function () { if (rd.o.haste) { rd.v = meio(rd.v + parseFloat(b.getAttribute('data-d')) * 0.025); showRd(); return; } if (rd.o.relogio) { const d = parseFloat(b.getAttribute('data-d')); rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + (Math.abs(d) > 0.05 ? d : d / 2)) * 100) / 100)); showRd(); return; } rd.v = Math.max(0, Math.min(rd.o.max, Math.round((rd.v + parseFloat(b.getAttribute('data-d'))) * 100) / 100)); showRd(); }); });
     q('.ens-read .ok').addEventListener('click', confirmReading);
     function confirmReading() {
       if (!rd) return;
       // longe do menisco: avisa uma vez, e a pessoa decide
       if (rd.o.haste && !rd.avisou && Math.abs(rd.v - rd.o.value) > 0.0011) { rd.avisou = true; elRdP.textContent = 'A barra está longe do topo do menisco. Arraste até onde a água encosta na haste, ou confirme assim mesmo.'; elRdP.classList.add('longe'); return; }
+      if (rd.o.relogio && !rd.avisou && Math.abs(rd.v - rd.o.value) > 0.015) { rd.avisou = true; elRdP.textContent = 'O número não bate com os ponteiros. Confira, ou anote assim mesmo.'; elRdP.classList.add('longe'); return; }
       pegou = false; const r = rd; rd = null; elRd.hidden = true; if (opt.onMenu) opt.onMenu(false); r.o.ok(r.v); }
 
     // alvo fora da tela: um círculo verde encosta na borda, na direção dele. a em radianos, para cima positivo

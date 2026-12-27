@@ -68,6 +68,12 @@
     soquete:    { offset: [15, -4, -62], rot: [0.04, 0.00, 0.05], label: 'Soquete', assay: 'pc', catId: 'soquete_pequeno' },
     regua:      { offset: [ 8, -13, -40], rot: [0.30, 0.25, 0.00], label: 'Régua biselada', assay: 'pc', catId: 'regua_biselada' },
     corpo_prova: { offset: [14, -19, -44], rot: [0.08, 0.00, 0.00], label: 'Corpo de prova', assay: 'pc', catId: 'corpo_prova' },
+    papel_filtro: { offset: [10, -13, -36], rot: [0.55, 0.00, 0.00], label: 'Papel-filtro', assay: 'pc', catId: 'papel_filtro' },
+    disco_esp:  { offset: [14, -17, -42], rot: [0.10, 0.00, 0.00], label: 'Disco espaçador', assay: 'cbr', catId: 'disco_espacador' },
+    haste_cbr:  { offset: [14, -17, -42], rot: [0.10, 0.00, 0.00], label: 'Prato perfurado com haste', assay: 'cbr', catId: 'prato_haste' },
+    sobrecarga: { offset: [14, -17, -42], rot: [0.14, 0.00, 0.00], label: 'Sobrecarga bipartida', assay: 'cbr', catId: 'sobrecarga_cbr' },
+    relogio_cbr: { offset: [13, -17, -44], rot: [0.06, 0.00, 0.00], label: 'Relógio comparador no suporte', assay: 'cbr', catId: 'relogio_expansao' },
+    cj_cbr:     { offset: [16, -32, -66], rot: [0.06, 0.00, 0.00], label: 'Corpo de prova com a sobrecarga', assay: 'cbr', catId: 'conjunto_expansao' },
     band_cap:   { offset: [ 6, -19, -50], rot: [0.10,  0.00,  0.00], label: 'Bandeja de cápsulas',      assay: 'lim',   catId: 'bandeja_capsulas' },
     termometro: { offset: [10, -14, -32], rot: [0.10,  0.00, -0.18], label: 'Termômetro (0,1 °C)',      assay: 'pic',   catId: 'termometro' }
   };

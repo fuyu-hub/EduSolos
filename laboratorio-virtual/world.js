@@ -962,7 +962,6 @@
     {
       const zm = zone('com', 560, 300);
       bancada(zm, 230);
-      caderno(zm, 134, 26, Z);
       function reqEst(key, file) {
         if (!ES || !ES[key]) throw new Error('Estação "' + key + '" ausente: carregue ' + file + ' antes de buildLab().');
         return ES[key];

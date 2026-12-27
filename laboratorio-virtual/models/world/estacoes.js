@@ -50,7 +50,7 @@
 
   // Equipamentos de mecânica dos solos e ensaios de campo do world.js
   [
-    ['cbr', 'Prensa CBR com anel dinamométrico', true, 'bench'],
+    ['cbr', 'Prensa CBR automática e tanque de imersão', true, 'bench'],
     ['per', 'Permeâmetro com bureta graduada', true, 'bench'],
     ['ade', 'Prensa de adensamento edométrico', false, 'bench'],
     ['exp', 'Prensa de expansão livre', false, 'bench'],

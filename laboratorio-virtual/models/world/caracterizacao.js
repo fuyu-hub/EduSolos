@@ -111,8 +111,6 @@
     const co = em(ctx, chaoG, cx + 20, cy, 0); CO.concreto(d, co, 34, 10); const pr = new ctx.T.Group(); pr.position.y = 10; co.add(pr); CO.base(d, pr, C).porcas(1);
     const mo = new ctx.T.Group(); mo.position.y = CO.BASE_H - 0.06; pr.add(mo); const m = CO.molde(d, mo, C, { solo: ctx.soilMat }); m.solo(8.6, 'batida', []); const cl = new ctx.T.Group(); cl.position.y = C.H; mo.add(cl); CO.colar(d, cl, C);
     const sq = new ctx.T.Group(); sq.position.y = 8.6; mo.add(sq); const so = CO.soquete(d, sq, S);
-    // na bancada: o que se usa para medir
-    const bancadaG = new ctx.T.Group(); bancadaG.name = 'acessorios_bancada'; g.add(bancadaG); ctx.proveta(bancadaG, x + 22, y - 14, z, 25, 2.2, 0.55); ctx.balanca(bancadaG, x + 28, y + 22, z, '4.326'); ctx.capsula(bancadaG, x - 8, y + 12, z); ctx.capsula(bancadaG, x + 4, y + 18, z); ctx.espatula(bancadaG, x - 30, y + 8, z, 1);
     return function (t, a) { const ph = (t * 0.9) % 1; so.peso((ph < 0.7 ? Math.sin(ph / 0.7 * Math.PI / 2) : 1 - Math.pow((ph - 0.7) / 0.3, 2)) * S.queda * a); };
   };
 })(this);
