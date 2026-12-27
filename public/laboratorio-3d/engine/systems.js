@@ -107,6 +107,8 @@
   }
   // a bancada da frente (450 cm) vista por um ensaio que fica na de caracterização
   const FRENTE = lugar({ x: 0, y: 860, giro: Math.PI / 2 });
+  // a ilha da compactação, com a prensa, vista pelos mesmos ensaios
+  const ILHA = lugar({ x: 560, y: 560, giro: -Math.PI / 2 });
 
   // o tanque de lavagem da sala, em coordenadas do laboratório; daFrente: o ensaio usa a bancada da frente como eixo.
   // cena(L, daFrente, cor da água suja) põe a estação 'pia' e devolve { BICO, LAVA, TANQUE, SPOT, perto(eye, at) }
@@ -698,7 +700,7 @@
     const W = o.w || 300, H = o.h || 190, x0 = 40, x1 = W - 10, y0 = H - 34, y1 = 12, L = function (v, e) { return e.log ? Math.log(v) : v; };
     const X = function (v) { return x0 + (L(v, o.x) - L(o.x.min, o.x)) / (L(o.x.max, o.x) - L(o.x.min, o.x)) * (x1 - x0); }, Y = function (v) { return y0 - (L(v, o.y) - L(o.y.min, o.y)) / (L(o.y.max, o.y) - L(o.y.min, o.y)) * (y0 - y1); };
     const f = function (v) { return v.toFixed(1); }, txt = function (x, y, t, a, x2) { return '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + a + '"' + (x2 || '') + '>' + t + '</text>'; };
-    let h = '<svg class="cad-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.alt || o.y.t + ' por ' + o.x.t) + '">';
+    let h = '<svg class="cad-gr' + (o.arrasta ? ' cad-puxa" data-arrasta="' + o.arrasta : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.alt || o.y.t + ' por ' + o.x.t) + '">';
     o.x.ticks.forEach(function (v) { h += '<path class="gd" d="M' + f(X(v)) + ' ' + y0 + 'V' + y1 + '"/>' + txt(X(v), y0 + 13, num(v, v % 1 ? (v < 0.01 ? 3 : v < 0.1 ? 2 : 1) : 0), 'middle'); });
     o.y.ticks.forEach(function (v) { h += '<path class="gd" d="M' + x0 + ' ' + f(Y(v)) + 'H' + x1 + '"/>' + txt(x0 - 5, Y(v) + 3.5, num(v, o.y.d != null ? o.y.d : v % 1 ? 1 : 0), 'end'); });
     h += txt((x0 + x1) / 2, H - 4, o.x.t, 'middle') + txt(0, 0, o.y.t, 'middle', ' transform="translate(11 ' + f((y0 + y1) / 2) + ') rotate(-90)"');
@@ -707,13 +709,18 @@
     if (o.linha) { let p = ''; for (let i = 0; i <= 40; i++) { const u = i / 40, v = o.x.log ? o.x.min * Math.pow(o.x.max / o.x.min, u) : o.x.min + (o.x.max - o.x.min) * u, y = o.linha(v); if (y >= o.y.min && y <= o.y.max) p += (p ? 'L' : 'M') + f(X(v)) + ' ' + f(Y(y)); } h += '<path class="ln" d="' + p + '"/>'; }
     (o.linhas || []).forEach(function (l) {
       let p = '', u = null; const a = l.x0 == null ? o.x.min : l.x0, b = l.x1 == null ? o.x.max : l.x1; for (let i = 0; i <= 60; i++) { const v = a + (b - a) * i / 60, q = l.f(v); if (q < o.y.min || q > o.y.max) continue; p += (p ? 'L' : 'M') + f(X(v)) + ' ' + f(Y(q)); u = u && l.tr ? u : [v, q]; }
-      if (p) h += '<path class="ln" d="' + p + '"' + (l.tr ? ' style="stroke-dasharray:6 4;opacity:0.65"' : '') + '/>' + (l.t && u ? txt(X(u[0]) + 6, Math.max(y1 + 9, Y(u[1]) + 9), l.t, 'start') : '');
+      if (p) h += '<path class="ln" d="' + p + '"' + (l.cor || l.tr ? ' style="' + (l.cor ? 'stroke:' + l.cor + ';stroke-width:3' : 'stroke-dasharray:6 4;opacity:0.65') + '"' : '') + '/>' + (l.t && u ? txt(X(u[0]) + 6, Math.max(y1 + 9, Y(u[1]) + 9), l.t, 'start') : '');
     });
+    // quedas: pontos da curva ligados aos dois eixos
+    (o.quedas || []).forEach(function (p) { h += '<path class="mk" d="M' + f(X(p[0])) + ' ' + y0 + 'V' + f(Y(p[1])) + 'H' + x0 + '"/>'; });
     (o.vazios || []).forEach(function (p) { h += '<circle cx="' + f(X(p[0])) + '" cy="' + f(Y(p[1])) + '" r="4" style="fill:none;stroke:currentColor;stroke-width:1.6"/>'; });
     if (o.marca) h += '<path class="mk" d="M' + f(X(o.marca[0])) + ' ' + y0 + 'V' + f(Y(o.marca[1])) + 'H' + x0 + '"/>' + txt(X(o.marca[0]) + 6, Y(o.marca[1]) - 7, o.marca[2], 'start', ' class="mt"');
     (o.pts || []).forEach(function (p) { h += '<circle cx="' + f(X(p[0])) + '" cy="' + f(Y(p[1])) + '" r="4"/>'; });
     return h + '</svg>';
   }
+
+  // o caminho de volta, em eixos lineares: de um ponto [x, y] do desenho aos valores
+  function doGrafico(o, p) { const x0 = 40, x1 = (o.w || 300) - 10, y0 = (o.h || 190) - 34, y1 = 12; return [o.x.min + (p[0] - x0) / (x1 - x0) * (o.x.max - o.x.min), o.y.min + (y0 - p[1]) / (y0 - y1) * (o.y.max - o.y.min)]; }
 
   function sessions(list) {
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
@@ -770,5 +777,5 @@
     });
   }
 
-  root.EduSolosSystems = { metodos: metodos, num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, tanque: tanque, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, jato: jato, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
+  root.EduSolosSystems = { metodos: metodos, num: num, sceneKit: sceneKit, labScene: labScene, soilGrains: soilGrains, lugar: lugar, FRENTE: FRENTE, ILHA: ILHA, doGrafico: doGrafico, tanque: tanque, soilView: soilView, GRAO: GRAO, balance: balance, dropper: dropper, pourer: pourer, scoopPour: scoopPour, jato: jato, surface: surface, stirrer: stirrer, spatula: spatula, ritmo: ritmo, assistir: assistir, grafico: grafico, mergulho: mergulho, pilha: pilha, vagas: vagas, escova: escova, enxague: enxague, match: match, gripper: gripper, dose: dose, CONCHA: CONCHA, scoopLoad: scoopLoad, sessions: sessions, column: column, guide: guide, steps: steps };
 })(this);

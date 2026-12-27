@@ -441,3 +441,13 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Ensaio 8:** sem mãos; extrator na beirada da bancada e sem a cantoneira. A mão ficou só no LP.
    - **Precisão só onde conta:** no ensaio 4, a água dos béqueres e dos picnômetros voltou a ser um clique com animação. O menisco segue no conta-gotas.
    - **LP:** a pasta perde água mais depressa, e a bolinha feita mais tarde quebra em menos roladas.
+
+66. Versão 44 (27/12/2026), ensaio 9, Índice de Suporte Califórnia. O roteiro e as decisões estão em `ENSAIOS.md`, item 9.
+   - **Modelos novos (`models/cbr.js`):** prensa automática com indicador, tanque de imersão, grelha de escorrer, disco espaçador, prato perfurado com haste, sobrecarga bipartida e relógio comparador. A prensa simples que ficava parada na sala saiu; a nova vale para todos os ensaios.
+   - **Na engine:** `moldagem.js` (as camadas saíram do ensaio 8, que passou a usá-lo), `prensa.js`, leitura de relógio comparador e arrastar em gráfico do caderno. A silhueta da peça se refaz cada vez que ela é pega.
+   - **No motor de golpes:** o solo assenta conforme a fração dos golpes da norma, e não por um número fixo. Com 12 golpes, antes, ele ficaria 4 % mais solto do que devia.
+   - **No ensaio 9**, a base de concreto e a bandeja que ficam no chão da ilha saem de lá, porque estão em uso na bancada da frente. Isso abre o corredor até a prensa.
+   - **Ao levar para o app:** incluir `models/cbr.js`, `engine/moldagem.js` e `engine/prensa.js` em `Laboratorio3D.jsx`.
+   - **Depois da primeira olhada (27/12/2026):** prensa refeita pela foto (gabinete largo, colunas à esquerda, prato dourado, célula redonda, sensor verde, indicador bege com três teclas que funcionam); sobrecarga em anel de duas metades; suporte do relógio com três pernas; moldes, colar, bases e soquetes em alumínio escovado, também no ensaio 8; o tanque barra o caminho; papel-filtro na mão (`EduSolosPapel`), nos ensaios 8 e 9.
+   - **Na sala, em todos os ensaios:** as três banquetas foram para a frente do balcão de amostras indeformadas, a ilha ficou sem as peças soltas e o caderno, e a grelha de escorrer foi para a ponta dela.
+   - **Gráfico que não aparecia:** a classe `arr`, dada ao gráfico que se arrasta, é a das setas da página inicial, e `lab3d.css` a esconde durante o ensaio. Passou a ser `cad-puxa`, e `testes/cbr.js` confere que o caderno não usa classe escondida pela página.

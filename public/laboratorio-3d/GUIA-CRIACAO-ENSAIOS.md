@@ -315,6 +315,12 @@ Em `EduSolosSystems`. Antes de escrever um gesto novo, procure aqui.
 | Estufa com porta, botões e secagem | `EduSolosOven` (`scene`, `rules` e `hooks`), em `engine/oven.js` |
 | Cápsulas numa bandeja, da pesagem úmida à seca, com estufa, dessecador e a dica desse trecho | `EduSolosCapsulas` (`scene`, `rules` e `hooks`), em `engine/capsulas.js` |
 | Compactar em camadas: cilindros, soquetes e energias da NBR 7182, golpes e cobertura | `EduSolosCompactar`, em `engine/compactar.js` |
+| Moldar em camadas: quanto solo pôr, golpear, rasar e conferir a sobra | `EduSolosMoldagem`, em `engine/moldagem.js` |
+| Papel-filtro que se pega, se põe e se tira com a mão | `EduSolosPapel`, em `engine/moldagem.js` |
+| Peça que pousa de cabeça para baixo | `it.restRot = [0, 0, Math.PI]` e `it.viraZ` com a altura dela |
+| Prensa com motor, que para em cada leitura | `EduSolosPrensa.motor`, em `engine/prensa.js` |
+| Ler um relógio comparador | `cb.onRead({ relogio: true, value, ini, title, max, ok })` |
+| Arrastar num gráfico do caderno | `SYS.grafico({ arrasta: 'nome' })`, `rules.cadDrag(nome, ponto, soltou)` e `SYS.doGrafico` |
 | Segurar para completar um trabalho (misturar, rasar, bombear), continuando de onde parou | `EduSolosCompactar.trabalho` |
 | Pingar água sobre o solo de uma bandeja e misturar com as mãos até uma cor só | `EduSolosMistura` (`campo`, `gotas` e `maos`), em `engine/mistura.js` |
 | Perguntar algo com botões, com o ensaio parado | `hud.pergunta({ t, texto, ops })` |
@@ -456,7 +462,7 @@ O laboratório da página inicial (`world.js`) e a sala em primeira pessoa usam 
 | :--- | :--- | :--- |
 | `prep` | `amo`, `tat`, `umi` | Bancada da frente |
 | `car` | `pic` (hoje na bancada da frente), `lim`, `pen`, `sed` | `x` 770 a 860, `y` 60 a 480 |
-| `com` | `pc`, `cbr` | Ilha, `x` 470 a 560, `y` 560 a 790 |
+| `com` | `pc`, `cbr` | Ilha, `x` 470 a 560, `y` 560 a 790 (`SYS.ILHA`); o tanque de imersão fica no chão, em `y` 488 a 550 |
 | `agu` | `per`, `ade`, `exp`, `cis` | `x` 770 a 860, `y` 500 a 905 |
 | `cam` | `spt`, `fra`, `ins` | Pátio, `LR.YARD`; a porta é `LR.DOOR` |
 
@@ -530,7 +536,8 @@ Cada aparelho tem um modelo só, o mais refinado que houver, e ele vale para tod
 | Proveta de 1.000 cm³, densímetro, banho | `SED.proveta`, `SED.densimetro`, `SED.banho` |
 | Pisseta | `REC.pisseta`. A água sai de `socket_bico`, na direção `userData.dir` |
 | Picnômetro, bomba, funil, béquer, dispersor, copo | `models/ensaios-car.js` |
-| Molde, colar, prato-base, soquete, extrator | `models/compactacao.js` |
+| Molde, colar, prato-base, soquete, extrator | `models/compactacao.js`; com `cil.disco`, o molde ganha o lugar do espaçador |
+| Prensa CBR / Marshall, tanque de imersão, relógio comparador, sobrecarga | `models/cbr.js`; `leve: true` nas peças de fundo |
 | Balanças | `balancas.bancada` e `balancas.plataforma` |
 
 As estações paradas (`models/world/`) usam esses mesmos modelos, pelo `deps(ctx)`.

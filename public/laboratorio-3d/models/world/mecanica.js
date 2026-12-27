@@ -76,28 +76,6 @@
     return pv;
   }
 
-  function pressPanelMat(T, title, sub) {
-    const k = 'panel|' + (title || '') + '|' + (sub || '');
-    if (_mecCache[k]) return _mecCache[k];
-    const tx = makeCanvasTex(T, 384, 160, function (c, w, h) {
-      c.fillStyle = '#25343f'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#94a3b8'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
-      c.fillStyle = '#0f172a'; c.fillRect(10, 10, w - 20, 34);
-      c.fillStyle = '#f8fafc'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center';
-      c.fillText(title, w / 2, 33);
-      c.fillStyle = '#93c5fd'; c.font = 'bold 14px sans-serif';
-      c.fillText(sub, w / 2, 66);
-      c.fillStyle = '#cbd5e1'; c.font = 'bold 13px sans-serif';
-      c.fillText('SUBIR      PARAR      DESCER', w / 2, 138);
-    });
-    if (!tx) return new T.MeshLambertMaterial({ color: '#25343f' });
-    tx.userData = { shared: true };
-    const m = new T.MeshLambertMaterial({ map: tx });
-    m.userData = { shared: true };
-    _mecCache[k] = m;
-    return m;
-  }
-
   function rulerMat(T) {
     if (_mecCache.ruler) return _mecCache.ruler;
     const tx = makeCanvasTex(T, 64, 512, function (c, w, h) {
@@ -121,75 +99,18 @@
   }
 
   // =========================================================================
-  // 9. PRENSA CBR (cbr) — Prensa 50 kN com anel dinamométrico e extensômetro
+  // 9. ISC / CBR (cbr) — prensa automática na bancada, grelha de escorrer e o tanque de imersão no chão (models/cbr.js)
   // =========================================================================
   ES.cbr = function (ctx, g, z) {
-    const T = ctx.T, box = ctx.box, cbox = ctx.cbox, cyl = ctx.cyl, cylX = ctx.cylX;
-    const rod = ctx.rod, ring = ctx.ring, pivot = ctx.pivot, mat = ctx.mat;
-    const STEEL = ctx.STEEL, STEEL2 = ctx.STEEL2, BLUEG = ctx.BLUEG, soilMat = ctx.soilMat;
-
-    const x = 184, y = 44;
-    const gFace = dialGaugeMat(T, 'ANEL 50kN', '0,01 mm');
-    const eFace = dialGaugeMat(T, 'PENETR.', 'mm');
-
-    // pés niveladores + corpo principal azul-petróleo + placa frontal
-    [[-18, -16], [18, -16], [-18, 16], [18, 16]].forEach(function (fp) {
-      cyl(g, x + fp[0], y + fp[1], z, 1.8, 1.2, '#1e252a', 12);
-    });
-    box(g, x - 20, y - 18, z + 1.2, 40, 36, 22.8, BLUEG);
-    box(g, x - 20.6, y - 18.6, z + 1.2, 41.2, 37.2, 1.6, '#435a68');
-    // painel frontal com textura canvas + 3 botões coloridos
-    const pm = new T.Mesh(new T.PlaneGeometry(24, 10), pressPanelMat(T, 'PRENSA CBR 50 kN', '1,27 mm/min · NBR 9895'));
-    pm.position.set(x, z + 13.5, y + 18.18);
-    g.add(pm);
-    [[-6.5, '#16a34a'], [0, '#dc2626'], [6.5, '#2563eb']].forEach(function (bt) {
-      cyl(g, x + bt[0], y + 18.4, z + 11.0, 1.0, 0.8, bt[1], 14).rotation.x = Math.PI / 2;
-    });
-
-    // volante manual lateral raiado com manopla giratória
-    const hw = pivot(g, x + 20, y + 4, z + 13);
-    cylX(hw, 0, 0, 0, 2.6, 1.5, STEEL2, 18);
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      rod(hw, [1.4, 0, 0], [1.4, 7.0 * Math.cos(a), 7.0 * Math.sin(a)], 0.55, STEEL2, 8);
-    }
-    const rim = new T.Mesh(new T.TorusGeometry(7.2, 0.95, 10, 32), mat('#d2d9dd'));
-    rim.position.set(1.4, 0, 0); rim.rotation.y = Math.PI / 2; hw.add(rim);
-    cylX(hw, 2.2, 7.0, 0, 0.72, 4.2, '#1b2024', 12);
-
-    // prato elevatório + 2 colunas cromadas com porcas sextavadas + travessa superior
-    cyl(g, x, y, z + 24, 11.4, 2.2, STEEL, 32);
-    [-15, 15].forEach(function (dx) {
-      cyl(g, x + dx, y - 6, z + 24, 1.75, 70, STEEL2, 16);
-      cyl(g, x + dx, y - 6, z + 98, 2.6, 2.2, '#8b959d', 6);
-    });
-    box(g, x - 19.5, y - 10.5, z + 90, 39, 9, 8, BLUEG);
-    // molde CBR + solo compactado + sobrecarga anelar metálica (2 discos perfurados)
-    cyl(g, x, y, z + 26.2, 8.3, 17.8, STEEL, 32, null, true);
-    cyl(g, x, y, z + 26.2, 7.72, 15.6, soilMat, 28);
-    cyl(g, x, y, z + 41.8, 7.6, 1.4, '#8d969c', 28);
-
-    // conjunto pistão + anel dinamométrico + relógio comparador graduado
-    const pr = pivot(g, x, y, 0);
-    cyl(pr, 0, 0, z + 43.0, 2.5, 16.0, STEEL2, 18);
-    cyl(pr, 0, 0, z + 59.0, 3.7, 3.0, STEEL, 22);
-    ring(pr, 0, -0.5, z + 72.0, 8.1, 1.15, '#c4cdd2');
-    const pd = makeDial(ctx, pr, 0, 1.2, z + 72.0, 4.5, gFace);
-    cyl(pr, 0, 0, z + 62.0, 1.45, 2.0, STEEL2, 12);
-    cyl(pr, 0, 0, z + 80.6, 1.45, 9.4, STEEL2, 12);
-
-    // relógio comparador lateral de penetração com suporte articulado
-    rod(g, [x - 15, y - 6, z + 50], [x - 12, y + 6, z + 50], 0.45, '#2b3136', 8);
-    rod(g, [x - 8.4, y + 3, z + 50], [x - 8.4, y + 3, z + 44], 0.4, STEEL2, 8);
-    const ed = makeDial(ctx, g, x - 12, y + 6, z + 50, 3.1, eFace);
-
-    return function (t, a) {
-      const k = ((1 - Math.cos(t * 1.2)) / 2) * a;
-      pr.position.y = -k * 1.2;
-      hw.rotation.x = -t * 2;
-      pd.rotation.z = -k * 3;
-      ed.rotation.z = -k * 2;
-    };
+    const MO = root.EduSolosModels, CB = MO.cbr, T = ctx.T, MT = ctx.MT || root.EduSolosMats(T), d = { T: T, MT: MT, M: ctx.M || MT.M }, C = root.EduSolosCompactar ? root.EduSolosCompactar.CIL.grande : { R: 7.62, H: 11.43, HC: 5, disco: 6.35 }, L = CB.LUGAR, Q = CB.TANQUE;
+    function em(p, x, y, h) { const q = new T.Group(); q.position.set(x, h, y); p.add(q); return q; }
+    const pr = CB.prensa(d, em(g, L.prensa[0], L.prensa[1], z)); CB.escorredor(d, em(g, L.escorre[0], L.escorre[1], z));
+    // na prensa, um corpo de prova sem a haste nem o relógio
+    const sobe = em(pr.g, pr.eixo[0], pr.eixo[1], 0), cj = CB.conjunto(d, sobe, C, { solo: ctx.soilMat, leve: true }), h1 = pr.curso(CB.CJ.solo); cj.porcas(1); cj.mostra({ haste: false, relogio: false }); cj.incha(0);
+    // o tanque com quatro corpos de prova
+    const tq = em(g, L.tanque[0], L.tanque[1], 0); tq.rotation.y = -Math.PI / 2; tq.name = 'tanque_cbr'; CB.tanque(d, tq); [1, 2, 4, 5].forEach(function (n) { const v = Q.vagas[CB.OCUPA[n]], q = CB.conjunto(d, em(tq, v[0], v[1], Q.piso), C, { solo: ctx.soilMat, leve: true, n: n }); q.porcas(1); q.incha(0.05); q.relogio.le(1.4 + n * 0.21); });
+    function nivel(h) { pr.prato(h); sobe.position.y = CB.PRENSA.topo + h; pr.sensor(CB.PRENSA.topo + h + CB.CJ.borda); } nivel(h1); pr.visor(1874, 2.54, '');
+    return function (t, a) { const k = (1 - Math.cos(t * 0.5)) / 2 * a; nivel(h1 + 1.27 * k); pr.gira(0); pr.visor(4200 * k / (0.35 + k), 12.7 * k, ''); };
   };
 
   // =========================================================================

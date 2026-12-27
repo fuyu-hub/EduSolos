@@ -120,6 +120,21 @@
       ],
       formula: 'ρd = Mu × 100 / (V × (100 + w))'
     },
+    cbr: {
+      title: 'ENSAIO 9: ÍNDICE DE SUPORTE CALIFÓRNIA',
+      sub: 'ABNT NBR 9895:2025',
+      lines: [
+        '1. Montar com o disco espaçador e pesar o molde vazio',
+        '2. No chão, 5 camadas de 12 golpes; umidade depois da 2ª',
+        '3. Rasar, pesar e inverter no prato perfurado',
+        '4. Haste, sobrecarga de 4.540 g e relógio comparador',
+        '5. Imergir por 96 h, com leitura a cada 24 h',
+        '6. Escorrer por 15 min e tirar a haste',
+        '7. Assentar com 45 N e penetrar a 1,27 mm/min',
+        '8. Corrigir a curva: ISC em 2,54 e 5,08 mm'
+      ],
+      formula: 'ISC = pressão / pressão padrão × 100'
+    },
     geral: {
       title: 'ENSAIOS DA SEMANA',
       sub: 'Laboratório de Mecânica dos Solos • EduSolos',

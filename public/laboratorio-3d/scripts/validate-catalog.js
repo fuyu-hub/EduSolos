@@ -57,6 +57,8 @@ const CORE_SCRIPTS = [
   'engine/assay-runner.js',
   'engine/systems.js',
   'engine/compactar.js',
+  'engine/moldagem.js',
+  'engine/prensa.js',
   'engine/capsulas.js',
   'engine/mistura.js',
   'engine/oven.js',
@@ -76,6 +78,7 @@ const CORE_SCRIPTS = [
   'models/peneiramento.js',
   'models/sedimentacao.js',
   'models/compactacao.js',
+  'models/cbr.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
@@ -275,7 +278,7 @@ async function main() {
     eqG.position.copy(saved);
   });
   // Confirma subgrupos nomeados (preparo Fase 3)
-  assert(!!ctx.B.eq.pc.getObjectByName('bandeja_chao') && !!ctx.B.eq.pc.getObjectByName('acessorios_bancada'), 'ES.pc sem subgrupos bandeja_chao/acessorios_bancada');
+  assert(!!ctx.B.eq.pc.getObjectByName('bandeja_chao'), 'ES.pc sem o subgrupo bandeja_chao');
   ['ade', 'exp', 'cis'].forEach(k => {
     assert(!!ctx.B.eq[k].getObjectByName('base_mesa') && !!ctx.B.eq[k].getObjectByName('equipamento'), `ES.${k} sem subgrupos base_mesa/equipamento`);
   });

@@ -400,45 +400,45 @@ Cada um entra em `engine/systems.js` e serve a mais de um ensaio. `ritmo` (cadê
 
 ## 9. Índice de Suporte Califórnia (`cbr`)
 
-**Objetivo.** Comparar a resistência do solo à de uma brita padrão, e medir a expansão em água.
+**Feito em 27/12/2026, versão 44. Falta a pessoa jogar.**
 
-**Depende do 8:** usa a umidade ótima e os mesmos sistemas de compactar, com o cilindro e o soquete grandes. A pessoa vai trazer o modelo do compactador automático (Marshall).
+**Objetivo.** Comparar a resistência do solo à de uma brita padrão, e medir quanto ele incha na água.
 
-**Da NBR 9895:2025 e da DNIT 172/2016-ME (lidas em 24/12/2026)**
-- Cinco corpos de prova, sem reúso, com solo que passa em 19 mm. Cinco camadas de 12, 26 ou 55 golpes. A umidade sai da bandeja, logo depois da segunda camada.
-- Expansão: molde invertido sobre o prato perfurado, sobrecarga de 4.540 g em dois discos e 96 h de imersão, com leitura a cada 24 h. Depois, 15 min para escorrer.
-- Penetração: pistão de 49,6 mm, assentado com uns 45 N, a 1,27 mm/min, com 14 leituras de 0,63 a 12,70 mm. A mesma sobrecarga fica no lugar.
-- ISC: pressão em 2,54 mm sobre 6,90 MPa e em 5,08 mm sobre 10,35 MPa. Vale o maior. Curva com inflexão se corrige pela tangente.
+**Decidido pela pessoa (27/12/2026)**
+- Ela molda um corpo de prova, na ótima do ensaio 8. Os outros quatro já estão submersos.
+- Energia normal: 5 camadas de 12 golpes, cilindro e soquete grandes.
+- Rompe dois: o 3, na ótima, e o 4, com 2 % de água a mais. Os outros vêm da equipe.
+- Cinco leituras de expansão à mão, uma por dia. A reta da correção se arrasta no caderno.
+- A prensa é automática. Um clique sobe e assenta com 45 N; outro penetra. Ela para em cada leitura, a carga aparece e é só anotada.
+- Tanque próprio. Prensa, grelha e tanque ficam na ilha em todos os ensaios.
 
-**Aparelhos a modelar (das referências recebidas em 25/12/2026)**
-- **Prensa CBR-Marshall automática:** gabinete azul largo, com painel branco inclinado, respiros, chave verde e manivela na frente. Duas colunas, travessa com manípulo no alto, célula de carga, pistão de penetração com o sensor de deslocamento preso ao lado e prato redondo que sobe. O indicador digital, de três teclas, fica numa caixa inclinada à direita.
-- **Cilindro grande:** orelhas a meia altura, borda rebaixada que encaixa no colarinho e disco espaçador dentro, sobre a base. Cinco camadas.
-- **Expansão:** prato perfurado com haste sobre o solo, sobrecarga em anel partido em duas metades, suporte em arco apoiado na borda do molde e relógio comparador em cima da haste. Tudo imerso no tanque, com vários corpos de prova lado a lado.
+**Pedido depois da primeira olhada (27/12/2026)**
+- Prensa igual à da foto, com a tecla de baixar. As três teclas do indicador funcionam: ▲ assenta, ↵ penetra, ▼ baixa.
+- O relógio só vai no corpo de prova dentro do tanque, e sai de lá para a mão. O corpo de prova 4 não sai antes das 96 h do outro.
+- Escorre deitado, ainda montado, com a boca um pouco para baixo. A grelha fica na ponta da bancada.
+- A sobrecarga é um anel só, em duas metades. Os moldes são de alumínio escovado.
+- Papel-filtro na mão: pega-se da pilha, põe-se, e no fim o molde pousa de cabeça para baixo e o papel sai com a mão. Vale no ensaio 8 também.
 
 ### Fluxo
 
-1. Compactar os corpos de prova, na ótima e em volta dela.
-2. Inverter o cilindro, tirar o disco e pôr sobrecarga de 4,54 kg ✱ e o extensômetro.
-3. **Imersão por 4 dias ✱**, lendo a expansão a cada 24 h.
-4. Escorrer 15 min ✱.
-5. Levar à prensa: pistão de uns 5 cm a 1,27 mm/min ✱.
-6. Ler a carga em penetrações marcadas, até 12,7 mm ✱.
-7. Traçar pressão por penetração e corrigir a curva, se começar para cima.
+1. Pesar o molde. Montar: disco espaçador, papel-filtro, molde, colar, porcas.
+2. Primeira camada na bancada, o resto no chão. Depois da segunda, duas amostras da bandeja para a umidade.
+3. Soltar, tirar o colar, rasar. O disco fica no prato-base; o molde pousa invertido, o papel sai com a mão, e aí se pesa.
+4. Papel novo no prato perfurado, molde invertido em cima, porcas, prato com haste e sobrecarga.
+5. Conjunto no tanque, relógio apoiado nele e leitura inicial. Cápsulas na estufa. Leituras em 24, 48, 72 e 96 h; as cápsulas saem no primeiro dia.
+6. Relógio fora, 15 min deitado na grelha. O anel abre ao meio, a haste sai para a mão e ele volta.
+7. Prensa: assentar, zerar, 14 leituras até 12,70 mm, baixar o prato. Repetir com o corpo de prova 4.
+8. Caderno: arrastar a reta nas duas curvas. No fim, ρd, ISC e expansão pela umidade.
 
-**Conta.** ISC = pressão em 2,54 mm ÷ 6,90 MPa, e em 5,08 mm ÷ 10,35 MPa. Vale o maior.
+**Conta.** ISC = pressão em 2,54 mm ÷ 6,90 MPa, e em 5,08 mm ÷ 10,35 MPa, com a origem corrigida. Vale o maior. Expansão = (final − inicial) ÷ 114,3 mm.
 
-### Mecânica
+**Erros que contam:** golpes concentrados ou a mais; sobra acima de 10 mm; umidade tirada depois da terceira camada; leitura do relógio que faltou ou ficou longe do ponteiro; estufa fora da faixa ou por menos de 16 h.
 
-- **Zerar:** encostar o pistão girando o volante, com pouca carga. Encostar demais estraga o começo.
-- **Penetrar:** manter a velocidade com a manivela, guiada pela barrinha do mostrador, ou ligar o motor.
-- **Ler:** dois relógios, penetração e carga. A pessoa anota quatro ou cinco pontos; o resto entra sozinho.
-- **Imersão:** o tempo passa à vista, com o solo inchando e o ponteiro andando.
+**Simplificado:** o solo já vem na umidade ótima e descansado; não há escarificação entre as camadas; a água entra e sai sem se ver; a penetração corre umas 50 vezes mais rápido do que na prensa.
 
-**Erros que contam:** sem sobrecarga; imersão curta; velocidade errada; curva sem correção.
+**Números de exemplo, nossos:** resistência, expansão e forma das curvas dos cinco corpos de prova estão em `CPS`, em `ensaios/cbr/contas.js`. O ISC sai perto de 13 % na ótima e 6 % no úmido.
 
-**Já existe:** prensa com anel e relógios, molde com sobrecarga.
-**Falta modelar:** disco espaçador, prato perfurado com haste, tripé do extensômetro, tanque de imersão.
-**Decidir com a norma:** quantos corpos de prova, tolerâncias, método da correção.
+**Código.** `contas.js`, `scene.js`, `molde.js` (até inverter), `expansao.js` (do prato perfurado à grelha), `penetracao.js` (prensa e reta), `guia.js`, `rules.js`, `notebook.js`. Modelos em `models/cbr.js`.
 
 ## 10. Permeabilidade (`per`)
 

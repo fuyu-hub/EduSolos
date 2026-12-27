@@ -149,7 +149,15 @@
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
 
-  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc'];
+  register('cbr', {
+    n: 'Índice de Suporte Califórnia',
+    files: ['contas', 'scene', 'molde', 'expansao', 'penetracao', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/cbr/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioCbr',
+    // o mesmo solo do ensaio 8, na umidade ótima dele; a resistência dos cinco corpos de prova está em ensaios/cbr/contas.js
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc', 'cbr'];
   function nextOf(id) {
     const idx = ORDER.indexOf(id);
     if (idx < 0 || idx >= ORDER.length - 1) return null;

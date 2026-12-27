@@ -1,6 +1,6 @@
 // Pousar peças: onde a bancada parece livre, tem de caber. node testes/espaco.js [ensaio peça]
 'use strict';
-const alvo = process.argv[2] ? [[process.argv[2], process.argv[3]]] : [['pen', 'amostra', 0.7], ['pc', 'concha', 0.95], ['amo', 'saco', 0.25]];
+const alvo = process.argv[2] ? [[process.argv[2], process.argv[3]]] : [['pen', 'amostra', 0.7], ['pc', 'concha', 0.95], ['cbr', 'concha', 0.7], ['amo', 'saco', 0.25]];
 alvo.forEach(function (q) {
   const t = require('./tela')(q[0]), T = t.T, sc = t.sc, it = t.IT[q[1]], s = sc.DROPS[0];
   const cam = new T.PerspectiveCamera(50, 1, 1, 2000), palco = { clientWidth: 800, clientHeight: 800, addEventListener: function () {}, getBoundingClientRect: function () { return { left: 0, top: 0, width: 800, height: 800 }; } };

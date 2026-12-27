@@ -19,8 +19,7 @@
     // ================================================= montagem: prato-base, papel-filtro, molde, colar e soquete
     const pbG = grp(30, 58), base = CO.base(d, pbG, CIL); item('prato', 'prato', pbG, { name: 'Prato-base com tirantes', lip: 2, hw: 11, semGiro: true, home0: em(30, 58), ref: base });
     const folha = function (g, y, r, cor) { const m = new T.Mesh(new T.CylinderGeometry(r, r, 0.05, 40), MT.lam(cor)); m.position.y = y; m.receiveShadow = true; g.add(m); return m; }, disco = folha(pbG, CO.BASE_H - 0.1, CIL.R - 0.05, '#f2efe6'); disco.visible = false;
-    const ppG = grp(12, 20); const pilhaP = new T.Mesh(new T.CylinderGeometry(4.95, 4.95, 0.7, 40), MT.lam('#f2efe6')); pilhaP.position.y = 0.36; ppG.add(pilhaP); const usG = grp(23.6, 20), usados = []; usG.userData.st = 'papel'; for (let i = 0; i < 8; i++) { const u = folha(usG, 0.03 + i * 0.07, CIL.R - 0.05, i % 2 ? '#cdb193' : '#d6bfa3'); u.position.x = (i % 3) * 0.3; u.position.z = (i % 2) * 0.4; u.visible = false; usados.push(u); }
-    station('papel', ppG, [], { name: 'Papel-filtro', anchor: em(12, 20, Z + 1), pilha: pilhaP, usados: usados, info: 'Um disco por ponto, do diâmetro do molde. Não deixa o solo grudar no prato.' });
+    root.EduSolosPapel.cena(L, { x: 12, y: 20, usX: 23.6, r: 4.95 });
     const moM = soilM(), moG = grp(48, 22), mo = CO.molde(d, moG, CIL, { solo: moM }); item('mol', 'molde', moG, { name: 'Molde cilíndrico', lip: CIL.H, hw: 9.5, semGiro: true, tare: 2386, home0: em(48, 22), ref: mo, mat: moM });
     // invisível, só para a mira: o vão do anel e o espaço entre os tirantes valem como a peça
     const naMira = function (g, r, h, y) { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); m.position.y = y + h / 2; g.add(m); }; naMira(pbG, 4.6, 13, 1);
