@@ -56,8 +56,8 @@ export function BoasVindas() {
           <p>Aprenda os conceitos com figuras para mexer, calcule com os seus dados e faça os ensaios no laboratório em 3D.</p>
           <AvisoDeUso />
           <p className="cred">
-            Criado por <b>Samuel Sousa Santos</b> e <b>Danilo Ferreira da Silva</b>, alunos de Engenharia Civil da Universidade Federal do Cariri
-            (UFCA).
+            Criado por <b>Samuel Sousa Santos</b> e <b>Danilo Ferreira da Silva</b>, discentes de Engenharia Civil da Universidade Federal do Cariri
+            (UFCA), com orientação da <b>Profa. Dra. Ana Patrícia Nunes Bandeira</b>.
           </p>
           <label>
             <input type="checkbox" checked={naoMais} onChange={(e) => setNaoMais(e.target.checked)} />

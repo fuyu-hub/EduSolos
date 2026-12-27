@@ -1,39 +1,102 @@
 <p align="center">
-  <img src="./public/favicon.svg" alt="Logo do EduSolos" width="100" />
+  <img src="./public/favicon.svg" alt="Logo do EduSolos" width="96" />
 </p>
 
 <h1 align="center">EduSolos</h1>
 
 <p align="center">
-  <strong>Plataforma educacional de Mecânica dos Solos: aprender, calcular e ensaiar.</strong>
+  <strong>Mecânica dos Solos para aprender, calcular e ensaiar.</strong><br />
+  Uma plataforma educacional gratuita, feita na UFCA para estudantes de Engenharia Civil.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versão-2.0.0-blue?style=flat-square" alt="Versão">
-  <img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-orange?style=flat-square" alt="Status">
-  <img src="https://img.shields.io/badge/Licença-PolyForm%20NC-green?style=flat-square" alt="Licença">
+  <img src="https://img.shields.io/badge/versão-2.0.0-14213d?style=for-the-badge" alt="Versão 2.0.0" />
+  <img src="https://img.shields.io/badge/aprender-14_tópicos-1d4fc4?style=for-the-badge" alt="14 tópicos" />
+  <img src="https://img.shields.io/badge/calcular-6_ferramentas-ffc83d?style=for-the-badge&labelColor=14213d" alt="6 ferramentas" />
+  <img src="https://img.shields.io/badge/ensaiar-laboratório_3D-ff8a5c?style=for-the-badge&labelColor=14213d" alt="Laboratório 3D" />
+</p>
+
+<p align="center">
+  <a href="https://edusolos.pages.dev"><strong>Abrir o EduSolos</strong></a>
+</p>
+
+<p align="center">
+  <img src="./docs/prints/inicio.png" alt="Tela inicial do EduSolos, com uma pergunta para mexer e os três modos" width="880" />
 </p>
 
 ---
 
 ## O que é
 
-O EduSolos ajuda estudantes de Engenharia Civil a entender e calcular Mecânica dos Solos, com base nas normas da ABNT. Tudo roda no navegador: nenhum dado sai do computador de quem usa.
+O EduSolos ajuda quem está estudando Mecânica dos Solos a ver o assunto, e não só decorar fórmulas. Cada conceito vem com uma figura para mexer, cada cálculo mostra o passo a passo com a norma da ABNT, e os ensaios podem ser feitos num laboratório em 3D.
 
-O app tem quatro modos:
+Tudo roda no navegador, no computador ou no celular. Nenhum dado sai do aparelho de quem usa.
 
-- **Início**: perguntas curtas com figuras para mexer (por exemplo, a inclinação de um talude ou a abertura de uma peneira).
-- **Aprender**: 14 tópicos em três partes (formação e caracterização, comportamento do solo, obras de terra), com texto, figuras e teste rápido. Parte das fotos ainda está em preparação.
-- **Calcular**: seis ferramentas com exemplos, dicas com a norma de cada campo, avisos de erro e gráficos que podem ser ampliados e baixados em PNG.
-  - Índices físicos e limites de consistência
-  - Granulometria (peneiramento e sedimentação, USCS e HRB)
-  - Compactação
-  - Tensões geostáticas
-  - Acréscimo de tensões
-  - Recalque por adensamento
-- **Ensaiar**: laboratório em 3D, em primeira pessoa. Os ensaios 1 a 6 estão prontos (amostragem, tátil-visual, umidade, massa específica dos sólidos, limites e peneiramento); os outros 10 estão em rascunho.
+## Três modos
 
-O resultado é educacional e não deve ser usado em projeto sem a conferência de um profissional habilitado.
+### 📖 Aprender
+
+São 14 tópicos em três partes: formação e caracterização, comportamento do solo e obras de terra. Cada tópico tem texto, figuras que mudam com o toque, fotos de campo e de obra, teste rápido e referências.
+
+<p align="center">
+  <img src="./docs/prints/aprender.png" alt="Tópico Origem dos solos, com o destaque Você sabia e o sumário da página" width="880" />
+</p>
+
+### 🧮 Calcular
+
+São seis ferramentas que trabalham com os seus dados. Todas trazem exemplos prontos, a dica da norma em cada campo, avisos quando um valor não faz sentido e gráficos que podem ser ampliados e baixados.
+
+| Ferramenta | O que faz |
+|---|---|
+| Índices e limites | Índices físicos e limites de consistência |
+| Granulometria | Peneiramento e sedimentação, com classificação USCS e HRB |
+| Compactação | Curva de compactação, umidade ótima e peso específico máximo |
+| Tensões geostáticas | Tensões total, neutra e efetiva ao longo do perfil |
+| Acréscimo de tensões | Quanto da carga de uma fundação chega a cada profundidade |
+| Recalque | Recalque por adensamento, no passado, no presente e no futuro |
+
+<p align="center">
+  <img src="./docs/prints/granulometria.png" alt="Granulometria com a tabela de peneiras e a curva granulométrica" width="880" />
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/prints/recalque.png" alt="Recalque com o perfil do terreno e o terreno afundando no tempo" /></td>
+    <td width="50%"><img src="./docs/prints/tensoes.png" alt="Tensões geostáticas no tema escuro, com o perfil do solo e as camadas" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Recalque: o terreno afunda com o tempo</sub></td>
+    <td align="center"><sub>Tensões geostáticas, no tema escuro</sub></td>
+  </tr>
+</table>
+
+### 🧪 Ensaiar
+
+Um laboratório em 3D, em primeira pessoa, com cinco salas e 16 ensaios na ordem em que o solo chega: do preparo da amostra até os ensaios de campo. Os números de cada ensaio podem seguir para o Calcular.
+
+<p align="center">
+  <img src="./docs/prints/ensaiar.png" alt="Laboratório de ensaios visto de cima, com as cinco salas numeradas" width="880" />
+</p>
+
+### 📱 No celular
+
+<p align="center">
+  <img src="./docs/prints/celular.png" alt="Aprender no celular, com o terreno ilustrado e os tópicos" width="300" />
+</p>
+
+## Para quem é
+
+- Estudantes de Engenharia Civil nas disciplinas de Mecânica dos Solos e Geotecnia.
+- Professores que querem mostrar o assunto em sala com figuras que se mexem.
+- Quem precisa conferir uma conta de lista ou de relatório de laboratório.
+
+> O EduSolos é uma ferramenta de ensino. Os resultados não substituem a análise de um profissional habilitado em projeto.
+
+## Quem fez
+
+O EduSolos foi desenvolvido por **Samuel Sousa Santos** e **Danilo Ferreira da Silva**, discentes de Engenharia Civil da **Universidade Federal do Cariri (UFCA)**, com orientação da **Profa. Dra. Ana Patrícia Nunes Bandeira**.
+
+---
 
 ## Rodar no computador
 
@@ -47,28 +110,13 @@ npm run lint       # padrão de código
 npm run build      # gera a versão de publicação em dist/
 ```
 
-## Tecnologias
-
-React 18, React Router e Vite. As figuras e gráficos são SVG feitos à mão; a exportação em PNG usa `html-to-image`. O laboratório 3D usa Three.js r128 e fica em `public/laboratorio-3d/`. A lógica vai migrando de JavaScript para TypeScript aos poucos.
-
-## Pastas
-
-| Pasta | O que tem |
-|---|---|
-| `src/edusolos/` | O app: telas, componentes, contas e estilos. Veja [docs/arquitetura.md](./docs/arquitetura.md). |
-| `public/laboratorio-3d/` | O laboratório 3D (motor, ensaios, modelos e testes próprios). |
-| `docs/` | Guias do app, planejamento e histórico. Comece por [docs/README.md](./docs/README.md). |
-| `design/` | Material do Claude Design: imagens das telas, canvas, elementos e identidade visual. |
-
-## Contribuir
-
-Veja [CONTRIBUTING.md](./CONTRIBUTING.md).
+Feito com React 18, React Router e Vite. As figuras e os gráficos são SVG feitos à mão, e o laboratório usa Three.js. A organização do código está em [docs/arquitetura.md](./docs/arquitetura.md), e o resto da documentação começa em [docs/README.md](./docs/README.md). Para contribuir, veja [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Licença
 
-**PolyForm Noncommercial 1.0.0**. Veja [LICENSE](./LICENSE).
+[PolyForm Noncommercial 1.0.0](./LICENSE): livre para estudar, ensinar e adaptar, sem uso comercial.
 
----
 <p align="center">
-  Desenvolvido por <strong>Samuel Sousa Santos</strong> e <strong>Danilo Ferreira da Silva</strong>, alunos de Engenharia Civil da UFCA.
+  <img src="./public/favicon.svg" alt="" width="32" /><br />
+  <sub>EduSolos · UFCA · Engenharia Civil</sub>
 </p>

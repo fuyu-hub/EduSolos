@@ -20,12 +20,42 @@ export function Sobre() {
   return (
     <Pagina titulo="Sobre" descricao="Quem criou o EduSolos, para que serve e o aviso de uso educacional.">
       <h1>Sobre o EduSolos</h1>
-      <p>Plataforma educacional para Mecânica dos Solos: aprender os conceitos, calcular com os seus dados e fazer os ensaios num laboratório em 3D.</p>
+      <p>
+        Uma plataforma educacional gratuita para Mecânica dos Solos, feita na UFCA para estudantes de Engenharia Civil. Cada conceito vem com uma figura
+        para mexer, cada cálculo mostra o passo a passo com a norma da ABNT, e os ensaios podem ser feitos num laboratório em 3D.
+      </p>
+      <p>Tudo roda no navegador, no computador ou no celular. Nenhum dado sai do seu aparelho.</p>
+      <div className="modos">
+        <Link className="modo ap" to={ROTAS.aprender}>
+          <b>Aprender</b>
+          <span>14 tópicos com texto, figuras, fotos de obra e teste rápido</span>
+        </Link>
+        <Link className="modo ca" to={ROTAS.calcular}>
+          <b>Calcular</b>
+          <span>6 ferramentas com os seus dados, exemplos e gráficos</span>
+        </Link>
+        <Link className="modo en" to={ROTAS.ensaiar}>
+          <b>Ensaiar</b>
+          <span>Laboratório em 3D, do preparo da amostra ao campo</span>
+        </Link>
+      </div>
       <div className="cartao">
-        <h2>Créditos</h2>
-        <p>
-          Criado por Samuel Sousa Santos e Danilo Ferreira da Silva, alunos de Engenharia Civil da Universidade Federal do Cariri (UFCA).
-        </p>
+        <h2>Quem fez</h2>
+        <ul className="pessoas">
+          <li>
+            <b>Samuel Sousa Santos</b>
+            <span>Discente de Engenharia Civil</span>
+          </li>
+          <li>
+            <b>Danilo Ferreira da Silva</b>
+            <span>Discente de Engenharia Civil</span>
+          </li>
+          <li>
+            <b>Profa. Dra. Ana Patrícia Nunes Bandeira</b>
+            <span>Orientadora</span>
+          </li>
+        </ul>
+        <p>Universidade Federal do Cariri (UFCA)</p>
       </div>
       <AvisoDeUso />
       <p>Versão {VERSAO_APP}</p>
