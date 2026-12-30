@@ -11,6 +11,8 @@ function mount(stage, opt) {
   opt = opt || {};
   stage.classList.add('stage', 'lab3d');
   if (opt.fill) stage.classList.add('fill');
+  // celular e tablet: o aviso, e nada de 3D
+  const AP = window.EduSolosAparelho; if (AP && !AP.serve()) { AP.aviso(stage); return { destroy: function () { stage.innerHTML = ''; stage.classList.remove('so-pc'); }, setSoil: function () {} }; }
   if (!stage.querySelector('[data-lab=tt]')) stage.innerHTML = MARKUP;
   // elementos do palco; os de fora (sombras, repetir, quadros por segundo) só existem na página do laboratório
   const $ = function (id) { return stage.querySelector('[data-lab=' + id + ']') || (opt.page ? document.getElementById(id) : null); };
@@ -119,8 +121,7 @@ function start() {
   try { if (/[?&]sombras=0\b/.test(root.location.search || '')) window.EduSolosSombrasOff = true; } catch (e) { /* sem location */ }
   if (G) G.aplica(T, renderer, []);
   else {
-    const maxPR = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 1.5 : 2;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, maxPR));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = !window.EduSolosSombrasOff;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
   }
@@ -180,7 +181,7 @@ function start() {
     });
     const vol = sndP.querySelector('[data-lab-vol]');
     if (vol) { vol.value = Math.round(SND.volume() * 100); vol.addEventListener('input', function () { SND.enterHome(); SND.volume(vol.value / 100); }); vol.addEventListener('change', function () { SND.ui(); }); }
-    // no celular, o pointerdown do dedo não conta como gesto para o navegador liberar o som: tenta também no pointerup e no click
+    // há navegador que só libera o som no fim do clique: tenta também no pointerup e no click
     stage.addEventListener('pointerdown', onFirstAudio, { once: true });
     stage.addEventListener('pointerup', onFirstAudio, { once: true });
     stage.addEventListener('click', onFirstAudio, { once: true });

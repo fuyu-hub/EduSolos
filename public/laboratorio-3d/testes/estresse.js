@@ -1,5 +1,5 @@
 // Teste de "usuário distraído" / estresse + integridade do guia nos 9 ensaios:
-// troca rápida de menus, ações fora de ordem, toque cancelado, FPS variável real e validação de guia/seta.
+// troca rápida de menus, ações fora de ordem, ponteiro cancelado, FPS variável real e validação de guia/seta.
 //   node testes/estresse.js [amo|tat|umi|pic|lim|pen|sed|pc|cbr]
 'use strict';
 const id = process.argv[2] || 'amo', t = require('./tela')(id), ok = t.ok;
@@ -57,14 +57,9 @@ if (PECA && t.IT[PECA]) {
   ok(true, id + ': ok');
 }
 
-// 4. Simulação de toque múltiplo + pointercancel na câmera
-const evBase = { pointerType: 'touch', clientX: 200, clientY: 200, movementX: 20, movementY: -10, preventDefault: function () {} };
-t.doc.dispara('pointermove', Object.assign({ pointerId: 1 }, evBase));
-t.doc.dispara('pointermove', Object.assign({ pointerId: 2, clientX: 400, movementX: 90 }, evBase));
-t.doc.dispara('pointercancel', Object.assign({ pointerId: 1 }, evBase));
-t.corre(0.1);
-ok(isFinite(t.fps.state.yaw) && isFinite(t.fps.state.pitch) && isFinite(t.fps.state.x) && isFinite(t.fps.state.y),
-  id + ': câmera permanece finita após pointercancel e multi-toque');
+// 4. Movimentos soltos e ponteiro cancelado não estragam a câmera
+t.doc.dispara('mousemove', { movementX: 20, movementY: -10, clientX: 200, clientY: 200 }); t.doc.dispara('pointercancel', { pointerId: 1 }); t.corre(0.1);
+ok(isFinite(t.fps.state.yaw) && isFinite(t.fps.state.pitch) && isFinite(t.fps.state.x) && isFinite(t.fps.state.y), id + ': câmera permanece finita após ponteiro cancelado');
 
 // 5. Variação real de taxa de quadros (125 / 62 / 30 / 15 fps) sem NaN/Infinity nas peças
 [8, 16, 33, 66, 16, 33].forEach(function (ms) {

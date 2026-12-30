@@ -726,8 +726,6 @@
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
     function call(fn) { return function (a, b) { const s = cur(); if (s && s[fn]) s[fn](a, b); }; }
     return { active: function () { return !!cur(); }, hold: call('hold'), close: call('close'), aim: call('aim'),
-      // no toque: 'dedo' se o gesto segue o dedo na tela (mapa, bandeja, alavanca), 'nada' se anda sozinho (motor), 'botao' se basta segurar
-      comoToca: function () { const s = cur(); return !s ? null : s.sozinho ? 'nada' : s.aim ? 'dedo' : 'botao'; },
       tick: function (dt) { list.forEach(function (s) { s.tick(dt); }); }, reset: function () { list.forEach(function (s) { s.reset(); }); } };
   }
 

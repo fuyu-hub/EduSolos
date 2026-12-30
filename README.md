@@ -30,7 +30,7 @@
 
 O EduSolos ajuda quem está estudando Mecânica dos Solos a ver o assunto, e não só decorar fórmulas. Cada conceito vem com uma figura para mexer, cada cálculo mostra o passo a passo com a norma da ABNT, e os ensaios podem ser feitos num laboratório em 3D.
 
-Tudo roda no navegador, no computador ou no celular. Nenhum dado sai do aparelho de quem usa.
+Tudo roda no navegador, no computador ou no celular; só o laboratório 3D pede um computador ou notebook. Nenhum dado sai do aparelho de quem usa.
 
 ## Três modos
 

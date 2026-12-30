@@ -69,8 +69,6 @@
       if (!AC || !SY) return;
       try {
         if (!ctx) {
-          // Safari 17+ no iPhone: som de mídia, que toca mesmo com a chave de silencioso ligada
-          try { const as = root.navigator && root.navigator.audioSession; if (as && as.type !== 'playback') as.type = 'playback'; } catch (e) { /* sem audioSession */ }
           ctx = new AC();
           const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 16; lim.attack.value = 0.002; lim.release.value = 0.14; lim.connect(ctx.destination);
           master = ctx.createGain(); master.gain.value = ganhoGeral(); master.connect(lim);
@@ -99,7 +97,7 @@
       if (visBound || typeof document === 'undefined') return;
       visBound = true;
       document.addEventListener('visibilitychange', onVisChange);
-      // no iOS, trocar de app nem sempre avisa a tempo pelo visibilitychange: pagehide também silencia
+      // sair da página também silencia
       if (root.addEventListener) root.addEventListener('pagehide', onPageHide);
     }
     function unbindVis() {

@@ -283,41 +283,30 @@
     } };
   }
 
-  // Primeiros passos (tutorial de primeiro acesso): adapta texto para desktop/toque, permite pular e salva no localStorage
+  // Primeiros passos (tutorial de primeiro acesso): permite pular e salva no localStorage
   function createFirstSteps(o) {
     const KEY = 'edusolos_primeiros';
-    const P_DESK = [
+    const P = [
       'Mova o mouse para olhar em volta.',
       'Ande com W, A, S e D.',
       'Mire numa peça da bancada e clique para pegar.',
       'Clique na bancada para soltar, ou aperte Q para devolver ao lugar.'
     ];
-    const P_TOUCH = [
-      'Arraste o dedo na tela para olhar em volta.',
-      'Use o joystick, à esquerda, para andar. Encostado na borda, ele corre.',
-      'Toque numa peça da bancada para pegar. O botão da direita pega a que está na mira.',
-      'Toque na bancada para pousar, ou no nome da peça, em cima do botão, para devolver ao lugar.'
-    ];
-    function isTouch() {
-      try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
-    }
-    function passos() { return isTouch() ? P_TOUCH : P_DESK; }
-    let i = P_DESK.length, giro = 0, passo = 0, ant = null;
+    let i = P.length, giro = 0, passo = 0, ant = null;
     function visto() { try { return typeof localStorage === 'undefined' || localStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
     function guarda() { try { localStorage.setItem(KEY, '1'); } catch (e) { /* sem localStorage */ } }
     function comeca() { i = 0; giro = passo = 0; ant = null; }
     return {
       start: function (denovo) { if (denovo || !visto()) comeca(); },
-      active: function () { return i < P_DESK.length; },
+      active: function () { return i < P.length; },
       sync: function () { ant = null; },
       skip: function () {
-        if (i >= P_DESK.length) return;
-        i = P_DESK.length; ant = null; guarda();
+        if (i >= P.length) return;
+        i = P.length; ant = null; guarda();
         if (o.done) o.done(true);
       },
       // devolve o texto do passo, ou null quando acabou
       text: function () {
-        const P = passos();
         if (i >= P.length) return null;
         const s = o.fps.state, h = o.held();
         if (ant) {
@@ -449,7 +438,7 @@
     function frame(now) {
       raf = 0;
       if (!open) return;
-      // limite de quadros do modo de gráficos (30 no celular em Leve e Médio): o quadro pulado não anda nem desenha,
+      // limite de quadros do modo de gráficos (30 no Leve): o quadro pulado não anda nem desenha,
       // e o próximo recebe o tempo inteiro, então as animações levam o mesmo tempo
       if (G && G.pula(now, lastT)) { raf = reqFrame(frame); return; }
       const bruto = lastT ? (now - lastT) / 1000 : 0;
@@ -485,8 +474,6 @@
 
     function resume() {
       if (!open) return;
-      // no celular e no tablet não há mouse para prender: arrastar o dedo já olha em volta
-      if (hud.isMobile && hud.isMobile()) return;
       if (!fps.state.locked) {
         fps.requestLock();
         if (!fps.state.locked) hud.toast('Clique na tela para voltar a olhar em volta.', 'info');
@@ -514,8 +501,7 @@
         invalidateRoomShadow(sc);
         fps.enable(true);
         if (SND) SND.enter();
-        if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches && cfg.onTouchPosts) cfg.onTouchPosts();
-        else if (hud.openIntro) hud.openIntro();
+        if (hud.openIntro) hud.openIntro();
         else if (!fps.state.locked) hud.menu(true);
         if (!raf) raf = reqFrame(frame);
       });

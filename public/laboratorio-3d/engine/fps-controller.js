@@ -1,4 +1,4 @@
-// Motor dos ensaios do EduSolos: câmera em primeira pessoa (WASD + PointerLock + colisão + toque).
+// Motor dos ensaios do EduSolos: câmera em primeira pessoa (WASD + PointerLock + colisão).
 // Cada ensaio passa os próprios limites (bounds) e trechos da bancada (spots); os valores abaixo são só o padrão.
 (function (root) {
   function createFpsController(opt) {
@@ -21,7 +21,7 @@
     const ROOM_RECT = opt.roomRect || null;
     let lastZoneKey = 'spot:0';
 
-    // Trechos da bancada (título, começo do ensaio e barra de toque); sem atalhos de teclado
+    // Trechos da bancada (título e começo do ensaio); sem atalhos de teclado
     const SPOTS = (opt.spots || [{ n: 'Bancada', x: 200, y: 158, yaw: 0, pitch: -0.46 }]).map(function (s) {
       return Object.assign({ z: EYE_Z + (s.dz || 0) }, s);
     });
@@ -53,7 +53,6 @@
     function sm(k) { return k * k * (3 - 2 * k); }
 
     const keys = {};
-    let joyStr = 0, joyFwd = 0, joyRun = false;
     let dragLook = false;
     let lastX = 0, lastY = 0;
 
@@ -155,7 +154,6 @@
         state.yaw -= mx * SENS;
         state.pitch = clamp(state.pitch - my * SENS, PITCH_MIN, PITCH_MAX);
       } else if (dragLook) {
-        if (lookPointerId != null && e.pointerId != null && e.pointerId !== lookPointerId) return;
         const dx = e.clientX - lastX, dy = e.clientY - lastY;
         lastX = e.clientX; lastY = e.clientY;
         state.yaw -= dx * SENS * 1.4;
@@ -163,21 +161,12 @@
       }
     }
 
-    let lookPointerId = null;
+    // sem o ponteiro preso, o botão direito arrasta a câmera
     function onPointerDownFallback(e) {
-      if (!state.enabled || state.locked) return;
-      if (e.button === 2 || e.pointerType === 'touch') {
-        if (lookPointerId != null && lookPointerId !== e.pointerId) return;
-        lookPointerId = e.pointerId;
-        dragLook = true;
-        lastX = e.clientX; lastY = e.clientY;
-      }
+      if (!state.enabled || state.locked || e.button !== 2) return;
+      dragLook = true; lastX = e.clientX; lastY = e.clientY;
     }
-    function onPointerUpFallback(e) {
-      if (e && lookPointerId != null && e.pointerId !== lookPointerId) return;
-      dragLook = false;
-      lookPointerId = null;
-    }
+    function onPointerUpFallback() { dragLook = false; }
 
     function onKeyDown(e) {
       if (!state.enabled) return;
@@ -194,18 +183,11 @@
 
     function clearKeys() {
       Object.keys(keys).forEach(function (k) { delete keys[k]; });
-      joyStr = 0; joyFwd = 0; joyRun = false;
-    }
-    function largaOlhar() { dragLook = false; }   // o dedo passou a trabalhar numa peça: a câmera para de seguir
-    function setMove(str, fwd, run) {
-      joyStr = isFinite(str) ? clamp(str, -1, 1) : 0;
-      joyFwd = isFinite(fwd) ? clamp(fwd, -1, 1) : 0;
-      joyRun = !!run;
     }
 
     function update(dt) {
       if (!state.enabled) return;
-      let fwd = joyFwd, str = joyStr;
+      let fwd = 0, str = 0;
       if (keys['w'] || keys['arrowup']) fwd += 1;
       if (keys['s'] || keys['arrowdown']) fwd -= 1;
       if (keys['d'] || keys['arrowright']) str += 1;
@@ -226,22 +208,21 @@
         if ((fwd || str) && opt.onMoveInFocus) opt.onMoveInFocus();
         fwd = 0; str = 0;
       }
-      const mag = Math.hypot(fwd, str);
-      const moving = mag > 0.02;
+      const moving = fwd !== 0 || str !== 0;
       state.moving = moving;
 
       if (moving) {
-        const scale = Math.min(1, mag);
-        fwd /= mag; str /= mag;
+        const len = Math.hypot(fwd, str);
+        fwd /= len; str /= len;
         // No Three.js com yaw=0 olhando para -Z (que é -y no mundo, rumo à bancada):
         // forward em (x, y) = (-sin(yaw), -cos(yaw))
         // right   em (x, y) = (cos(yaw), -sin(yaw))
         const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
         const crouchMul = 1 - state.crouch * 0.38; // 0.62 quando agachado
-        const run = (state.crouch < 0.2 && (keys['shift'] || keys[' '] || joyRun)) ? RUN : 1;
+        const run = (state.crouch < 0.2 && (keys['shift'] || keys[' '])) ? RUN : 1;
         state.running = run > 1;
-        const dx = (-sy * fwd + cy * str) * SPEED * scale * run * crouchMul * dt;
-        const dy = (-cy * fwd - sy * str) * SPEED * scale * run * crouchMul * dt;
+        const dx = (-sy * fwd + cy * str) * SPEED * run * crouchMul * dt;
+        const dy = (-cy * fwd - sy * str) * SPEED * run * crouchMul * dt;
         // opt.blocked(x, y): a sala diz onde não se pode pisar (bancadas, móveis); cada eixo anda sozinho, para a
         // pessoa deslizar rente à bancada em vez de parar
         // em passos de no máximo 4 cm: com poucos quadros por segundo, um passo grande atravessaria a grade (8 cm)
@@ -286,9 +267,6 @@
 
     doc.addEventListener('pointerlockchange', onLockChange);
     doc.addEventListener('mousemove', onMouseMove);
-    // no toque, arrastar o dedo gira a câmera (o toque não gera mousemove durante o arrasto)
-    function onPointerMoveTouch(e) { if (e.pointerType === 'touch' && dragLook && (lookPointerId == null || e.pointerId === lookPointerId)) onMouseMove(e); }
-    doc.addEventListener('pointermove', onPointerMoveTouch);
     cv.addEventListener('pointerdown', onPointerDownFallback);
     doc.addEventListener('pointerup', onPointerUpFallback);
     doc.addEventListener('pointercancel', onPointerUpFallback);
@@ -300,7 +278,6 @@
       state.enabled = !!on;
       clearKeys();
       dragLook = false;
-      lookPointerId = null;
       if (!on) { state.cursor = false; state.paused = false; state.inspecting = false; state.crouch = 0; exitLock(); }
       else applyCamera();
     }
@@ -308,7 +285,6 @@
     function destroy() {
       doc.removeEventListener('pointerlockchange', onLockChange);
       doc.removeEventListener('mousemove', onMouseMove);
-      doc.removeEventListener('pointermove', onPointerMoveTouch);
       cv.removeEventListener('pointerdown', onPointerDownFallback);
       doc.removeEventListener('pointerup', onPointerUpFallback);
       doc.removeEventListener('pointercancel', onPointerUpFallback);
@@ -328,7 +304,6 @@
       applyCamera: applyCamera,
       setFocus: setFocus,
       setCursor: setCursor,
-      setMove: setMove, largaOlhar: largaOlhar,
       zoomBy: zoomBy,
       destroy: destroy
     };
