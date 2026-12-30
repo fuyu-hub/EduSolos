@@ -15,7 +15,7 @@
     sp.reads.forEach(function (r, i) {
       h += row('Leitura ' + (i + 1) + (r.ok ? '' : ' (fora da faixa)'), '<td>' + esc(fmt(r.m, 2)) + ' g · ' + esc(fmt(r.p, 2)) + ' kgf/cm²</td>');
     });
-    h += row('Umidade (curva do aparelho)', v(sr ? sr.w * 100 : null, 1, '%'));
+    h += row('Umidade (curva do aparelho)', v(sr && sr.w != null ? sr.w * 100 : null, 1, '%'));
     h += '</tbody></table>';
     h += '<h4 class="umi-h">Álcool · DNER-ME 088/94 (cancelada, usada como base)</h4><table class="tat-mx umi-t"><tbody>';
     h += row('P1, pote vazio', v(a.P1, 2, 'g'));

@@ -12,7 +12,8 @@
   };
 
   function getRhoAgua(tempC) {
-    const t = Math.max(15, Math.min(30, Number(tempC) || 20));
+    const tn = Number(tempC);
+    const t = Math.max(15, Math.min(30, isFinite(tn) ? tn : 20));
     const tInf = Math.floor(t);
     const tSup = Math.ceil(t);
     if (tInf === tSup) return TABELA_RHO_W[tInf];
@@ -24,7 +25,8 @@
   const ALPHA_BOROSSILICATO = 9.9e-6;
 
   function getM1Calibrado(tempC, massaPicnometroVazio, volumeCalibrado20C) {
-    const t = Math.max(15, Math.min(30, Number(tempC) || 20));
+    const tn = Number(tempC);
+    const t = Math.max(15, Math.min(30, isFinite(tn) ? tn : 20));
     const mv = massaPicnometroVazio != null ? massaPicnometroVazio : 172.45;
     const v20 = volumeCalibrado20C != null ? volumeCalibrado20C : 500.0;
     const vT = v20 * (1 + ALPHA_BOROSSILICATO * (t - 20));
@@ -244,7 +246,7 @@
         const r = S.reps[cup.num];
         if (!r.copoHasSusp) { hud.toast('O copo está vazio. Despeje o béquer nele antes.'); return true; }
         if (r.copoDispersed) { hud.toast('Esta amostra já foi dispersa. Passe ao picnômetro com o funil.', 'info'); return true; }
-        dispAnims[d] = { t: 0, dur: 1.8, rep: cup.num };
+        dispAnims[d] = { t: 0, dur: 1.8, rep: cup.num, h0: S.h };
         snd('chave'); snd('liga', 'dispersor');
         hud.toast('Dispersando por 15 min.', 'info');
         return true;
@@ -504,7 +506,7 @@
         dispAnims[d] = null;
         if (!dispAnims[1] && !dispAnims[2]) snd('desliga', 'dispersor');
         S.reps[da.rep].copoDispersed = true;
-        advance(0.25); syncVisuals(); snd('beep');
+        const falta = Math.max(0, da.h0 + 0.25 - S.h); if (falta > 1e-4) advance(falta); syncVisuals(); snd('beep');
         hud.toast('Copo ' + da.rep + ' disperso.', 'ok');
       });
       if (vacAnim) {

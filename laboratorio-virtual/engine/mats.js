@@ -5,6 +5,7 @@
   const _texCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _tiledCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _envCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  const _envRTCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   let _lastEnv = null;
 
   // Mapa de ambiente procedural da sala do laboratório (teto com LEDs, janela fria, paredes bege, piso claro)
@@ -67,6 +68,7 @@
       if (envTex) {
         _lastEnv = envTex;
         if (_envCache) _envCache.set(renderer, envTex);
+        if (_envRTCache && rt) _envRTCache.set(renderer, rt);
       }
       return envTex;
     } catch (e) {
@@ -74,6 +76,16 @@
     } finally {
       renderer.toneMapping = prevTM;
     }
+  }
+  function disposeLabEnv(renderer) {
+    if (!renderer) return;
+    const rt = _envRTCache ? _envRTCache.get(renderer) : null;
+    const tx = _envCache ? _envCache.get(renderer) : null;
+    if (rt && rt.dispose) rt.dispose();
+    else if (tx && tx.dispose) tx.dispose();
+    if (_envRTCache) _envRTCache.delete(renderer);
+    if (_envCache) _envCache.delete(renderer);
+    if (_lastEnv === tx) _lastEnv = null;
   }
   function getLastEnv() { return _lastEnv; }
 
@@ -288,6 +300,28 @@
       speck(g, w, h, 6500, ['rgba(255,255,255,.35)', 'rgba(20,20,20,.38)'], 0.5, 1.9);
     }, false);
     tex.soilBump.repeat.set(3, 3);
+    // albedo granular neutro de solo (sRGB, seamless): multiplica pela cor de cada solo sem escurecer o conjunto
+    tex.soil = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#ece9e3'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 110; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 5 + rnd() * 18, v = rnd() < 0.5 ? 248 : 210;
+        for (let dx = -w; dx <= w; dx += w) for (let dy = -h; dy <= h; dy += h) {
+          const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          rg.addColorStop(0, 'rgba(' + v + ',' + Math.round(v * 0.98) + ',' + Math.round(v * 0.95) + ',0.24)');
+          rg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+          g.fillStyle = rg; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+        }
+      }
+      // microgrãos minerais (quartzo claro, feldspato e partículas escuras)
+      speck(g, w, h, 4200, ['rgba(255,252,245,.34)', 'rgba(135,122,108,.26)', 'rgba(90,78,66,.22)'], 0.5, 1.8);
+    });
+    tex.soil.repeat.set(3, 3);
+    // rugosidade granular de solo (linear, seamless): matriz fosca com microcristais ligeiramente mais lisos
+    tex.soilRough = draw(256, 256, function (g, w, h) {
+      g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, w, h);
+      speck(g, w, h, 3600, ['rgba(255,255,255,.28)', 'rgba(175,175,175,.32)'], 0.5, 1.7);
+    }, false);
+    tex.soilRough.repeat.set(3, 3);
     // azulejo branco de 15 cm com rejunte cinza (o tanque e a base dos balcões de alvenaria); 4 x 4 peças por repetição
     tex.azulejo = draw(256, 256, function (g, w, h) {
       const P = w / 4;
@@ -649,11 +683,12 @@
       }
       return _sharedCache[k];
     }
-    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, lamShared: lamShared, phoShared: phoShared, stdShared: stdShared, basicShared: basicShared, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex, labEnv: function (arg1, arg2) { return buildLabEnv(T, arg2 !== undefined ? arg2 : arg1); }, lastEnv: getLastEnv };
+    return { T: T, col: col, std: std, lam: lam, pho: pho, basic: basic, lamShared: lamShared, phoShared: phoShared, stdShared: stdShared, basicShared: basicShared, tex: tex, M: M, tiled: tiled, draw: draw, lcdTex: lcdTex, plateTex: plateTex, labEnv: function (arg1, arg2) { return buildLabEnv(T, arg2 !== undefined ? arg2 : arg1); }, disposeLabEnv: disposeLabEnv, lastEnv: getLastEnv };
   }
   createAmoMats.labEnv = function (arg1, arg2) {
     return arg2 !== undefined ? buildLabEnv(arg1, arg2) : buildLabEnv(root.THREE, arg1);
   };
+  createAmoMats.disposeLabEnv = disposeLabEnv;
   createAmoMats.lastEnv = getLastEnv;
   root.EduSolosMats = createAmoMats;
   root.EduSolosAmoMats = createAmoMats;   // nome antigo, ainda aceito

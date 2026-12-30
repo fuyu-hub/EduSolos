@@ -20,7 +20,7 @@
       if (c && c.de === 'pasta') { const v = x.APS.filter(function (k) { return !ST[k].sol; }); return v.length ? ['Leve a pasta à concha de um dos aparelhos.', 'esp', v[0], v.slice(1)] : ['Devolva a pasta à cápsula do LL.', 'esp', 'porcL']; }
       if (!s) return preparo('LL') || ['Com a espátula, pegue uma porção da pasta do LL.', 'esp', 'porcL'];
       if (!x.aberta(s)) return ['Com o cinzel, clique no aparelho e puxe para baixo, uma vez.', 'cinzel', id];
-      if (!s.fim && s.n > 60) return ['A pasta está seca demais. Limpe a concha com a espátula.', 'esp', id];
+      if (!s.fim && (s.estourou || s.n >= 60)) return [s.estourou === 'excesso' ? 'Os golpes passaram demais. Limpe a concha com a espátula e repita.' : 'A pasta está seca demais. Limpe a concha com a espátula.', 'esp', id];
       if (!s.fim) return [ST[id].motor ? 'Com a mão vazia, clique no aparelho elétrico e desligue quando fechar 13 mm.' : 'Com a mão vazia, clique no aparelho e golpeie até fechar 13 mm.', null, id];
       return s.colhido ? ['Devolva o resto da pasta à cápsula do LL e limpe a concha.', 'esp', id] : ['Com a espátula, tire solo de junto da ranhura que fechou.', 'esp', id];
     }
@@ -55,8 +55,8 @@
         ['Fechar a ranhura em cinco umidades, de 35 a 15 golpes', Math.min(NLL, n(function (c) { return c.de === 'LL'; })), NLL],
         ['Juntar água e misturar a pasta do LP', S.porc.LP.primeira && !n(function (c) { return c.de === 'LP'; }) ? 0 : 1, 1],
         ['Quebrar o cilindro de solo com 3 mm', Math.min(NLP, n(function (c) { return c.de === 'LP'; })), NLP],
-        ['Deixar as cápsulas 24 h na estufa', x.usadas().length >= 8 && x.usadas().every(function (c) { return root.EduSolosOven.pronta(c, band.slot && band.slot[0] === 'est'); }) ? 1 : 0, 1],
-        ['Esfriar e pesar as cápsulas secas', Math.min(8, n(function (c) { return c.Md != null; })), 8],
+        ['Deixar as cápsulas 24 h na estufa', x.usadas().length >= NLL + NLP && x.usadas().every(function (c) { return root.EduSolosOven.pronta(c, band.slot && band.slot[0] === 'est'); }) ? 1 : 0, 1],
+        ['Esfriar e pesar as cápsulas secas', Math.min(NLL + NLP, n(function (c) { return c.Md != null; })), NLL + NLP],
         ['Achar LL, LP e IP no caderno', r.IP != null ? 1 : 0, 1]
       ]);
     }

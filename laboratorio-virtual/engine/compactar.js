@@ -39,37 +39,56 @@
 
   // ---- sessão de golpes. o = { an, sc, onFocus, onGauge, onEnd(peça), toast, sound }
   // open({ tool, em: [x, y], z() altura da camada, cil, soq, n, batidas (lista [x, z, r] da camada), peso(h), focus, bateu(), pe: altura da origem da peça acima do pé do tubo })
-  // Segurar bate, começando devagar. O círculo do mapa é o soquete: segura-se nele e arrasta. No número da norma, para e pede para soltar
+  // Clique no círculo do mapa onde quiser golpear (ou segure para repetir). No número da norma, fecha sozinho ao soltar
   function golpes(o) {
     const an = o.an, sc = o.sc, LENTO = 0.64, RAPIDO = 0.52; let d = null;   // segundos por golpe: o ritmo da pessoa acelera só um pouco
     function lim() { return d.cil.R - d.soq.r - 0.46; }
+    function dentro(m) { return !!m && Math.hypot(m[0], m[1]) <= d.cil.R * 1.15; }
+    function clamp(x, y) { const r = Math.hypot(x, y), q = lim(); return r > q ? [x * q / r, y * q / r] : [x, y]; }
+    function mira(m) { if (!dentro(m)) return false; const p = clamp(m[0], m[1]); d.tx = p[0]; d.ty = p[1]; return true; }
     function pose() { sc.setPos(d.tool, d.em[0] + d.x, d.em[1] + d.y, d.z() + d.pe); d.tool.g.rotation.set(0, 0, 0); }
     function mapa() {
       const k = 70 / d.cil.R; let h = '<circle cx="80" cy="93" r="76" fill="#8d979e"/><circle cx="80" cy="93" r="70" fill="#5a3a26"/>';
       d.batidas.forEach(function (b) { h += '<circle cx="' + (80 + b[0] * k).toFixed(1) + '" cy="' + (93 + b[1] * k).toFixed(1) + '" r="' + (d.soq.r * k).toFixed(1) + '" style="fill:#ffc27a;opacity:0.16"/>'; });
-      const x = (80 + d.x * k).toFixed(1), y = (93 + d.y * k).toFixed(1); return h + '<circle cx="' + x + '" cy="' + y + '" r="' + (d.soq.r * k).toFixed(1) + '" style="fill:' + (d.on ? 'rgba(255,200,61,.28)' : 'rgba(255,255,255,.16)') + ';stroke:' + (d.on ? '#ffc83d' : '#ffffff') + ';stroke-width:3.4"/><path d="M' + x + ' ' + (y - 9) + 'V' + (+y + 9) + 'M' + (x - 9) + ' ' + y + 'H' + (+x + 9) + '" style="stroke:#ffffff;stroke-width:2"/>';
+      if (dentro(d.m)) {
+        const pv = clamp(d.m[0], d.m[1]), px = (80 + pv[0] * k).toFixed(1), py = (93 + pv[1] * k).toFixed(1);
+        h += '<circle cx="' + px + '" cy="' + py + '" r="' + (d.soq.r * k).toFixed(1) + '" style="fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.45);stroke-width:1.6;stroke-dasharray:4 3"/>';
+      }
+      const x = (80 + d.x * k).toFixed(1), y = (93 + d.y * k).toFixed(1), ativo = d.on || d.u > 0;
+      return h + '<circle cx="' + x + '" cy="' + y + '" r="' + (d.soq.r * k).toFixed(1) + '" style="fill:' + (ativo ? 'rgba(255,200,61,.28)' : 'rgba(255,255,255,.16)') + ';stroke:' + (ativo ? '#ffc83d' : '#ffffff') + ';stroke-width:3.4"/><path d="M' + x + ' ' + (y - 9) + 'V' + (+y + 9) + 'M' + (x - 9) + ' ' + y + 'H' + (+x + 9) + '" style="stroke:#ffffff;stroke-width:2"/>';
     }
-    function gauge() { const n = d.batidas.length; o.onGauge({ t: n + ' de ' + d.n, label: n < d.n ? 'Segure o círculo e arraste' : n === d.n ? 'Golpes completos: solte' : 'Golpes a mais', k: n / d.n, z: n < d.n ? '' : n === d.n ? 'ok' : 'alto', mapa: mapa() }); }
-    // pegou no mapa, fora do círculo: ele vem até o cursor. Em qualquer outro lugar da tela, segue o movimento do mouse
-    function pega() { const m = d.m; if (!m) { d.pega = null; return; } const r = Math.hypot(m[0], m[1]), solto = r < d.cil.R * 1.1 && Math.hypot(m[0] - d.x, m[1] - d.y) > d.soq.r; d.pega = solto ? [0, 0] : [d.x - m[0], d.y - m[1]]; }
+    function gauge() { const n = d.batidas.length; o.onGauge({ t: n + ' de ' + d.n, label: n < d.n ? 'Clique no círculo onde golpear' : n === d.n ? 'Golpes completos' : 'Golpes a mais', k: n / d.n, z: n < d.n ? '' : n === d.n ? 'ok' : 'alto', mapa: mapa() }); }
     function fim() { const c = d; d = null; c.peso(0); o.onGauge(null); o.onFocus(null); o.onEnd(c.tool); }
     return {
       open: function (c) {
-        o.onFocus(c.focus); d = Object.assign({ pe: 0, x: 0, y: 0, tx: 0, ty: 0, on: false, ready: false, u: 0, per: LENTO, solta: 0 }, c); const me = d, z = c.z() + d.pe;
-        an.arcGlide(c.tool, [c.em[0], c.em[1], z + 9], [0, 0, 0], 0.45, function () { an.anim(0.22, function (u) { sc.setPos(c.tool, c.em[0], c.em[1], z + 9 * (1 - an.sm(u))); }, function () { if (d !== me) return; me.ready = true; if (me.sair) fim(); else o.toast('Segure o círculo para golpear e arraste para espalhar.', 'info'); }); }, 10);
+        o.onFocus(c.focus); d = Object.assign({ pe: 0, x: 0, y: 0, tx: 0, ty: 0, on: false, pedir: false, ready: false, u: 0, per: LENTO, solta: 0 }, c); const me = d, z = c.z() + d.pe;
+        an.arcGlide(c.tool, [c.em[0], c.em[1], z + 9], [0, 0, 0], 0.45, function () { an.anim(0.22, function (u) { sc.setPos(c.tool, c.em[0], c.em[1], z + 9 * (1 - an.sm(u))); }, function () { if (d !== me) return; me.ready = true; if (me.sair) fim(); else o.toast('Clique no círculo onde quiser dar cada golpe (ou segure para repetir).', 'info'); }); }, 10);
       },
-      hold: function (on) { if (!d) return; if (on && !d.on) { d.per = LENTO; d.livre = d.batidas.length >= d.n; pega(); } d.on = on; if (!on) d.solta = 0; },
-      // m: o cursor no desenho do mapa. Segurando, o círculo anda junto dele
-      aim: function (nd, m) { if (!d || !m) return; const k = 70 / d.cil.R; d.m = [(m[0] - 80) / k, (m[1] - 93) / k]; if (!d.on || !d.pega) return; let x = d.m[0] + d.pega[0], y = d.m[1] + d.pega[1]; const r = Math.hypot(x, y), q = lim(); if (r > q) { x *= q / r; y *= q / r; d.pega = [x - d.m[0], y - d.m[1]]; } d.tx = x; d.ty = y; },
-            active: function () { return !!d; }, close: function () { if (!d) return; if (!d.ready) d.sair = true; else fim(); }, reset: function () { if (d) d.peso(0); d = null; },
+      hold: function (on) {
+        if (!d) return;
+        if (on && !d.on) {
+          if (!d.m || mira(d.m)) { d.per = LENTO; d.livre = d.batidas.length >= d.n; d.pedir = true; d.on = true; }
+          return;
+        }
+        d.on = on; if (!on) d.solta = 0;
+      },
+      // m: o cursor no desenho do mapa. Ao clicar ou segurar dentro do círculo, o soquete vai direto ao ponto escolhido
+      aim: function (nd, m) { if (!d || !m) return; const k = 70 / d.cil.R; d.m = [(m[0] - 80) / k, (m[1] - 93) / k]; if (d.on) mira(d.m); },
+      active: function () { return !!d; }, close: function () { if (!d) return; if (!d.ready) d.sair = true; else fim(); }, reset: function () { if (d) d.peso(0); d = null; },
       tick: function (dt) {
-        if (!d || !d.ready || !(dt > 0)) return; const c = d, n = c.batidas.length, pode = c.on && (n < c.n || (c.livre && n < c.n + 8));
-        if (c.u === 0) { const f = Math.min(1, dt * 14); c.x += (c.tx - c.x) * f; c.y += (c.ty - c.y) * f; }
+        if (!d || !d.ready || !(dt > 0)) return; const c = d, n = c.batidas.length, pode = (c.on || c.pedir) && (n < c.n || (c.livre && n < c.n + 8));
+        if (c.u === 0) { const f = 1 - Math.exp(-18 * dt); c.x += (c.tx - c.x) * f; c.y += (c.ty - c.y) * f; }
         if (pode || c.u > 0) {
-          c.u += dt / c.per; const u = c.u; c.peso(c.soq.queda * (u < 0.62 ? an.sm(u / 0.62) : Math.max(0, 1 - Math.pow((u - 0.62) / 0.2, 2)))); if (u < 0.55) { const f = Math.min(1, dt * 9); c.x += (c.tx - c.x) * f; c.y += (c.ty - c.y) * f; }
-          if (u >= 0.82 && !c.deu) { c.deu = true; c.peso(0); c.batidas.push([c.x, c.y, c.soq.r]); if (o.sound) o.sound('golpe'); if (an.part) an.part.poeira([c.em[0] + c.x, c.em[1] + c.y, c.z() + 1], (sc.grM || {}).color); c.bateu(); }
-          if (u >= 1) { c.u = 0; c.deu = false; c.per = Math.max(RAPIDO, c.per - 0.01); if (c.batidas.length === c.n) c.livre = false; }
-        } else if (!c.on && n >= c.n) { c.solta += dt; if (c.solta > 0.45) { fim(); return; } }
+          if (c.u === 0) c.pedir = false;
+          c.u += dt / c.per; const u = c.u; c.peso(c.soq.queda * (u < 0.62 ? an.sm(u / 0.62) : Math.max(0, 1 - Math.pow((u - 0.62) / 0.2, 2)))); if (u < 0.55) { const f = 1 - Math.exp(-16 * dt); c.x += (c.tx - c.x) * f; c.y += (c.ty - c.y) * f; }
+          if (u >= 0.82 && !c.deu) { c.deu = true; c.peso(0); c.batidas.push([c.x, c.y, c.soq.r]); if (o.sound) o.sound('golpe'); if (an.part) {
+            const pc = (sc.grM || {}).color, z0 = c.z() + 1, pr = c.soq.r * 0.55;
+            an.part.poeira([c.em[0] + c.x, c.em[1] + c.y, z0], pc);
+            an.part.poeira([c.em[0] + c.x + pr, c.em[1] + c.y, z0], pc);
+            an.part.poeira([c.em[0] + c.x - pr, c.em[1] + c.y, z0], pc);
+          } c.bateu(); }
+          if (u >= 1) { c.u = 0; c.deu = false; c.per = Math.max(RAPIDO, c.per - 0.01); if (c.batidas.length === c.n) { c.livre = false; c.pedir = false; } }
+        } else if (!c.on && !c.pedir && n >= c.n) { c.solta += dt; if (c.solta > 0.45) { fim(); return; } }
         pose(); gauge();
       }
     };
@@ -100,7 +119,7 @@
       aim: function (nd) { if (!d) return; d.y = nd[1]; if (!d.on) return; let k = d.k0 + (d.y - d.y0) / TELA; if (k > 1 || k < 0) { k = Math.max(0, Math.min(1, k)); d.k0 = k; d.y0 = d.y; } d.alvo = k; },
       active: function () { return !!d; }, close: function () { if (d) fim(false); }, reset: function () { d = null; soa = 0; },
       tick: function (dt) {
-        if (!d || !(dt > 0)) return; const c = d, k0 = c.k, passo = 3.4 * dt; c.k += Math.max(-passo, Math.min(passo, (c.alvo - c.k) * Math.min(1, dt * 16))); const v = c.k - k0; c.move(c.k);
+        if (!d || !(dt > 0)) return; const c = d, k0 = c.k, passo = 3.4 * dt; c.k += Math.max(-passo, Math.min(passo, (c.alvo - c.k) * (1 - Math.exp(-16 * dt)))); const v = c.k - k0; c.move(c.k);
         if (v < -1e-4) { c.desce = true; c.u = Math.min(1, c.u - v / c.curso); c.anda(c.u); som(true); } else { if (v > 1e-4) c.desce = false; if (soa) { soa -= dt; if (soa <= 0) { soa = 1; som(false); } } }
         if (c.u >= 1) { fim(true); return; } o.onGauge({ t: c.t, label: !c.on ? 'Segure o clique e mova o mouse' : c.k < 0.12 ? 'Suba a alavanca' : c.k > 0.88 ? 'Desça a alavanca' : c.desce ? 'Descendo: empurra' : 'Subindo', k: c.u });
       }

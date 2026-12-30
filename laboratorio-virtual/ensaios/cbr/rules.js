@@ -8,7 +8,7 @@
     const IT = sc.IT, ST = sc.ST, SYS = root.EduSolosSystems, SOIL = sc.SOIL, CT = root.EduSolosCbrContas, S = {}, WOT = SOIL.comp.wot;
     function issue(t) { if (S.issues.indexOf(t) < 0) S.issues.push(t); }
     function nota(t) { S.logs.push(t); hud.toast('Anotado no caderno: ' + t, 'ok'); cb.onCad(); }
-    const x = { sc: sc, an: an, hud: hud, cb: cb, S: S, IT: IT, ST: ST, SYS: SYS, SOIL: SOIL, WH: SOIL.WH, NORMA: NORMA, CP: root.EduSolosCompactar, CS: CT.solo(SOIL), CT: CT, CB: sc.CB, tom: sc.tom, num: SYS.num, issue: issue, nota: nota, regrab: function (it) { cb.onRegrab(it); }, K: { A: {}, B: {} }, densidade: densidade, confere: confere };
+    const x = { sc: sc, an: an, hud: hud, cb: cb, S: S, IT: IT, ST: ST, SYS: SYS, SOIL: SOIL, WH: SOIL.WH, NORMA: NORMA, CP: root.EduSolosCompactar, CS: CT.solo(SOIL), CT: CT, CB: sc.CB, tom: sc.tom, num: SYS.num, issue: issue, nota: nota, regrab: function (it) { cb.onRegrab(it); }, K: { A: {}, B: {} }, densidade: densidade, confere: confere, advance: advance };
     Object.assign(x, root.EduSolosCapsulas.rules(x, { m: 42, wMax: 0.2, solta: function (h) { x.carrega(null); x.regrab(h); }, confere: confere })); Object.assign(x, root.EduSolosCbrMolde(x)); Object.assign(x, root.EduSolosCbrExpansao(x)); Object.assign(x, root.EduSolosCbrPenetracao(x));
     x.session = SYS.sessions([x.pourer, x.bater, x.trab, x.motor]); Object.assign(x, root.EduSolosCbrGuia(x)); const K = x.K;
 

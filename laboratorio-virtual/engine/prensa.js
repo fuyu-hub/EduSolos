@@ -9,7 +9,7 @@
     function fim(ok) { const c = d; d = null; if (o.sound) o.sound('desliga', 'motor'); o.onGauge(null); o.onFocus(null); c.fim(ok); }
     return {
       open: function (c) { o.onFocus(c.focus); d = Object.assign({ p: c.de, v: 0, pausado: 0, espera: 0.7, i: 0, paradas: [] }, c); while (d.i < d.paradas.length && d.paradas[d.i] <= c.de + 1e-6) d.i++; if (o.sound) o.sound('liga', 'motor'); if (c.start) o.toast(c.start, 'info'); },
-      active: function () { return !!d; }, hold: function () {}, close: function () { if (d) fim(false); }, reset: function () { d = null; },
+      sozinho: true, active: function () { return !!d; }, hold: function () {}, close: function () { if (d) fim(false); }, reset: function () { d = null; },
       tick: function (dt) {
         if (!d || !(dt > 0)) return; const c = d;
         if (c.espera > 0) { c.espera -= dt; o.onGauge(c.gauge(c.p, false)); return; }

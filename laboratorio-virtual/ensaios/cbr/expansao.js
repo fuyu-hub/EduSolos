@@ -33,9 +33,24 @@
     // uma peça que estava no conjunto vem para a mão, de onde ela está
     function paraMao(it, m) { const V = m.getWorldPosition(new sc.T.Vector3()); it.com = null; it.home0 = sc.GUARDA[it.id]; it.g.visible = true; m.getWorldQuaternion(it.g.quaternion); it.g.position.copy(V); cb.sound('pick', it.kind); cb.onRegrab(it); }
     function tiraRelogio(k) { const m = k.it.ref.mov.relogio, it = REL[lado(k)]; it.ref.le(0); paraMao(it, m); k.relogio = false; mostra(k); }
-    // o anel é partido ao meio: abre em volta da haste, o prato sai, vem para a mão, e as metades voltam
+    // o conjunto fica em pé na grelha; o anel bipartido abre em volta da haste, o prato sai para a mão e as metades voltam
+    function emPe(k) { return new sc.T.Vector3(0, 1, 0).applyQuaternion(k.it.g.quaternion).y > 0.9; }
     function tiraHaste(k) {
-      const r = k.it.ref, m = r.mov.haste, y0 = m.position.y; k.anda = true; cb.sound('pick', 'sobrecarga'); an.seq([[0.8, function (u) { r.sobre.abre(u); }], [0.55, function (u) { m.position.y = y0 + 17 * an.sm(u); }]], function () { paraMao(HAS[lado(k)], m); k.haste = false; k.semHaste = true; mostra(k); an.anim(0.8, function (u) { r.sobre.abre(1 - u); }, function () { k.anda = false; r.sobre.abre(0); cb.sound('put', 'sobrecarga'); hud.toast('A sobrecarga voltou, direto no solo. Guarde a haste e leve o conjunto à prensa.', 'ok'); }); });
+      const r = k.it.ref, m = r.mov.haste, y0 = m.position.y; k.anda = true;
+      function abre() {
+        cb.sound('pick', 'sobrecarga');
+        an.seq([[0.65, function (u) { r.sobre.abre(u); }], [0.5, function (u) { m.position.y = y0 + 17 * an.sm(u); }]], function () {
+          paraMao(HAS[lado(k)], m); k.haste = false; k.semHaste = true; mostra(k);
+          an.anim(0.65, function (u) { r.sobre.abre(1 - u); }, function () {
+            k.anda = false; r.sobre.abre(0); cb.sound('put', 'sobrecarga');
+            hud.toast('A sobrecarga voltou, direto no solo. Guarde a haste e leve o conjunto à prensa.', 'ok');
+          });
+        });
+      }
+      if (onde(k) === 'escorre' && !emPe(k)) {
+        const pPe = sc.ESCORRE_PE[k.it.slot[1]];
+        an.arcGlide(k.it, pPe, sc.ROT.prensa, 0.35, function () { cb.sound('put', 'prato'); abre(); }, 3);
+      } else abre();
     }
     function guardaPeca(it) { it.com = null; it.g.visible = true; sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); }
 
@@ -51,12 +66,12 @@
       if (o === 'prensa' && k.zerado && !k.pronto) return 'O pistão está encostado no solo. Termine a penetração.'; if (o === 'prensa' && S.pr.h > 0) return 'Baixe o prato antes, na tecla ▼ do indicador.'; if (o) k.volta = k.it.slot.slice(); x.larga(it); if (o === 'tanque') { cb.sound('agua', 'jato'); ondula(); } return null;
     }
     let onda = 9; function ondula() { onda = 0; }
-    function vai(k, st, n, fim) { const p = ST[st].slots[n].p; x.pousa(k.it, st, n); an.arcGlide(k.it, [p[0], p[1], p[2] + 18], sc.ROT[st], 0.55, function () { an.anim(0.45, function (u) { sc.setPos(k.it, p[0], p[1], p[2] + 18 * (1 - an.sm(u))); }, function () { cb.sound('put', 'prato'); if (st === 'tanque') { cb.sound('agua', 'jato'); ondula(); } if (fim) fim(); }); }, 12); }
+    function vai(k, st, n, fim) { const pe = st === 'escorre' && k.esc >= GOTA, p = pe ? sc.ESCORRE_PE[n] : ST[st].slots[n].p, rot = pe ? sc.ROT.prensa : sc.ROT[st]; x.pousa(k.it, st, n); an.arcGlide(k.it, [p[0], p[1], p[2] + 18], rot, 0.55, function () { an.anim(0.45, function (u) { sc.setPos(k.it, p[0], p[1], p[2] + 18 * (1 - an.sm(u))); }, function () { cb.sound('put', 'prato'); if (st === 'tanque') { cb.sound('agua', 'jato'); ondula(); } if (fim) fim(); }); }, 12); }
     function cjPara(h, tg) {
       const k = de(h), n = k === K.A ? 0 : 1; if (tg === 'cj' || tg === 'cj4') tg = (IT[tg].slot || [])[0];
       if (tg === 'tanque') return !k.molde ? { label: 'O prato perfurado está vazio' } : imersa(k) ? { label: 'Devolver ao tanque', go: function () { vai(k, 'tanque', n); } } : !k.sobre ? { label: 'Falta a sobrecarga', msg: 'Ponha antes o prato com haste e a sobrecarga.' }
         : { label: 'Imergir no tanque', fit: [ST.tanque.slots[n].p, sc.ROT.tanque], go: function () { vai(k, 'tanque', n, function () { if (!k.relogio) hud.toast('Na água. Agora apoie o relógio comparador na borda do molde.', 'ok'); }); } };
-      if (tg === 'escorre') { if (!imersa(k)) return { label: 'Ainda não passou pela água', msg: 'Antes vêm as 96 h no tanque de imersão.' }; return { label: 'Pôr para escorrer', fit: [ST.escorre.slots[n].p, sc.ROT.escorre], go: function () { vai(k, 'escorre', n); } }; }
+      if (tg === 'escorre') { if (!imersa(k)) return { label: 'Ainda não passou pela água', msg: 'Antes vêm as 96 h no tanque de imersão.' }; const pe = k.esc >= GOTA; return { label: pe ? 'Pôr em pé na grelha' : 'Pôr para escorrer', fit: [pe ? sc.ESCORRE_PE[n] : ST.escorre.slots[n].p, pe ? sc.ROT.prensa : sc.ROT.escorre], go: function () { vai(k, 'escorre', n); } }; }
       if (tg === 'prensa') return ST.prensa.slots[0].it ? { label: 'Prensa ocupada' } : !imersa(k) ? { label: 'Ainda não passou pela água', msg: 'Antes vêm as 96 h no tanque de imersão.' } : k.esc < GOTA ? { label: 'Deixe escorrer 15 min antes', msg: 'Ponha na grelha de escorrer, na ponta da bancada.' } : k.haste ? { label: 'Tire antes o prato com a haste', msg: 'Devolva à grelha e clique no conjunto para tirar a haste.' } : k.pronto ? { label: 'Este já foi rompido', msg: 'Devolva à grelha de escorrer.' }
         : { label: 'Centrar no prato da prensa', fit: [ST.prensa.slots[0].p, sc.ROT.prensa], go: function () { x.pousa(k.it, 'prensa', 0); an.arcGlide(k.it, sc.EIXO, sc.ROT.prensa, 0.6, function () { cb.sound('put', 'prato'); }, 3); } };
       return null;

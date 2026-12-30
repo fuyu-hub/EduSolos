@@ -32,12 +32,22 @@
     // todos de uma vez: o navegador baixa em paralelo e executa na ordem (async=false)
     if (!files.length) { done(ready(id)); return; }
     let left = files.length, failed = false;
+    const els = [];
+    function cleanup() { els.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); }); els.length = 0; }
     files.forEach(function (f) {
       const sEl = document.createElement('script');
       sEl.src = f;
       sEl.async = false;
-      sEl.onload = function () { if (--left === 0 && !failed) done(ready(id)); };
-      sEl.onerror = function () { if (!failed) { failed = true; done(false); } };
+      sEl.onload = function () {
+        if (failed) return;
+        if (--left === 0) {
+          const ok = ready(id);
+          if (!ok) cleanup();
+          done(ok);
+        }
+      };
+      sEl.onerror = function () { if (!failed) { failed = true; cleanup(); done(false); } };
+      els.push(sEl);
       document.head.appendChild(sEl);
     });
   }

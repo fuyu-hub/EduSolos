@@ -235,6 +235,21 @@
     return tx;
   }
 
+  const _foliageMatCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function getFoliageMat(T, MT, hex, tex, alphaTest, emInt) {
+    let bucket = _foliageMatCache ? _foliageMatCache.get(MT) : null;
+    if (!bucket) { bucket = {}; if (_foliageMatCache) _foliageMatCache.set(MT, bucket); }
+    const key = hex + '|' + (tex ? 1 : 0) + '|' + alphaTest + '|' + emInt;
+    if (bucket[key]) return bucket[key];
+    const col = MT.col(hex);
+    const opts = { color: col, map: tex || null, alphaTest: tex ? alphaTest : 0, side: T.DoubleSide };
+    if (emInt) { opts.emissive = col; opts.emissiveIntensity = emInt; }
+    const m = new T.MeshLambertMaterial(opts);
+    m.userData = { shared: true };
+    bucket[key] = m;
+    return m;
+  }
+
   // ---- 6. Arbusto do Cariri (ramagem baixa irregular com cartas foliares, apoiado em y = 0)
   function buildArbustoPatio(ctx, g) {
     const T = ctx.T, K = ctx.K, MT = ctx.MT;
@@ -249,7 +264,7 @@
       }
     }
     const mats = cols.map(function (c) {
-      return new T.MeshLambertMaterial({ color: MT.col(c), map: lTex || null, alphaTest: lTex ? 0.42 : 0, side: T.DoubleSide });
+      return getFoliageMat(T, MT, c, lTex, 0.42, 0);
     });
     const cardGeo = new T.PlaneGeometry(34, 22);
     [
@@ -430,7 +445,7 @@
       const a = (i / 10) * Math.PI * 2 + 0.22;
       const px = Math.cos(a) * (rx + 18);
       const pz = Math.sin(a) * (rz + 18);
-      const rMat = new T.MeshLambertMaterial({ color: MT.col(reedCols[i % 3]), map: lTex || null, alphaTest: lTex ? 0.38 : 0, side: T.DoubleSide });
+      const rMat = getFoliageMat(T, MT, reedCols[i % 3], lTex, 0.38, 0);
       for (let k = 0; k < 2; k++) {
         const card = new T.Mesh(reedGeo, rMat);
         card.position.set(px, 16, pz);
@@ -658,17 +673,9 @@
     const barkM = MT.lamShared(sp.bark);
     const lTex = getLeafCardTex(T);
     const crownMats = sp.crown.map(function (c) {
-      const col = MT.col(c);
-      return new T.MeshLambertMaterial({
-        color: col, emissive: col, emissiveIntensity: 0.16,
-        map: lTex || null, alphaTest: lTex ? 0.38 : 0, side: T.DoubleSide
-      });
+      return getFoliageMat(T, MT, c, lTex, 0.38, 0.16);
     });
-    const leafCol = MT.col(sp.leaf);
-    const leafM = new T.MeshLambertMaterial({
-      color: leafCol, emissive: leafCol, emissiveIntensity: 0.15,
-      map: lTex || null, alphaTest: lTex ? 0.38 : 0, side: T.DoubleSide
-    });
+    const leafM = getFoliageMat(T, MT, sp.leaf, lTex, 0.38, 0.15);
     const H = sp.h;
 
     // raízes sapopemas discretas apoiadas exatamente em y = 0 (nos exemplares próximos)
@@ -762,11 +769,7 @@
     const lTex = getLeafCardTex(T);
     const frondCols = ['#4b6e3e', '#5b7e4a', '#3e5e34'];
     const frondMats = frondCols.map(function (c) {
-      const col = MT.col(c);
-      return new T.MeshLambertMaterial({
-        color: col, emissive: col, emissiveIntensity: 0.16,
-        map: lTex || null, alphaTest: lTex ? 0.36 : 0, side: T.DoubleSide
-      });
+      return getFoliageMat(T, MT, c, lTex, 0.36, 0.16);
     });
 
     // tronco esguio em 4 segmentos levemente arqueados + anéis característicos

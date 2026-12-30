@@ -8,7 +8,29 @@
   function grava(k, v) { try { root.localStorage.setItem('edusolos_estudio_' + k, JSON.stringify(v)); } catch (e) { /* sem localStorage */ } }
 
   // ================================================= cena do estúdio
-  const cv = $('vp'), renderer = new T.WebGLRenderer({ canvas: cv, antialias: true }), LADO = 2;
+  const cv = $('vp'), LADO = 2;
+  let renderer, ctxLost = false;
+  try {
+    renderer = new T.WebGLRenderer({ canvas: cv, antialias: true });
+  } catch (e) {
+    try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: false }); } catch (e2) {
+      const a = $('aviso'); if (a) { a.hidden = false; a.textContent = 'Não foi possível iniciar o WebGL neste navegador ou dispositivo.'; }
+      return;
+    }
+  }
+  cv.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault(); ctxLost = true;
+    aviso('O contexto gráfico WebGL foi interrompido. Aguarde a restauração ou recarregue a página.');
+  }, false);
+  cv.addEventListener('webglcontextrestored', function () {
+    ctxLost = false; aviso(null);
+    if (root.EduSolosMats && root.EduSolosMats.disposeLabEnv) root.EduSolosMats.disposeLabEnv(renderer);
+    if (root.EduSolosMats && root.EduSolosMats.labEnv) {
+      const env = root.EduSolosMats.labEnv(T, renderer);
+      if (env) { cena.environment = env; if (feito && feito.cena) feito.cena.environment = env; }
+    }
+    medeTela();
+  }, false);
   renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, LADO)); renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const ctx = root.EduSolosCatalog.createContext(T), V = root.EduSolosVitrine(ctx), num = V.num, cena = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, 0.5, 9000);
   const amb = root.EduSolosMats.labEnv ? root.EduSolosMats.labEnv(T, renderer) : null; if (amb) cena.environment = amb;
@@ -41,6 +63,7 @@
     escolhe(null); abre(0); corta(null); mostraModo('normal'); medindo = null; cv.classList.remove('mede'); limpaMedida(); SND.desliga('mesa'); tocando = null;
     if (volta) { volta(); volta = null; } if (feito && feito.tex && feito.tex.dispose) feito.tex.dispose();
     if (feito && feito.cena) root.EduSolosAssayRunner.disposeScene(feito.cena);
+    else if (feito && !feito.vivo && raiz && root.EduSolosAssayRunner) root.EduSolosAssayRunner.disposeScene(raiz);
     while (palco.children.length) palco.remove(palco.children[0]); feito = null; raiz = null;
   }
   // põe a peça de pé na origem; devolve como desfazer
@@ -113,7 +136,10 @@
   function traco(a, b, cor) { const l = new T.Line(new T.BufferGeometry().setFromPoints([a, b]), new T.LineBasicMaterial({ color: cor || 0xffc83d, depthTest: false, transparent: true })); l.renderOrder = 19; return l; }
   function cm(v) { return v >= 100 ? num(v / 100, 2) + ' m' : v < 1 ? num(v * 10, 1) + ' mm' : num(v, 1) + ' cm'; }
   const gCota = new T.Group(), gEsc = new T.Group(), gMed = new T.Group(); cena.add(gCota, gEsc);
-  function vazio(g) { while (g.children.length) g.remove(g.children[0]); }
+  function vazio(g) {
+    if (root.EduSolosAssayRunner && root.EduSolosAssayRunner.disposeScene) root.EduSolosAssayRunner.disposeScene(g);
+    while (g.children.length) g.remove(g.children[0]);
+  }
   function cotas() {
     vazio(gCota); if (!op.cotas || !raiz || !atual || atual.tipo !== 'peca') return;
     const a = caixa.min, b = caixa.max, f = maior * 0.08, h = maior * 0.055, P = function (x, y, z) { return new T.Vector3(x, y, z); };
@@ -221,7 +247,9 @@
       const b = new T.Box3().setFromObject(a.h), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), d = Math.max(s.length() * 1.55, 3); camM.position.set(c.x + d * 0.52, c.y + d * 0.42, c.z + d * 0.74); camM.near = d / 50; camM.far = d * 6; camM.lookAt(c); camM.updateProjectionMatrix();
       renderer.clippingPlanes = []; cena.background = new T.Color('#22304b'); renderer.setRenderTarget(RT); renderer.render(cena, camM); const px = new Uint8Array(256 * 192 * 4); renderer.readRenderTargetPixels(RT, 0, 0, 256, 192, px); renderer.setRenderTarget(null); renderer.clippingPlanes = p; cena.background = f; some.forEach(function (o) { o.visible = true; });
       const cn = doc.createElement('canvas'); cn.width = 256; cn.height = 192; const q = cn.getContext('2d'), im = q.createImageData(256, 192); for (let y = 0; y < 192; y++) im.data.set(px.subarray((191 - y) * 1024, (192 - y) * 1024), y * 1024); q.putImageData(im, 0, 0); mini[e.chave] = cn.toDataURL('image/jpeg', 0.82);
-      cena.remove(g); a.solta(); if (r.tex && r.tex.dispose) r.tex.dispose(); const i = doc.querySelector('[data-chave="' + e.chave + '"] i'); if (i) { const n = el('img', { src: mini[e.chave], alt: '' }); i.parentNode.replaceChild(n, i); }
+      cena.remove(g); a.solta();
+      if (!r.vivo && r.g && root.EduSolosAssayRunner && root.EduSolosAssayRunner.disposeScene) root.EduSolosAssayRunner.disposeScene(r.g);
+      if (r.tex && r.tex.dispose) r.tex.dispose(); const i = doc.querySelector('[data-chave="' + e.chave + '"] i'); if (i) { const n = el('img', { src: mini[e.chave], alt: '' }); i.parentNode.replaceChild(n, i); }
     } catch (x) { renderer.setRenderTarget(null); if (a) a.solta(); }
   }
   function lista() {
@@ -260,10 +288,10 @@
 
   function medeTela() { const r = $('palco').getBoundingClientRect(), w = Math.max(1, Math.floor(r.width)), h = Math.max(1, Math.floor(r.height)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   root.addEventListener('resize', medeTela); root.addEventListener('hashchange', function () { const c = decodeURIComponent(root.location.hash.slice(1)); if (!atual || c !== atual.chave) vai(c); });
-  function desenha() { renderer.render(feito && feito.cena ? feito.cena : cena, cam); }
+  function desenha() { if (ctxLost) return; renderer.render(feito && feito.cena ? feito.cena : cena, cam); }
   let ant = 0;
   function quadro(t) {
-    root.requestAnimationFrame(quadro); const dt = Math.min(0.05, (t - ant) / 1000 || 0.016); ant = t; if (doc.hidden || !atual || atual.tipo === 'som') { miniatura(); return; }
+    root.requestAnimationFrame(quadro); const dt = Math.min(0.05, (t - ant) / 1000 || 0.016); ant = t; if (ctxLost) return; if (doc.hidden || !atual || atual.tipo === 'som') { miniatura(); return; }
     if (feito && feito.anima && anda && !aberto) { tempo += dt * veloz; feito.anima(tempo, dt * veloz); }
     if (atual.tipo !== 'mao') { if (gira && !arr) alvo.a += dt * 0.45; const k = 1 - Math.exp(-dt * 11); orb.a += (alvo.a - orb.a) * k; orb.p += (alvo.p - orb.p) * k; orb.d += (alvo.d - orb.d) * k; orb.t.lerp(alvo.t, k); cam.fov = 40; poeCam(); }
     if (destaque) destaque.update(); desenha(); if (!arr) miniatura();

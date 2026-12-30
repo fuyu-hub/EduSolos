@@ -22,6 +22,7 @@
       return l;
     }
     function solta(k, p, cor) {
+      if (!p || !isFinite(p[0]) || !isFinite(p[1]) || !isFinite(p[2])) return;
       const q = grupo(k).filter(function (s) { return s.t >= s.d; })[0], c = TIPO[k]; if (!q) return;
       const a = Math.random() * 6.28, e = c.esp * Math.sqrt(Math.random()); q.t = 0; q.d = rnd(c.vida); q.k = c; q.v = [Math.cos(a) * e, rnd(c.vz), Math.sin(a) * e];
       q.m.position.set(p[0] + Math.cos(a) * 0.5, p[2] + 0.3, p[1] + Math.sin(a) * 0.5); q.m.scale.setScalar(c.tam[0]); q.m.material.color.copy(cor); q.m.visible = true;
@@ -32,6 +33,8 @@
       poeira: function (p, cor) { po.copy(cor || claro).lerp(claro, 0.35); solta('poeira', p, po); },
       respingo: function (p) { solta('respingo', p, gota); },
       tick: function (dt) {
+        dt = Math.min(0.1, Math.max(0, dt || 0));
+        if (!dt) return;
         Object.keys(grupos).forEach(function (k) { grupos[k].forEach(function (s) {
           if (s.t >= s.d) return;
           s.t += dt; if (s.t >= s.d) { s.m.visible = false; return; }
@@ -40,7 +43,16 @@
         }); });
       },
       vivas: function (k) { return (grupos[k] || []).filter(function (s) { return s.t < s.d; }).length; },
-      reset: function () { Object.keys(grupos).forEach(function (k) { grupos[k].forEach(function (s) { s.t = s.d; s.m.visible = false; }); }); }
+      reset: function () { Object.keys(grupos).forEach(function (k) { grupos[k].forEach(function (s) { s.t = s.d; s.m.visible = false; }); }); },
+      destroy: function () {
+        Object.keys(grupos).forEach(function (k) {
+          grupos[k].forEach(function (s) {
+            if (s.m.parent) s.m.parent.remove(s.m);
+            if (s.m.material && s.m.material.dispose) s.m.material.dispose();
+          });
+          delete grupos[k];
+        });
+      }
     };
   };
 })(this);

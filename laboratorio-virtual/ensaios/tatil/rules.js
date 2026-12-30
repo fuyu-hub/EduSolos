@@ -169,14 +169,16 @@
     function showPro() {
       sc.PROV.forEach(function (pv) {
         const st = S.pro[pv.k];
-        pv.sed.visible = !!st.soil;
         const tb = proTurb(pv.k);
         const settled = 1 - tb, kind = P(pv.k).grupo, c = col(pv.k), t = tempo(pv.k), ativa = st.shaking || st.t0 != null;
+        const baseH = !st.soil || st.shaking ? 0 : (st.t0 == null ? 1.6 : (kind === 'areia' ? 3.15 * settled : kind === 'silte' ? 2.15 * settled : 1.5 * settled));
+        pv.sed.visible = !!(st.soil && baseH > 0.05);
+        if (pv.sed.visible) {
+          pv.sed.scale.y = baseH;
+          pv.sed.position.y = 1.05 + baseH * 0.5;
+        }
         const ck = !ativa ? 'x' : st.shaking ? 's' : Math.round(t * 7200);   // só redesenha quando muda
-        if (pv.ck !== ck) { pv.ck = ck; pv.setTurb(function (z) { return !ativa ? 0 : st.shaking ? 1 : c.at(z, t); }, st.soil && !st.shaking ? pv.alto || 0 : 0); }
-        const baseH = st.t0 == null && !st.shaking ? 1.6 : (kind === 'areia' ? 1.6 + 1.55 * settled : kind === 'silte' ? 1.2 + 0.95 * settled : 0.85 + 0.65 * settled);
-        pv.sed.scale.y = baseH;
-        pv.sed.position.y = 1.05 + baseH * 0.5;
+        if (pv.ck !== ck) { pv.ck = ck; pv.setTurb(function (z) { return !ativa ? 0 : st.shaking ? 1 : c.at(z, t); }, pv.sed.visible ? (baseH + (pv.sedTop && pv.sedTop.visible ? pv.sedTop.scale.y : 0)) : 0); }
         if (pv.sedTop) {
           // camada fina superior (evidente no silte e gradual na argila após decantação)
           const topH = (st.t0 != null && !st.shaking) ? (kind === 'silte' ? 0.95 * settled : kind === 'argila' ? 0.8 * settled : 0.18 * settled) : 0;
@@ -460,6 +462,7 @@
         if (S.pro[k].soil) return ['Pegue a proveta ' + k + ' e segure o clique para agitar.', null, 'pro:' + k];
         return ['Com a concha, leve solo da amostra ' + k + ' à proveta ' + k + '.', 'concha', IT.concha.load === k ? 'pro:' + k : 'band:' + k];
       }
+      if (sujas().length) return ['Leve a placa ao tanque e lave, para ver o que fica grudado.', 'placa', 'pia'];
       return ['Abra o caderno (C) e diga qual amostra é arenosa, siltosa e argilosa.', null, 'caderno'];
     }
     const G = root.EduSolosSystems.guide(IT, next);

@@ -47,7 +47,9 @@
         grains.push({ x0: rnd() * SPAN, y: (id === 'arenoso' ? 0 : (rnd() * 2 - 1) * yr), r: r, v: v, a0: rnd() * 6.28, col: col, jy: 0 });
       }
       st = { id: id, c: c, k: k, base: base, grains: grains, xt: 0, xa: 0, phase: 0, idle: 1, slipT: 0, res: 0, d: 0, t: 0, sparks: [] };
-      cap.textContent = 'Vista ampliada · amostra ' + k + ' entre o dedo e o polegar · mova o mouse para os lados';
+      // no celular e no tablet o HUD tem a classe mob: o gesto é com o dedo
+      const toque = !!(o.parent && o.parent.classList && o.parent.classList.contains('mob'));
+      cap.textContent = 'Vista ampliada · amostra ' + k + ' entre o dedo e o polegar · ' + (toque ? 'arraste o dedo para os lados' : 'mova o mouse para os lados');
       el.hidden = false;
       draw();
     }

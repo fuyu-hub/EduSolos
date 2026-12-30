@@ -48,7 +48,7 @@ sb.AudioContext = function () {
   return c;
 };
 sb.console = { log: console.log, warn: function (m, e) { avisos.push(m + ' ' + (e && e.message || '')); }, error: function (m) { avisos.push(String(m)); } };
-const relogio = []; sb.setTimeout = function (f) { relogio.push(f); return relogio.length; }; sb.clearTimeout = function (i) { if (i) relogio[i - 1] = null; }; sb.setInterval = function () { return 1; }; sb.clearInterval = function () {}; sb.document.addEventListener = function () {}; sb.document.hidden = false;
+const relogio = []; sb.setTimeout = function (f) { relogio.push(f); return relogio.length; }; sb.clearTimeout = function (i) { if (i) relogio[i - 1] = null; }; sb.setInterval = function () { return 1; }; sb.clearInterval = function () {}; sb.document.addEventListener = function () {}; sb.document.removeEventListener = function () {}; sb.document.hidden = false;
 function gira(n) { for (let k = 0; k < n; k++) { const f = relogio.findIndex(function (x) { return x; }); if (f < 0) return; const g = relogio[f]; relogio[f] = null; g(); } }
 const A = SOM.get(); A.enter(); let erro = ''; ok(A.ok(), 'a placa de som abre ' + avisos.join('; '));
 try { ['bomba', 'dispersor', 'motor', 'fogo'].forEach(function (a) { A.aparelho(a, true); }); A.rub('peneira'); gira(60); const cheio = tocando; A.paraTudo(); ok(cheio >= 5, 'motores e atrito ligam: ' + cheio + ' contínuos'); const amb = tocando; ok(amb <= 2, 'e param todos; sobra só o ambiente (' + amb + ')');

@@ -52,7 +52,7 @@
       setPos: function (it, x, y, z) { it.g.position.set(x, z, y); },
       // solo granulado; x muda cor, textura ou rugosidade
       soilMat: function (color, x) {
-        return new T.MeshStandardMaterial(Object.assign({ color: color, map: MT.tex.soil || null, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 }, x || {}));
+        return new T.MeshStandardMaterial(Object.assign({ color: color, map: MT.tex.soil || null, roughnessMap: MT.tex.soilRough || null, bumpMap: MT.tex.soilBump, bumpScale: 1.05, roughness: 0.94, metalness: 0.02 }, x || {}));
       }
     };
   }
@@ -67,7 +67,7 @@
   function scoopLoad(mesh, r) {
     mesh.visible = r > 0.001;
     if (!mesh.visible) return;
-    const q = Math.min(1, r), sy = 0.42 + 0.58 * q;
+    const q = Math.max(0, Math.min(1, r || 0)), sy = 0.42 + 0.58 * q;
     mesh.scale.set(0.80 + 0.20 * q, sy, 0.72 + 0.28 * q);
     mesh.position.y = (1 - sy) * 2.15;
   }
@@ -286,7 +286,7 @@
     function tick(dt) {
       if (!d || !d.ready || d.closing) return;
       const alvo = d.on ? d.tilt : d.tilt * 0.45;
-      d.a += (alvo - d.a) * Math.min(1, dt * 7); pose();
+      d.a += (alvo - d.a) * (1 - Math.exp(-7 * Math.min(0.1, Math.max(0, dt || 0)))); pose();
       if (d.on && d.a > d.tilt * 0.85) {
         if (!d.t && o.sound) o.sound(d.snd || 'agua', 'corre');
         d.t += dt;
@@ -307,7 +307,7 @@
 
   // o que muda pouco ao despejar com a concha; x completa (rate, min, max, level, add, gauge, ok, msg)
   function scoopPour(an, h, at, lot, x) {
-    return Object.assign({ tool: h, at: at, tilt: 0.88, reach: (h.hw || 0) + 2.5, lift: 7.5, snd: 'rub', flow: function (from, to, t) { an.grainsFlow(from, to, lot, 0.05 + (t * 0.9) % 0.9); } }, x);
+    return Object.assign({ tool: h, at: at, tilt: 0.88, reach: (h.hw || 0) + 2.5, lift: 7.5, snd: 'rub', flow: function (from, to, t) { const ph = 0.05 + (t * 0.9) % 0.9; an.grainsFlow(from, to, lot, ph); if (an.pourStream) { const gm = (an.grM || (an.grains && an.grains[0] && an.grains[0].material)), col = (gm && gm.color) ? gm.color : '#9c6c52'; an.pourStream(from, to, 0.5, { color: col, radius: 0.32, opacity: 0.72, arc: 1.1, solo: true }); } } }, x);
   }
 
   // ---- ferramenta sobre uma superfície. o = { T, an, sc, onFocus, onGauge, onEnd, toast, sound }
@@ -390,7 +390,7 @@
       const qF = new T.Quaternion().setFromEuler(new T.Euler(0, alvo.yaw, alvo.tilt));
       let w = null, q = null, t = 0, acesa = false;
       // a chama fica sempre em pé, em qualquer giro do palito
-      function chama(k) { t += 0.4; pal.updateMatrixWorld(true); pal.getWorldQuaternion(_q); fl.quaternion.copy(_q).invert(); fl.scale.set(k * (0.94 + 0.08 * Math.cos(t * 1.7)), k * (0.94 + 0.12 * Math.sin(t)), k); }
+      function chama(k) { t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.024; pal.updateMatrixWorld(true); pal.getWorldQuaternion(_q); fl.quaternion.copy(_q).invert(); fl.scale.set(k * (0.94 + 0.08 * Math.cos(t * 1.7)), k * (0.94 + 0.12 * Math.sin(t)), k); }
       function solta() { sc.root3.attach(pal); w = pal.position.clone(); q = pal.quaternion.clone(); }
       an.seq([
         [0.34, function (u) { const e = an.sm(u); sc.setPos(it, an.lerp(p0[0], B.x, e), an.lerp(p0[1], B.z, e), an.lerp(p0[2], B.y, e)); it.g.quaternion.copy(r0).slerp(qB, e); }],
@@ -635,7 +635,7 @@
       const me = d; calado(); me.ready = false; me.fase = 1; me.u = 0; o.onGauge(null); o.onVista({ label: 'Varrer a malha com a escova', eye: [me.em[0] - 24, me.em[1] + 42, me.em[2] + 26], at: [me.em[0], me.em[1], me.em[2] + 9] });
       const fora = malha(-3, 0); fora[0] += dx * 20 + 4; fora[1] += dy * 20 + 8; vai(fora, YC, TC, 0.5, function () { vai(malha(-3, -4), YC, TC, 0.28, function () { pronta(me); }); });
     }
-    function encerra(fim) { const me = d; calado(); d = null; if (me.sai) me.sai(fim); o.onGauge(null); o.onFocus(null); guarda(); an.anim(0.2, function () { me.h.g.quaternion.slerp(Q.set(0, 0, 0, 1), 0.3); }, function () { o.onEnd(me.h, fim); }); }
+    function encerra(fim) { const me = d; calado(); d = null; if (me.sai) me.sai(fim); o.onGauge(null); o.onFocus(null); guarda(); const q0 = me.h.g.quaternion.clone(); an.anim(0.2, function (u) { me.h.g.quaternion.copy(q0).slerp(Q.set(0, 0, 0, 1), an.sm(u)); }, function () { o.onEnd(me.h, fim); }); }
     function hold(on) { if (!d) return; d.on = on; if (!on) calado(); else if (d.ready && o.sound) o.sound('rub', d.fase ? 'aspero' : 'areia'); }
     function tick(dt) {
       if (!d || !d.ready) return;
@@ -654,7 +654,7 @@
   // open({ tool, bico, em, focus, suja() de 0 (limpa) a 1, lava(dt), gauge(), msg }): segurar abre a água.
   // o.tanque = { x, y, w, d, fundo, cheio, cor (da água suja) }: a água cai pela malha, junta no fundo, turva, e escoa devagar
   function enxague(o) {
-    const T = o.T, an = o.an, sc = o.sc, Q = o.tanque, N = 42, LIMPA = new T.Color('#cfe6ee'), cor = new T.Color(); let d = null, giro = 0, t = 0, g = null, nivel = 0, turva = 0, fluxo = 0;
+    const T = o.T, an = o.an, sc = o.sc, Q = o.tanque, N = 42, LIMPA = new T.Color('#cfe6ee'), cor = new T.Color(); let d = null, giro = 0, t = 0, g = null, nivel = 0, turva = 0, fluxo = 0, normAcc = 0;
     function mat(op, x) { return new T.MeshPhongMaterial(Object.assign({ color: LIMPA, transparent: true, opacity: op, shininess: 110, specular: new T.Color('#ffffff'), depthWrite: false }, x || {})); }
     function solta(m, r) { m.userData.ns = true; m.raycast = function () {}; m.castShadow = false; m.renderOrder = r; m.visible = false; sc.root3.add(m); return m; }
     function monta() {
@@ -673,7 +673,7 @@
       if (!g && !aberta) return; const m = monta(); m.poca.visible = nivel > 0.02; m.jato.visible = m.filme.visible = m.gotas.visible = fluxo > 0.03 && !!d; const zp = Q.fundo + nivel;
       if (m.poca.visible) {
         m.poca.position.set(Q.x, zp, Q.y); m.poca.material.color.copy(LIMPA).lerp(Q.cor, Math.min(1, turva * 1.25)); m.poca.material.opacity = 0.42 + 0.5 * Math.min(1, turva * 1.6); const p = m.onda, cx = d ? d.em[0] - Q.x : 0, cy = d ? d.em[1] - Q.y : 0;
-        for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i) - cx, p.getZ(i) - cy); p.setY(i, fluxo * 0.5 * Math.sin(r * 0.62 - t * 13) * Math.exp(-r / 17) + 0.05 * Math.sin(p.getX(i) * 0.3 + t * 1.7)); } p.needsUpdate = true; m.poca.geometry.computeVertexNormals();
+        for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i) - cx, p.getZ(i) - cy); p.setY(i, fluxo * 0.5 * Math.sin(r * 0.62 - t * 13) * Math.exp(-r / 17) + 0.05 * Math.sin(p.getX(i) * 0.3 + t * 1.7)); } p.needsUpdate = true; normAcc += dt; if (normAcc >= 0.05) { normAcc = 0; m.poca.geometry.computeVertexNormals(); }
       }
       if (!d || !m.jato.visible) return;
       const e = sc.posOf(d.tool), z0 = e[2] + 2.2, h = d.bico[2] - z0; m.jato.position.set(d.bico[0] + Math.sin(t * 21) * 0.05, z0 + h / 2, d.bico[1]); m.jato.scale.set(fluxo * (1 + 0.07 * Math.sin(t * 31)), h, fluxo * (1 + 0.07 * Math.cos(t * 27)));
@@ -726,6 +726,8 @@
     function cur() { return list.filter(function (s) { return s.active(); })[0]; }
     function call(fn) { return function (a, b) { const s = cur(); if (s && s[fn]) s[fn](a, b); }; }
     return { active: function () { return !!cur(); }, hold: call('hold'), close: call('close'), aim: call('aim'),
+      // no toque: 'dedo' se o gesto segue o dedo na tela (mapa, bandeja, alavanca), 'nada' se anda sozinho (motor), 'botao' se basta segurar
+      comoToca: function () { const s = cur(); return !s ? null : s.sozinho ? 'nada' : s.aim ? 'dedo' : 'botao'; },
       tick: function (dt) { list.forEach(function (s) { s.tick(dt); }); }, reset: function () { list.forEach(function (s) { s.reset(); }); } };
   }
 

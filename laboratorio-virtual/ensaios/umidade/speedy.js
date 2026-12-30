@@ -89,17 +89,19 @@
     function anotaSpeedy(lido) {
       const sp = S.spd, erro = lido - sp.p;
       sp.st = 'lido'; sp.lendo = false;
-      const h = lido / (KSP * sp.m) * 100, w = h / (100 - h);
-      const r = { m: sp.m, p: lido, real: sp.p, h: h, w: w, ok: lido >= 0.2 && lido <= 1.5 };
+      const h = sp.m > 0 ? lido / (KSP * sp.m) * 100 : 100;
+      const wValido = isFinite(h) && h >= 0 && h < 100;
+      const w = wValido ? h / (100 - h) : null;
+      const r = { m: sp.m, p: lido, real: sp.p, h: h, w: w, ok: wValido && lido >= 0.2 && lido <= 1.5 };
       sp.reads.push(r);
-      x.log('Speedy: ' + fmt(sp.m, 2) + ' g de amostra, leitura de ' + fmt(lido, 2) + ' kgf/cm² (' + Math.round(lido * 98.07) + ' kPa); pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %.');
+      x.log('Speedy: ' + fmt(sp.m, 2) + ' g de amostra, leitura de ' + fmt(lido, 2) + ' kgf/cm² (' + Math.round(lido * 98.07) + ' kPa); ' + (wValido ? 'pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %.' : 'fora da curva do aparelho (h ≥ 100 %): repita com outra massa ou confira a leitura.'));
       if (Math.abs(erro) > 0.05) {
         x.issue('O manômetro do speedy marcava ' + fmt(sp.p, 2) + ' e foi lido ' + fmt(lido, 2) + ' kgf/cm²; a umidade saiu ' + (erro > 0 ? 'maior' : 'menor') + ' por isso.');
         hud.toast('O ponteiro estava em ' + fmt(sp.p, 2) + ' kgf/cm². A leitura de ' + fmt(lido, 2) + ' ficou anotada.');
       }
       if (lido < 0.2) hud.showInfo(['Speedy: leitura baixa', 'Abaixo de 0,2 kgf/cm² (20 kPa). A norma manda repetir com uma massa maior.'], 7);
       else if (lido > 1.5) hud.showInfo(['Speedy: leitura alta', 'Acima de 1,5 kgf/cm² (150 kPa). A norma manda repetir com uma massa menor.'], 7);
-      else hud.showInfo(['Speedy: ' + fmt(lido, 2) + ' kgf/cm²', 'Pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %. Clique no speedy para abrir e limpar.'], 7);
+      else hud.showInfo(['Speedy: ' + fmt(lido, 2) + ' kgf/cm²', (wValido ? 'Pela curva do aparelho, w = ' + fmt(w * 100, 1) + ' %. ' : 'Leitura fora da curva do aparelho. ') + 'Clique no speedy para abrir e limpar.'], 7);
     }
     function speedyResult() {
       const ok = S.spd.reads.filter(function (r) { return r.ok; });

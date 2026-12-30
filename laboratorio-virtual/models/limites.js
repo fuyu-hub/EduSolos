@@ -176,11 +176,11 @@
     mesh(T, w, geo, M.brass).name = 'lamina';
     const yc = RE - 0.28; miraFacil(T, eixo(T, w, 0.34, 7.6, M.brass, 1.6 + 3.8, yc, 0, 'x'), new T.CylinderGeometry(1.3, 1.3, 8.4, 10)); mesh(T, w, new T.CylinderGeometry(0.34, 0.55, 0.4, 18), M.brass, 9.2, yc, 0).rotation.z = Math.PI / 2;
     eixo(T, w, 0.72, 1.6, M.brass, 9.9, yc, 0, 'z');
-    const alto = 0.8 * k, Qi = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), Qw = Qi.clone().invert(), b = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3();
+    const alto = 0.8 * k, Qi = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), Qw = Qi.clone().invert(), b = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), bx0 = new T.Vector3(), bx1 = new T.Vector3(), bx2 = new T.Vector3(-1, 0, 0);
     w.quaternion.copy(Qi); w.position.y = alto;   // deitado: o contrapeso apoia na bancada
     return { g: g, raio: RE * k, em: function (P, inc) {
       const c = Math.cos(inc), s = Math.sin(inc);
-      b.makeBasis(new T.Vector3(0, s, c), new T.Vector3(0, c, -s), new T.Vector3(-1, 0, 0)); q.setFromRotationMatrix(b);
+      b.makeBasis(bx0.set(0, s, c), bx1.set(0, c, -s), bx2); q.setFromRotationMatrix(b);
       g.quaternion.copy(q).multiply(Qw);
       // o corte é o ponto mais baixo da meia-lua, qualquer que seja a inclinação do cabo
       v.set(0, alto, 0).applyQuaternion(g.quaternion);

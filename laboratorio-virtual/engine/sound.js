@@ -51,6 +51,7 @@
       try {
         const u = URL.createObjectURL(new Blob([SY.codigo + 'onmessage=function(e){var q=e.data,S=self.EduSolosSynth,x=q[0]==="s"?S.render(q[1],q[2]):S.nota(q[1],q[2]);postMessage([q,x],[x.buffer]);};'], { type: 'text/javascript' }));
         worker = new Worker(u);
+        URL.revokeObjectURL(u);
         worker.onmessage = function (e) { clearTimeout(vigia); const q = e.data[0]; if (ok()) guarda(chave(q[0], q[1], q[2]), e.data[1]); gerando = false; anda(); };
         worker.onerror = semWorker;
       } catch (e) { worker = null; }
@@ -68,6 +69,8 @@
       if (!AC || !SY) return;
       try {
         if (!ctx) {
+          // Safari 17+ no iPhone: som de mídia, que toca mesmo com a chave de silencioso ligada
+          try { const as = root.navigator && root.navigator.audioSession; if (as && as.type !== 'playback') as.type = 'playback'; } catch (e) { /* sem audioSession */ }
           ctx = new AC();
           const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 16; lim.attack.value = 0.002; lim.release.value = 0.14; lim.connect(ctx.destination);
           master = ctx.createGain(); master.gain.value = ganhoGeral(); master.connect(lim);
@@ -81,13 +84,29 @@
       } catch (e) { avisa('ligar', e); if (!master) ctx = null; }
     }
     let visBound = false;
+    function onPageHide() { if (ctx && ctx.state === 'running') { if (ave) { clearTimeout(ave); ave = 0; } ctx.suspend().catch(function () {}); } }
+    function onVisChange() {
+      if (!ctx) return;
+      if (document.hidden) {
+        if (ave) { clearTimeout(ave); ave = 0; }
+        if (ctx.state === 'running') ctx.suspend().catch(function () {});
+      } else if (mode !== 'off') {
+        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+        if (!ave) canta();
+      }
+    }
     function bindVis() {
       if (visBound || typeof document === 'undefined') return;
       visBound = true;
-      document.addEventListener('visibilitychange', function () {
-        if (!ctx) return;
-        if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(function () {}); } else if (mode !== 'off' && ctx.state === 'suspended') ctx.resume().catch(function () {});
-      });
+      document.addEventListener('visibilitychange', onVisChange);
+      // no iOS, trocar de app nem sempre avisa a tempo pelo visibilitychange: pagehide também silencia
+      if (root.addEventListener) root.addEventListener('pagehide', onPageHide);
+    }
+    function unbindVis() {
+      if (!visBound || typeof document === 'undefined') return;
+      visBound = false;
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (root.removeEventListener) root.removeEventListener('pagehide', onPageHide);
     }
     function save() { try { root.localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) { /* sem localStorage */ } }
     function set(k, on) { pref[k] = !!on; save(); if (ok() && bus[k]) bus[k].gain.setTargetAtTime(on ? NIVEL[k] : 0, ctx.currentTime, 0.15); if (k === 'sons' && !on) paraTudo(); }
@@ -143,9 +162,10 @@
       if (mode !== 'off' && !ave) canta();
     }
     function canta() {
+      if (ave || mode === 'off' || (typeof document !== 'undefined' && document.hidden)) return;
       ave = setTimeout(function () {
-        ave = 0; if (mode === 'off') return;
-        if (!document.hidden) toca('passaro', { bus: 'sala', vol: (outdoor ? 1.1 : mode === 'home' ? 0.6 : 0.28) * rand(0.5, 1), lado: rand(-0.85, 0.85) });
+        ave = 0; if (mode === 'off' || (typeof document !== 'undefined' && document.hidden)) return;
+        toca('passaro', { bus: 'sala', vol: (outdoor ? 1.1 : mode === 'home' ? 0.6 : 0.28) * rand(0.5, 1), lado: rand(-0.85, 0.85) });
         canta();
       }, rand(outdoor ? 2500 : 7000, outdoor ? 8000 : 19000));
     }
@@ -178,7 +198,7 @@
     // o estúdio ouve uma peça avulsa, sem ambiente nem revezamento
     function paraPeca() { if (mus) { const v = mus; mus = null; v.g.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(function () { try { v.g.disconnect(); } catch (e) { /* já saiu */ } }, 900); } }
     function tocaPeca(nome) { if (!ok()) return; paraPeca(); const g = ctx.createGain(); g.gain.value = 0.8; g.connect(bus.musica); mus = { lugar: 'peca', lista: [nome], k: -1, g: g }; proxima(mus, 0.2); if (!musT) musT = setInterval(agenda, 350); }
-    function muda(m) { mode = m; if (m === 'off') paraTudo(); ambiente(); musica(); }
+    function muda(m) { mode = m; if (m === 'off') { paraTudo(); if (ave) { clearTimeout(ave); ave = 0; } unbindVis(); } ambiente(); musica(); }
     function feita(k) { return FEITA[k] || (SY && SY.CAT['pousa_' + k] ? k : 'plastico'); }
     const api = {
       wake: wake, set: set, get: get, ok: ok, volume: volume, toca: toca, liga: liga, desliga: desliga, paraTudo: paraTudo, aparelho: aparelho, tocaPeca: tocaPeca, paraPeca: paraPeca,

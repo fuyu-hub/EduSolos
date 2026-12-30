@@ -173,6 +173,7 @@
       const st = ST[id], A = sc.APAR[id], s = st.sol, con = st.con;
       if (!s) { hud.toast('A concha está vazia. Traga a pasta com a espátula.'); return; }
       if (!aberta(s)) { hud.toast('Abra a ranhura com o cinzel antes de golpear.'); return; }
+      if (s.estourou) { hud.toast(s.estourou === 'seca' ? 'Pasta seca demais (passou de 60 golpes). Limpe a concha com a espátula e junte água.' : 'Golpes em excesso depois de fechar em 13 mm. Limpe a concha com a espátula e repita.'); return; }
       if (s.fim) { hud.toast(s.colhido ? 'Limpe a concha com a espátula.' : 'A ranhura já fechou com ' + s.N + ' golpes. Tire solo de junto dela com a espátula.', 'info'); return; }
       const a = st.anchor; let ult = 0, ng = 0;
       function mm() { return con.comprimento(s.p) * 10; }
@@ -182,7 +183,10 @@
           ng = n; A.golpe(n);
           for (; ult < Math.floor(n + 0.13); ult++) {   // o golpe é quando a concha bate, não quando a volta fecha
             s.n++; s.vs.push(v); s.p += (v < 1.5 ? 0.92 : v > 2.6 ? 1.1 : 1) / s.real; con.set({ p: s.p }); A.conta(s.n); cb.sound('golpe');
-            if (s.n === 55 && mm() < 13) hud.toast('Muitos golpes e a ranhura não fecha: a pasta está seca. Saia, limpe a concha e junte água.');
+            const L = mm();
+            if (s.n === 55 && L < 13) hud.toast('Muitos golpes e a ranhura não fecha: a pasta está seca. Saia, limpe a concha e junte água.');
+            if (s.n >= 60 && L < 13) { s.estourou = 'seca'; ritmo.close(); return; }
+            if (L >= 13 && s.n >= Math.max(45, Math.ceil(s.real * 1.6))) { s.estourou = 'excesso'; ritmo.close(); return; }
           }
         },
         gauge: function (v, on) {
@@ -193,6 +197,8 @@
         },
         onClose: function () {
           const n1 = Math.round(ng); A.luz(false); an.anim(0.16, function (u) { A.golpe(an.lerp(ng, n1, u)); }, function () { A.golpe(0); });
+          if (s.estourou === 'seca') { hud.toast('Passou de 60 golpes sem fechar 13 mm: pasta seca demais. Limpe a concha com a espátula e junte água.'); return; }
+          if (s.estourou === 'excesso') { hud.toast('Passou demais depois de fechar em 13 mm. Limpe a concha com a espátula e repita este ponto.'); return; }
           if (mm() < 12) { if (s.n) hud.toast('A ranhura ainda não fechou em 13 mm. Clique no aparelho para continuar.', 'info'); return; }
           s.fim = true; s.N = s.n;
           const md = s.vs.reduce(function (q, v) { return q + v; }, 0) / s.vs.length;

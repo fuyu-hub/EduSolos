@@ -27,12 +27,32 @@
         const f = stage.requestFullscreen || stage.webkitRequestFullscreen;
         if (f && !isFull()) {
           const r = f.call(stage);
-          if (r && r.then) r.then(function () { keyLock(true); }, function () {});
-        }
-      } catch (e) { /* sem tela cheia */ }
+          if (r && r.then) r.then(function () { keyLock(true); gira(true); }, function () { gira(true); });
+          else gira(true);
+        } else gira(true);
+      } catch (e) { gira(true); /* sem tela cheia */ }
+    }
+    // celular e tablet: o ensaio fica deitado sozinho. A trava só pega em tela cheia (Android); onde não existe (iPhone e iPad),
+    // o aviso de girar o aparelho cobre a tela em pé
+    // a página do app não desenha embaixo do recorte da tela; o ensaio sim, porque o HUD já respeita as margens. Vale só enquanto ele está aberto
+    let vp0 = null;
+    function recorte(on) {
+      const m = document.querySelector ? document.querySelector('meta[name="viewport"]') : null, c = m && m.getAttribute ? m.getAttribute('content') : null; if (!c) return;
+      if (on) { if (vp0 == null && c.indexOf('viewport-fit') < 0) { vp0 = c; m.setAttribute('content', c + ', viewport-fit=cover'); } }
+      else if (vp0 != null) { m.setAttribute('content', vp0); vp0 = null; }
+    }
+    function gira(on) {
+      if (!(G ? G.toque() : (root.matchMedia && root.matchMedia('(pointer: coarse)').matches))) return;
+      recorte(on);
+      const so = root.screen && root.screen.orientation;
+      if (!so) return;
+      try {
+        if (on && so.lock) { const p = so.lock('landscape'); if (p && p.catch) p.catch(function () {}); }
+        else if (!on && so.unlock) so.unlock();
+      } catch (e) { /* sem trava de orientação */ }
     }
     function leaveFull() {
-      keyLock(false);
+      keyLock(false); gira(false);
       try {
         if (isFull()) { const f = doc.exitFullscreen || doc.webkitExitFullscreen; const r = f && f.call(doc); if (r && r.catch) r.catch(function () {}); }
       } catch (e) { /* ignore */ }
@@ -72,10 +92,21 @@
 
     // ---- renderizador do ensaio: saída sRGB, ACES Filmic Tone Mapping, mapa de ambiente procedural (PMREM) e nitidez equilibrada;
     // ao sair, volta ao que o laboratório usava
-    // nitidez: a normal poupa o computador; a alta desenha com mais pontos do que a tela tem e suaviza as bordas
+    // resolução, sombras e limite de quadros vêm do modo de gráficos (engine/graficos.js), escolhido no menu do ensaio.
+    // Sem o módulo, vale a nitidez antiga: a normal poupa o aparelho; a alta desenha com mais pontos do que a tela tem
+    const G = root.EduSolosGraficos || null;
     let nitida = false; try { nitida = root.localStorage.getItem('edusolos_nitidez') === '1'; } catch (e) { /* sem localStorage */ }
-    function razao() { const d = root.devicePixelRatio || 1; return nitida ? Math.min(2, Math.max(1.5, d)) : Math.min(d, 1.2); }
-    function nitidez(v) { if (v == null) return nitida; nitida = !!v; try { root.localStorage.setItem('edusolos_nitidez', nitida ? '1' : '0'); } catch (e) { /* sem localStorage */ } if (saved.enc != null && renderer.setPixelRatio) { renderer.setPixelRatio(razao()); resize(); } return nitida; }
+    function razao() { if (G) return G.perfil().pr; const d = root.devicePixelRatio || 1; return nitida ? Math.min(2, Math.max(1.5, d)) : Math.min(d, 1.2); }
+    // modo de gráficos: sem argumento devolve o modo; com 'auto' | 'leve' | 'medio' | 'alto', troca e aplica na cena aberta
+    function graficos(v) {
+      if (!G) return null;
+      if (v != null) G.modo(v);
+      return G.modo();
+    }
+    // o Automático pode descer o nível no meio do ensaio: aplica na cena aberta
+    if (G) on(G, 'muda', function () { if (saved.enc != null) { G.aplica(T, renderer, [saved.sc]); resize(); } });
+    function nitidez(v) {
+      if (G) { if (v == null) return G.nivel() === 'alto'; graficos(v ? 'alto' : 'auto'); return G.nivel() === 'alto'; } if (v == null) return nitida; nitida = !!v; try { root.localStorage.setItem('edusolos_nitidez', nitida ? '1' : '0'); } catch (e) { /* sem localStorage */ } if (saved.enc != null && renderer.setPixelRatio) { renderer.setPixelRatio(razao()); resize(); } return nitida; }
     const saved = {};
     function setRender(enter, sceneArg) {
       if (enter) {
@@ -88,10 +119,13 @@
           renderer.toneMappingExposure = 0.98;
         }
         if (renderer.setPixelRatio) renderer.setPixelRatio(razao());
+        let sc = sceneArg || o.scene || cam;
+        while (sc && sc.parent) sc = sc.parent;
+        saved.sc = sc && sc.isScene ? sc : null;
+        // sombras e mapas do nível de gráficos; no Automático, a medida recomeça a cada ensaio
+        if (G) { G.comeca(); G.aplica(T, renderer, [saved.sc]); }
         // Aplica o mapa de ambiente procedural na cena do ensaio (dá reflexos reais aos metais, vidro e porcelana PBR)
         if (root.EduSolosMats && root.EduSolosMats.labEnv) {
-          let sc = sceneArg || o.scene || cam;
-          while (sc && sc.parent) sc = sc.parent;
           if (sc && sc.isScene && !sc.environment) {
             const env = root.EduSolosMats.labEnv(T, renderer);
             if (env) sc.environment = env;
@@ -101,8 +135,8 @@
       } else if (saved.enc != null) {
         renderer.outputEncoding = saved.enc; renderer.toneMapping = saved.tm; renderer.toneMappingExposure = saved.exp;
         if (saved.clear != null && renderer.setClearColor) renderer.setClearColor(saved.clear);
-        if (saved.pr != null && renderer.setPixelRatio) renderer.setPixelRatio(saved.pr);
-        saved.enc = null;
+        if (renderer.setPixelRatio) { if (G) renderer.setPixelRatio(G.perfil().pr); else if (saved.pr != null) renderer.setPixelRatio(saved.pr); }
+        saved.enc = null; saved.sc = null;
       }
     }
 
@@ -351,7 +385,7 @@
 
     function destroy() { setRender(false); if (!stage._keepFull) leaveFull(); offAll(); if (ro) { ro.disconnect(); ro = null; } }
 
-    return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull, nitidez: nitidez,
+    return { on: on, offAll: offAll, isFull: isFull, goFull: goFull, leaveFull: leaveFull, toggleFull: toggleFull, nitidez: nitidez, graficos: graficos,
       resize: resize, size: size, observe: observe, setRender: setRender, cast: cast, dropAt: dropAt,
       freeSpotNear: freeSpotNear, wasDropBlocked: wasDropBlocked, rawDropPos: rawDropPos, ndc: ndc, destroy: destroy };
   }
