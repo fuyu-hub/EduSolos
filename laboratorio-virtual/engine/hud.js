@@ -5,8 +5,6 @@
 (function (root) {
   const KEYS = [['WASD', 'Andar'], ['Shift / espaço', 'Correr'], ['Clique', 'Pegar / usar'], ['Scroll', 'Girar ao pousar'],
     ['Segurar', 'Destorroar / peneirar'], ['Botão direito', 'Aproximar'], ['G', 'Seta-guia'], ['X', 'Trocar a cápsula da mão'], ['Q', 'Devolver'], ['C', 'Caderno'], ['R / T', 'Tempo']];
-  const KEYS_MOB = [['Joystick', 'Andar (borda corre)'], ['Arrastar tela', 'Olhar em volta'], ['Toque na peça', 'Pegar ou usar o que está ali'], ['Botão da direita', 'Pegar, usar ou segurar o que está na mira'], ['Nome da peça', 'Toque para devolver ao lugar'],
-    ['Caderno', 'Anotações e resultados'], ['Relógio', 'Passar o tempo']];
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function keyLi(k) { const a = [].concat(k[0]); return '<li>' + a.map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join(' / ') + ' ' + esc(k[1]) + '</li>'; }
   let _hudSeq = 0;
@@ -36,24 +34,10 @@
       '</div></div>' +
       // passo a passo compacto, no canto de cima à direita; o caderno aberto toma o lugar dele
       '<p class="sr ens-anuncio" role="status" aria-live="polite"></p>' +
-      '<button type="button" class="ens-stp-mob" hidden aria-expanded="false" aria-label="Etapas do ensaio"><span>Etapas</span></button>' +
       '<aside class="ens-steps min" aria-label="Etapas"><b><span>Etapas</span><kbd>E</kbd></b><ol></ol><ul class="av" hidden></ul></aside>' +
       '<div class="ens-lcd" hidden aria-live="polite"></div>' +
       '<div class="fps-reticle" aria-hidden="true"></div>' +
       '<div class="fps-prompt" hidden></div>' +
-      '<nav class="ens-posts" hidden aria-label="Trechos da bancada"></nav>' +
-      '<div class="ens-mob" hidden aria-label="Controles de toque">' +
-      '<div class="ens-joyz" role="application" aria-roledescription="joystick" aria-label="Andar: arraste o polegar para a direção desejada; encostado na borda, corre"><div class="ens-joy"><div class="ens-joy-r"></div><div class="ens-joy-k"></div></div></div>' +
-      '<div class="ens-macts"><div class="ens-ma-a">' +
-      '<button type="button" class="ens-mb ens-mb-swap" hidden aria-label="Trocar peça da mão">Trocar</button></div><div class="ens-ma-b">' +
-      '<button type="button" class="ens-mb ens-mb-alt" hidden aria-label="Soltar peça">Soltar</button>' +
-      '<button type="button" class="ens-mb ens-mb-use" aria-label="Pegar ou usar"><span>Usar</span></button>' +
-      '</div></div></div><div class="ens-barra"></div>' +
-      '<div class="ens-orient" role="alert" aria-live="assertive"><div class="ens-or-b">' +
-      '<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="18" y="8" width="24" height="40" rx="4" opacity=".45"/><rect x="16" y="24" width="40" height="24" rx="4" stroke="#ffc83d"/>' +
-      '<path d="M46 12a16 16 0 0 1 8 10" stroke="#ffc83d"/><path d="M51 19l3 3 3-3" stroke="#ffc83d"/></svg>' +
-      '<b>Gire o celular para a horizontal</b><p>O laboratório funciona em modo paisagem para facilitar o manuseio das peças.</p></div></div>' +
       '<div class="ens-cur" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.5 13.6 L16.5 13.4 Z" fill="#ffffff" stroke="#14213d" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
       '<div class="ens-dose" hidden role="status"><b></b><span></span><i aria-hidden="true"><u></u></i></div>' +
@@ -113,8 +97,8 @@
     // relógio, objeto na mão e visor da balança ficam numa coluna abaixo do nome do ensaio, no alto à esquerda
     const col = document.createElement('div'); col.className = 'ens-col';
     ui.insertBefore(col, elTl);
-    const elStpM = q('.ens-stp-mob'), elStpMS = q('.ens-stp-mob span'), elAnun = q('.ens-anuncio');
-    [elTl, elClk, elStpM, elHeld, elLcd].forEach(function (el) { col.appendChild(el); });
+    const elAnun = q('.ens-anuncio');
+    [elTl, elClk, elHeld, elLcd].forEach(function (el) { col.appendChild(el); });
     // coluna direita: etapas + dica compacta destacada logo abaixo
     const colR = document.createElement('div'); colR.className = 'ens-col-r';
     ui.appendChild(colR);
@@ -131,16 +115,6 @@
     // o painel mostra só a etapa atual; E abre a lista toda, e a escolha fica guardada
     let todas = false; try { todas = localStorage.getItem('edusolos_etapas') === '1'; } catch (e) { /* sem localStorage */ }
     const elStpT = q('.ens-steps b span'); elSteps.classList.toggle('min', !todas);
-    // celular: a lista de etapas abre por cima, a partir da pílula, e fecha no mesmo toque
-    function abreStpMob(on) {
-      if (!elStpM) return;
-      on = !!on && mobOn;
-      elSteps.classList.toggle('abre', on);
-      elSteps.classList.toggle('min', on ? false : !todas);
-      elStpM.setAttribute('aria-expanded', String(on));
-      elStpM.classList.toggle('on', on);
-    }
-    if (elStpM) elStpM.addEventListener('click', function (e) { e.stopPropagation(); abreStpMob(!elSteps.classList.contains('abre')); });
     function toggleSteps() { todas = !todas; try { localStorage.setItem('edusolos_etapas', todas ? '1' : '0'); } catch (e) { /* sem localStorage */ } elSteps.classList.toggle('min', !todas); if (!stepsOn) elMStp.click(); }
     function menu(on) {
       if (elIntro && !elIntro.hidden) { closeIntro(); return; }
@@ -152,23 +126,20 @@
       if (on && SND) ui.querySelector('[data-vol]').value = Math.round(SND.volume() * 100);
       if (on && SND) [].forEach.call(ui.querySelectorAll('[data-som]'), function (b) { b.setAttribute('aria-pressed', String(SND.get(b.getAttribute('data-som')))); });
       if (!on) { resetArm = false; elMReset.textContent = 'Reiniciar ensaio'; elMReset.classList.remove('arm'); }
-      if (on) { resetJoy(); syncGfx(); }
+      if (on) syncGfx();
       if (opt.onMenu) opt.onMenu(on);
     }
     // passo a passo na tela: as etapas do ensaio, a atual em destaque, e o que já saiu errado
     function updateGuide() {
       if (!opt.guide) return;
       elSteps.hidden = !stepsOn || !elCad.hidden;
-      if (elStpM) elStpM.hidden = !mobOn || elSteps.hidden;
-      if (elSteps.hidden) { abreStpMob(false); return; }
+      if (elSteps.hidden) return;
       const g = opt.guide();
       const key = JSON.stringify(g);
       if (key === guideKey) return;
       guideKey = key;
       elGuia.innerHTML = '';
       const at = g.steps.findIndex(function (s) { return s.cur; }); elStpT.textContent = at < 0 ? 'Etapas concluídas' : 'Etapa ' + (at + 1) + ' de ' + g.steps.length;
-      // no celular, a etapa da vez fica numa pílula embaixo do relógio; tocar nela abre a lista inteira
-      if (elStpMS) elStpMS.textContent = at < 0 ? '✓' : (at + 1) + '/' + g.steps.length; if (elStpM) elStpM.setAttribute('aria-label', elStpT.textContent + '. Tocar abre a lista.');
       // leitor de tela: anuncia só a troca de etapa, não cada dica
       const feitas = g.steps.filter(function (s) { return s.done; }).length;
       if (elAnun && feitas !== anunFeitas) { if (anunFeitas >= 0 && feitas > anunFeitas) elAnun.textContent = at < 0 ? 'Todas as etapas concluídas.' : 'Etapa ' + feitas + ' de ' + g.steps.length + ' concluída. Agora: ' + g.steps[at].t + '.'; anunFeitas = feitas; }
@@ -210,152 +181,7 @@
       b.addEventListener('click', function () { const m = b.getAttribute('data-gfx'); if (opt.onGraficos) opt.onGraficos(m); else G.modo(m); syncGfx(); });
     });
     syncGfx();
-    const elMob = q('.ens-mob'), elJoyZ = q('.ens-joyz'), elBarra = q('.ens-barra'), elMaA = q('.ens-ma-a'), elJoy = q('.ens-joy'), elJoyK = q('.ens-joy-k');
-    const elMbUse = q('.ens-mb-use'), elMbUseS = q('.ens-mb-use span'), elMbAlt = q('.ens-mb-alt'), elMbSwap = q('.ens-mb-swap');
-    let toque = null, mobOn = false, joyId = null, joyCx = 0, joyCy = 0, joyR = 44, mobSig = '', lastHeldInfo = null, focusTxt = '', pronto = null;
-    function mobTxt(t) {
-      if (!mobOn || !t) return t || '';
-      return String(t)
-        .replace(/Segure o clique/g, toque === 'dedo' ? 'Segure o dedo na tela' : 'Segure o botão')
-        .replace(/segure o clique/g, toque === 'dedo' ? 'segure o dedo na tela' : 'segure o botão')
-        .replace(/\bClique\b/g, 'Toque')
-        .replace(/\bclique\b/g, 'toque')
-        .replace(/ ou aperte Q para devolver/g, ' ou toque no nome da peça para devolver')
-        .replace(/ Q devolve o que está na mão\./g, ' Toque no nome da peça para devolver.')
-        .replace(/ Q devolve ao lugar\./g, ' Toque no nome da peça para devolver.')
-        .replace(/ \((?:ou )?[QCEFGVRXT]\)/g, '')
-        .replace(/(puxe|mova|arraste|leve) o mouse/g, '$1 o dedo')
-        .replace(/(Puxe|Mova|Arraste|Leve) o mouse/g, '$1 o dedo')
-        .replace(/\bo mouse\b/g, 'o dedo')
-        .replace(/Esc abre o menu para sair ou refazer\./g, 'Toque em Menu para sair ou refazer.')
-        .replace(/Esc ou botão direito volta\./g, 'Toque em Voltar.');
-    }
-    function resetJoy() {
-      joyId = null;
-      if (elJoy) elJoy.classList.remove('on');
-      if (elJoyK) elJoyK.style.transform = '';
-      if (elJoy) { elJoy.style.transform = ''; elJoy.classList.remove('corre'); }
-      if (opt.onMove) opt.onMove(0, 0, false);
-    }
-    function syncControlsList() {
-      const extra = (opt.mobKeys || []).map(function (k) { return [/^Segurar$/i.test(k[0]) ? 'Segurar o botão' : k[0], k[1]]; });
-      const html = (mobOn ? KEYS_MOB.slice(0, 3).concat(extra, KEYS_MOB.slice(3)) : (opt.controls || KEYS)).map(keyLi).join('');
-      [].forEach.call(ui.querySelectorAll('.ens-m-list .keys'), function (ul) { ul.innerHTML = html; });
-      const tip = q('.ens-in-tip');
-      if (tip) tip.innerHTML = mobOn ? 'Toque em <b>Menu</b> a qualquer momento para ajustar opções ou sair.' : 'Pressione <kbd>Esc</kbd> a qualquer momento para abrir o Menu.';
-      const clkGo = q('.ens-clk-go');
-      if (clkGo) { clkGo.innerHTML = mobOn ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 5.5v13l8-6.5zM12 5.5v13l8-6.5z"/></svg>' : 'Passar o tempo<kbd>R</kbd>'; clkGo.setAttribute('aria-label', 'Passar o tempo'); }
-    }
-    // modo de toque: só em celular e tablet (o ponteiro principal é o dedo); notebook com tela de toque fica no modo do computador
-    function setMobile(on) {
-      on = !!on;
-      if (on === mobOn) return;
-      mobOn = on;
-      ui.classList.toggle('mob', mobOn);
-      if (elMob) elMob.hidden = !mobOn;
-      if (!mobOn) resetJoy();
-      syncControlsList();
-      guideKey = ''; if (!mobOn) { abreStpMob(false); if (elStpM) elStpM.hidden = true; }
-      // no celular a lista de etapas abre a partir da pílula, no canto de cima à esquerda; no computador fica na coluna da direita
-      if (mobOn) ui.appendChild(elSteps); else colR.insertBefore(elSteps, colR.firstChild);
-      // etapa e dica formam a faixa do alto; a ficha da peça vai para cima do botão de agir, ao alcance do polegar
-      if (mobOn) { [elStpM, elHint, elDica].forEach(function (el) { elBarra.appendChild(el); }); elMaA.insertBefore(elHeld, elMaA.firstChild); }
-      else { ui.insertBefore(elHint, elBarra); colR.appendChild(elDica); [elStpM, elHeld, elLcd].forEach(function (el) { col.appendChild(el); }); setSessao(null); }
-      if (lastHeldInfo) setHeldCard(lastHeldInfo);
-      if (focusTxt) showFocus();
-      lastHint = '';
-      if (opt.onMobile) opt.onMobile(mobOn);
-    }
-    // detecta celular e tablet pelo aparelho; a preferência antiga (edusolos_mob) deixa de valer
-    (function () {
-      const coarse = G ? G.toque() : (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-      try { localStorage.removeItem('edusolos_mob'); } catch (e) { /* sem localStorage */ }
-      if (coarse) setMobile(true);
-    })();
-    // vibração curta ao agir, onde o aparelho tem (Android)
-    function vibra(ms) { if (!mobOn || (reduce && reduce.matches)) return; try { if (root.navigator && root.navigator.vibrate) root.navigator.vibrate(ms); } catch (e) { /* sem vibração */ } }
-    function joyMove(x, y) {
-      const dx = x - joyCx, dy = y - joyCy, dist = Math.hypot(dx, dy);
-      const r = Math.min(dist, joyR), ang = Math.atan2(dy, dx);
-      const kx = Math.cos(ang) * r, ky = Math.sin(ang) * r;
-      if (elJoyK) elJoyK.style.transform = 'translate(' + kx.toFixed(1) + 'px,' + ky.toFixed(1) + 'px)';
-      // folga no meio: o polegar parado não anda; dali até a borda a velocidade cresce por igual
-      const m0 = joyR ? r / joyR : 0, mag = Math.max(0, (m0 - 0.14) / 0.86), corre = m0 > 0.9;
-      elJoy.classList.toggle('corre', corre);
-      if (opt.onMove) opt.onMove(Math.cos(ang) * mag, -Math.sin(ang) * mag, corre);
-    }
-    if (elJoyZ) {
-      let joyT = 0, joyX = 0, joyY = 0, joyLonge = false;
-      elJoyZ.addEventListener('pointerdown', function (e) {
-        if (joyId != null) return;
-        e.stopPropagation(); e.preventDefault();
-        joyId = e.pointerId; joyT = Date.now(); joyX = e.clientX; joyY = e.clientY; joyLonge = false;
-        // o anel vem até o polegar, sem sair da tela
-        const rc = elJoy.getBoundingClientRect(), z = elJoyZ.getBoundingClientRect(), R = rc.width / 2, cx = rc.left + R, cy = rc.top + R;
-        joyCx = Math.max(z.left + R + 4, joyX); joyCy = Math.min(z.top + z.height - R - 4, joyY); joyR = Math.max(28, R * 0.78);
-        elJoy.style.transform = 'translate(' + (joyCx - cx).toFixed(1) + 'px,' + (joyCy - cy).toFixed(1) + 'px)';
-        elJoy.classList.add('on');
-        if (elJoyZ.setPointerCapture) { try { elJoyZ.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
-      });
-      elJoyZ.addEventListener('pointermove', function (e) {
-        if (joyId == null || e.pointerId !== joyId) return;
-        e.stopPropagation(); e.preventDefault();
-        if (!joyLonge && Math.hypot(e.clientX - joyX, e.clientY - joyY) < 8) return;
-        joyLonge = true; joyMove(e.clientX, e.clientY);
-      });
-      // toque curto e parado não é andar: vale para a peça que está embaixo do dedo
-      const joyEnd = function (e) { if (joyId == null || (e && e.pointerId !== joyId)) return; const curto = e && e.type !== 'pointercancel' && !joyLonge && Date.now() - joyT < 380; resetJoy(); if (curto && opt.onTap) opt.onTap(joyX, joyY); };
-      elJoyZ.addEventListener('pointerup', joyEnd);
-      elJoyZ.addEventListener('pointercancel', joyEnd);
-    }
-    function onJoyBlur() { if (joyId != null) resetJoy(); }
-    root.addEventListener('blur', onJoyBlur);
-    // gesto aberto na vista de perto: 'botao' (segurar o botão da direita), 'dedo' (o gesto segue o dedo na tela), 'nada' (anda sozinho) ou null
-    function setSessao(m) { m = mobOn ? m || null : null; if (m === toque) return; toque = m; ui.classList.toggle('segura', m === 'botao'); if (m === 'botao') { mobSig = ''; if (elMbUseS) elMbUseS.textContent = 'Segurar'; } }
-    // o relógio inteiro abre a janela do tempo
-    elClk.addEventListener('click', function (e) { if (!mobOn || (e.target && e.target.closest && e.target.closest('.ens-clk-go'))) return; if (opt.onTimeWin) opt.onTimeWin(true); });
-    let actDown = false, actX = 0, actY = 0;
-    if (elMbUse) {
-      elMbUse.addEventListener('pointerdown', function (e) {
-        e.stopPropagation(); e.preventDefault();
-        actDown = true; actX = e.clientX; actY = e.clientY; elMbUse.classList.add('on'); vibra(10);
-        if (elMbUse.setPointerCapture) { try { elMbUse.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
-        if (opt.onAction) opt.onAction(true);
-      });
-      // esfregar e afins: com o botão seguro, o próprio polegar faz o movimento
-      elMbUse.addEventListener('pointermove', function (e) { if (!actDown) return; const dx = e.clientX - actX, dy = e.clientY - actY; actX = e.clientX; actY = e.clientY; if (opt.onActionMove) opt.onActionMove(dx, dy); });
-      const actEnd = function (e) {
-        if (!actDown) return;
-        if (e) { e.stopPropagation(); e.preventDefault(); }
-        actDown = false; elMbUse.classList.remove('on');
-        if (opt.onAction) opt.onAction(false);
-      };
-      elMbUse.addEventListener('pointerup', actEnd);
-      elMbUse.addEventListener('pointercancel', actEnd);
-    }
-    if (elMbAlt) elMbAlt.addEventListener('click', function (e) { e.stopPropagation(); if (opt.onAlt) opt.onAlt(); });
-    if (elMbSwap) elMbSwap.addEventListener('click', function (e) { e.stopPropagation(); if (opt.onSwap) opt.onSwap(); });
-    elHeld.addEventListener('click', function (e) {
-      if (!mobOn || elHeld.hidden) return;
-      e.stopPropagation();
-      if (opt.onReturn) opt.onReturn();
-    });
-    function setMobState(st) {
-      if (!mobOn || !st || toque) return;
-      const sig = [st.act, st.kind, st.alt || '', !!st.canSwap].join('|');
-      if (sig === mobSig) return;
-      mobSig = sig;
-      if (elMbUseS) elMbUseS.textContent = st.act || 'Usar';
-      if (elMbUse) {
-        elMbUse.classList.toggle('ok', st.kind === 'ok');
-        elMbUse.classList.toggle('hit', st.kind === 'hit');
-      }
-      if (elMbAlt) {
-        elMbAlt.hidden = !st.alt;
-        if (st.alt) elMbAlt.textContent = st.alt;
-      }
-      if (elMbSwap) elMbSwap.hidden = !st.canSwap;
-    }
+    let focusTxt = '', pronto = null;
     q('.ens-m-pri').addEventListener('click', function () { menu(false); if (opt.onPrimeiros) opt.onPrimeiros(); });
     if (elMG3d) elMG3d.addEventListener('click', function () {
       if (opt.onGuide3d) {
@@ -418,7 +244,7 @@
 
     function toast(t, kind) {
       elHint.hidden = false; elDica.hidden = true;
-      elHintP.textContent = mobTxt(t);
+      elHintP.textContent = t;
       elHint.classList.toggle('warn', !kind);
       elHint.classList.toggle('ok', kind === 'ok');
       toastT = kind === 'ok' ? 2.6 : kind === 'info' ? 6 : 4.2;
@@ -426,7 +252,7 @@
 
     // parado há muito tempo: a dica volta, maior, por alguns segundos, mesmo escondida
     let chamaT = 0;
-    function chama(t) { if (!t) return; toastT = 0; chamaT = 9; elHint.classList.add('chama'); elHint.classList.remove('warn', 'ok'); elHintP.textContent = 'Precisa de ajuda? ' + mobTxt(t); lastHint = ''; elHint.hidden = false; elDica.hidden = true; }
+    function chama(t) { if (!t) return; toastT = 0; chamaT = 9; elHint.classList.add('chama'); elHint.classList.remove('warn', 'ok'); elHintP.textContent = 'Precisa de ajuda? ' + t; lastHint = ''; elHint.hidden = false; elDica.hidden = true; }
     // a dica nova dá um pulinho, para ser notada
     function pula() { elHint.classList.remove('nova'); void elHint.offsetWidth; elHint.classList.add('nova'); }
 
@@ -442,9 +268,8 @@
       }
       if (toastT <= 0 && chamaT <= 0) {
         elHint.classList.remove('warn', 'ok');
-        const shown = mobTxt(hintText);
-        if (shown !== lastHint || elHintP.textContent !== shown) { if (shown !== lastDica) pula(); lastDica = shown; lastHint = shown; elHintP.textContent = shown; }
-        if (hintOn) { elHint.hidden = !shown; elDica.hidden = true; }
+        if (hintText !== lastHint || elHintP.textContent !== hintText) { if (hintText !== lastDica) pula(); lastDica = hintText; lastHint = hintText; elHintP.textContent = hintText; }
+        if (hintOn) { elHint.hidden = !hintText; elDica.hidden = true; }
         else { elHint.hidden = true; elDica.hidden = false; }
       }
       if (infoT > 0) {
@@ -455,22 +280,7 @@
 
     function setSpot(idx, spot, total) {
       elTl.textContent = (opt.short || 'Ensaio 1') + ' · ' + spot.n;
-      const bs = elPosts.querySelectorAll('button');
-      for (let i = 0; i < bs.length; i++) bs[i].setAttribute('aria-current', String(i === idx));
     }
-    // no toque não há WASD: uma barra com os trechos da bancada leva a câmera direto a cada um
-    const elPosts = q('.ens-posts');
-    function setPosts(spots, cur) {
-      elPosts.innerHTML = '';
-      spots.forEach(function (sp, i) {
-        const b = doc.createElement('button');
-        b.type = 'button'; b.textContent = sp.n; b.setAttribute('aria-current', String(i === cur));
-        b.addEventListener('click', function () { if (opt.onPost) opt.onPost(i); });
-        elPosts.appendChild(b);
-      });
-      elPosts.hidden = false;
-    }
-
     // at: [x, y] do cursor desenhado; sem ele, o rótulo fica logo abaixo da mira
     function setReticle(kind, text, at) {
       elRet.classList.toggle('hit', kind === 'hit');
@@ -525,18 +335,13 @@
     function setFocus(text) {
       focusTxt = text; pronto = null;
       ui.classList.toggle('perto', !!text);
-      if (text) resetJoy();
       if (!text) { elFocus.hidden = true; return; }
       showFocus();
       elFocus.hidden = false;
     }
     // com o trabalho no ponto, a barra diz o que vem depois e o botão vira Continuar
     function showFocus() {
-      if (mobOn) {
-        elFocusP.textContent = pronto ? mobTxt(pronto) : mobTxt(focusTxt);
-      } else {
-        elFocusP.textContent = pronto ? pronto + ' Esc ou botão direito continua.' : (focusTxt + ' · Esc ou botão direito para sair');
-      }
+      elFocusP.textContent = pronto ? pronto + ' Esc ou botão direito continua.' : (focusTxt + ' · Esc ou botão direito para sair');
       elFocus.classList.toggle('ok', !!pronto);
       q('.ens-focus button').textContent = pronto ? 'Continuar' : 'Voltar';
     }
@@ -545,22 +350,10 @@
     function setQuiet(on) { ui.classList.toggle('quieto', !!on); }
 
     function setHeldCard(info) {
-      lastHeldInfo = info || null;
-      if (!info) { elHeld.hidden = true; elHeld.removeAttribute('role'); elHeld.removeAttribute('tabindex'); elHeld.removeAttribute('title'); return; }
-      if (mobOn) {
-        elHeld.innerHTML = '<span class="ens-held-n"></span><span class="ens-held-q" aria-hidden="true">↩</span>';
-        elHeld.firstChild.textContent = info[0];
-        elHeld.setAttribute('role', 'button');
-        elHeld.setAttribute('tabindex', '0');
-        elHeld.setAttribute('title', 'Toque para devolver ao lugar');
-      } else {
-        elHeld.innerHTML = '<b></b><p></p><small>Clique usa · Scroll gira · Q devolve</small>';
-        elHeld.firstChild.textContent = info[0];
-        elHeld.children[1].textContent = info[1];
-        elHeld.setAttribute('role', 'status');
-        elHeld.removeAttribute('tabindex');
-        elHeld.removeAttribute('title');
-      }
+      if (!info) { elHeld.hidden = true; return; }
+      elHeld.innerHTML = '<b></b><p></p><small>Clique usa · Scroll gira · Q devolve</small>';
+      elHeld.firstChild.textContent = info[0];
+      elHeld.children[1].textContent = info[1];
       elHeld.hidden = false;
     }
 
@@ -728,7 +521,7 @@
       return h + '<path d="M14 ' + f(Y(n.alvo)) + 'H104" stroke="' + cor + '" stroke-width="2.6"/><path d="M6 ' + f(Y(n.alvo) - 5) + 'l8 5-8 5z" style="fill:' + cor + '"/>';
     }
     function setGauge(g) {
-      const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel || !!g.mapa); elG.classList.toggle('esq', !!g && !!(g.nivel || g.mapa)); elG.classList.toggle('mapa', !!g && !!g.mapa); comMapa = !!g && !!g.mapa;
+      const lado = !!g && (g.dy != null || !!g.bands || !!g.nivel || !!g.mapa); elG.classList.toggle('esq', !!g && !!(g.nivel || g.mapa)); comMapa = !!g && !!g.mapa;
       elG.classList.toggle('faixas', !!g && !!g.bands); elG.hidden = !lado; elDo.hidden = !g || lado; ui.classList.toggle('comdose', !!g && !lado);
       setBarra(g); setPronto(g && g.pronto || null);
       if (!g) return;
@@ -906,13 +699,10 @@
       setReticle: setReticle,
       setReticleShown: setReticleShown,
       setCursor: setCursor,
-      setPosts: setPosts,
-      postsShown: function () { return !elPosts.hidden; },
       uiAt: uiAt,
       uiClick: uiClick, puxa: puxa, soltaBarra: soltaBarra,
       updateGuide: updateGuide,
       setGuide3d: setGuide3d, setTutorial: setTutorial, toggleSteps: toggleSteps,
-      setMobile: setMobile, setSessao: setSessao, vibra: vibra, agindo: function () { return actDown; }, isMobile: function () { return mobOn; }, setMobState: setMobState,
       setFocus: setFocus,
       setHeldCard: setHeldCard,
       showInfo: showInfo,
@@ -945,7 +735,6 @@
         root.removeEventListener('keydown', onShiftKey);
         root.removeEventListener('keyup', onShiftKey);
         root.removeEventListener('blur', onShiftBlur);
-        root.removeEventListener('blur', onJoyBlur);
         if (ui.parentNode) ui.parentNode.removeChild(ui);
         if (load.parentNode) load.parentNode.removeChild(load);
       },

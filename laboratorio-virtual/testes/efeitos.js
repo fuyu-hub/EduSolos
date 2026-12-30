@@ -40,37 +40,20 @@ s.yaw += 0.7; t.corre(0.05); s.yaw -= 0.7; t.corre(0.05); vi.push(d()); s.x += 3
 ok(/olhar/.test(vi[0]) && /W, A/.test(vi[1]) && /pegar/.test(vi[2]) && /soltar/.test(vi[3]), 'os quatro passos andam conforme a pessoa faz: ' + vi.map(function (x) { return x.slice(17, 23); }).join(' · ')); t.corre(6); ok(!/Primeiros passos/.test(d()) && d().length > 5, 'e depois volta a dica do ensaio: ' + d());
 t.q('.ens-m-pri').dispara('click'); t.corre(0.1); ok(!t.q('.ens-skip').hidden, 'botão Pular aparece durante o tutorial'); t.q('.ens-skip').dispara('click'); t.corre(0.1); ok(t.q('.ens-skip').hidden && guardado.edusolos_primeiros === '1', 'Pular encerra o tutorial e salva no localStorage');
 
-// ---- modo celular: joystick, botões limpos, devolução na pílula e café
-// o modo de toque segue o aparelho: num computador, tocar na tela não liga o joystick
-t.cv.dispara('pointerdown', { pointerType: 'touch', pointerId: 9, button: 0, clientX: 640, clientY: 360 }); t.doc.dispara('pointerup', { type: 'pointerup', pointerType: 'touch', pointerId: 9 }); t.corre(0.05);
-ok(!t.hud.isMobile(), 'num computador, um toque na tela não liga o modo celular');
-t.hud.setMobile(true); t.corre(0.1);
-ok(t.hud.isMobile() && !t.q('.ens-mob').hidden && guardado.edusolos_mob === undefined, 'modo celular (celular e tablet) mostra joystick e botões, sem preferência guardada');
-t.corre(0.5); ok(!t.q('.ens-stp-mob').hidden && /^\d+\/\d+$/.test(t.q('.ens-stp-mob span').textContent), 'no celular, a etapa da vez aparece na pílula: ' + t.q('.ens-stp-mob span').textContent);
-t.q('.ens-stp-mob').dispara('click'); ok(t.q('.ens-steps').classList.contains('abre') && !t.q('.ens-steps').classList.contains('min'), 'tocar na pílula abre a lista de etapas'); t.q('.ens-stp-mob').dispara('click'); ok(!t.q('.ens-steps').classList.contains('abre'), 'e fecha no mesmo toque');
-const hMob = t.hud.ui.innerHTML || '';
-ok(!/ens-mb-rot|ens-mb-zoom|ens-mb-q/.test(hMob) && /ens-mb-alt/.test(hMob) && /ens-orient/.test(hMob), 'botões Girar, Zoom e Devolver removidos; secundário e trava paisagem presentes');
-const x0 = t.fps.state.x; t.fps.setMove(1, 0, false); t.corre(0.3); t.fps.setMove(0, 0, false); t.corre(0.05);
-ok(Math.abs(t.fps.state.x - x0) > 10, 'joystick analógico desloca a câmera suavemente');
-t.pega('pisseta'); t.corre(0.2);
-ok(!t.q('.ens-held').hidden && t.q('.ens-held').getAttribute('role') === 'button', 'pílula do item na mão fica tocável no modo celular');
-t.q('.ens-held').dispara('click'); t.corre(1.2);
-ok(!t.naMao() && t.q('.ens-held').hidden, 'tocar na pílula do item na mão devolve a peça ao lugar');
-t.hud.toast('Segure o clique para testar. Q devolve ao lugar.', 'info');
-ok(/Segure o botão/.test(t.dica()) && /toque no nome da peça/i.test(t.dica()), 'textos de PC são adaptados para toque no modo celular');
-t.hud.toast('Passe o tempo (R) e siga a seta verde (G). Puxe o mouse para baixo.', 'info');
-ok(!/\([A-Z]\)/.test(t.dica()) && /Puxe o dedo/.test(t.dica()), 'no toque, somem as letras de tecla e o mouse vira dedo: ' + t.dica());
-const xic = t.IT.xicara;
-if (xic) { xic.coffeeLevel = 1; t.pega('xicara'); t.corre(0.15); ok(t.q('.ens-mb-use span').textContent === 'Beber', 'xícara com café na mão mostra botão Beber (não Soltar)'); t.q('.ens-held').dispara('click'); t.corre(0.8); }
-// joystick: o anel vai até o polegar, tem folga no meio, e um toque curto vale para a peça embaixo do dedo
-const z = t.q('.ens-joyz'), mv = [], sm0 = t.fps.setMove; t.fps.setMove = function (a, b, c) { mv.push([a, b, c]); sm0(a, b, c); }; const ev = function (n, x, y, id) { z.dispara(n, { type: n, pointerId: id || 1, clientX: x, clientY: y, pointerType: 'touch' }); };
-ev('pointerdown', 300, 500); ev('pointermove', 304, 500); ok(!mv.length, 'polegar parado não anda'); ev('pointermove', 1200, 500); ok(mv.length && Math.hypot(mv[mv.length - 1][0], mv[mv.length - 1][1]) > 0.98 && mv[mv.length - 1][0] > 0.7 && mv[mv.length - 1][2] === true, 'na borda do anel, corre'); ev('pointerup', 1200, 500); ok(mv[mv.length - 1][0] === 0 && !mv[mv.length - 1][2], 'soltar para'); t.fps.setMove = sm0;
-// toque onde o dedo encosta: a peça fora do centro da tela é a que vem
-const cvE = t.cv, tocar = function (x, y, ms) { cvE.dispara('pointerdown', { pointerType: 'touch', pointerId: 5, button: 0, clientX: x, clientY: y }); if (ms) t.corre(ms); t.doc.dispara('pointerup', { type: 'pointerup', pointerType: 'touch', pointerId: 5 }); t.corre(0.5); };
-{ const V = new t.T.Vector3(); let achou = null; const pi = t.pos('pisseta'); t.olha(pi[0] + 22, pi[1], 90); const c = t.sc.cam; c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); V.set(pi[0], pi[2] + 7, pi[1]).project(c); const px = (V.x + 1) * 640, py = (1 - V.y) * 360; const alvoMeio = t.e._t.lastTarget; tocar(px, py); achou = t.naMao(); ok(Math.abs(px - 640) > 60 && achou === 'pisseta', 'toque a ' + Math.abs(px - 640).toFixed(0) + ' px do centro pega a peça tocada: ' + achou); if (achou) { t.q('.ens-held').dispara('click'); t.corre(1); } }
-// gestos na vista de perto: botão Segurar quando basta segurar; dedo na tela quando o gesto segue o dedo
-t.hud.setSessao('botao'); ok(t.hud.ui.classList.contains('segura') && t.q('.ens-mb-use span').textContent === 'Segurar', 'despejar mostra o botão Segurar'); t.hud.toast('Segure o clique para pôr o solo.'); ok(/Segure o botão/.test(t.dica()), 'e o texto fala do botão');
-t.hud.setSessao('dedo'); ok(!t.hud.ui.classList.contains('segura'), 'gesto que segue o dedo não mostra o botão'); t.hud.toast('Segure o clique e mova o mouse.'); ok(/Segure o dedo na tela/.test(t.dica()) && !/mouse/.test(t.dica()), 'e o texto fala do dedo: ' + t.dica()); t.hud.setSessao(null);
-{ const SE = t.sb.EduSolosSystems.sessions, s = function (x) { return SE([Object.assign({ active: function () { return true; } }, x)]).comoToca(); }; ok(s({}) === 'botao' && s({ aim: function () {} }) === 'dedo' && s({ sozinho: true }) === 'nada', 'cada sessão diz como se toca'); }
-t.hud.setMobile(false); t.corre(0.05);
-ok(!t.hud.isMobile() && t.q('.ens-mob').hidden && t.q('.ens-stp-mob').hidden, 'modo celular desliga limpo');
+// ---- celular e tablet: um aviso no lugar do laboratório
+{
+  const fs = require('fs'), path = require('path'), vm = require('vm'), R = path.resolve(__dirname, '..');
+  const ap = function (a) {   // a: { mouse: ponteiro principal fino, algum: há algum fino, tela, trava }
+    const E = function () {}; if (a.trava !== false) E.prototype.requestPointerLock = function () {}; const partes = {}, feitos = [], cria = function () { const o = { textContent: '', ouv: {}, addEventListener: function (n, f) { o.ouv[n] = f; } }; return o; };
+    const w = { Element: E, screen: { width: a.tela[0], height: a.tela[1] }, location: { href: 'https://exemplo.dev/ensaiar#x' }, navigator: a.nav || {}, matchMedia: function (q) { return { matches: /any-pointer: fine/.test(q) ? !!a.algum : /pointer: coarse/.test(q) ? !a.mouse : false }; }, document: { createElement: function () { const b = cria(); feitos.push(b); return b; } } }; w.window = w;
+    const s = Object.assign({ window: w }, w); vm.createContext(s); vm.runInContext(fs.readFileSync(path.join(R, 'engine/aparelho.js'), 'utf8'), s); const classes = [];
+    const palco = { classList: { add: function () { classes.push.apply(classes, arguments); } }, innerHTML: '', querySelector: function (q) { return partes[q] = partes[q] || Object.assign(cria(), { appendChild: function () {} }); } }; return { A: w.EduSolosAparelho, palco: palco, partes: partes, feitos: feitos, classes: classes };
+  };
+  const s = function (a) { return ap(a).A.serve(); };
+  ok(s({ mouse: true, algum: true, tela: [1366, 768] }), 'notebook entra, também com tela de toque'); ok(!s({ tela: [390, 844] }) && !s({ tela: [1024, 768] }), 'celular e tablet não'); ok(!s({ algum: true, tela: [412, 915] }), 'nem celular com caneta'); ok(s({ algum: true, tela: [1200, 800] }) && !s({ algum: true, tela: [1180, 820], trava: false }), 'tablet com mouse só entra se o navegador prende o ponteiro');
+  let copiado = '', foi = 0; const q = ap({ tela: [390, 844], nav: { clipboard: { writeText: function (x) { copiado = x; return Promise.resolve(); } } } }); q.A.aviso(q.palco, [{ t: 'Voltar', fn: function () { foi++; } }]);
+  ok(q.classes.indexOf('so-pc') >= 0 && /funciona no computador/.test(q.palco.innerHTML) && q.partes['.end'].textContent === 'exemplo.dev/ensaiar' && q.partes['.pri'].textContent === 'Copiar o link', 'o aviso mostra o endereço e o botão de copiar'); q.partes['.pri'].ouv.click(); q.feitos[0].ouv.click(); ok(copiado === 'https://exemplo.dev/ensaiar' && foi === 1 && q.feitos[0].textContent === 'Voltar', 'copia o endereço, e o botão a mais funciona');
+  const l3 = fs.readFileSync(path.join(R, 'lab3d.js'), 'utf8'), ih = fs.readFileSync(path.join(R, 'index.html'), 'utf8'); ok(l3.indexOf('AP.serve()') < l3.indexOf('WebGLRenderer') && ih.indexOf('engine/aparelho.js') < ih.indexOf('three.min.js'), 'e vem antes de criar o 3D');
+}
+// os botões do menu, do relógio e do caderno respondem
+{ const h = t.hud; t.q('.ens-clk-go').dispara('click'); t.corre(0.1); ok(h.isTimeOpen(), 'botão de passar o tempo abre a janela'); t.q('.ens-tw .x').dispara('click'); t.corre(0.1); ok(!h.isTimeOpen(), 'e o × fecha'); t.q('.ens-cadi').dispara('click'); t.corre(0.1); ok(h.isCadOpen(), 'o caderno abre pelo ícone'); t.q('.ens-cad .x').dispara('click'); t.corre(0.1); ok(!h.isCadOpen(), 'e fecha pelo ×'); ok(!/ens-joy|ens-mob|ens-orient|ens-posts/.test(h.ui.innerHTML || ''), 'nada do modo celular sobrou na interface'); }

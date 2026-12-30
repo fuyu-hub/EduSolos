@@ -200,13 +200,12 @@
     // Controle unificado de ponteiro quando a xícara está na mão:
     // - Clique curto na bancada -> pousa a xícara;
     // - Segurar o clique (~0,24 s) com café -> bebe!
-    function pointerDown(tg, sx, sy, held, onShortClick, hud, SND, instantDrink) {
+    function pointerDown(tg, sx, sy, held, onShortClick, hud, SND) {
       if (held !== xItem) return false;
       if (isBusy()) return true; // bloqueia cliques acidentais enquanto abre/serve/bebe
       if (tg === 'garrafa') { handleGarrafa(held, hud, SND); return true; }
       if (tg === 'pires') { onShortClick(tg, sx, sy); return true; }
       if (canDrink(held)) {
-        if (instantDrink) { startDrink(hud, SND); return true; }
         holdDrink = { t: 0, tg: tg, sx: sx, sy: sy, onShort: onShortClick, hud: hud, SND: SND };
         return true;
       }

@@ -73,7 +73,6 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - peneira com clique curto para pegar e solo devolvido da peneira; guardar não apaga solo por peneirar;
    - porcentagem retida no caderno e aviso de massa insuficiente;
    - até 3 cápsulas na mão;
-   - trechos da bancada no toque.
    - A tecla M continua fora (o menu é o Esc). O `three.min.js` do CDN fica no artefato; no projeto local, use o arquivo do zip.
 
 19. Versão 8 (19/12/2026), etapas 3 e 4 do plano técnico do Samuel:
@@ -316,7 +315,7 @@ As versões antigas citam arquivos e pastas que mudaram de nome (`ensaio-amo/`, 
    - **Estúdio refeito** (`estudio/`), só para ver, sem editar: sete abas com tudo o que há no app. Galeria com miniaturas, busca sem acento, favoritos, abrir a peça, corte, raio X, cotas, régua, comparação com moeda ou pessoa, luzes, foto e ficha de cada parte. Os ensaios abrem inteiros, com a lista de peças.
    - A mesa de som (`sons.html`) virou a aba Sons. A aba Na mão passou a mostrar os ensaios 4 e 5, que faltavam.
    - `testes/estudio.js` abre todos os itens e usa cada ferramenta.
-   - Decidido: a tela de celular fica para o fim de tudo.
+   - Decidido em 30/12/2026: não há versão para celular; ele recebe um aviso.
    - **Desempenho:** a mira testava cada triângulo da sala a cada quadro, à toa. Sem isso, o processamento do jogo por quadro caiu para uma fração (nos testes, de 18 s para 3 s no mesmo trecho).
 
 51. Versão 29 (23/12/2026), ensaio 6, peneiramento (só na cópia de trabalho):

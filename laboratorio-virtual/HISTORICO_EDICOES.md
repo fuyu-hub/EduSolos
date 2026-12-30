@@ -373,3 +373,9 @@ Girar a peça ao pousar e aproximar (vista de perto) continuam fora do toque, de
 - **Guias**: `GUIA_NOVO_ENSAIO.md` entrou em `GUIA-CRIACAO-ENSAIOS.md` (seção 16) e saiu; o ensaio completo de exemplo já está na seção 3.
 - **Recorte da tela (`engine/interaction.js`)**: `viewport-fit=cover` entra só com o ensaio aberto e sai com ele, para não mexer nas outras páginas do app.
 - **No app**: `engine/graficos.js` em `Laboratorio3D.jsx`.
+
+## 2026-12-30 — Laboratório só em computador e notebook
+
+- **Aviso (`engine/aparelho.js`, `lab3d.css`)**: celular e tablet recebem um aviso com o endereço e o botão de enviar ou copiar o link. No app ele aparece antes de baixar o 3D. Notebook com tela de toque entra; tablet, só com mouse e num navegador que prende o ponteiro.
+- **Saiu**: joystick, botões de toque, textos adaptados, trava de paisagem, barra de postos e os estilos deles. A última versão com o modo celular está no commit `24acd09` do repositório.
+- **Ficou**: modo de gráficos, primeiros passos com Pular, golpe por clique no mapa, anúncio de etapa para leitor de tela e as correções da auditoria.

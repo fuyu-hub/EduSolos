@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EduSolos: Ensaiar com o laboratório 3D</title>
 <meta name="claude:search" content="Tela Ensaiar do EduSolos com o laboratório de ensaios em 3D no lugar da bancada desenhada: uma faixa curta que explica como usar e o laboratório ocupando o resto da tela, cabendo numa tela de notebook sem rolar. Ao fazer um ensaio, o laboratório cobre a tela toda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,6 +60,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #14213d;outline-offset:3p
 <section class="lab" aria-label="Laboratório de ensaios em 3D"><div id="lab"></div></section>
 </main>
 </div>
+<!-- celular e tablet recebem um aviso em vez do laboratório -->
+<script src="engine/aparelho.js"></script>
 <script src="three.min.js"></script>
 <script src="world.js"></script>
 <!-- motor dos ensaios: o que todos usam -->

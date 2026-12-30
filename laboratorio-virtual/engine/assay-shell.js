@@ -74,38 +74,13 @@
     function toggleArrow() { const on = arrow.toggle(); hud.setGuide3d(on); hud.toast(on ? 'Seta-guia ligada.' : 'Seta-guia desligada.', 'info'); }
     const hud = root.EduSolosHud({
       stage: stage, reduce: reduce, short: cfg.short, title: cfg.title, controls: base, wideCad: cfg.wideCad !== false,
-      onGraficos: function (v) { return io.graficos ? io.graficos(v) : null; }, mobKeys: cfg.keys || [], onPrimeiros: function () { prim.start(true); }, onSkipPrimeiros: function () { prim.skip(); },
+      onGraficos: function (v) { return io.graficos ? io.graficos(v) : null; }, onPrimeiros: function () { prim.start(true); }, onSkipPrimeiros: function () { prim.skip(); },
       onExit: function () { exit(); }, onCad: function () { hud.toggleCad(renderCad); }, onPula: function () { pulaEspera(); }, onArrasta: function (n, p, solta) { if (rules.cadDrag) { rules.cadDrag(n, p, solta); renderCad(); } }, onCadFechou: function () { if (!fimPend) return; fimPend = false; after(showResult, reduce.matches ? 0 : 250); }, onFull: function () { io.toggleFull(); },
       onTime: function (dh) { clock.queue(dh); }, onTimeWin: function (on) { clock.win(on); }, onFocusBack: function () { leaveFocus(); },
-      onResultClose: function () { resume(); }, onPost: function (i) { leaveFocus(); fps.teleport(i); },
+      onResultClose: function () { resume(); },
       onMenu: function (on) { if (!lc.isOpen()) return; fps.state.paused = on; clock.setHold(false); if (!on) resume(); },
       guide: function () { return { now: '', steps: rules.steps(), issues: rules.issues() }; },
-      onGuide3d: toggleArrow, onOrganize: organize, onReset: restart,
-      onMove: function (sx, sy, run) { fps.setMove(sx, sy, run); },
-      onAction: function (down) {
-        if (!open) return;
-        if (SND) SND.wake();
-        if (down) {
-          if (blocked() || an.isBusy()) return;
-          if (drop && drop.active()) { capturing = true; drop.hold(true); return; }
-          const had = held;
-          press(target(0, 0), 0, 0);
-          if (cfg.leaveOnPick && focusOn && held && held !== had) leaveFocus();
-        } else {
-          release();
-        }
-      },
-      onReturn: function () { if (open && !blocked()) KEYS.q(); },
-      onActionMove: function (dx, dy) { if (open && hold && hold.t >= HOLD_MIN && GEST[hold.hk.k] && GEST[hold.hk.k].move) GEST[hold.hk.k].move(dx, dy); },
-      onTap: function (x, y) { const r = cv.getBoundingClientRect(); toca(x - r.left, y - r.top); },
-      onAlt: function () { if (open && held && !blocked() && !an.isBusy()) useHeld(null, 0, 0); },
-      onSwap: function () { if (open && !blocked()) swapHeld(); },
-      onMobile: function (on) {
-        if (on && open) {
-          touchPosts();
-          try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* ignore */ }
-        }
-      }
+      onGuide3d: toggleArrow, onOrganize: organize, onReset: restart
     });
     hud.setGuide3d(arrow.isOn());
     // Automático desceu o nível no meio do ensaio: avisa uma vez, com o caminho para trocar
@@ -412,7 +387,7 @@
     // ---- clique e gestos de segurar
     function press(tg, sx, sy) {
       if (held) {
-        if (coffee && coffee.pointerDown(tg, sx, sy, held, useHeld, hud, SND, hud.isMobile())) return;
+        if (coffee && coffee.pointerDown(tg, sx, sy, held, useHeld, hud, SND)) return;
         const hk = !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held, tg) : null;
         if (hk) hold = { tg: tg, hk: hk, t: 0, u: 0, inHand: true, sx: sx, sy: sy }; else useHeld(tg, sx, sy);
         return;
@@ -456,23 +431,8 @@
 
     const on = io.on;
     on(cv, 'contextmenu', function (e) { if (open) e.preventDefault(); });
-    function touchPosts() { if (!hud.postsShown()) hud.setPosts(fps.spots, fps.state.spotIndex); }
-    let touchTap = null;
-    // no celular, o toque vale onde o dedo encostou, e não na mira do meio da tela
-    function toca(x, y) {
-      if (!open || blocked() || an.isBusy() || (drop && drop.active()) || focusOn) return;
-      const nd = io.ndc(x, y), tg = target(nd[0], nd[1]); if (tg || held) hud.vibra(10); press(tg, nd[0], nd[1]); release();
-    }
-    // dedo parado numa peça que se segura (esfregar, agitar): começa o gesto ali mesmo, e a câmera para de seguir
-    function seguraToque() {
-      if (!touchTap || touchTap.moved || touchTap.seg || performance.now() - touchTap.t < 280 || blocked() || an.isBusy() || focusOn) return;
-      const nd = io.ndc(touchTap.x, touchTap.y), tg = target(nd[0], nd[1]), hk = held ? (rules.heldHoldKind ? rules.heldHoldKind(held, tg) : null) : (tg && rules.holdKind ? rules.holdKind(tg) : null);
-      touchTap.seg = true; if (!hk) return; fps.largaOlhar(); hud.vibra(10); press(tg, nd[0], nd[1]);
-    }
     on(cv, 'pointerdown', function (e) {
       if (!open) return; if (fps.state.locked && hud.arrasta(fps.state.cy, true, fps.state.cx)) return;   // barra da leitura
-      // o modo de toque segue o aparelho (celular e tablet); num notebook com tela de toque, tocar só mostra os postos
-      if (e.pointerType === 'touch') touchPosts();
       if (SND) SND.wake();
       let px, py;
       if (fps.state.locked && fps.state.cursor) {   // cursor desenhado
@@ -483,42 +443,20 @@
       if (blocked()) return;
       if (drop && drop.active()) { if (e.button === 0) { curX = px; curY = py; drop.aim(fps.state.cursor || !fps.state.locked ? io.ndc(px, py) : [0, 0], hud.mapaEm(px, py)); capturing = true; drop.hold(true); } else leaveFocus(); return; }
       const free = focusOn || cadCursor(), nd = free ? io.ndc(px, py) : [0, 0];
-      if (!free && !fps.state.locked && e.pointerType !== 'touch') { fps.requestLock(); return; }
+      if (!free && !fps.state.locked) { fps.requestLock(); return; }
       if (e.button === 2) { if (focusOn) leaveFocus(); else if (!free) enterFocus(pick(0, 0)); return; }
       if (e.button !== 0 || an.isBusy()) return;
-      // no celular fora da vista de perto, aguarda o pointerup sem arrasto para não acionar ao girar a câmera
-      if (e.pointerType === 'touch' && !free) {
-        touchTap = { id: e.pointerId, x: px, y: py, t: performance.now(), moved: false };
-        return;
-      }
       const had = held;
       press(target(nd[0], nd[1]), nd[0], nd[1]);
       if (cfg.leaveOnPick && focusOn && held && held !== had) leaveFocus();
     });
     on(doc, 'mousemove', function (e) { if (open && hold && hold.t >= HOLD_MIN && GEST[hold.hk.k] && GEST[hold.hk.k].move) GEST[hold.hk.k].move(e.movementX || 0, e.movementY || 0); });
-    let ptrPrevX = null, ptrPrevY = null;
     on(cv, 'pointermove', function (e) {
       if (!open || (fps.state.locked && fps.state.cursor)) return;
       const r = cv.getBoundingClientRect(); curX = e.clientX - r.left; curY = e.clientY - r.top;
-      if (e.pointerType !== 'mouse' && hold && hold.t >= HOLD_MIN && GEST[hold.hk.k] && GEST[hold.hk.k].move) {
-        const dx = ptrPrevX == null ? 0 : (curX - ptrPrevX), dy = ptrPrevY == null ? 0 : (curY - ptrPrevY);
-        GEST[hold.hk.k].move(dx, dy);
-      }
-      ptrPrevX = curX; ptrPrevY = curY;
-      if (touchTap && e.pointerId === touchTap.id && Math.hypot(curX - touchTap.x, curY - touchTap.y) > 10) touchTap.moved = true;
     });
-    function onTouchEnd(e) {
-      if (touchTap && (!e || e.pointerId === touchTap.id)) {
-        const tap = touchTap; touchTap = null;
-        if (e && e.type !== 'pointercancel' && !tap.moved && performance.now() - tap.t < 380 && !tap.seg) toca(tap.x, tap.y);
-      }
-      ptrPrevX = ptrPrevY = null; hud.arrasta(0, false); hud.soltaBarra();
-      if (!hud.agindo()) release();   // tirar o outro dedo (câmera, joystick) não larga o que o botão está segurando
-    }
-    on(doc, 'pointerup', onTouchEnd);
-    // no celular, o navegador só libera o som num gesto completo: acorda também ao soltar o dedo
-    on(cv, 'pointerup', function () { if (open && SND) SND.wake(); });
-    on(doc, 'pointercancel', onTouchEnd);
+    function soltou() { hud.arrasta(0, false); hud.soltaBarra(); release(); }
+    on(doc, 'pointerup', soltou); on(doc, 'pointercancel', soltou);
     on(cv, 'wheel', function (e) { if (!open) return; e.preventDefault(); if (hud.passoLeitura(e.deltaY > 0 ? 1 : -1)) return; if (hud.isCadOpen()) hud.scrollCad(e.deltaY); else if (held && !blocked()) ghost.rotate(e.deltaY > 0 ? 0.28 : -0.28); }, { passive: false });
     const KEYS = {
       v: pulaEspera, g: toggleArrow, r: function () { clock.win(true); }, x: swapHeld,
@@ -610,36 +548,7 @@
       if (own) ghost.hide(); else updateGhost(tg, lb);
       // o rótulo espera um instante no mesmo alvo, para não piscar
       const ok = retFilter.push(lb.text, dt);
-      const mob = hud.isMobile();
-      const hideMobPrompt = mob && (!tg && (/^Soltar/i.test(lb.text || '') || /^Beber/i.test(lb.text || '')));
-      hud.setReticle(ok || lb.text ? lb.kind : '', ok && !hideMobPrompt ? lb.text : '');
-      if (mob) {
-        const txt = lb.text || '';
-        const canDrink = !!(held && isCup(held) && coffee && coffee.canDrink(held) && tg !== 'garrafa' && tg !== 'pires');
-        const hk = held && !isCup(held) && rules.heldHoldKind ? rules.heldHoldKind(held, tg) : null;
-        const canDrop = !!(held && !held.noDrop && dropPointCached(held, 0, 0));
-        let act = 'Usar';
-        // o verbo do botão vem da regra quando ela diz (lb.act ou hk.act); sem isso, sai do texto do rótulo
-        if (canDrink) act = 'Beber';
-        else if (lb.act) act = lb.act;
-        else if (hk && hk.act) act = hk.act;
-        else if (hk && hk.label) {
-          const m = hk.label.match(/^(agitar|peneirar|esfregar|apertar|mexer|destorroar)/i);
-          act = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : 'Segurar';
-        } else if (/^Segure/i.test(txt)) {
-          const m = txt.match(/para\s+(agitar|peneirar|esfregar|apertar|mexer|destorroar|lavar|pingar|despejar|beber)/i);
-          act = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : 'Segurar';
-        } else if (/^Pegar/i.test(txt)) act = 'Pegar';
-        else if (/^Soltar/i.test(txt)) act = 'Soltar';
-        else if (/^Abrir/i.test(txt)) act = 'Abrir';
-        else if (/^Fechar/i.test(txt)) act = 'Fechar';
-        else if (/^Apoiar|^Guardar/i.test(txt)) act = 'Guardar';
-        else if (/^Servir|^Desenroscar/i.test(txt)) act = 'Servir';
-        else if (txt) act = 'Usar';
-        else if (held && !held.noDrop) act = 'Soltar';
-        const alt = (canDrink || (hk && hk.label)) && canDrop && !tg ? 'Soltar' : '';
-        hud.setMobState({ act: act, kind: lb.kind, alt: alt, hasHeld: !!held, canSwap: stack.length > 0 });
-      }
+      hud.setReticle(ok || lb.text ? lb.kind : '', ok ? lb.text : '');
     }
     // nenhuma seta no campo de visão: um círculo na borda mostra para onde virar, rumo à mais próxima
     function updateEdge() {
@@ -670,7 +579,6 @@
       if (quiet || blocked()) return; paradoT += dt; if (paradoT < PARADO) return; paradoT = 0; hud.chama(dica); if (SND) SND.beep();
     }
     function onFrame(dt) {
-      if (hud.isMobile()) { seguraToque(); hud.setSessao(drop && drop.active() ? (drop.comoToca ? drop.comoToca() : 'dedo') : null); }
       an.step(dt);
       if (coffee) coffee.step(dt, sc.cam, held);
       const posing = hold && hold.t >= HOLD_MIN && hold.inHand && GEST[hold.hk.k] && GEST[hold.hk.k].pose;
@@ -735,7 +643,7 @@
     }
     const lc = AR.createLifecycle({
       stage: stage, renderer: renderer, sc: sc, io: io, fps: fps, hud: hud, an: an, SND: SND, enterText: cfg.enterText,
-      onReset: function () { open = true; reset(); }, onTouchPosts: touchPosts, onLeaveFocus: leaveFocus,
+      onReset: function () { open = true; reset(); }, onLeaveFocus: leaveFocus,
       onSelfUnlock: function (v) { selfUnlock = v; }, onBeforeExit: function () { closing(false); }, onBeforeDestroy: function () { closing(true); },
       steps: rules.boardSteps || rules.steps, onFrame: onFrame
     });

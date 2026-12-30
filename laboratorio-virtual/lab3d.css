@@ -5,6 +5,18 @@
 .stage.lab3d canvas.pt{cursor:pointer}
 .lab3d .msg{position:absolute;inset:0;display:grid;place-items:center;color:#dfe8ee;font-size:18px;text-align:center;padding:16px}
 .lab3d .msg[hidden]{display:none}
+/* aviso em celular e tablet: o laboratório é para computador e notebook (engine/aparelho.js) */
+.stage.lab3d.so-pc{aspect-ratio:auto;height:auto;min-height:100%;display:grid;place-items:center;overflow:visible;background:#14213d}
+.lab3d .pc{display:grid;justify-items:center;gap:12px;max-width:440px;padding:32px 20px;box-sizing:border-box;color:#f1f4fb;text-align:center}
+.lab3d .pc svg{color:#ffc83d}
+.lab3d .pc h2{margin:4px 0 0;font-size:24px;font-weight:700;line-height:1.2;text-wrap:balance}
+.lab3d .pc p{margin:0;font-size:16px;line-height:1.45;color:rgba(241,244,251,.86)}
+.lab3d .pc .end{padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.1);color:#ffffff;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.lab3d .pc .bts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+.lab3d .pc button{min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#f1f4fb;font:600 16px 'Outfit','Segoe UI',sans-serif;cursor:pointer}
+.lab3d .pc button.pri{background:#ffc83d;color:#14213d}
+.lab3d .pc button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
+.lab3d .pc .ok:empty{display:none}
 .lab3d .tt{position:absolute;left:16px;top:16px;max-width:calc(100% - 260px);padding:8px 16px 9px;border-radius:14px;background:rgba(20,33,61,.82);backdrop-filter:blur(4px);pointer-events:none;color:#f1f4fb}
 .lab3d .tt small{display:block;font-size:14px;font-weight:500;opacity:.9}
 .lab3d .tt b{display:block;font-size:max(18px,calc(26px*var(--s)));font-weight:600;line-height:1.15}

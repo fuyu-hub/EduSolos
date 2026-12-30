@@ -1,5 +1,5 @@
 // Motor do EduSolos: modo de gráficos, escolhido no menu (Automático, Leve, Médio ou Alto).
-// O mesmo modo vale para a vista geral do laboratório e para os ensaios, no computador e no celular.
+// O mesmo modo vale para a vista geral do laboratório e para os ensaios.
 // Cada nível diz a resolução (pontos por pixel da tela), se há sombras, se elas são suaves, o tamanho
 // dos mapas de sombra e o limite de quadros por segundo. No Automático, o laboratório mede os primeiros
 // segundos de cada ensaio: desce um nível na hora se o aparelho não acompanha, e, se sobra, sobe um na abertura do
@@ -9,17 +9,13 @@
   const KEY = 'edusolos_graficos', KEY_AUTO = 'edusolos_graficos_auto';
   const MODOS = ['auto', 'leve', 'medio', 'alto'], ORDEM = ['leve', 'medio', 'alto'];
   const NOMES = { auto: 'Automático', leve: 'Leve', medio: 'Médio', alto: 'Alto' };
-  function mm(q) { try { return !!(root.matchMedia && root.matchMedia(q).matches); } catch (e) { return false; } }
-  // celular e tablet: o ponteiro principal é o dedo. Notebook com tela de toque continua sendo computador
-  function toque() { return mm('(pointer: coarse)'); }
   function ler(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
   function grava(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) { /* sem localStorage */ } }
 
   let modo = ler(KEY); if (MODOS.indexOf(modo) < 0) modo = 'auto';
-  // ponto de partida do Automático: o que o aparelho aguentou da última vez, ou Médio. No celular ele para no Médio, por causa da bateria e do calor
+  // ponto de partida do Automático: o que o aparelho aguentou da última vez, ou Médio
   const KEY_RUIM = 'edusolos_graficos_ruim', DIAS = 3 * 864e5;
   let autoNivel = ler(KEY_AUTO); if (ORDEM.indexOf(autoNivel) < 0) autoNivel = 'medio';
-  function teto() { return toque() ? 1 : 2; }
   // o nível em que o aparelho engasgou: { i, t }
   function ruim() { const q = String(ler(KEY_RUIM) || '').split(':'), i = parseInt(q[0], 10), t = parseFloat(q[1]); return i >= 0 && Date.now() - t < DIAS ? i : 9; }
 
@@ -32,12 +28,12 @@
   function nivel() { return modo === 'auto' ? autoNivel : modo; }
   function perfil(n) {
     n = n || nivel();
-    const d = root.devicePixelRatio || 1, t = toque();
+    const d = root.devicePixelRatio || 1;
     if (n === 'leve') return { nivel: 'leve', pr: 1, sombras: false, suave: false, mapa: 512, fps: 30 };
-    // médio: no computador é o padrão de antes (sombras suaves de 1024); no celular, sombras simples de 512 e 30 quadros
-    if (n === 'medio') return { nivel: 'medio', pr: Math.min(d, 1.25), sombras: true, suave: !t, mapa: t ? 512 : 1024, fps: t ? 30 : 0 };
-    // alto: no computador desenha com mais pontos do que a tela tem (bordas lisas); no celular, até 1,5x e 60 quadros
-    return { nivel: 'alto', pr: t ? Math.min(d, 1.5) : Math.min(2, Math.max(1.5, d)), sombras: true, suave: true, mapa: 1024, fps: t ? 60 : 0 };
+    // médio: o padrão, com sombras suaves de 1024
+    if (n === 'medio') return { nivel: 'medio', pr: Math.min(d, 1.25), sombras: true, suave: true, mapa: 1024, fps: 0 };
+    // alto: desenha com mais pontos do que a tela tem (bordas lisas)
+    return { nivel: 'alto', pr: Math.min(2, Math.max(1.5, d)), sombras: true, suave: true, mapa: 1024, fps: 0 };
   }
   function setModo(v) {
     if (v == null) return modo;
@@ -85,7 +81,7 @@
   // Perto da meta, o próximo ensaio abre um nível acima. comeca() vem antes de aplica()
   let amostra = null, quedas = 0, sobra = false;
   function comeca() {
-    if (modo === 'auto' && sobra) { const i = ORDEM.indexOf(autoNivel) + 1; if (i <= teto() && i < ruim()) { autoNivel = ORDEM[i]; grava(KEY_AUTO, autoNivel); } }
+    if (modo === 'auto' && sobra) { const i = ORDEM.indexOf(autoNivel) + 1; if (i < ORDEM.length && i < ruim()) { autoNivel = ORDEM[i]; grava(KEY_AUTO, autoNivel); } }
     sobra = false; amostra = { espera: 2, t: 0, n: 0 }; quedas = 0;
   }
   function quadro(seg) {
@@ -106,7 +102,7 @@
   }
 
   root.EduSolosGraficos = {
-    MODOS: MODOS, NOMES: NOMES, toque: toque, modo: setModo, nivel: nivel, perfil: perfil,
+    MODOS: MODOS, NOMES: NOMES, modo: setModo, nivel: nivel, perfil: perfil,
     aplica: aplica, pula: pula, comeca: comeca, quadro: quadro,
     addEventListener: addEventListener, removeEventListener: removeEventListener
   };

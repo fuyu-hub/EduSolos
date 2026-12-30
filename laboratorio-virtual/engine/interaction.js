@@ -27,32 +27,12 @@
         const f = stage.requestFullscreen || stage.webkitRequestFullscreen;
         if (f && !isFull()) {
           const r = f.call(stage);
-          if (r && r.then) r.then(function () { keyLock(true); gira(true); }, function () { gira(true); });
-          else gira(true);
-        } else gira(true);
-      } catch (e) { gira(true); /* sem tela cheia */ }
-    }
-    // celular e tablet: o ensaio fica deitado sozinho. A trava só pega em tela cheia (Android); onde não existe (iPhone e iPad),
-    // o aviso de girar o aparelho cobre a tela em pé
-    // a página do app não desenha embaixo do recorte da tela; o ensaio sim, porque o HUD já respeita as margens. Vale só enquanto ele está aberto
-    let vp0 = null;
-    function recorte(on) {
-      const m = document.querySelector ? document.querySelector('meta[name="viewport"]') : null, c = m && m.getAttribute ? m.getAttribute('content') : null; if (!c) return;
-      if (on) { if (vp0 == null && c.indexOf('viewport-fit') < 0) { vp0 = c; m.setAttribute('content', c + ', viewport-fit=cover'); } }
-      else if (vp0 != null) { m.setAttribute('content', vp0); vp0 = null; }
-    }
-    function gira(on) {
-      if (!(G ? G.toque() : (root.matchMedia && root.matchMedia('(pointer: coarse)').matches))) return;
-      recorte(on);
-      const so = root.screen && root.screen.orientation;
-      if (!so) return;
-      try {
-        if (on && so.lock) { const p = so.lock('landscape'); if (p && p.catch) p.catch(function () {}); }
-        else if (!on && so.unlock) so.unlock();
-      } catch (e) { /* sem trava de orientação */ }
+          if (r && r.then) r.then(function () { keyLock(true); }, function () {});
+        }
+      } catch (e) { /* sem tela cheia */ }
     }
     function leaveFull() {
-      keyLock(false); gira(false);
+      keyLock(false);
       try {
         if (isFull()) { const f = doc.exitFullscreen || doc.webkitExitFullscreen; const r = f && f.call(doc); if (r && r.catch) r.catch(function () {}); }
       } catch (e) { /* ignore */ }

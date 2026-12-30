@@ -523,18 +523,17 @@ Leia antes de desenhar o fluxo e de novo antes de entregar.
 8. Os textos seguem a seção 9, e os valores de exemplo estão marcados.
 9. Anote a mudança no histórico do `DOCUMENTACAO.md`.
 
-## 16. Robustez, desempenho e celular
+## 16. Robustez e desempenho
 
 - **Independência de FPS**: nunca multiplique interpolações por fator fixo por quadro (`v += (alvo - v) * 0.2`); use sempre `1 - Math.exp(-k * dt)` e limite `dt <= 0.1`.
 - **Guardas numéricas**: proteja divisões, raízes, logaritmos e projeções 3D contra `0`, `NaN` e `Infinity`; trate `0` válido com `v != null` (nunca `if (v)`).
 - **Relógios sincronizados**: ao avançar tempo em ações automáticas (ex.: penetração, dispersão), passe sempre por `advance(dh)`; se dois equipamentos rodam em paralelo, calcule `Math.max(0, h0 + dur - S.h)` para não contar o mesmo intervalo duas vezes.
 - **Seta-guia e dica íntegras**: `hintText(held, spot)` nunca deve retornar string vazia e `guideTarget(held, spot)` deve sempre apontar para um `id` existente em `IT`/`ST` (ou `{ em: [x, y, z] }` com números finitos).
 - **Memória WebGL e ouvintes**: qualquer listener em `window`/`document` ou recurso extra fora da cena precisa ser limpo em `destroy()`; materiais/texturas compartilhados devem ter `userData.shared = true` (e clones descartáveis devem limpar `userData`).
-- **Desktop + Celular**: evite mecânicas que exijam arrastar com precisão milimétrica; prefira cliques/toques diretos com prévia visual e respeite o tutorial automático (`Primeiros passos`).
+- **Só computador e notebook**: celular e tablet recebem um aviso (`engine/aparelho.js`), antes de o 3D ser baixado. Não é preciso prever toque.
+- **Precisão**: evite gesto que exija mira milimétrica; prefira clique direto, com prévia.
 - **Multi-solo**: sempre que possível, derive massas, umidades iniciais e faixas aceitas de `SOIL` (`engine/soil.js`) em vez de fixar constantes de um único solo.
-- **Toque**: o toque vale na peça que está embaixo do dedo. Sessão com `aim` segue o dedo na tela; sem `aim`, o HUD mostra o botão Segurar; a que anda sozinha leva `sozinho: true`. Quem decide é `comoToca()`, em `SYS.sessions`.
-- **Textos**: escreva para mouse ("Segure o clique", "Clique"). `mobTxt`, em `engine/hud.js`, troca as palavras no celular.
-- **Testes do ensaio**: `conta` (fórmulas à mão), `jogo` (até o fim só pela dica) e `erros` (fora de ordem), mais a entrada em `testes/estresse.js`, `testes/comum.js` e `testes/rodar.js`. Depois, `CHECKLIST_QA.md` no computador e no celular.
+- **Testes do ensaio**: `conta` (fórmulas à mão), `jogo` (até o fim só pela dica) e `erros` (fora de ordem), mais a entrada em `testes/estresse.js`, `testes/comum.js` e `testes/rodar.js`. Depois, `CHECKLIST_QA.md`.
 
 ## Um aparelho, um modelo
 
