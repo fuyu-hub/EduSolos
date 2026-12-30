@@ -37,7 +37,7 @@
     sc.L.forEach(function (k) {
       const real = S.slots[k], dis = S.cls[k], n = rules.nDone(k);
       rows.push(['Amostra ' + k, dis === real ? rules.NOMES[real] + ' · certo' : 'Você disse ' + rules.NOMES[dis].toLowerCase() + ' · era ' + rules.NOMES[real].toLowerCase()]);
-      if (n < 4) obs.push('A amostra ' + k + ' foi classificada com só ' + n + ' de ' + rules.TESTES.length + ' testes. Faça ao menos quatro antes de decidir.');
+      if (n < 3) obs.push('A amostra ' + k + ' foi classificada com só ' + n + ' de ' + rules.TESTES.length + ' testes. Faça ao menos três antes de decidir.');
     });
     sc.L.forEach(function (k) {
       const real = S.slots[k];

@@ -794,15 +794,46 @@
     const M4 = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3();
     m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false;
     m.raycast = function () {}; m.userData.ns = true;
+    // PRNG determinístico por instância: espalha aleatoriamente por todo o disco mesmo com poucos grãos
+    let seed = Math.round((r * 131 + n * 17 + (y + 10) * 53) * 100) >>> 0;
+    if (!seed) seed = 2463534242;
+    function rnd() {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      pts.push({
+        a: rnd() * Math.PI * 2,
+        u: rnd(),
+        zf: 0.60 + 0.85 * rnd(),
+        sx: 0.78 + 0.62 * rnd(),
+        sy: 0.52 + 0.45 * rnd(),
+        sz: 0.78 + 0.58 * rnd(),
+        rx: rnd() * Math.PI * 2,
+        ry: rnd() * Math.PI * 2,
+        rz: rnd() * Math.PI * 2
+      });
+    }
     g.add(m);
+    let lastC = -1, lastTam = -1;
     return {
       mesh: m,
       set: function (k, tam) {
-        const c = Math.min(n, Math.ceil(n * k));
+        const c = Math.max(0, Math.min(n, Math.ceil(n * (k || 0))));
+        const tm = tam || 0.2;
         m.visible = c > 0; m.count = c;
+        if (c === lastC && Math.abs(tm - lastTam) < 1e-4) return;
+        lastC = c; lastTam = tm;
+        if (!c) return;
         for (let i = 0; i < c; i++) {
-          const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / n), z = tam * (0.7 + 0.6 * ((i * 7) % 10) / 10);
-          M4.compose(p.set(Math.cos(a) * d, y + z * 0.6, Math.sin(a) * d), q.setFromEuler(e.set(i * 1.3, i * 2.1, i * 0.7)), s.set(z * 1.15, z * 0.8, z));
+          const pt = pts[i], z = tm * pt.zf;
+          const maxR = Math.max(0.2, r - z * 1.1);
+          const d = maxR * Math.sqrt(pt.u);
+          const sx = z * pt.sx, sy = z * pt.sy, sz = z * pt.sz;
+          M4.compose(p.set(Math.cos(pt.a) * d, y + sy * 0.55, Math.sin(pt.a) * d), q.setFromEuler(e.set(pt.rx, pt.ry, pt.rz)), s.set(sx, sy, sz));
           m.setMatrixAt(i, M4);
         }
         m.instanceMatrix.needsUpdate = true;

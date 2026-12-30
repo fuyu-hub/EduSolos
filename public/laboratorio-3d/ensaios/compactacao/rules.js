@@ -35,11 +35,14 @@
     function pular() {
       hud.curtain('A equipe faz os outros pontos, e as cápsulas secam…', function () {
         const w0 = S.pts[S.pts.length - 1].w, n0 = S.pts.length; if (S.corpo) { S.solo.md += S.corpo.md; x.tiraCorpo(); } S.dose = false; S.p250 = 0; IT.p250.ref.volume(0);
-        for (let n = n0 + 1; n <= NORMA.pontos; n++) {
+        const maxPts = Math.floor(sc.CAPS.length / NORMA.amostras);
+        let n = n0;
+        while (!basta() && n < maxPts) {
+          n++;
           const w = w0 + NORMA.passo * (n - n0), Mh = Math.round(x.CS.rd(w, 1) * (1 + w) * sc.CIL.V + [2, -3, 3, -2, 1][n % 5]), p = { n: n, Mt: Mh + S.Mm, Mh: Mh, wc: w, w: w, golpes: [NORMA.golpes, NORMA.golpes, NORMA.golpes], caps: [], equipe: true };
           for (let a = 0; a < NORMA.amostras; a++) { const c = x.livre(), wa = w * (a ? 1.004 : 0.997), ms = 42 / (1 + wa); Object.assign(c, { de: n, ms: ms, mw: ms * wa, Mu: Math.round((c.tare + 42) * 100) / 100 }); p.caps.push(c); } S.pts.push(p); S.aguas.push(Math.round(S.solo.md * NORMA.passo));
         }
-        x.prontaNaEstufa(); S.h += 27; S.solo.wc = S.pts[S.pts.length - 1].w; x.mostraSolo(); S.logs.push('pontos ' + (n0 + 1) + ' a ' + NORMA.pontos + ' feitos pela equipe do laboratório.'); cb.onCad();
+        x.prontaNaEstufa(); S.h += 27; S.solo.wc = S.pts[S.pts.length - 1].w; x.mostraSolo(); if (n > n0) S.logs.push((n === n0 + 1 ? 'ponto ' + n + ' feito' : 'pontos ' + (n0 + 1) + ' a ' + n + ' feitos') + ' pela equipe do laboratório.'); cb.onCad();
       });
     }
     function cadAction(a) { if (a !== 'pular') return ''; if (!entrePontos()) return 'Termine o ponto que está fazendo antes.'; pular(); return ''; }

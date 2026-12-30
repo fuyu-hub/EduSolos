@@ -161,19 +161,45 @@
       setas.push(g); return g;
     }
 
-    const bb = new T.Box3();
+    const bb = new T.Box3(), mb = new T.Box3();
     let phase = 0;
-
+    function visChain(o, root) {
+      let c = o;
+      while (c) { if (!c.visible) return false; if (c === root) return true; c = c.parent; }
+      return false;
+    }
+    function visibleBounds(rootObj) {
+      bb.makeEmpty();
+      if (rootObj.traverse) {
+        rootObj.traverse(function (o) {
+          if (!o.isMesh || !o.geometry || (o.userData && o.userData.ns)) return;
+          if (!visChain(o, rootObj)) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          if (!o.geometry.boundingBox || o.geometry.boundingBox.isEmpty()) return;
+          mb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+          bb.union(mb);
+        });
+      }
+      if (bb.isEmpty()) bb.setFromObject(rootObj);
+      return bb;
+    }
+    function targetKey(tg) {
+      return tg && tg.em ? 'em:' + tg.em[0].toFixed(1) + ',' + tg.em[1].toFixed(1) + ',' + tg.em[2].toFixed(1) : String(tg || '');
+    }
     function resolveTarget(tg) {
-      if (tg && tg.em) return [tg.em[0], tg.em[2] + 17, tg.em[1]];   // um ponto da cena, em vez de uma peça
+      if (tg && tg.em) {
+        const px = tg.em[0], py = tg.em[2] + 17, pz = tg.em[1];
+        return isFinite(px) && isFinite(py) && isFinite(pz) ? [px, py, pz] : null;
+      }
       const t = tg && sc && ((sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]));
       if (!t || !t.g || !t.g.visible) return null;
       t.g.updateMatrixWorld(true);
-      bb.setFromObject(t.g);
+      visibleBounds(t.g);
       if (bb.isEmpty() || bb.min.y < -40) return null;
-      return [(bb.min.x + bb.max.x) / 2, bb.max.y + 15, (bb.min.z + bb.max.z) / 2];
+      const px = (bb.min.x + bb.max.x) / 2, py = bb.max.y + 15, pz = (bb.min.z + bb.max.z) / 2;
+      return isFinite(px) && isFinite(py) && isFinite(pz) ? [px, py, pz] : null;
     }
-    function hide() { setas.forEach(function (g) { g.visible = false; }); }
+    function hide() { setas.forEach(function (g) { g.visible = false; g.userData.alvoKey = ''; }); }
 
     function setOn(v) {
       on = !!v;
@@ -190,13 +216,32 @@
       reset: hide,
       // alvos: lista de peças ou estações, ou null
       update: function (dt, alvos) {
+        const step = Math.min(0.1, Math.max(0, dt || 0.016));
         const l = on && alvos ? alvos : [];
-        phase += (dt || 0.016) * 3.2;
+        phase = (phase + step * 3.2) % (Math.PI * 20);
+        const bob = Math.sin(phase) * 3.2, k = 1 - Math.exp(-14 * step);
         for (let i = 0; i < Math.max(l.length, setas.length); i++) {
-          const g = setas[i] || nova(), p = i < l.length ? resolveTarget(l[i]) : null;
-          g.visible = !!p; if (!p) continue;
-          g.position.set(p[0], p[1] + Math.sin(phase) * 3.2, p[2]); g.rotation.y = phase * 0.7;
+          const g = setas[i] || nova(), tg = i < l.length ? l[i] : null, p = tg ? resolveTarget(tg) : null;
+          g.visible = !!p;
+          if (!p) { g.userData.alvoKey = ''; continue; }
+          const key = targetKey(tg), ty = p[1] + bob;
+          if (g.userData.alvoKey !== key) {
+            g.userData.alvoKey = key;
+            g.position.set(p[0], ty, p[2]);
+          } else {
+            g.position.x += (p[0] - g.position.x) * k;
+            g.position.y += (ty - g.position.y) * k;
+            g.position.z += (p[2] - g.position.z) * k;
+          }
+          g.rotation.y = phase * 0.7;
         }
+      },
+      destroy: function () {
+        setas.forEach(function (g) { if (g.parent) g.parent.remove(g); });
+        setas.length = 0;
+        cone.dispose();
+        haste.dispose();
+        mat.dispose();
       }
     };
   }
@@ -218,31 +263,72 @@
     m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.ns = true; m.raycast = function () {}; m.renderOrder = 1; sc.scene.add(m);
     const nada = new T.Matrix4().makeScale(0, 0, 0), frente = new T.Vector3();
     return { mesh: m, n: L.length, tick: function (mao) {
-      L.forEach(function (s, i) {
-        const g = s.o.g; let h = 9; if (g.visible && mao.indexOf(s.o) < 0 && !s.o.com && !s.o.inC) { g.getWorldPosition(v); h = v.y + s.y - Z; }
-        if (h < -0.6 || h > 3) { m.setMatrixAt(i, nada); return; }
+      let dirty = false;
+      for (let i = 0; i < L.length; i++) {
+        const s = L[i], g = s.o.g; let h = 9;
+        if (g.visible && mao.indexOf(s.o) < 0 && !s.o.com && !s.o.inC) { g.getWorldPosition(v); h = v.y + s.y - Z; }
+        if (h < -0.6 || h > 3) {
+          if (s._vis !== false) { m.setMatrixAt(i, nada); s._vis = false; dirty = true; }
+          continue;
+        }
         // só o giro em torno da vertical; a sombra encolhe conforme a peça sobe
-        frente.set(1, 0, 0).applyQuaternion(g.getWorldQuaternion(q)); const a = Math.atan2(-frente.z, frente.x), c = Math.cos(a), n = Math.sin(a), k = 1 - Math.max(0, h) / 3;
+        frente.set(1, 0, 0).applyQuaternion(g.getWorldQuaternion(q));
+        const a = Math.atan2(-frente.z, frente.x);
+        if (s._vis === true && Math.abs(s._x - v.x) < 0.01 && Math.abs(s._y - v.y) < 0.01 && Math.abs(s._z - v.z) < 0.01 && Math.abs(s._a - a) < 0.005) continue;
+        s._vis = true; s._x = v.x; s._y = v.y; s._z = v.z; s._a = a; dirty = true;
+        const c = Math.cos(a), n = Math.sin(a), k = 1 - Math.max(0, h) / 3;
         e.set(v.x + s.dx * c + s.dz * n, Z + 0.05, v.z - s.dx * n + s.dz * c); q.setFromAxisAngle(UP, a); M.compose(e, q, v.set(s.w * k, 1, s.d * k)); m.setMatrixAt(i, M);
-      });
-      m.instanceMatrix.needsUpdate = true;
+      }
+      if (dirty) m.instanceMatrix.needsUpdate = true;
     } };
   }
 
-  // Primeiros passos: na primeira vez, a dica ensina a olhar, andar, pegar e devolver, e só então mostra o ensaio
+  // Primeiros passos (tutorial de primeiro acesso): adapta texto para desktop/toque, permite pular e salva no localStorage
   function createFirstSteps(o) {
-    const KEY = 'edusolos_primeiros', P = ['Mova o mouse para olhar em volta.', 'Ande com W, A, S e D.', 'Mire numa peça da bancada e clique para pegar.', 'Clique na bancada para soltar, ou aperte Q para devolver ao lugar.'];
-    let i = P.length, giro = 0, passo = 0, ant = null;
+    const KEY = 'edusolos_primeiros';
+    const P_DESK = [
+      'Mova o mouse para olhar em volta.',
+      'Ande com W, A, S e D.',
+      'Mire numa peça da bancada e clique para pegar.',
+      'Clique na bancada para soltar, ou aperte Q para devolver ao lugar.'
+    ];
+    const P_TOUCH = [
+      'Arraste o dedo na tela para olhar em volta.',
+      'Use o joystick, à esquerda, para andar. Encostado na borda, ele corre.',
+      'Toque numa peça da bancada para pegar. O botão da direita pega a que está na mira.',
+      'Toque na bancada para pousar, ou no nome da peça, em cima do botão, para devolver ao lugar.'
+    ];
+    function isTouch() {
+      try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+    }
+    function passos() { return isTouch() ? P_TOUCH : P_DESK; }
+    let i = P_DESK.length, giro = 0, passo = 0, ant = null;
     function visto() { try { return typeof localStorage === 'undefined' || localStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
     function guarda() { try { localStorage.setItem(KEY, '1'); } catch (e) { /* sem localStorage */ } }
     function comeca() { i = 0; giro = passo = 0; ant = null; }
     return {
-      start: function (denovo) { if (denovo || !visto()) comeca(); }, active: function () { return i < P.length; },
+      start: function (denovo) { if (denovo || !visto()) comeca(); },
+      active: function () { return i < P_DESK.length; },
+      sync: function () { ant = null; },
+      skip: function () {
+        if (i >= P_DESK.length) return;
+        i = P_DESK.length; ant = null; guarda();
+        if (o.done) o.done(true);
+      },
       // devolve o texto do passo, ou null quando acabou
       text: function () {
+        const P = passos();
         if (i >= P.length) return null;
-        const s = o.fps.state, h = o.held(); if (ant) { giro += Math.abs(s.yaw - ant[0]) + Math.abs(s.pitch - ant[1]); passo += Math.min(40, Math.hypot(s.x - ant[2], s.y - ant[3])); } ant = [s.yaw, s.pitch, s.x, s.y];
-        if ((i === 0 && giro > 1.1) || (i === 1 && passo > 70) || (i === 2 && h) || (i === 3 && !h)) { i++; if (i === 1) passo = 0; if (i >= P.length) { guarda(); o.done(); return null; } }
+        const s = o.fps.state, h = o.held();
+        if (ant) {
+          giro += Math.min(0.8, Math.abs(s.yaw - ant[0]) + Math.abs(s.pitch - ant[1]));
+          passo += Math.min(40, Math.hypot(s.x - ant[2], s.y - ant[3]));
+        }
+        ant = [s.yaw, s.pitch, s.x, s.y];
+        if ((i === 0 && giro > 1.1) || (i === 1 && passo > 70) || (i === 2 && h) || (i === 3 && !h)) {
+          i++; if (i === 1) passo = 0;
+          if (i >= P.length) { guarda(); if (o.done) o.done(false); return null; }
+        }
         return 'Primeiros passos, ' + (i + 1) + ' de ' + P.length + ': ' + P[i];
       }
     };
@@ -359,11 +445,17 @@
 
     let open = false, gone = false, raf = 0, lastT = 0, back = null, stepN = 0, boardT = 0;
 
+    const G = root.EduSolosGraficos || null;
     function frame(now) {
       raf = 0;
       if (!open) return;
-      const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
+      // limite de quadros do modo de gráficos (30 no celular em Leve e Médio): o quadro pulado não anda nem desenha,
+      // e o próximo recebe o tempo inteiro, então as animações levam o mesmo tempo
+      if (G && G.pula(now, lastT)) { raf = reqFrame(frame); return; }
+      const bruto = lastT ? (now - lastT) / 1000 : 0;
+      const dt = lastT ? Math.min(0.05, bruto) : 1 / 60;
       lastT = now;
+      if (G && bruto) G.quadro(bruto);   // Automático: mede os quadros de verdade e desce o nível se o aparelho não acompanha
       if (!hud.isCovered()) fps.update(dt);   // tela coberta: ninguém anda
       if (sc.LR && sc.LR.update) sc.LR.update(dt, fps.state.x, fps.state.y);
       if (SND && fps.state.bobAmt > 0.35) {
@@ -393,6 +485,8 @@
 
     function resume() {
       if (!open) return;
+      // no celular e no tablet não há mouse para prender: arrastar o dedo já olha em volta
+      if (hud.isMobile && hud.isMobile()) return;
       if (!fps.state.locked) {
         fps.requestLock();
         if (!fps.state.locked) hud.toast('Clique na tela para voltar a olhar em volta.', 'info');

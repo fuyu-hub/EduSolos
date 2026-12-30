@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EduSolos: Ensaiar com o laboratório 3D</title>
 <meta name="claude:search" content="Tela Ensaiar do EduSolos com o laboratório de ensaios em 3D no lugar da bancada desenhada: uma faixa curta que explica como usar e o laboratório ocupando o resto da tela, cabendo numa tela de notebook sem rolar. Ao fazer um ensaio, o laboratório cobre a tela toda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +41,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #14213d;outline-offset:3p
 .lab .stage.lab3d{border-radius:28px}
 @media (max-width:700px){.faixa h1{white-space:normal}.tela{height:auto;min-height:100vh}.lab{flex:none;height:72vh;min-height:420px}.passos{grid-template-columns:1fr}}
 @media (max-height:700px){.faixa .sub,.passos span{display:none}}
+/* celular deitado: a faixa vira uma linha e o laboratório ocupa o resto da tela, sem rolar */
+@media (max-height:500px) and (orientation:landscape){.tela{min-height:0}.cab{padding-top:4px;padding-bottom:4px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.marca{font-size:22px}.corpo{gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.faixa{padding:6px 18px;border-radius:16px}.faixa h1{font-size:18px;white-space:normal}.passos{display:none}.lab{min-height:0}.lab .stage.lab3d{border-radius:18px}}
 </style>
 </head>
 <body>
@@ -61,6 +63,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #14213d;outline-offset:3p
 <script src="three.min.js"></script>
 <script src="world.js"></script>
 <!-- motor dos ensaios: o que todos usam -->
+<!-- modo de gráficos (Menu → Gráficos): resolução, sombras e quadros por segundo -->
+<script src="engine/graficos.js"></script>
 <script src="engine/soil.js"></script>
 <script src="engine/mats.js"></script>
 <script src="engine/models.js"></script>

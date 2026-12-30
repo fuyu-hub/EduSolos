@@ -6,7 +6,7 @@
   'use strict';
 
   function buildPicScene(opt) {
-    const SOIL = Array.isArray(opt.soils) ? opt.soils[0] : opt.soils;
+    const SOIL = opt.soil || (Array.isArray(opt.soils) ? opt.soils[0] : opt.soils);
     const L0 = root.EduSolosSystems.labScene(opt, { active: ['pic'], BL: 450, target: [210, 60, 60], shadow: { left: -280, right: 280, top: 220, bottom: -220, near: 100, far: 2600 }, pillars: [0, 150, 300, 440] });
     const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
     const IT = L0.IT, ST = L0.ST, item = L0.item, station = L0.station, grp = L0.grp, posOf = L0.posOf, setPos = L0.setPos;

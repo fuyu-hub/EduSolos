@@ -72,7 +72,7 @@
   }
   function geoLuva(T) {
     if (_luvaGeo) return _luvaGeo;
-    const f = campoLuva(), m = malhaDoCampo(f, [-4.6, -8.6, -5.6], [8.4, 3.9, 15.2], 0.3), n = m.pos.length / 3, nor = new Float32Array(n * 3), cor = new Float32Array(n * 3), uv = new Float32Array(n * 2), e = 0.17;
+    const f = campoLuva(), m = malhaDoCampo(f, [-4.6, -8.6, -5.6], [8.4, 3.9, 15.2], 0.38), n = m.pos.length / 3, nor = new Float32Array(n * 3), cor = new Float32Array(n * 3), uv = new Float32Array(n * 2), e = 0.17;
     for (let i = 0; i < n; i++) {
       const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], c = f(x, y, z), gx = f(x + e, y, z).d - f(x - e, y, z).d, gy = f(x, y + e, z).d - f(x, y - e, z).d, gz = f(x, y, z + e).d - f(x, y, z - e).d, l = Math.hypot(gx, gy, gz) || 1;
       nor[i * 3] = gx / l; nor[i * 3 + 1] = gy / l; nor[i * 3 + 2] = gz / l; uv[i * 2] = (Math.abs(gx) > Math.abs(gy) ? y : x) * 0.55; uv[i * 2 + 1] = z * 0.55;
@@ -85,7 +85,7 @@
   // manga do jaleco: sai de dentro do cano e segue até sair da tela, com dobras no tecido
   function geoManga(T) {
     if (_mangaGeo) return _mangaGeo;
-    const NA = 40, NS = 44, pos = [], tri = [], A = [3.85, -2.95, 12.6], B = [7.6, -11.5, 34]; const u = new T.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), v = new T.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize(), w = new T.Vector3().crossVectors(u, v);
+    const NA = 24, NS = 24, pos = [], tri = [], A = [3.85, -2.95, 12.6], B = [7.6, -11.5, 34]; const u = new T.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), v = new T.Vector3(1, 0, 0).addScaledVector(u, -u.x).normalize(), w = new T.Vector3().crossVectors(u, v);
     for (let i = 0; i <= NS; i++) { const t = i / NS; for (let j = 0; j <= NA; j++) { const a = j / NA * Math.PI * 2, r = 2.05 + 2.6 * Math.pow(t, 0.8) + Math.min(1, t * 8) * 0.16 * Math.sin(t * 34 + 1.6 * Math.sin(a + t * 5)) * (0.4 + 0.6 * Math.sin(a * 0.5) * Math.sin(a * 0.5)) + 0.08 * Math.sin(a * 3 + t * 9); pos.push(A[0] + (B[0] - A[0]) * t + (v.x * Math.cos(a) + w.x * Math.sin(a)) * r, A[1] + (B[1] - A[1]) * t + (v.y * Math.cos(a) + w.y * Math.sin(a)) * r, A[2] + (B[2] - A[2]) * t + (v.z * Math.cos(a) + w.z * Math.sin(a)) * r); } }
     for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; tri.push(a, a + 1, b, a + 1, b + 1, b); }
     const g = _mangaGeo = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(tri); g.computeVertexNormals(); g.name = 'manga'; return g;

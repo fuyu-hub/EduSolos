@@ -28,8 +28,8 @@
 
   function rules(o) {
     const an = o.an, sc = o.sc, S = o.S, E = sc.estufa, est = E.est;
-    let mostra = 0, pisca = 0;
-    function visor(t) { sc.redraw(E.estTex, t); }
+    let mostra = 0, pisca = 0, lastVisor = null;
+    function visor(t) { if (t === lastVisor) return; lastVisor = t; sc.redraw(E.estTex, t); }
     function naFaixa() { return S.estSP >= 105 && S.estSP <= 110; }
     function avisa() { if (!naFaixa()) o.toast('Estufa a ' + Math.round(S.estSP) + ' °C — ajuste para 105–110 °C (+ / −).'); }
     // o visor mostra a temperatura escolhida, piscando, e depois volta à de dentro
@@ -48,7 +48,7 @@
     function seca(c, w, dh) {
       const Tm = S.estT = S.estSP;
       c.estH += dh;
-      if (Tm >= 103 && Tm <= 112) c.estOk += dh; else if (Tm < 100) c.estLow += dh; else if (Tm > 115) c.estHigh += dh;
+      if (Tm >= 103 && Tm <= 112) c.estOk += dh; else if (Tm < 103) c.estLow += dh; else c.estHigh += dh;
       const tt = Tm >= 100 ? 2.5 : 2.5 * 80 / Math.max(5, Tm - 25), wr = Tm >= 100 ? 0 : 0.02 * (105 - Tm) / 80;   // mais fria, seca devagar e guarda água
       return Math.max(0, wr + (w - wr) * Math.exp(-dh / tt));
     }

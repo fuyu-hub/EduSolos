@@ -50,6 +50,7 @@ const ARQUIVOS = [
   'engine/synth.js',
   'engine/musica.js',
   'engine/sound.js',
+  'engine/graficos.js',
   'engine/hud.js',
   'engine/coffee.js',
   'engine/assay-runner.js',

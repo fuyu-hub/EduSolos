@@ -152,6 +152,7 @@
       if (h.quente) return { label: 'Ainda está quente', msg: 'Espere uns 30 min fora da estufa.' };
       if (S.descarta) return { label: 'Descarte o solo da cuba antes', msg: 'A cuba ainda tem solo já pesado. Descarte na bacia da amostra antes.' };
       if (p === 'G' && S.Mg == null) return { label: 'Pese o grosso antes', msg: 'A norma pesa o material lavado e seco antes de peneirar. Use a balança de 5 kg.' };
+      if (p === 'F' && S.Mf == null) return { label: 'Pese o fino antes', msg: 'Pese a bandeja do fino lavado e seco na balança de 5 kg antes de peneirar.' };
       if (temTampa()) return { label: 'Tire a tampa antes' }; if (comSolo()) return { label: 'A pilha já tem solo' };
       const e = erro(p); if (e) return { label: 'A pilha não está certa', msg: e };
       return { label: 'Despejar na peneira de cima', go: passa(h, pilha.topo(), null, function () { S.parte = p; if (!OV.pronta(h)) issue('O solo saiu da estufa antes de ' + OV.MIN + ' h entre 105 °C e 110 °C.'); regrab(h); }) };
@@ -181,8 +182,8 @@
           if (tg === 'agit') return ST.agit.slots[0].it ? { label: 'Agitador ocupado' } : !camadas().length ? { label: 'Monte a pilha antes' } : !temTampa() ? { label: 'Ponha a tampa antes', msg: 'Sem a tampa, o fino vira poeira e se perde.' } : { label: 'Pôr no agitador', fit: [ST.agit.slots[0].p, [0, 0, 0]], go: function () { ST.agit.slots[0].it = fundo; fundo.slot = ['agit', 0]; an.arcGlide(fundo, ST.agit.slots[0].p, [0, 0, 0], 0.55, function () { prende(true); cb.sound('put', 'fundo'); hud.toast('Clique no agitador para ligar.', 'info'); }, 14); } };
           if (pilha.pecas.length) return tg === 'bal' || t === cuba || (t && t.kind === 'saco') ? { label: 'Separe a pilha antes', msg: 'Pouse na bancada e tire as peças de cima.' } : null;
           if (t && t.kind === 'saco' && !S.bp) return !tem(h) ? { label: 'O fundo está vazio' } : tem(t) ? { label: 'A bacia está ocupada' } : t.slot ? { label: 'Tire a bacia da balança antes' } : { label: 'Despejar na bacia', go: passa(h, t, null, function () { S.p2 = true; S.bp = t.id; regrab(h); }) };
-          if (t && t.kind === 'saco') return S.parte !== 'F' || !tem(h) ? { label: tem(h) ? 'Este vai para a cuba' : 'O fundo está vazio' } : t.id === S.bp ? { label: 'Descarte na outra bacia' } : { label: 'Descartar', go: passa(h, t) };
-          if (tg === 'lixo' && S.parte === 'F' && tem(h)) return { label: 'Descartar', go: function () { an.pourTo(h, [ST.lixo.anchor[0], ST.lixo.anchor[1], 56], { lot: SOIL.id, dur: 0.6, mid: function () { poe(h, null); cb.sound('solo'); }, done: function () { regrab(h); } }); } };
+          if (t && t.kind === 'saco') return (S.parte !== 'F' && !(S.parte == null && x.feitas('F') === F.length)) || !tem(h) ? { label: tem(h) ? 'Este vai para a cuba' : 'O fundo está vazio' } : t.id === S.bp ? { label: 'Descarte na outra bacia' } : { label: 'Descartar', go: passa(h, t) };
+          if (tg === 'lixo' && (S.parte === 'F' || (S.parte == null && x.feitas('F') === F.length)) && tem(h)) return { label: 'Descartar', go: function () { an.pourTo(h, [ST.lixo.anchor[0], ST.lixo.anchor[1], 56], { lot: SOIL.id, dur: 0.6, mid: function () { poe(h, null); cb.sound('solo'); }, done: function () { regrab(h); } }); } };
           return tg === 'bal' || t === cuba ? (S.parte === 'G' ? x.retido(h) : { label: S.parte ? 'Já passou na de 0,075 mm' : 'Este vai para a bacia', msg: S.parte ? 'O que passa na de 0,075 mm não se pesa: sai da conta por diferença.' : 'O que passou em 2,0 mm vai para a bacia vazia.' }) : null;
         case 'tampa': return naPilha ? empilha(h) : tg === 'prat' ? guardar(h) : null;
         case 'sieve':
@@ -247,7 +248,7 @@
       lavando = null; fundo2.pen = null; pilha.limpa(); PEN.forEach(function (p) { p.com = null; p.indo = false; }); COM.concat([band]).forEach(function (it) { Object.assign(it, { lot: null, lavada: false, suja0: 0, quente: false, coolH: 0, estH: 0, estOk: 0, estLow: 0, estHigh: 0, slot: null, reserva: null, Mu: null, Md: null }); });
       Object.keys(ST).forEach(function (k) { (ST[k].slots || []).forEach(function (s) { s.it = null; }); }); IT.concha.load = 0; IT.concha.show();
       // amostra úmida de uns 1000 g, com fino e barro grudados no grosso (exemplo: 3 % da massa grossa)
-      const l = LT.cria((NORMA.total + 2.4) / (1 + 0.842 * SOIL.WH), SOIL.curva, sc.AB, SOIL.WH), b = LT.soma(l, 0, LT.G2 + 1) * 0.03, fz = LT.soma(l, LT.G2 + 1, LT.N); l.barro = b; for (let i = LT.G2 + 1; i < LT.N; i++) l.m[i] *= 1 - b / fz;
+      const l = LT.cria((NORMA.total + 2.4) / (1 + 0.842 * SOIL.WH), SOIL.curva, sc.AB, SOIL.WH), b = LT.soma(l, 0, LT.G2 + 1) * 0.03, fz = LT.soma(l, LT.G2 + 1, LT.N); l.barro = fz > 0 ? Math.min(b, fz * 0.9) : 0; if (fz > 0) for (let i = LT.G2 + 1; i < LT.N; i++) l.m[i] *= 1 - l.barro / fz;
       IT.amostra.lot = l; COM.forEach(mostra); CAPS.forEach(function (c) { c.com = band; }); ag.vib.position.x = 0; ag.ledMat.color.set('#ef4444'); ag.setClamped(false); visorAgit(NORMA.agita * 60); forno.reset(); lift(fundo);
       [fundo, fundo2, IT.tampa, cuba, band].forEach(function (it) { sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); }); lugar.tick(); x.resetPes();
     }

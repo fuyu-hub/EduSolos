@@ -32,7 +32,7 @@
       if (r.LP == null) { if (r.lp.length >= 3) hud.toast('Os valores do LP estão a mais de 5 % da média. Faça mais um cilindro.'); return; }
       const N = r.ll.map(function (c) { return c.N; });
       if (Math.max.apply(null, N) < 30 || Math.min.apply(null, N) > 20) issue('Os cinco pontos não cobriram o intervalo de 35 a 15 golpes: a reta saiu menos segura.');
-      if (r.ll.some(function (c) { return c.estLow > 0.25 || c.estHigh > 0.5; })) issue('Parte da secagem na estufa foi fora de 105 °C a 110 °C.');
+      if (r.ll.concat(r.lp).some(function (c) { return c.estLow > 0.25 || c.estHigh > 0.5; })) issue('Parte da secagem na estufa foi fora de 105 °C a 110 °C.');
       S.done = true; S.logs.push('LL = ' + r.LL + ' %, LP = ' + r.LP + ' %, IP = ' + r.IP + ' %.'); cb.onCad(); cb.onDone();
     }
 

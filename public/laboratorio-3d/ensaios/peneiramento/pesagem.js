@@ -70,7 +70,7 @@
     }
     function wCap(c) { return c.Mu != null && c.Md != null && c.Md - c.tare > 0.01 ? (c.Mu - c.Md) / (c.Md - c.tare) : null; }
     function umidade() { const l = CAPS.map(wCap).filter(function (v) { return v != null; }); return l.length === 3 ? (l[0] + l[1] + l[2]) / 3 : null; }
-    function mostraW() { const w = umidade(); if (w != null) nota('umidade higroscópica, w = ' + num(w * 100, 1) + ' %, média das três.'); }
+    function mostraW() { const w = umidade(); if (w != null) { nota('umidade higroscópica, w = ' + num(w * 100, 1) + ' %, média das três.'); x.confere(); } }
 
     // ---- cuba: no prato, zerada com um clique na balança
     // cheia, ela volta com a mesma tara: só dá para zerar com ela vazia, e quem a tirasse do prato ficaria sem saída
@@ -114,9 +114,9 @@
       return function (f) { if (f <= foi) return; const q = LT.tira(l, f >= 1 ? 1 : (f - foi) / (1 - foi)); foi = f; para.lot = para.lot ? LT.junta(para.lot, q) : q; mostra(para); if (!parte) { if (f >= 1) poe(de, null); else mostra(de); } if (para === cuba) bal.show('bal'); };
     }
     function anota(h, v) {
-      if (h === fundo) { S.fundoG = v; S.somaG = G.reduce(function (a, i) { return a + S.ret[i]; }, v); S.logs.push('fundo do peneiramento grosso, ' + num(v, 2) + ' g. Soma, ' + num(S.somaG, 2) + ' g; Mg era ' + num(S.Mg, 1) + ' g.'); hud.toast('A soma, ' + num(S.somaG, 1) + ' g, confere com Mg.', 'ok'); S.parte = null; cb.onCad(); return; }
+      if (h === fundo) { S.fundoG = v; S.somaG = G.reduce(function (a, i) { return a + S.ret[i]; }, v); S.logs.push('fundo do peneiramento grosso, ' + num(v, 2) + ' g. Soma, ' + num(S.somaG, 2) + ' g; Mg era ' + num(S.Mg, 1) + ' g.'); hud.toast('A soma, ' + num(S.somaG, 1) + ' g, confere com Mg.', 'ok'); S.parte = null; cb.onCad(); x.confere(); return; }
       S.ret[h.i] = v; nota('retido em ' + sc.NOME[h.i] + ' mm, ' + num(v, 2) + ' g.');
-      if (S.parte === 'F' && feitas('F') === F.length) x.confere();
+      if (S.parte === 'F' && feitas('F') === F.length) { x.confere(); if (!S.done) { S.parte = null; cb.onCad(); } }
     }
     // o solo já pesado vai para a bacia da amostra (ou para a lixeira)
     function descarta(h, t) { const a = t ? pos(t) : [ST.lixo.anchor[0], ST.lixo.anchor[1], 56]; return { label: 'Descartar o solo pesado', go: function () { an.pourTo(h, a, { lot: SOIL.id, dur: 0.6, mid: function () { const l = h.lot; poe(h, null); if (t) poe(t, t.lot ? LT.junta(t.lot, l) : l); cb.sound('solo'); }, done: function () { S.descarta = false; regrab(h); } }); } }; }

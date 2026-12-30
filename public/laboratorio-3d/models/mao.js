@@ -57,7 +57,7 @@
   // osso 0: palma; 1 a 12: três por dedo; 13 a 15: polegar
   function geometria(T) {
     if (base) return base;
-    const m = root.EduSolosModels.termicos.malha(campo, [-5.4, -3.0, -15.2], [8.0, 2.9, 11.4], 0.2, 0.8), P = m.pos, I = m.tri, n0 = P.length / 3, N = [], C = [], SI = [], SW = [];
+    const m = root.EduSolosModels.termicos.malha(campo, [-5.4, -3.0, -15.2], [8.0, 2.9, 11.4], 0.3, 0.8), P = m.pos, I = m.tri, n0 = P.length / 3, N = [], C = [], SI = [], SW = [];
     const an = new T.BufferGeometry(); an.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); an.setIndex(I); an.computeVertexNormals(); const nv = an.attributes.normal.array;
     function pesos(i, x, y, z, c) {
       const w = [0, 0, 0, 0], b = [0, 0, 0, 0], tp = suave((c.palma - c.pol + 0.55) / 1.1) * suave((5.2 - z) / 2.2);
@@ -101,7 +101,7 @@
   // manga do jaleco: o punho costurado e o tecido com dobras, até sair da tela
   let manga = null;
   function geoManga(T) {
-    if (manga) return manga; const A = 44, B = 96, pos = [], tri = [];
+    if (manga) return manga; const A = 28, B = 48, pos = [], tri = [];
     for (let i = 0; i <= B; i++) { const t = i / B, c = 92 * t, z = 8.2 + c, h = c / 30, barra = c < 2.7, r = 2.55 + (i < 2 ? -0.12 : 0) + (barra ? 0.18 : 0) + 1.75 * Math.pow(Math.min(1.2, h), 0.8); for (let j = 0; j <= A; j++) { const a = j / A * Math.PI * 2, q = r + (barra ? 0 : 0.2 * Math.sin(h * 40 + 1.8 * Math.sin(a + h * 4)) * (0.3 + 0.7 * Math.pow(Math.sin(a * 0.5 + 0.6), 2))); pos.push(Math.cos(a) * q * 1.12, -0.2 - 2.6 * Math.min(4, h * h) + Math.sin(a) * q * 0.92, z); } }
     for (let i = 0; i < B; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; tri.push(a, a + 1, b, a + 1, b + 1, b); }
     // a ponta é fechada: de nenhum ângulo se vê o lado de dentro

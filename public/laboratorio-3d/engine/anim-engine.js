@@ -218,7 +218,7 @@
         }],
         [pourDur, function (k) {
           const p = sm(Math.max(0, Math.min(1, (k - 0.08) / 0.80)));
-          if (soilMesh) soilMesh.scale.y = Math.max(0.02, soilY0 * (1 - p * (isScoop ? 0.45 : 0.96)));
+          if (soilMesh && mid) soilMesh.scale.y = Math.max(0.02, soilY0 * (1 - p * (isScoop ? 0.45 : 0.96)));
           if (o.onProgress) o.onProgress(p);
           if (k > 0.84 && mid) {
             if (soilMesh) soilMesh.scale.y = soilY0;
@@ -228,7 +228,8 @@
           // liquido: { color, radius, opacity } despeja um filete, sem grãos
           if (o.liquido) pourStream(from, a, k, o.liquido); else grainsFlow(from, a, o.lot, k);
           if (streamHost && o.lot && !o.liquido) {
-            pourStream(from, a, k, { color: isBowl ? '#8e5e46' : '#9c6c52', radius: isBowl ? 1.15 : 0.36, opacity: 0.78, arc: 1.4, solo: true });
+            const gm = grM || (grains[0] && grains[0].material), scCol = (gm && gm.color) ? gm.color : (isBowl ? '#8e5e46' : '#9c6c52');
+            pourStream(from, a, k, { color: scCol, radius: isBowl ? 1.15 : 0.36, opacity: 0.78, arc: 1.4, solo: true });
           }
         }]
       ];
@@ -246,6 +247,7 @@
         hideStream();
       }]);
       seq(steps, function () {
+        if (soilMesh) soilMesh.scale.y = soilY0;
         hideStream();
         grains.forEach(function (g) { g.visible = false; });
         if (o.done) o.done();
@@ -289,6 +291,7 @@
           grains.forEach(function (g) { g.visible = false; });
         }]
       ], function () {
+        if (soilMesh && soilMesh.visible) soilMesh.scale.y = 1;
         grains.forEach(function (g) { g.visible = false; });
         h.g.rotation.set(0, yaw, 0);
         if (o.done) o.done();
@@ -428,6 +431,7 @@
       reset: reset,
       destroy: function () {
         reset();
+        if (part && part.destroy) part.destroy();
         if (streamG) {
           if (streamG.parent) streamG.parent.remove(streamG);
           if (streamSegs.length && streamSegs[0].geometry) streamSegs[0].geometry.dispose();

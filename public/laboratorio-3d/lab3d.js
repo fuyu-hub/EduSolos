@@ -103,12 +103,27 @@ function start() {
   const LABOPT = { tex: { soil: soil, grass: grass, dial: dial }, text: text, label: label, mats: MT };
   const S = B(T, LABOPT);
 
-  const renderer = new T.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  let renderer;
+  try {
+    renderer = new T.WebGLRenderer({ antialias: true });
+  } catch (e) {
+    try { renderer = new T.WebGLRenderer({ antialias: false }); } catch (e2) {
+      msg.hidden = false;
+      msg.textContent = 'Não foi possível iniciar o WebGL neste navegador ou dispositivo.';
+      return null;
+    }
+  }
+  // resolução e sombras vêm do modo de gráficos (Menu → Gráficos), o mesmo da vista geral e dos ensaios
+  const G = window.EduSolosGraficos || null;
   // para medir o custo das sombras: abrir a página com ?sombras=0 desliga todas (laboratório e ensaios)
-  try { if (/[?&]sombras=0\b/.test(root.location.search || '')) renderer.shadowMap.enabled = false; } catch (e) { /* sem location */ }
+  try { if (/[?&]sombras=0\b/.test(root.location.search || '')) window.EduSolosSombrasOff = true; } catch (e) { /* sem location */ }
+  if (G) G.aplica(T, renderer, []);
+  else {
+    const maxPR = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, maxPR));
+    renderer.shadowMap.enabled = !window.EduSolosSombrasOff;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+  }
   if (MT) {
     renderer.outputEncoding = T.sRGBEncoding;
     if (T.ACESFilmicToneMapping != null) {
@@ -123,6 +138,7 @@ function start() {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.insertBefore(renderer.domElement, stage.firstChild);
   msg.hidden = true;
+  let gone = false;
   // ensaios jogáveis: os do registro; cada um é criado na primeira entrada e fica guardado até o destroy()
   const REG = window.EduSolosAssays && opt.ensaio !== false ? window.EduSolosAssays : null;
   const SND = window.EduSolosSound ? window.EduSolosSound.get() : null;
@@ -164,13 +180,19 @@ function start() {
     });
     const vol = sndP.querySelector('[data-lab-vol]');
     if (vol) { vol.value = Math.round(SND.volume() * 100); vol.addEventListener('input', function () { SND.enterHome(); SND.volume(vol.value / 100); }); vol.addEventListener('change', function () { SND.ui(); }); }
+    // no celular, o pointerdown do dedo não conta como gesto para o navegador liberar o som: tenta também no pointerup e no click
     stage.addEventListener('pointerdown', onFirstAudio, { once: true });
+    stage.addEventListener('pointerup', onFirstAudio, { once: true });
+    stage.addEventListener('click', onFirstAudio, { once: true });
     stage.addEventListener('pointerdown', onStageSndClose);
   }
   const made = {};
   let ens = null;   // o ensaio aberto (ou o último que abriu)
   const ensCtx = { T: T, B: B, kit: S.kit, bb: S.bb, labOpt: LABOPT, renderer: renderer, stage: stage, reduce: reduce };
-  const preT = REG ? setTimeout(function () { REG.list().forEach(function (d) { REG.preload(d.id); }); }, 1200) : 0;
+  // pré-carrega os ensaios só quando a conexão permite: com economia de dados ou rede lenta, cada um vem quando for aberto
+  const net = root.navigator && root.navigator.connection;
+  const poupa = !!(net && (net.saveData || /(^|-)2g$|^3g$/.test(net.effectiveType || '')));
+  const preT = REG && !poupa ? setTimeout(function () { REG.list().forEach(function (d) { REG.preload(d.id); }); }, 1200) : 0;
 
   // luz: ambiente forte e uma direcional do alto, à esquerda e à frente
   // a mesma luz do ensaio 1: céu quente em cima, chão terroso embaixo e o sol do alto à esquerda
@@ -523,8 +545,29 @@ function start() {
   const bgLab = new T.Color('#8ea0ac'), bgSky = new T.Color('#cfe6f3'), bg = new T.Color();
   // tudo anda pelo relógio, não pelo número de quadros: a mesma animação leva
   // o mesmo tempo num monitor de 60 Hz ou de 144 Hz
-  let lastT = 0, idle = true, extOn = null, paused = false;   // null: o primeiro quadro já aplica a visibilidade do campo
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  let lastT = 0, idle = true, extOn = null, paused = false, ctxLost = false;   // null: o primeiro quadro já aplica a visibilidade do campo
+  function kick() { if (!raf && !ctxLost && !gone) raf = requestAnimationFrame(frame); }
+  function onContextLost(e) {
+    e.preventDefault();
+    ctxLost = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    msg.hidden = false;
+    msg.textContent = 'O contexto gráfico WebGL foi interrompido. Aguarde a restauração ou recarregue a página.';
+  }
+  function onContextRestored() {
+    ctxLost = false;
+    msg.hidden = true;
+    if (MT && MT.disposeLabEnv) MT.disposeLabEnv(renderer);
+    if (MT && MT.labEnv) {
+      const env = MT.labEnv(renderer);
+      if (env) S.scene.environment = env;
+    }
+    idle = true;
+    resize();
+    kick();
+  }
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
   function toward(v, want, dt, tau) {
     if (reduce.matches) return want;
     return v + (want - v) * (1 - Math.exp(-dt / tau));
@@ -657,7 +700,12 @@ function start() {
   }
   function choose(h) {
     if (!h || intro) return;
-    if (st.lv === 'lab') { if (h.k) goTest(h.k); else goZone(h.z); return; }
+    if (st.lv === 'lab') { goZone(h.z); return; }
+    if (st.lv === 'zone') {
+      if (h.z !== st.z) { goZone(h.z); return; }
+      if (h.k && h.k !== st.k) goTest(h.k);
+      return;
+    }
     if (h.k && h.k !== st.k) { goTest(h.k); return; }
     if (h.z !== st.z) goZone(h.z);
   }
@@ -675,8 +723,11 @@ function start() {
   });
   cv.addEventListener('pointerleave', function () { lastMoveEv = null; if (!paused) setOver(null); });
   cv.addEventListener('click', function (e) { if (!paused) choose(pick(e)); });
-  if ($('sh')) $('sh').addEventListener('change', function (e) { setShadows(e.target.checked); });
-  if ($('again')) $('again').addEventListener('click', function () { entrance(); });
+  const shEl = $('sh'), againEl = $('again');
+  const onShChange = function (e) { setShadows(e.target.checked); };
+  const onAgainClick = function () { entrance(); };
+  if (shEl) shEl.addEventListener('change', onShChange);
+  if (againEl) againEl.addEventListener('click', onAgainClick);
   const onReduce = function () { kick(); };
   reduce.addEventListener('change', onReduce);
 
@@ -695,6 +746,9 @@ function start() {
     });
     kick();
   }
+  // modo de gráficos: aplica já na vista geral (mapas de sombra incluídos) e de novo quando o menu de um ensaio ou o Automático mudar
+  function onGraficos() { if (gone || !G) return; G.aplica(T, renderer, [S.scene]); if (!paused) { resize(); kick(); } }
+  if (G) { G.aplica(T, renderer, [S.scene]); G.addEventListener('muda', onGraficos); }
   function onShadowKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
     if ((e.key || '').toLowerCase() === 'o') setShadows(!renderer.shadowMap.enabled);
@@ -719,9 +773,13 @@ function start() {
     });
   }
   function openAssayById(k) {
-    if (!REG || !REG.has(k)) return;
+    if (gone || !REG || !REG.has(k)) return;
     if (REG.ready(k)) { enterTest(k); return; }
-    REG.load(k, function (ok) { if (ok) enterTest(k); });
+    REG.load(k, function (ok) {
+      if (gone) return;
+      if (ok) enterTest(k);
+      else { msg.hidden = false; msg.textContent = 'Não foi possível abrir este ensaio agora.'; setTimeout(function () { if (!gone) msg.hidden = true; }, 3000); }
+    });
   }
   ensCtx.openNext = openAssayById;
   fazer.addEventListener('click', function () {
@@ -740,7 +798,6 @@ function start() {
   entrance();
 
   // controle de fora: trocar a cor do solo, refazer a entrada, sair e liberar tudo
-  let gone = false;
   return {
     setSoil: function (cor) {
       if (gone || !cor) return;
@@ -765,9 +822,16 @@ function start() {
       clearTimeout(preT);
       if (SND && SND.leaveHome) SND.leaveHome();
       document.removeEventListener('keydown', onShadowKey);
+      if (shEl) shEl.removeEventListener('change', onShChange);
+      if (againEl) againEl.removeEventListener('click', onAgainClick);
       stage.removeEventListener('pointerdown', onFirstAudio);
+      stage.removeEventListener('pointerup', onFirstAudio);
+      stage.removeEventListener('click', onFirstAudio);
       stage.removeEventListener('pointerdown', onStageSndClose);
+      if (G) G.removeEventListener('muda', onGraficos);
       stage.removeEventListener('keydown', onStageKey);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       Object.keys(made).forEach(function (k) { const e = made[k]; if (e && e.destroy) try { e.destroy(); } catch (x) { /* o ensaio não tem destroy */ } });
       const TEX_SLOTS = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'];
       S.scene.traverse(function (o) {
@@ -784,6 +848,7 @@ function start() {
       if (soil && soil.dispose) soil.dispose();
       if (grass && grass.dispose) grass.dispose();
       if (dial && dial.dispose) dial.dispose();
+      if (MT && MT.disposeLabEnv) MT.disposeLabEnv(renderer);
       renderer.dispose();
       stage.innerHTML = '';
       stage.classList.remove('ens-on', 'sky');

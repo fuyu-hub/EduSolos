@@ -11,7 +11,7 @@
     const L0 = root.EduSolosSystems.labScene(opt, { active: ['umi'], BL: 330, shadow: { left: -260, right: 260, top: 200, bottom: -200, near: 100, far: 2600 }, pillars: [0, 160, 320] });
     const T = L0.T, K = L0.K, MT = L0.MT, M = L0.M, P = L0.P, Z = L0.Z, BL = L0.BL, LR = L0.LR, scene = L0.scene, cam = L0.cam, root3 = L0.root3;
     const IT = L0.IT, ST = L0.ST, item = L0.item, posOf = L0.posOf, setPos = L0.setPos;
-    const SOIL = opt.soils[0];
+    const SOIL = opt.soil || (Array.isArray(opt.soils) ? opt.soils[0] : opt.soils);
 
     const put = P.put, bx = P.bx, cyl = P.cyl, lathe = P.lathe, label = P.label;
     function grp(p, x, y, z) { return K.pivot(p, x, y, z); }

@@ -269,9 +269,9 @@
         });
         lbGroup.updateMatrixWorld(true);
         // marca a pegada da bancada da esquerda e do repartidor na grade occ (no espaço final de labroom)
-        leftBenchComposed.dynamicRoots.concat(leftBenchComposed.staticRoots).forEach(function (node) {
-          if (node.name === 'esq_bancada') footEns(node);
-          else if (node.name === 'esq_repartidor') footEns(node);
+        ['esq_bancada', 'esq_repartidor'].forEach(function (id) {
+          const entry = leftBenchComposed.items && leftBenchComposed.items[id];
+          if (entry && entry.g) footEns(entry.g);
         });
       } else {
         const zp = lab.zones[o.zone || 'prep'];
@@ -578,7 +578,10 @@
       }
       if (m.dispose) m.dispose();
     }
-    g.traverse(function (q) { if (q.geometry && !dynGeos.has(q.geometry)) q.geometry.dispose(); });
+    g.traverse(function (q) {
+      if (q.geometry && !dynGeos.has(q.geometry)) q.geometry.dispose();
+      if (q.material) [].concat(q.material).forEach(disposeUnusedMat);
+    });
     g.children.slice().forEach(function (c) { g.remove(c); });
     lab.scene.traverse(function (q) {
       if (q.geometry && !(q.geometry.userData && q.geometry.userData.shared)) q.geometry.dispose();
@@ -768,7 +771,7 @@
       sun.target.position.set((YD.x0 + YD.x1) / 2, 0, (YD.y0 + YD.y1) / 2);
       sun.position.copy(sun.target.position).addScaledVector(sd, 2600);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.bias = -0.00035; sun.shadow.normalBias = 1.6; sun.shadow.radius = 2.5;
       Object.assign(sun.shadow.camera, { left: -1300, right: 1300, top: 1300, bottom: -1300, near: 800, far: 4600 });
       sun.shadow.camera.updateProjectionMatrix();

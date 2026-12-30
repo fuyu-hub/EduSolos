@@ -62,9 +62,10 @@ module.exports = function (id) {
   // fim do ensaio: o caderno abre sozinho, e a conclusão só vem quando ele fecha
   t.fim = function () { t.corre(3); base.ok(t.hud.isCadOpen() && !t.resultado && !t.q('.ens-cad-fim').hidden, 'o caderno abre antes da conclusão'); t.tecla('c', 1); };
   t.q = function (s) { return ui.querySelector(s); };
-  t.corre = function (s) {
-    for (let k = 0; k < s; k += 0.016) {
-      agora += 16;
+  t.corre = function (s, stepMs) {
+    const ms = stepMs || 16, st = ms / 1000;
+    for (let k = 0; k < s; k += st) {
+      agora += ms;
       fila.filter(function (q) { return q[0] <= agora; }).forEach(function (q) { fila = fila.filter(function (x) { return x !== q; }); q[1](); });
       const f = quadro; quadro = null; if (f) f(agora);
     }
@@ -83,6 +84,7 @@ module.exports = function (id) {
   t.usa = function (peca, alvo, s) { if (t.naMao() !== peca) t.pega(peca); t.corre(0.2); t.mira(alvo); t.clica(s == null ? 2 : s); };
   t.rotulo = function () { const p = t.q('.fps-prompt'); return p.hidden ? '' : p.textContent; };
   t.dica = function () { return t.q('.ens-hint p').textContent; };
+  t.cv = cv;   // o canvas, para simular toques direto nele
   t.mostrador = function () { return t.q('.ens-dose').hidden ? '' : t.q('.ens-dose b').textContent + ' | ' + t.q('.ens-dose span').textContent; };
   t.noPonto = function () { return ['.ens-dose', '.ens-gauge'].some(function (s) { return !t.q(s).hidden && t.q(s).classList.contains('ok'); }); };
   t.pos = function (nome) { return t.sc.posOf(t.IT[nome]); };

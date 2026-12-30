@@ -127,6 +127,7 @@
       let fm = M.concrete;
       if (M.piso && M.piso.map) {
         fm = M.piso.clone();
+        fm.userData = {};
         fm.map = M.piso.map.clone(); fm.map.userData = {}; fm.map.repeat.set(RW / 240, RD / 240); fm.map.needsUpdate = true;
         if (M.piso.roughnessMap) { fm.roughnessMap = M.piso.roughnessMap.clone(); fm.roughnessMap.userData = {}; fm.roughnessMap.repeat.set(RW / 240, RD / 240); fm.roughnessMap.needsUpdate = true; }
         if (M.piso.bumpMap) { fm.bumpMap = M.piso.bumpMap.clone(); fm.bumpMap.userData = {}; fm.bumpMap.repeat.set(RW / 240, RD / 240); fm.bumpMap.needsUpdate = true; }
