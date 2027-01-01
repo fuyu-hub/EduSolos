@@ -671,7 +671,8 @@
       handleGarrafa: handleGarrafa,
       closeLidIfOpen: closeLidIfOpen,
       step: step,
-      reset: reset
+      reset: reset,
+      destroy: reset
     };
   }
 

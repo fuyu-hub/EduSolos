@@ -532,17 +532,25 @@
       B(g, sx + 35, D / 2 - 4, 2.2, 110, 8, 0.5, lineM, false);
     }
 
+    const wheelGeos = {};
     function addWheel(cg, wx, wz, rad) {
-      const tire = new T.Mesh(new T.CylinderGeometry(rad, rad, 22, 18), tireM);
+      let wg = wheelGeos[rad];
+      if (!wg) {
+        wg = wheelGeos[rad] = [
+          new T.CylinderGeometry(rad, rad, 22, 14),
+          new T.CylinderGeometry(rad * 0.60, rad * 0.60, 23.2, 12),
+          new T.CylinderGeometry(rad * 0.22, rad * 0.22, 24.0, 8)
+        ];
+      }
+      const tire = new T.Mesh(wg[0], tireM);
       tire.rotation.x = Math.PI / 2;
       tire.position.set(wx, rad, wz);
-      tire.castShadow = true;
       cg.add(tire);
-      const rim = new T.Mesh(new T.CylinderGeometry(rad * 0.60, rad * 0.60, 23.2, 14), rimM);
+      const rim = new T.Mesh(wg[1], rimM);
       rim.rotation.x = Math.PI / 2;
       rim.position.set(wx, rad, wz);
       cg.add(rim);
-      const cap = new T.Mesh(new T.CylinderGeometry(rad * 0.22, rad * 0.22, 24.0, 10), trimM);
+      const cap = new T.Mesh(wg[2], trimM);
       cap.rotation.x = Math.PI / 2;
       cap.position.set(wx, rad, wz);
       cg.add(cap);

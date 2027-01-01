@@ -391,10 +391,14 @@
 
     const cap = new T.Mesh(new T.CylinderGeometry(2.42, 2.42, 2.35, 24), PB);
     cap.position.set(0, 14.85 + 1.175, 0); addMesh(g, cap, ctx);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * Math.PI * 2;
-      const rib = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 2.0, 6), PBD);
-      rib.position.set(Math.cos(a) * 2.43, 16.02, Math.sin(a) * 2.43); g.add(rib);
+    const pisRibGeo = new T.CylinderGeometry(0.11, 0.11, 2.0, 6);
+    if (T.InstancedMesh) {
+      const im = new T.InstancedMesh(pisRibGeo, PBD, 16), mx = new T.Matrix4();
+      im.position.y = 16.02;
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; mx.makeTranslation(Math.cos(a) * 2.43, 0, Math.sin(a) * 2.43); im.setMatrixAt(i, mx); }
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; g.add(im);
+    } else {
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const rib = new T.Mesh(pisRibGeo, PBD); rib.position.set(Math.cos(a) * 2.43, 16.02, Math.sin(a) * 2.43); g.add(rib); }
     }
     const neck = new T.Mesh(new T.CylinderGeometry(1.65, 1.65, 0.55, 20), PB);
     neck.position.set(0, 17.2 + 0.275, 0); addMesh(g, neck, ctx);
@@ -474,10 +478,14 @@
     const alRibM = new T.MeshPhongMaterial({ color: col('#b0281c'), shininess: 60 });
     const c1 = new T.Mesh(new T.CylinderGeometry(1.88, 1.88, 0.36, 24), alRibM); c1.position.y = 0.18; addMesh(alCap, c1, ctx);
     const c2 = new T.Mesh(new T.CylinderGeometry(1.78, 1.78, 1.52, 24), alCapM); c2.position.y = 0.38 + 0.76; addMesh(alCap, c2, ctx);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * Math.PI * 2;
-      const r = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 1.38, 6), alRibM);
-      r.position.set(Math.cos(a) * 1.79, 1.12, Math.sin(a) * 1.79); alCap.add(r);
+    const alRibGeo = new T.CylinderGeometry(0.09, 0.09, 1.38, 6);
+    if (T.InstancedMesh) {
+      const im = new T.InstancedMesh(alRibGeo, alRibM, 16), mx = new T.Matrix4();
+      im.position.y = 1.12;
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; mx.makeTranslation(Math.cos(a) * 1.79, 0, Math.sin(a) * 1.79); im.setMatrixAt(i, mx); }
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; alCap.add(im);
+    } else {
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const r = new T.Mesh(alRibGeo, alRibM); r.position.set(Math.cos(a) * 1.79, 1.12, Math.sin(a) * 1.79); alCap.add(r); }
     }
 
     const sockBico = new T.Object3D();
@@ -887,7 +895,8 @@
       for (let j = 0; j < 9; j++) {
         const ang = j * 2.399, rad = 0.55 + (j % 3) * 0.42;
         const sz = 0.18 + (j % 4) * 0.07;
-        const gr = rock(g, Math.cos(ang) * rad, Math.sin(ang) * rad, sz, punM);
+        const gr = rock(g, Math.cos(ang) * rad, Math.sin(ang) * rad, sz, punM, { detail: 0 });
+        gr.castShadow = false;
         gr.position.y = Math.max(0.14, 1.05 - rad * 0.52);
       }
     }

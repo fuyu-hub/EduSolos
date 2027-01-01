@@ -98,7 +98,7 @@
     function rate(r) { if (S.agita > 0) return 0; if (!S.sed) return S.igual ? 4 / 3600 : r; const m = t(); return (m < 6 ? 1 : m < 40 ? 4 : 20) / 3600; }
     function timeSugs() {
       const o = []; if (S.beq.solo && S.beq.mex >= 1 && S.rep < NORMA.repouso) o.push(['Até completar ' + NORMA.repouso + ' h de repouso', NORMA.repouso - S.rep + 0.01]);
-      if (!S.sed && pro.slot && pro.slot[0] === 'banho' && S.pro.vol >= 997 && !igualou()) o.push(['Até a temperatura igualar', 0.32 * Math.log(Math.abs(S.pro.T - NORMA.banho) / 0.25) + 0.01]);
+      if (!S.sed && pro.slot && pro.slot[0] === 'banho' && S.pro.vol >= 997 && !igualou()) o.push(['Até a temperatura igualar', Math.max(0.01, 0.32 * Math.log(Math.max(1e-4, Math.abs(S.pro.T - NORMA.banho) / 0.25)) + 0.01)]);
       if (S.sed) { const i = proxima(), f = i < 0 ? 0 : TL[i] - t() - 1 / 3; if (i > 2 && f > 0.02) o.push(['Até 20 s antes da leitura de ' + hora(TL[i]), f / 60]); } return o;
     }
     // ================================================= resultados

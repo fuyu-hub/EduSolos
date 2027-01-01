@@ -881,11 +881,11 @@
       const T = ctx.T;
       const len = opt.len || 450;
       const depth = opt.depth || 90;
-      const h = 90;
+      const h = opt.h || 90;
       const g = new T.Group();
       g.name = 'bancada_frente';
       if (ctx.P && ctx.P.bench) {
-        ctx.P.bench(g, len, depth, { pillars: opt.pillars || [0, 148, 296, len - 10] });
+        ctx.P.bench(g, len, h, { pillars: opt.pillars || [0, 148, 296, len - 10] });
       }
       const sockDefs = {
         slot_esq:    [64, 35, h],

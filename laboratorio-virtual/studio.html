@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio do EduSolos 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estudio/estudio.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topo"><h1>Estúdio</h1><nav class="abas" id="abas" role="tablist" aria-label="O que ver"></nav><a href="index.html">Laboratório</a></header>
+  <aside class="lado" aria-label="Lista">
+    <div class="filtro"><input id="q" type="search" placeholder="Buscar ( / )" aria-label="Buscar"><button id="bFav" type="button" aria-pressed="false" title="Só os favoritos" aria-label="Só os favoritos">★</button><button id="bGal" type="button" aria-pressed="false" title="Galeria" aria-label="Galeria">▦</button></div>
+    <div class="lista" id="lista"></div>
+  </aside>
+  <main class="palco" id="palco">
+    <canvas id="vp" aria-label="Vista em 3D"></canvas>
+    <div class="nome"><strong id="tNome"></strong><span id="tGrupo"></span></div>
+    <div class="pontos" id="pontos"></div>
+    <div class="som" id="som" hidden><canvas id="onda" width="1800" height="520"></canvas><button id="bOuve" type="button">Ouvir</button></div>
+    <div class="barra" id="barra"></div>
+    <div class="aviso" id="aviso" role="status" hidden></div>
+  </main>
+  <aside class="ficha" id="ficha" aria-label="Ficha e ferramentas"></aside>
+</div>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<!-- modo de gráficos (Menu → Gráficos): resolução, sombras e quadros por segundo -->
+<script src="engine/graficos.js"></script>
+<script src="engine/soil.js"></script>
+<script src="engine/mats.js"></script>
+<script src="engine/models.js"></script>
+<script src="engine/scene-composer.js"></script>
+<script src="scenes/labroom.layout.js"></script>
+<script src="engine/labroom.js"></script>
+<script src="models/catalog.js"></script>
+<script src="models/recipientes.js"></script>
+<script src="models/balancas.js"></script>
+<script src="models/termicos.js"></script>
+<script src="models/mao.js"></script>
+<script src="models/ensaios-prep.js"></script>
+<script src="models/ensaios-car.js"></script>
+<script src="models/limites.js"></script>
+<script src="models/peneiramento.js"></script>
+<script src="models/sedimentacao.js"></script>
+<script src="models/compactacao.js"></script>
+<script src="models/cbr.js"></script>
+<script src="models/world/caracterizacao.js"></script>
+<script src="models/world/mecanica.js"></script>
+<script src="models/world/estacoes.js"></script>
+<script src="models/labroom/sala.js"></script>
+<script src="models/labroom/externo.js"></script>
+<script src="models/labroom/mobiliario.js"></script>
+<script src="models/labroom/casca.js"></script>
+<script src="models/labroom/patio.js"></script>
+<script src="engine/fps-controller.js"></script>
+<script src="engine/poses.js"></script>
+<script src="engine/particulas.js"></script>
+<script src="engine/anim-engine.js"></script>
+<script src="engine/interaction.js"></script>
+<script src="engine/synth.js"></script>
+<script src="engine/musica.js"></script>
+<script src="engine/sound.js"></script>
+<script src="engine/hud.js"></script>
+<script src="engine/coffee.js"></script>
+<script src="engine/assay-runner.js"></script>
+<script src="engine/systems.js"></script>
+<script src="engine/compactar.js"></script>
+<script src="engine/moldagem.js"></script>
+<script src="engine/prensa.js"></script>
+<script src="engine/capsulas.js"></script>
+<script src="engine/mistura.js"></script>
+<script src="engine/oven.js"></script>
+<script src="engine/maos.js"></script>
+<script src="engine/assay-shell.js"></script>
+<script src="ensaios/registry.js"></script>
+<script src="estudio/vitrine.js"></script>
+<script src="estudio/estudio.js"></script>
+</body>
+</html>

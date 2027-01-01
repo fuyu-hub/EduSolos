@@ -25,7 +25,15 @@
   function create() {
     const AC = root.AudioContext || root.webkitAudioContext, SY = root.EduSolosSynth, MU = root.EduSolosMusica, KEY = 'edusolos-som';
     let pref = { sons: true, sala: true, musica: true, vol: 0.8 };
-    try { const s = JSON.parse(root.localStorage.getItem(KEY) || 'null'); if (s) pref = Object.assign(pref, s); } catch (e) { /* sem localStorage */ }
+    try {
+      const s = JSON.parse(root.localStorage.getItem(KEY) || 'null');
+      if (s && typeof s === 'object') {
+        if ('sons' in s) pref.sons = !!s.sons;
+        if ('sala' in s) pref.sala = !!s.sala;
+        if ('musica' in s) pref.musica = !!s.musica;
+        if (typeof s.vol === 'number' && isFinite(s.vol)) pref.vol = Math.max(0, Math.min(1, s.vol));
+      }
+    } catch (e) { /* sem localStorage */ }
     let ctx = null, master = null, outdoor = false, mode = 'off', homeOn = false, tapT = 0, passoN = 0;   // mode: 'off' | 'home' | 'lab'
     const bus = {}, NIVEL = { sons: 1, sala: 1, musica: 1 };
     function ok() { return !!ctx && ctx.state !== 'closed'; }
@@ -77,7 +85,7 @@
           [['sons', 0.45, 0.09, 0.15], ['musica', 2.4, 0.6, 0.42]].forEach(function (q) { try { const c = ctx.createConvolver(), g = ctx.createGain(); c.buffer = sala_(q[1], q[2]); g.gain.value = q[3]; bus[q[0]].connect(c); c.connect(g); g.connect(master); } catch (e) { avisa('eco', e); } });
           prepara();
         }
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
         if (mode !== 'off') { ambiente(); musica(); }
       } catch (e) { avisa('ligar', e); if (!master) ctx = null; }
     }
@@ -88,9 +96,9 @@
       if (document.hidden) {
         if (ave) { clearTimeout(ave); ave = 0; }
         if (ctx.state === 'running') ctx.suspend().catch(function () {});
-      } else if (mode !== 'off') {
+      } else if (mode !== 'off' || mus || Object.keys(canais).length) {
         if (ctx.state === 'suspended') ctx.resume().catch(function () {});
-        if (!ave) canta();
+        if (mode !== 'off' && !ave) canta();
       }
     }
     function bindVis() {
@@ -113,7 +121,9 @@
 
     function fonte(b, o, dest) {
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.tom || 1; g.gain.value = o.vol == null ? 1 : o.vol; s.connect(g);
-      if (o.lado && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.lado; g.connect(p); p.connect(dest); } else g.connect(dest);
+      let p = null;
+      if (o.lado && ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = o.lado; g.connect(p); p.connect(dest); } else g.connect(dest);
+      s.onended = function () { try { s.disconnect(); g.disconnect(); if (p) p.disconnect(); } catch (e) { /* já desconectado */ } };
       return { s: s, g: g };
     }
     // um toque. o: { vol, tom, em (s), lado, bus }. Nunca igual ao anterior: muda a variação, o tom e a força
@@ -152,10 +162,23 @@
       const alvo = mode === 'off' ? {} : mode === 'home' ? { sala: 0.6, fora: 0.5 } : outdoor ? { fora: 1.25 } : { sala: 1, fora: 0.16 };
       ['sala', 'fora'].forEach(function (n) {
         const v = alvo[n] || 0;
-        if (ar[n]) { ar[n].v = v; if (ar[n].n) ar[n].n.g.gain.setTargetAtTime(v, ctx.currentTime, 0.6); return; }
+        if (ar[n]) {
+          ar[n].v = v;
+          if (!v && mode === 'off') {
+            const old = ar[n]; delete ar[n];
+            if (old.n) {
+              const t = ctx.currentTime;
+              old.n.g.gain.setTargetAtTime(0, t, 0.25);
+              try { old.n.s.stop(t + 1.5); } catch (e) { /* já parou */ }
+            }
+            return;
+          }
+          if (ar[n].n) ar[n].n.g.gain.setTargetAtTime(v, ctx.currentTime, 0.6);
+          return;
+        }
         if (!v) return;
         const a = ar[n] = { v: v, n: null };
-        pede(['s', n, 0], function (b) { if (!ok()) return; a.n = fonte(b, { vol: 0 }, bus.sala); a.n.s.loop = true; a.n.s.start(); a.n.g.gain.setTargetAtTime(a.v, ctx.currentTime, 1.2); }, true);
+        pede(['s', n, 0], function (b) { if (!ok() || ar[n] !== a) return; a.n = fonte(b, { vol: 0 }, bus.sala); a.n.s.loop = true; a.n.s.start(); a.n.g.gain.setTargetAtTime(a.v, ctx.currentTime, 1.2); }, true);
       });
       if (mode !== 'off' && !ave) canta();
     }

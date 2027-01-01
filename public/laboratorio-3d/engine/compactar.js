@@ -57,10 +57,19 @@
       const x = (80 + d.x * k).toFixed(1), y = (93 + d.y * k).toFixed(1), ativo = d.on || d.u > 0;
       return h + '<circle cx="' + x + '" cy="' + y + '" r="' + (d.soq.r * k).toFixed(1) + '" style="fill:' + (ativo ? 'rgba(255,200,61,.28)' : 'rgba(255,255,255,.16)') + ';stroke:' + (ativo ? '#ffc83d' : '#ffffff') + ';stroke-width:3.4"/><path d="M' + x + ' ' + (y - 9) + 'V' + (+y + 9) + 'M' + (x - 9) + ' ' + y + 'H' + (+x + 9) + '" style="stroke:#ffffff;stroke-width:2"/>';
     }
-    function gauge() { const n = d.batidas.length; o.onGauge({ t: n + ' de ' + d.n, label: n < d.n ? 'Clique no círculo onde golpear' : n === d.n ? 'Golpes completos' : 'Golpes a mais', k: n / d.n, z: n < d.n ? '' : n === d.n ? 'ok' : 'alto', mapa: mapa() }); }
-    function fim() { const c = d; d = null; c.peso(0); o.onGauge(null); o.onFocus(null); o.onEnd(c.tool); }
+    let lastGSig = '';
+    function gauge() {
+      const n = d.batidas.length, ativo = d.on || d.u > 0 ? 1 : 0;
+      const mx = dentro(d.m) ? d.m[0].toFixed(1) + ',' + d.m[1].toFixed(1) : '';
+      const sig = n + '|' + d.x.toFixed(1) + '|' + d.y.toFixed(1) + '|' + mx + '|' + ativo;
+      if (sig === lastGSig) return;
+      lastGSig = sig;
+      o.onGauge({ t: n + ' de ' + d.n, label: n < d.n ? 'Clique no círculo onde golpear' : n === d.n ? 'Golpes completos' : 'Golpes a mais', k: n / d.n, z: n < d.n ? '' : n === d.n ? 'ok' : 'alto', mapa: mapa() });
+    }
+    function fim() { const c = d; d = null; lastGSig = ''; c.peso(0); o.onGauge(null); o.onFocus(null); o.onEnd(c.tool); }
     return {
       open: function (c) {
+        lastGSig = '';
         o.onFocus(c.focus); d = Object.assign({ pe: 0, x: 0, y: 0, tx: 0, ty: 0, on: false, pedir: false, ready: false, u: 0, per: LENTO, solta: 0 }, c); const me = d, z = c.z() + d.pe;
         an.arcGlide(c.tool, [c.em[0], c.em[1], z + 9], [0, 0, 0], 0.45, function () { an.anim(0.22, function (u) { sc.setPos(c.tool, c.em[0], c.em[1], z + 9 * (1 - an.sm(u))); }, function () { if (d !== me) return; me.ready = true; if (me.sair) fim(); else o.toast('Clique no círculo onde quiser dar cada golpe (ou segure para repetir).', 'info'); }); }, 10);
       },
@@ -74,7 +83,7 @@
       },
       // m: o cursor no desenho do mapa. Ao clicar ou segurar dentro do círculo, o soquete vai direto ao ponto escolhido
       aim: function (nd, m) { if (!d || !m) return; const k = 70 / d.cil.R; d.m = [(m[0] - 80) / k, (m[1] - 93) / k]; if (d.on) mira(d.m); },
-      active: function () { return !!d; }, close: function () { if (!d) return; if (!d.ready) d.sair = true; else fim(); }, reset: function () { if (d) d.peso(0); d = null; },
+      active: function () { return !!d; }, close: function () { if (!d) return; if (!d.ready) d.sair = true; else fim(); }, reset: function () { if (d) d.peso(0); d = null; lastGSig = ''; },
       tick: function (dt) {
         if (!d || !d.ready || !(dt > 0)) return; const c = d, n = c.batidas.length, pode = (c.on || c.pedir) && (n < c.n || (c.livre && n < c.n + 8));
         if (c.u === 0) { const f = 1 - Math.exp(-18 * dt); c.x += (c.tx - c.x) * f; c.y += (c.ty - c.y) * f; }

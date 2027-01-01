@@ -387,12 +387,13 @@
       for (let i = 0; i < tasks.length; i++) {
         const t = tasks[i];
         t.t = Math.min(1, t.t + dt / t.d);
-        t.fn(t.t);
+        let failed = false;
+        try { t.fn(t.t); } catch (e) { failed = true; if (root.console) root.console.error('EduSolosAnim:', e); }
         if (gen !== resetGen) return;
-        if (t.t >= 1) {
+        if (t.t >= 1 || failed) {
           tasks.splice(i, 1);
           i--;
-          t.done();
+          try { t.done(); } catch (e) { if (root.console) root.console.error('EduSolosAnim done:', e); }
           if (gen !== resetGen) return;
         }
       }

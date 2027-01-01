@@ -4,6 +4,7 @@
 (function (root) {
   const _texCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _tiledCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  const _sharedMatCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _envCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   const _envRTCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   let _lastEnv = null;
@@ -637,7 +638,11 @@
         p.toneMapped === false ? 0 : 1
       ].join('|');
     }
-    const _sharedCache = {};
+    let _sharedCache = _sharedMatCache && _sharedMatCache.get(T);
+    if (!_sharedCache) {
+      _sharedCache = {};
+      if (_sharedMatCache) _sharedMatCache.set(T, _sharedCache);
+    }
     function lamShared(c, map, x) {
       const p = Object.assign({ color: col(c), map: map || null }, x || {});
       if (typeof p.emissive === 'string') p.emissive = col(p.emissive);

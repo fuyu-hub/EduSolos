@@ -44,7 +44,7 @@
         if (id === 'arenoso') { const q = rnd(); col = q < 0.3 ? [236, 228, 208] : q < 0.42 ? [96, 80, 62] : base.map(function (x) { return x * kc; }); }
         else col = base.map(function (x) { return x * kc; });
         const yr = Math.max(0, c.gap / 2 - r);
-        grains.push({ x0: rnd() * SPAN, y: (id === 'arenoso' ? 0 : (rnd() * 2 - 1) * yr), r: r, v: v, a0: rnd() * 6.28, col: col, jy: 0 });
+        grains.push({ x0: rnd() * SPAN, y: (id === 'arenoso' ? 0 : (rnd() * 2 - 1) * yr), r: r, v: v, a0: rnd() * 6.28, col: col, style: rgb(col, 1), jy: 0 });
       }
       st = { id: id, c: c, k: k, base: base, grains: grains, xt: 0, xa: 0, phase: 0, idle: 1, slipT: 0, res: 0, d: 0, t: 0, sparks: [] };
       cap.textContent = 'Vista ampliada · amostra ' + k + ' entre o dedo e o polegar · mova o mouse para os lados';
@@ -125,7 +125,7 @@
         const fy = st.id === 'arenoso' ? 0.5 : 0.5 + gr.y / c.gap;
         const x = X0 + (((gr.x0 + st.xa * fy) % SPAN) + SPAN) % SPAN, y = CY + gr.y + gr.jy;
         const a = gr.a0 + st.xa * fy / gr.r;
-        g.fillStyle = rgb(gr.col, 1);
+        g.fillStyle = gr.style;
         if (gr.r < 2.2) { g.fillRect(x - gr.r, y - gr.r, gr.r * 2, gr.r * 2); return; }
         g.beginPath();
         gr.v.forEach(function (k, j) { const t = a + j * 6.2832 / gr.v.length; g.lineTo(x + Math.cos(t) * gr.r * k, y + Math.sin(t) * gr.r * k); });

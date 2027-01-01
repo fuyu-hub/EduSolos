@@ -248,7 +248,8 @@
       lavando = null; fundo2.pen = null; pilha.limpa(); PEN.forEach(function (p) { p.com = null; p.indo = false; }); COM.concat([band]).forEach(function (it) { Object.assign(it, { lot: null, lavada: false, suja0: 0, quente: false, coolH: 0, estH: 0, estOk: 0, estLow: 0, estHigh: 0, slot: null, reserva: null, Mu: null, Md: null }); });
       Object.keys(ST).forEach(function (k) { (ST[k].slots || []).forEach(function (s) { s.it = null; }); }); IT.concha.load = 0; IT.concha.show();
       // amostra úmida de uns 1000 g, com fino e barro grudados no grosso (exemplo: 3 % da massa grossa)
-      const l = LT.cria((NORMA.total + 2.4) / (1 + 0.842 * SOIL.WH), SOIL.curva, sc.AB, SOIL.WH), b = LT.soma(l, 0, LT.G2 + 1) * 0.03, fz = LT.soma(l, LT.G2 + 1, LT.N); l.barro = fz > 0 ? Math.min(b, fz * 0.9) : 0; if (fz > 0) for (let i = LT.G2 + 1; i < LT.N; i++) l.m[i] *= 1 - l.barro / fz;
+      const f2 = (SOIL.curva && SOIL.curva[2] != null) ? SOIL.curva[2] : 0.842;
+      const l = LT.cria((NORMA.total + 2.4) / (1 + f2 * SOIL.WH), SOIL.curva, sc.AB, SOIL.WH), b = LT.soma(l, 0, LT.G2 + 1) * 0.03, fz = LT.soma(l, LT.G2 + 1, LT.N); l.barro = fz > 0 ? Math.min(b, fz * 0.9) : 0; if (fz > 0) for (let i = LT.G2 + 1; i < LT.N; i++) l.m[i] *= 1 - l.barro / fz;
       IT.amostra.lot = l; COM.forEach(mostra); CAPS.forEach(function (c) { c.com = band; }); ag.vib.position.x = 0; ag.ledMat.color.set('#ef4444'); ag.setClamped(false); visorAgit(NORMA.agita * 60); forno.reset(); lift(fundo);
       [fundo, fundo2, IT.tampa, cuba, band].forEach(function (it) { sc.setPos(it, it.home0[0], it.home0[1], it.home0[2]); it.g.rotation.set(0, 0, 0); }); lugar.tick(); x.resetPes();
     }
