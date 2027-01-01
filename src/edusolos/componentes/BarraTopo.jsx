@@ -26,7 +26,9 @@ export function BarraTopo({ atual = '', sobreposta = false }) {
           aria-label="EduSolos, início"
           className={'bto-marca' + (c.rec ? ' vis' : '')}
         >
-          <Marca tamanho={34} style={{ marginRight: '10px' }} />
+          <span className="bto-logo">
+            <Marca tamanho={34} style={{ marginRight: '10px' }} />
+          </span>
           <span>Edu</span>Solos
         </Link>
 

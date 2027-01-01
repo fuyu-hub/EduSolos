@@ -141,31 +141,49 @@ describe('acréscimo de tensões', () => {
 });
 
 describe('recalque', () => {
-  const total = (L) => L.reduce((a, r) => a + r.s, 0);
+  // valores conferidos à mão e iguais aos do app antigo (6ae58fe), que usava o mesmo perfil em três períodos
   it.each([
-    ['ate', 0.502, 5.09],
-    ['sap', 0.1075, 10.18],
-    ['duas', 0.3035, 3.32],
-  ])('exemplo %s', (k, s, t90) => {
-    const L = R.camadas(R.EXR[k]);
-    expect(total(L)).toBeCloseTo(s, 3);
-    expect(R.tempoEm(L, 0.9)).toBeCloseTo(t90, 1);
+    ['na', 52, 52, 99.5, 'na', 0.4612, 5.43],
+    ['pa1', 169, 76.75, 105.25, 'pa1', 0.0705, 61.06],
+    ['pa2', 178.5, 112, 235, 'pa2', 0.4042, 15.27],
+    ['rod', 187.5, 86, 247.25, 'pa2', 0.3574, 6.06],
+  ])('exemplo %s', (k, vm, s0, sf, caso, s, t90) => {
+    const c = R.calcula(R.EXR[k]);
+    expect(c.per.pas.sig).toBeCloseTo(vm, 2);
+    expect(c.s0).toBeCloseTo(s0, 2);
+    expect(c.sf).toBeCloseTo(sf, 2);
+    expect(c.r.caso).toBe(caso);
+    expect(c.r.s).toBeCloseTo(s, 3);
+    expect(R.tempoEm(c.R, 0.9)).toBeCloseTo(t90, 1);
+  });
+  it('passado vazio é igual ao presente', () => {
+    const c = R.calcula(R.EXR.na);
+    expect(c.per.pas.A).toBe(R.EXR.na.cam.pre);
+    expect(c.r.na).toBe(true);
+  });
+  it("o nível d'água fica na mesma cota nos três períodos", () => {
+    const c = R.calcula(R.EXR.pa1);
+    expect(c.per.pre.na).toBeCloseTo(2.5, 6);
+    expect(c.per.pas.na).toBeCloseTo(7, 6);
+    expect(c.per.fut.na).toBeCloseTo(4, 6);
+  });
+  it('drenagem por um lado leva quatro vezes mais tempo', () => {
+    const b = JSON.parse(JSON.stringify(R.EXR.na)),
+      t2 = R.tempoEm(R.calcula(b).R, 0.9);
+    b.dr = '1';
+    expect(R.tempoEm(R.calcula(b).R, 0.9)).toBeCloseTo(4 * t2, 6);
+  });
+  it('sem carga nova no futuro não há recalque', () => {
+    const b = JSON.parse(JSON.stringify(R.EXR.na));
+    b.cam.fut = null;
+    const c = R.calcula(b);
+    expect(c.r.ok).toBe(false);
+    expect(c.av.join(' ')).toMatch(/não há recalque/);
   });
   it('porcentagem de adensamento', () => {
     expect(R.Um(0)).toBe(0);
     expect(R.Um(0.197)).toBeCloseTo(0.5, 2);
     expect(R.Um(0.848)).toBeCloseTo(0.9, 2);
     expect(Math.abs(R.Um(0.0501) - R.Um(0.0499))).toBeLessThan(0.001);
-  });
-  it('dividir a camada não muda o tempo', () => {
-    const b = JSON.parse(JSON.stringify(R.EXR.sap)),
-      l = b.L[0];
-    b.L = [
-      { ...l, h: '3', g: 'a' },
-      { ...l, h: '3', g: 'a' },
-    ];
-    const L = R.camadas(b);
-    expect(total(L)).toBeCloseTo(0.1167, 3);
-    expect(R.tempoEm(L, 0.9)).toBeCloseTo(10.18, 1);
   });
 });

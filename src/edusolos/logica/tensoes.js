@@ -10,7 +10,7 @@ export const EX = {
       { nome: 'Areia média', tipo: 'ar', h: '4', gn: '17,5', gs: '19,2', k0: '0,45', imp: false, pz: '' },
       { nome: 'Argila rija', tipo: 'ag', h: '6', gn: '', gs: '18,8', k0: '0,6', imp: false, pz: '' },
     ],
-    a: { na: '3', hc: '', gw: '10', q0: '', dz: '1' },
+    a: { na: '3', hc: '', gw: '10', q0: '', dz: '' },
   },
   fc: {
     nome: 'Franja capilar',
@@ -21,7 +21,7 @@ export const EX = {
       { nome: 'Silte', tipo: 'si', h: '3', gn: '18', gs: '19,5', k0: '0,55', imp: false, pz: '' },
       { nome: 'Argila mole', tipo: 'ag', h: '5', gn: '', gs: '15,5', k0: '0,7', imp: false, pz: '' },
     ],
-    a: { na: '3', hc: '1', gw: '10', q0: '', dz: '1' },
+    a: { na: '3', hc: '1', gw: '10', q0: '', dz: '' },
   },
   aq: {
     nome: 'Aquíferos separados',
@@ -32,7 +32,7 @@ export const EX = {
       { nome: 'Argila impermeável', tipo: 'ag', h: '2', gn: '19', gs: '20,5', k0: '0,8', imp: true, pz: '' },
       { nome: 'Areia grossa', tipo: 'ar', h: '5', gn: '', gs: '20', k0: '0,38', imp: false, pz: '1' },
     ],
-    a: { na: '2', hc: '0,5', gw: '10', q0: '', dz: '1' },
+    a: { na: '2', hc: '0,5', gw: '10', q0: '', dz: '' },
   },
 };
 export const TIPOS = [
@@ -306,7 +306,7 @@ export function grafico(P, T, ver) {
   for (let i = 0; xa + i * sx <= xb + 1e-9; i++) xv.push(xa + i * sx);
   for (let i = 0; i * sy <= H + 1e-9; i++) yv.push(i * sy);
   if (H - yv[yv.length - 1] > sy * 0.35) yv.push(H);
-  const lin = on.map(([k, n, c, d]) => ({
+  const lin = on.map(([k, , c, d]) => ({
     d: T.pts
       .filter((p) => p[k] !== null)
       .map((p, i) => (i ? 'L' : 'M') + X(p[k]).toFixed(2) + ' ' + Y(p.z).toFixed(2))
@@ -333,7 +333,7 @@ export function grafico(P, T, ver) {
         .join(''),
     zero: xa < 0 ? 'M' + X(0).toFixed(2) + ' 0V100' : '',
     aguas: P.ar.na !== null && P.ar.na <= H ? [{ y: pc(Y(P.ar.na)) }] : [],
-    alt: 'Gráfico das tensões até ' + f1(H) + ' m: ' + on.map(([k, n]) => n).join(', '),
+    alt: 'Gráfico das tensões até ' + f1(H) + ' m: ' + on.map(([, n]) => n).join(', '),
   };
 }
 export function inicio(p) {
@@ -360,13 +360,26 @@ export function inicio(p) {
 
 // ---------- perfil do solo em desenho técnico (SVG): folha branca, traço escuro, hachuras por tipo
 const VB = { W: 440, x0: 72, x1: 428, y0: 22 };
-export function desenhoSvg(P, sel) {
+/**
+ * Geometria do perfil. Sem op, 440 de largura e altura pela profundidade.
+ * op.W e op.alt desenham na medida da caixa, 1:1 com a tela (o texto fica sempre do mesmo tamanho).
+ */
+export function desenhoSvg(P, sel, op = {}) {
   const H = P.H,
-    alt = Math.max(260, Math.min(400, 24 * H + 110)),
-    Y = (z) => VB.y0 + (H > 0 ? (z / H) * alt : 0);
+    W = Math.max(300, Math.round(op.W || VB.W)),
+    alt = op.alt ? Math.max(200, Math.round(op.alt)) : Math.max(260, Math.min(400, 24 * H + 110)),
+    Y = (z) => VB.y0 + (H > 0 ? (z / H) * alt : 0),
+    // cada nível piezométrico tem um tubo do lado de fora do quadro, à direita
+    nP = P.cam.filter((c) => c.conf && c.pz !== null && c.pz <= H).length,
+    x1 = W - 12 - nP * 34,
+    // quadro estreito: os dados da camada vão numa coluna só, e o bloco fica mais alto
+    estreito = x1 - VB.x0 < 280;
+  // faixas onde o texto das camadas não entra: a linha d'água com o rótulo "NA" e as linhas piezométricas
   const proibido = [];
-  // a linha d'água e a franja ficam por baixo do texto, que tem contorno branco
-  
+  if (P.ar.na !== null && P.ar.na <= H) proibido.push([Y(P.ar.na) - 28, Y(P.ar.na) + 22]);
+  P.cam.forEach((c) => {
+    if (c.conf && c.pz !== null && c.pz <= H) proibido.push([Y(c.pz) - 28, Y(c.pz) + 24]);
+  });
   const livre = (a, b) => !proibido.some(([u, v]) => a < v && b > u);
   const cam = P.cam.map((c) => {
     const ya = Y(c.z0),
@@ -386,10 +399,10 @@ export function desenhoSvg(P, sel) {
       k0: c.k0 !== null ? f2(c.k0) : null,
       ...(() => {
         // bloco de texto: nome + dados (96 px) ou só o nome (34 px), no primeiro trecho sem linha d'água
-        for (const [nivel, alto] of [[2, 84], [1, 30]])
+        for (const [nivel, alto] of [[2, estreito ? 30 + 22 * ((c.temGn ? 2 : 1) + (c.k0 !== null ? 2 : 1)) : 84], [1, 30]])
           for (let t = 6; t + alto <= px - 6; t += 6) if (livre(ya + t, yb - (px - t - alto))) return { nivel, ty: ya + t };
         // sem trecho livre: o nome fica no topo, com contorno branco para ler por cima da linha
-        return px >= 44 ? { nivel: 1, ty: ya + 6 } : { nivel: 0, ty: ya };
+        return px >= 44 ? { nivel: 1, ty: ya + 6, aperto: true } : { nivel: 0, ty: ya };
       })(),
       sel: sel === c.i,
       ed: 'Editar a camada ' + c.nome,
@@ -405,9 +418,14 @@ export function desenhoSvg(P, sel) {
     }
   });
   const na = P.ar.na !== null && P.ar.na <= H ? { y: Y(P.ar.na), n: f1(P.ar.na) + ' m', fy: Y(Math.max(0, P.ar.na - P.ar.hc)), temF: P.ar.hc > 0 } : null;
-  const piez = P.cam.filter((c) => c.conf && c.pz !== null && c.pz <= H).map((c) => ({ y: Y(c.pz), n: f1(c.pz) + ' m' }));
+  const piez = P.cam
+    .filter((c) => c.conf && c.pz !== null && c.pz <= H)
+    .map((c) => ({ y: Y(c.pz), n: f1(c.pz) + ' m', nome: c.nome, ya: Y(c.z0), yb: Y(c.z1) }));
   return {
     ...VB,
+    W,
+    x1,
+    estreito,
     H: alt + VB.y0 + 22,
     yf: VB.y0 + alt,
     cam,

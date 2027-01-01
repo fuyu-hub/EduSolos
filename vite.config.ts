@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
   server: { host: "::", port: 8080 },
   preview: { host: "::", port: 8080 },
   plugins: [react()],
-  test: { exclude: [...configDefaults.exclude, "EduSolos_projeto/**"] },
+  test: { exclude: [...configDefaults.exclude, "design/**"] },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
     extensions: [".mjs", ".js", ".ts", ".jsx", ".tsx", ".json"],

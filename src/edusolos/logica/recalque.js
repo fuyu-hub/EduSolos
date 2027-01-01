@@ -1,47 +1,159 @@
 import { EX, PERFIS, PI, carga, delta, fx, sigEf } from './carga.js';
 import { copia, fm, num, passo, pc, tem } from './comum.js';
+import { perfil, tensoes } from './tensoes.js';
 
 // ---------- recalque por adensamento: quanto e em quanto tempo
 export const lg = Math.log10;
-// ---------- recalque por adensamento: quanto e em quanto tempo
 export const CARGA_EX = EX;
 export const CAM = (o) => ({ n: '', h: '', e0: '', cc: '', cs: '', vm: '', s0: '', ds: '', cv: '', dr: '2', ...o });
+// ---------- perfil em três períodos: as camadas acima da argila no passado, hoje e no futuro
+// cada período tem a sua lista, de cima para baixo; null quer dizer "igual ao presente"
+export const ACIMA = (o) => ({ nome: '', tipo: 'at', h: '', gn: '', gs: '', ...o });
+export const ARGILA = (o) => ({ nome: '', h: '', gn: '', gs: '', e0: '', cc: '', cs: '', cv: '', ...o });
+export const PERIODOS = [
+  ['pas', 'Passado', 'σ′vm', 'A maior carga que a argila já teve'],
+  ['pre', 'Presente', 'σ′v0', 'O terreno de hoje'],
+  ['fut', 'Futuro', 'σ′vf', 'Depois da obra'],
+];
+export const camadasDe = (s, p) => (p !== 'pre' && s.cam[p] ? s.cam[p] : s.cam.pre);
+const somaH = (A) => A.reduce((a, l) => a + (num(l.h) > 0 ? num(l.h) : 0), 0);
+const sem = (v) => (tem(v) ? String(Math.round(v * 1e6) / 1e6) : '');
+// perfil do período no formato das Tensões geostáticas: camadas de cima, a argila e a base
+export function periodo(s, p) {
+  const A = camadasDe(s, p),
+    ag = s.ag,
+    hA = somaH(A),
+    hAg = num(ag.h),
+    na0 = num(s.na),
+    // o nível d'água fica na mesma cota nos três períodos; é digitado como profundidade no presente
+    na = tem(na0) ? na0 + hA - somaH(s.cam.pre) : null,
+    rocha = s.dr === '1',
+    hB = tem(hAg) && hAg > 0 ? Math.max(1.2, 0.2 * (hA + hAg)) : 1.5;
+  const L = [
+    ...A.map((l, i) => ({ ...l, nome: (l.nome || '').trim() || 'Camada ' + (i + 1), imp: false, k0: '', pz: '' })),
+    { nome: (ag.nome || '').trim() || 'Argila', tipo: 'ag', h: ag.h, gn: ag.gn, gs: ag.gs, imp: false, k0: '', pz: '' },
+    { nome: rocha ? 'Rocha (impermeável)' : 'Areia (drenante)', tipo: rocha ? 'pd' : 'ar', h: sem(hB), gn: '', gs: '20', imp: rocha, k0: '', pz: '' },
+  ];
+  const A0 = { na: na === null ? '' : sem(Math.max(0, na)), hc: '', gw: s.gw || '10', q0: '', dz: '' },
+    P = perfil(L, A0),
+    ok = P.cam.length === L.length && tem(hAg) && hAg > 0,
+    // argila ainda sem espessura ou γsat: o desenho mostra uma argila de 6 m para ela poder ser tocada
+    agOk = num(ag.h) > 0 && num(ag.gs) > 0,
+    Ld = agOk ? null : L.map((l, i) => (i === L.length - 2 ? { ...l, nome: 'Argila: toque para preencher', h: '6', gs: '16' } : l)),
+    zc = hA + (hAg > 0 ? hAg / 2 : 0),
+    sig = ok ? tensoes(P).em(zc).ev : null;
+  return {
+    p,
+    A,
+    P,
+    // para o desenho: as camadas que ainda faltam ficam de fora, menos a argila
+    Pd: Ld ? perfil(Ld, A0) : P,
+    agOk,
+    ok,
+    zc,
+    hA,
+    na,
+    acima: tem(na) && na < 0,
+    sig,
+    nA: A.length,
+    base: L.length - 1,
+    arg: L.length - 2,
+    av: P.av.filter((t) => !/fim do perfil/.test(t) && !(!agOk && t.startsWith(L[L.length - 2].nome + ':'))),
+  };
+}
+// as três tensões no meio da argila e o recalque da camada
+export function calcula(s) {
+  const per = Object.fromEntries(PERIODOS.map(([p]) => [p, periodo(s, p)])),
+    s0 = per.pre.sig,
+    vm0 = per.pas.sig,
+    sf = per.fut.sig,
+    av = [];
+  const todos = per.pas.ok && per.pre.ok && per.fut.ok;
+  const ds = todos ? sf - s0 : null,
+    passaVm = todos && vm0 > s0 * 1.02;
+  if (todos && vm0 < s0 * 0.98)
+    av.push('No passado a argila tinha menos carga que hoje. A maior tensão que ela já teve é a de hoje, então a conta a trata como normalmente adensada.');
+  if (todos && ds <= 1e-9)
+    av.push(
+      ds < -1e-9
+        ? 'No futuro a argila fica com menos carga que hoje. Ela incha um pouco em vez de recalcar, e esta ferramenta não calcula esse caso.'
+        : 'No futuro a carga sobre a argila é a mesma de hoje, então não há recalque. Adicione o aterro ou a obra na aba Futuro.',
+    );
+  if (PERIODOS.some(([p]) => per[p].acima)) av.push("Em algum período o nível d'água fica acima do terreno. A conta considera a água na superfície.");
+  const ag = s.ag,
+    L = [
+      CAM({
+        n: (ag.nome || '').trim() || 'Argila',
+        h: ag.h,
+        e0: ag.e0,
+        cc: ag.cc,
+        cs: ag.cs,
+        cv: ag.cv,
+        dr: s.dr === '1' ? '1' : '2',
+        s0: todos && s0 > 0 ? sem(s0) : '',
+        ds: todos && ds > 1e-9 ? sem(ds) : '',
+        vm: passaVm ? sem(vm0) : '',
+      }),
+    ];
+  const R = camadas({ modo: 'dig', pf: 0, cg: 'ret', zt: '', L });
+  return { per, R, r: R[0], s0, vm: todos ? Math.max(vm0, s0) : null, sf, ds, todos, av: [...av, ...R[0].av] };
+}
+const AREIA = (h, g) => ACIMA({ nome: 'Areia', tipo: 'ar', h, gn: g, gs: g });
 export const EXR = {
-  ate: {
-    nome: 'Aterro sobre argila mole',
-    txt: 'Dois metros de aterro sobre 6 m de argila normalmente adensada.',
+  na: {
+    nome: 'Aterro sobre argila normalmente adensada',
+    txt: 'Areia sobre 8 m de argila. Hoje é a maior carga que ela já teve, e no futuro vem um aterro de 2,5 m.',
     cor: '#b98a5c',
-    modo: 'dig',
-    pf: 0,
-    cg: 'ret',
-    zt: '',
-    L: [CAM({ n: 'Argila mole', h: '6', e0: '2,0', cc: '0,90', cs: '0,10', s0: '40', ds: '36', cv: '1,5' })],
+    cam: {
+      pre: [ACIMA({ nome: 'Areia grossa', tipo: 'ar', h: '2', gn: '18', gs: '18' })],
+      pas: null,
+      fut: [ACIMA({ nome: 'Aterro', h: '2,5', gn: '19', gs: '19' }), ACIMA({ nome: 'Areia grossa', tipo: 'ar', h: '2', gn: '18', gs: '18' })],
+    },
+    ag: ARGILA({ nome: 'Argila mole', h: '8', gn: '16,5', gs: '16,5', e0: '1,2', cc: '0,45', cs: '0,06', cv: '2,5' }),
+    dr: '2',
+    na: '1',
   },
-  sap: {
-    nome: 'Sapata sobre argila rija',
-    txt: 'A sapata de 6 × 8 m no perfil Areia sobre argila. A argila já foi mais carregada.',
+  pa1: {
+    nome: 'Argila que já teve mais carga',
+    txt: 'Um aterro antigo de 6 m foi removido. O aterro novo, de 1,5 m, fica abaixo da carga antiga.',
     cor: '#1d4fc4',
-    modo: 'tra',
-    pf: 0,
-    cg: 'ret',
-    zt: '4',
-    L: [CAM({ n: 'Argila rija', h: '6', e0: '0,80', cc: '0,25', cs: '0,04', vm: '120', cv: '3', dr: '1' })],
+    cam: {
+      pre: [ACIMA({ nome: 'Areia média', tipo: 'ar', h: '1,5', gn: '18,5', gs: '18,5' })],
+      pas: [ACIMA({ nome: 'Aterro antigo', h: '6', gn: '20', gs: '20' })],
+      fut: [ACIMA({ nome: 'Aterro novo', h: '1,5', gn: '19', gs: '19' }), ACIMA({ nome: 'Areia média', tipo: 'ar', h: '1,5', gn: '18,5', gs: '18,5' })],
+    },
+    ag: ARGILA({ nome: 'Argila', h: '12', gn: '16,5', gs: '16,5', e0: '1,8', cc: '1,2', cs: '0,12', cv: '2' }),
+    dr: '1',
+    na: '2,5',
   },
-  duas: {
-    nome: 'Duas argilas',
-    txt: 'Uma argila mole e uma média, separadas por areia.',
+  pa2: {
+    nome: 'Aterro que passa da carga antiga',
+    txt: 'A argila já teve 7 m de aterro. O aterro novo, de 6 m, passa dessa carga.',
     cor: '#7a68e0',
-    modo: 'dig',
-    pf: 0,
-    cg: 'ret',
-    zt: '',
-    L: [
-      CAM({ n: 'Argila mole', h: '4', e0: '1,8', cc: '0,70', cs: '0,09', vm: '45', s0: '35', ds: '50', cv: '1' }),
-      CAM({ n: 'Argila média', h: '3', e0: '1,1', cc: '0,35', cs: '0,05', vm: '130', s0: '75', ds: '40', cv: '2,5' }),
-    ],
+    cam: {
+      pre: [AREIA('4', '17,5')],
+      pas: [ACIMA({ nome: 'Aterro antigo', h: '7', gn: '19,5', gs: '19,5' })],
+      fut: [ACIMA({ nome: 'Aterro novo', h: '6', gn: '20,5', gs: '20,5' }), AREIA('4', '17,5')],
+    },
+    ag: ARGILA({ nome: 'Argila mole', h: '6', gn: '14', gs: '14', e0: '2,2', cc: '1,5', cs: '0,18', cv: '0,5' }),
+    dr: '2',
+    na: '7',
+  },
+  rod: {
+    nome: 'Aterro rodoviário',
+    txt: 'Argila rija que perdeu 8 m de solo por erosão, agora sob um aterro de 7,5 m.',
+    cor: '#1f9e6e',
+    cam: {
+      pre: [ACIMA({ nome: 'Areia compacta', tipo: 'ar', h: '3', gn: '19,5', gs: '19,5' })],
+      pas: [ACIMA({ nome: 'Solo erodido', tipo: 'si', h: '8', gn: '20', gs: '20' })],
+      fut: [ACIMA({ nome: 'Aterro rodoviário', h: '7,5', gn: '21,5', gs: '21,5' }), ACIMA({ nome: 'Areia compacta', tipo: 'ar', h: '3', gn: '19,5', gs: '19,5' })],
+    },
+    ag: ARGILA({ nome: 'Argila rija', h: '10', gn: '18,5', gs: '18,5', e0: '0,65', cc: '0,35', cs: '0,05', cv: '3,5' }),
+    dr: '2',
+    na: '1,5',
   },
 };
-export const VAZR = { modo: 'dig', pf: 0, cg: 'ret', zt: '', L: [CAM()] };
+export const VAZR = { cam: { pre: [], pas: null, fut: null }, ag: ARGILA(), dr: '2', na: '' };
 // porcentagem média de adensamento (Terzaghi) e o fator tempo que dá uma porcentagem
 export const Um = (T) => {
   if (T <= 0) return 0;
@@ -336,15 +448,15 @@ export function noTempo(R, tmax, t) {
 }
 export const CASO = { na: 'Normalmente adensada', pa1: 'Pré-adensada, abaixo da σ′vm', pa2: 'Pré-adensada, passa da σ′vm' };
 export function inicio(p) {
-  const e = p.exemplo || 'ate',
-    b = copia(e === 'nada' ? VAZR : EXR[e] || EXR.ate);
+  const e = p.exemplo || 'na',
+    b = copia(e === 'nada' ? VAZR : EXR[e] || EXR.na);
   return {
-    modo: b.modo,
-    pf: b.pf,
-    cg: b.cg,
-    zt: b.zt,
-    L: b.L,
-    sel: Number(p.camada) || 0,
+    cam: b.cam,
+    ag: b.ag,
+    dr: b.dr,
+    na: b.na,
+    per: 'fut',
+    form: null,
     x: p.tempo === '' || p.tempo === undefined ? 55 : Number(p.tempo),
     meus: [],
     nomeEx: '',

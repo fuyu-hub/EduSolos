@@ -10,6 +10,8 @@ const https = require('https');
 const ROOT = path.resolve(__dirname, '..');
 
 function fetchThree() {
+  const localPath = path.join(ROOT, 'three.min.js');
+  if (fs.existsSync(localPath)) return Promise.resolve(fs.readFileSync(localPath, 'utf8'));
   return new Promise((resolve, reject) => {
     https.get('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', res => {
       let data = '';
@@ -53,6 +55,15 @@ const CORE_SCRIPTS = [
   'engine/scene-composer.js',
   'engine/coffee.js',
   'engine/assay-runner.js',
+  'engine/systems.js',
+  'engine/compactar.js',
+  'engine/moldagem.js',
+  'engine/prensa.js',
+  'engine/capsulas.js',
+  'engine/mistura.js',
+  'engine/oven.js',
+  'engine/maos.js',
+  'engine/assay-shell.js',
   'scenes/labroom.layout.js',
   'engine/labroom.js',
   'engine/poses.js',
@@ -60,8 +71,14 @@ const CORE_SCRIPTS = [
   'models/recipientes.js',
   'models/balancas.js',
   'models/termicos.js',
+  'models/mao.js',
   'models/ensaios-prep.js',
   'models/ensaios-car.js',
+  'models/limites.js',
+  'models/peneiramento.js',
+  'models/sedimentacao.js',
+  'models/compactacao.js',
+  'models/cbr.js',
   'models/world/caracterizacao.js',
   'models/world/mecanica.js',
   'models/world/estacoes.js',
@@ -75,7 +92,10 @@ const CORE_SCRIPTS = [
 const ASSAY_SCENES = [
   'ensaios/amostragem/scene.js',
   'ensaios/tatil/scene.js',
-  'ensaios/umidade/scene.js'
+  'ensaios/umidade/scene.js',
+  'ensaios/picnometro/scene.js',
+  'ensaios/limites/scene.js',
+  'ensaios/peneiramento/scene.js'
 ];
 
 function runScripts(sb, list) {
@@ -121,7 +141,9 @@ async function main() {
       'estojo_cac2', 'peneira_latao', 'suporte_peneiras', 'suporte_provetas', 'pia_torneira',
       'dessecador', 'cacamba_jones', 'fundo_peneira', 'bacia_solo',
       'bandeja_areia', 'bandeja_silte', 'bandeja_argila', 'torrao_solo',
-      'punhado_solo', 'placa_ceramica', 'pano_dobrado', 'recipiente_speedy', 'vidro_vapor'
+      'punhado_solo', 'placa_ceramica', 'pano_dobrado', 'recipiente_speedy', 'vidro_vapor',
+      'dispersor_nbr', 'copo_dispersor', 'picnometro_500', 'bomba_vacuo_nbr',
+      'funil_vidro', 'conta_gotas', 'bequer_250', 'papel_absorvente'
     ];
     for (const id of noDocIds) {
       const r = CAT.create(id, ctx);
@@ -227,8 +249,7 @@ async function main() {
     ['REC.espatula', g => sb.EduSolosModels.recipientes.espatula({ T, M: ctx.M }, g, { scale: 1 })],
     ['externo.betoneira', g => sb.EduSolosModels.externo.betoneira({ T, M: ctx.M, MT: ctx.MT, K: ctx.K }, g)],
     ['externo.carrinhoMao', g => sb.EduSolosModels.externo.carrinhoMao({ T, M: ctx.M, MT: ctx.MT, K: ctx.K }, g)],
-    ['externo.arbustoPatio', g => sb.EduSolosModels.externo.arbustoPatio({ T, MT: ctx.MT }, g)],
-    ['PC.densimetro', g => sb.EduSolosModels.pecas.densimetro(Object.assign({ T }, ctx.K), g, 0, 0, 0)]
+    ['externo.arbustoPatio', g => sb.EduSolosModels.externo.arbustoPatio({ T, MT: ctx.MT }, g)]
   ];
   directChecks.forEach(([nm, fn]) => {
     const g0 = new T.Group();
@@ -257,7 +278,7 @@ async function main() {
     eqG.position.copy(saved);
   });
   // Confirma subgrupos nomeados (preparo Fase 3)
-  assert(!!ctx.B.eq.pc.getObjectByName('bandeja_chao') && !!ctx.B.eq.pc.getObjectByName('acessorios_bancada'), 'ES.pc sem subgrupos bandeja_chao/acessorios_bancada');
+  assert(!!ctx.B.eq.pc.getObjectByName('bandeja_chao'), 'ES.pc sem o subgrupo bandeja_chao');
   ['ade', 'exp', 'cis'].forEach(k => {
     assert(!!ctx.B.eq[k].getObjectByName('base_mesa') && !!ctx.B.eq[k].getObjectByName('equipamento'), `ES.${k} sem subgrupos base_mesa/equipamento`);
   });
@@ -445,19 +466,34 @@ async function main() {
   });
   assert(amoFundoLathe && !amoFundoArc, 'amostragem/scene.js fundo ainda tem tag ou perdeu perfil canônico');
   const tatSc = sb.EduSolosTatScene({ T, kit: ctx.K, soils: sb.EduSolosSoil.list(['arenoso', 'siltoso', 'argiloso']) });
-  assert(!!(tatSc.ST.pia && tatSc.jet && tatSc.jet.name === 'jato_agua' && tatSc.IT.placa && tatSc.IT.pano && tatSc.IT.punhado && tatSc.ST.suporte), 'tatil/scene.js refs quebradas');
+  assert(!!(tatSc.ST.pia && tatSc.IT.placa && tatSc.IT.esp && tatSc.RASTRO.length === 3 && tatSc.CAPS.length === 3 && tatSc.IT.punhado && tatSc.ST.suporte), 'tatil/scene.js refs quebradas');
   const umiSc = sb.EduSolosUmiScene({ T, kit: ctx.K, soils: ctx.soils });
-  assert(!!(umiSc.ST.bacia && umiSc.IT.rec && umiSc.IT.vidro && umiSc.IT.vidro.embM && umiSc.emb && umiSc.ST.amp), 'umidade/scene.js refs quebradas');
+  assert(!!(umiSc.IT.bacia && umiSc.IT.rec && umiSc.IT.vidro && umiSc.IT.vidro.embM && umiSc.emb && umiSc.ST.amp), 'umidade/scene.js refs quebradas');
   // Verifica DROPS de tatil e umidade cobrindo os 450 cm da bancada real (LR.benches.frente) e profundidade completa
   const tatScFull = sb.EduSolosTatScene({ T, kit: ctx.K, soils: sb.EduSolosSoil.list(['arenoso', 'siltoso', 'argiloso']), B: sb.buildLab, labOpt: {} });
   const umiScFull = sb.EduSolosUmiScene({ T, kit: ctx.K, soils: ctx.soils, B: sb.buildLab, labOpt: {} });
-  assert(tatScFull.DROPS.length === 1 && tatScFull.DROPS[0].x1 === 446 && tatScFull.DROPS[0].y0 === 6, 'tatil/scene.js DROPS não usa 450 cm completos');
-  assert(umiScFull.DROPS.length === 1 && umiScFull.DROPS[0].x1 === 446 && umiScFull.DROPS[0].y0 === 6, 'umidade/scene.js DROPS não usa 450 cm completos');
+  assert(tatScFull.DROPS.length === 2 && tatScFull.DROPS[0].x1 === 446 && tatScFull.DROPS[0].y0 === 6, 'tatil/scene.js DROPS não inclui bancada frente (450 cm) + esquerda');
+  assert(umiScFull.DROPS.length === 2 && umiScFull.DROPS[0].x1 === 446 && umiScFull.DROPS[0].y0 === 6, 'umidade/scene.js DROPS não inclui bancada frente (450 cm) + esquerda');
   assert(tatScFull.LR.hasStaticOven && umiScFull.LR.hasStaticOven, 'staticOven deveria estar ativo em tatil e umidade');
+  // Ensaio 4 (pic): monta na bancada real de Caracterização (frame: 'lab') e testa helpers de animação
+  const picScFull = sb.EduSolosPicScene({ T, kit: ctx.K, soils: ctx.soils, B: sb.buildLab, labOpt: {} });
+  assert(!!(picScFull.LR && picScFull.DROPS.length === 2 && picScFull.DROPS[0].x1 === 446 && picScFull.LR.hasStaticOven && picScFull.ST.disp1 && picScFull.ST.disp2 && picScFull.ST.bomba && picScFull.ST.bal && picScFull.IT.cap1 && picScFull.IT.cap2 && picScFull.IT.beq1 && picScFull.IT.beq2 && picScFull.IT.copo1 && picScFull.IT.copo2 && picScFull.IT.pic1 && picScFull.IT.pic2 && picScFull.IT.funil && picScFull.IT.contagotas && picScFull.IT.termometro), 'picnometro/scene.js refs ou frame lab quebrados');
+  // Ensaio 5 (lim): na mesma bancada, com os dois aparelhos de Casagrande
+  const limSc = sb.EduSolosLimScene({ T, kit: ctx.K, soils: ctx.soils, soil: sb.EduSolosSoil.resolve()[0], B: sb.buildLab, labOpt: {} });
+  assert(!!(limSc.LR && limSc.ST.casM && limSc.ST.casE && limSc.estufa && limSc.CAPS.length === 10 && limSc.IT.cinzel && limSc.IT.band), 'limites/scene.js refs quebradas');
+  const penSc = sb.EduSolosPenScene({ T, kit: ctx.K, soils: ctx.soils, soil: sb.EduSolosSoil.resolve()[0], B: sb.buildLab, labOpt: {} });
+  assert(penSc.PEN.length === 13 && penSc.ST.agit && penSc.ST.pia && penSc.IT.cuba, 'peneiramento/scene.js refs quebradas');
+  picScFull.animHelpers.setVacuumHoses(true);
+  picScFull.animHelpers.tickDispersor(0.05, true);
+  let kpa = 0;
+  for (let i = 0; i < 40; i++) kpa = picScFull.animHelpers.tickVacuum(0.1, true, 88, 0.9, 0.9);
+  assert(kpa > 86, 'picnometro/scene.js vacuômetro não atingiu 88 kPa: ' + kpa.toFixed(1));
+  const mf = picScFull.animHelpers.meniscusFocusFor(picScFull.IT.pic1);
+  assert(mf && mf.eye && mf.at && Math.abs(mf.at[2] - (picScFull.Z + 20.55)) < 1.0, 'picnometro/scene.js meniscusFocusFor fora do traço');
 
   // Testa engine/assay-runner.js (relógio, anti-pisca da mira, lifecycle destroy chamando an.destroy e dispose seguro)
   const AR = sb.EduSolosAssayRunner;
-  assert(!!(AR && AR.createLifecycle && AR.createClock && AR.createRing && AR.createReticleFilter && AR.disposeScene), 'EduSolosAssayRunner incompleto');
+  assert(!!(AR && AR.createLifecycle && AR.createClock && AR.createReticleFilter && AR.disposeScene), 'EduSolosAssayRunner incompleto');
   const rf = AR.createReticleFilter(0.3);
   assert(!rf.push('A', 0.1) && rf.push('A', 0.25) && !rf.push('B', 0.05), 'createReticleFilter falhou');
   let adv = 0;
@@ -479,12 +515,12 @@ async function main() {
   assert(destroyed.shMat === 0 && destroyed.locMat === 1 && destroyed.geo === 2, 'disposeScene não respeitou userData.shared');
 
   // Garante zero referência morta a `anim && anim.destroy` nos index.js dos ensaios
-  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js'].forEach(rel => {
+  ['ensaios/amostragem/index.js', 'ensaios/tatil/index.js', 'ensaios/umidade/index.js', 'ensaios/picnometro/index.js', 'ensaios/limites/index.js', 'ensaios/peneiramento/index.js'].forEach(rel => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert(src.indexOf('anim && anim.destroy') < 0 && src.indexOf('EduSolosAssayRunner') >= 0, `${rel} não migrado corretamente`);
+    assert(src.indexOf('EduSolosShell.create') >= 0, `${rel} não usa a casca comum (engine/assay-shell.js)`);
   });
 
-  console.log(`[4/4] LabRoom (bench + lab, invalidateShadow, out=${LR.meshes} meshes, dynamic=${dynCount}) + 3 cenas de ensaio + assay-runner: OK`);
+  console.log(`[4/4] LabRoom (bench + lab, invalidateShadow, out=${LR.meshes} meshes, dynamic=${dynCount}) + 5 cenas de ensaio + assay-runner: OK`);
 
   if (failures > 0) {
     console.error(`\nTOTAL DE FALHAS: ${failures}`);

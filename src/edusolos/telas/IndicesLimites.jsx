@@ -163,7 +163,7 @@ class IndicesLimitesBase extends Component {
       ys = 12 + H * (1 - ks),
       yw = ys - H * kw;
     const c = [(12 + yw) / 2, (yw + ys) / 2, (ys + 250) / 2];
-    const gap = 52;
+    const gap = 56; // rótulos de duas linhas nunca se encostam, mesmo com uma fase muito fina
     if (c[2] > 228) c[2] = 228;
     if (c[1] > c[2] - gap) c[1] = c[2] - gap;
     if (c[0] > c[1] - gap) c[0] = c[1] - gap;
@@ -591,7 +591,8 @@ class IndicesLimitesBase extends Component {
       temw: w !== null,
       w: q(w || 0),
       wt: w !== null ? 'Umidade: ' + fm(w) + '%' : '',
-      tw: wp < 0.12 ? '-12%' : wp > 0.86 ? '-88%' : '-50%',
+      // perto das pontas o selo cresce para dentro da barra, para não sair do cartão (no celular ele tem ~140 px)
+      tw: wp < 0.3 ? '-8%' : wp > 0.7 ? '-92%' : '-50%',
       alt: temRg ? 'LP ' + LP + '%, LL ' + LL + '%' + (w !== null ? ', umidade ' + fm(w) + '%' : '') : '',
       t: s.np
         ? 'Este solo não é plástico'
@@ -988,7 +989,7 @@ class IndicesLimitesBase extends Component {
                         </div>
                       </section>
                       <section
-                        className="gc-ext"
+                        className="gc-ext fase-c"
                         style={{
                           flex: '1 1 340px',
                           minWidth: '0',
@@ -1848,7 +1849,7 @@ class IndicesLimitesBase extends Component {
                           className="gx"
                           role="img"
                           aria-label={tela.gr?.alt}
-                          style={{ position: 'relative', flex: '1 0 290px', minHeight: '290px', margin: '6px 8px 46px 46px' }}
+                          style={{ position: 'relative', flex: '1 0 290px', minHeight: '290px', margin: '16px 8px 46px 46px' }}
                         >
                           <svg
                             viewBox="0 0 100 100"
@@ -2945,7 +2946,7 @@ class IndicesLimitesBase extends Component {
                         ))}
                       </dl>
                     </section>
-                    <div className="en2" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px' }}>
+                    <div className="en2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 600px), 1fr))', gap: '16px', alignItems: 'stretch' }}>
                       <section
                         style={{
                           minWidth: '0',
@@ -2955,6 +2956,7 @@ class IndicesLimitesBase extends Component {
                           borderRadius: '22px',
                           padding: 'clamp(16px, 2vw, 24px)',
                           flex: '1 1 470px',
+                          gridColumn: '1 / -1',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
@@ -3146,8 +3148,8 @@ class IndicesLimitesBase extends Component {
                             Ver dados
                           </button>
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px 28px', alignItems: 'center' }}>
-                          <div style={{ flex: '1 1 200px', minWidth: '0' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                          <div style={{ minWidth: '0' }}>
                             <table className="rs" style={{ width: '100%', fontSize: '17px' }}>
                               <tbody>
                                 {(tela.tabL || []).map((r, i) => (
@@ -3184,13 +3186,13 @@ class IndicesLimitesBase extends Component {
                             </table>
                           </div>
                           {tela.gr?.mostra ? (
-                            <div style={{ flex: '1 1 400px', minWidth: '0' }}>
+                            <div style={{ minWidth: '0' }}>
                               <p style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--tx2)' }}>Umidade (%)</p>
                               <div
                                 className="gx"
                                 role="img"
                                 aria-label={tela.gr?.alt}
-                                style={{ position: 'relative', flex: '1 0 250px', minHeight: '250px', margin: '6px 8px 46px 46px' }}
+                                style={{ position: 'relative', flex: '1 0 250px', minHeight: '250px', margin: '16px 8px 46px 46px' }}
                               >
                                 <svg
                                   viewBox="0 0 100 100"
@@ -3385,7 +3387,6 @@ class IndicesLimitesBase extends Component {
                           ) : null}
                         </div>
                       </section>
-                    </div>
                     <section
                       className="gc en3"
                       style={{
@@ -3395,6 +3396,8 @@ class IndicesLimitesBase extends Component {
                         border: '2px solid var(--ln)',
                         borderRadius: '22px',
                         padding: 'clamp(16px, 2vw, 24px)',
+                        display: 'flex',
+                        flexDirection: 'column',
                       }}
                     >
                       <div
@@ -3429,7 +3432,7 @@ class IndicesLimitesBase extends Component {
                           </button>
                         ) : null}
                       </div>
-                      <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                      <div style={{ width: '100%', margin: 'auto 0' }}>
                         <CartaPlasticidade
                           ll={tela.caLL}
                           ip={tela.caIP}
@@ -3439,6 +3442,7 @@ class IndicesLimitesBase extends Component {
                         />
                       </div>
                     </section>
+                    </div>
                   </>
                 ) : null}
               </div>

@@ -1,5 +1,5 @@
-import { CARGAS, EX, LETRAS, PERFIS, PI, TIPOS, VAZIO, bous, delta, dois, fk, fx, meia, sigEf } from './carga.js';
-import { copia, f1, fm, passo, pc } from './comum.js';
+import { CARGAS, EX, LETRAS, PI, TIPOS, VAZIO, bous, delta, dois, fk, fx, meia } from './carga.js';
+import { copia, fm, passo, pc } from './comum.js';
 
 // ---------- limites do corte, com a mesma escala nos dois eixos
 export const CLARA = { pon: '#ff8a5c', fai: '#4fd19c', cir: '#b99bf5', ret: '#86aaff' };
@@ -321,32 +321,6 @@ export function grafico(K, P, J, vx, vy, ver, cor) {
 export const gr = (a) => fm((a * 180) / PI, 1) + '°';
 // ---------- a conta do ponto escolhido, com os números dele
 export const par = (v) => (v < 0 ? '(' + fx(v) + ')' : fx(v));
-export function somado(K, P, k) {
-  const T = PERFIS[k][1],
-    ok = P.filter((p) => p.ok).map((p) => ({ p, s: sigEf(T, p.z) })),
-    mx = Math.max(1, ...ok.filter((o) => o.s !== null).map((o) => o.s + o.p.ds));
-  const l = ok.map(({ p, s }) =>
-    s === null
-      ? { n: LETRAS[p.i % 26] + ', a ' + fx(p.z) + ' m', a: '0%', b: '0%', t: 'Abaixo do fim do perfil', r: '' }
-      : { n: LETRAS[p.i % 26] + ', a ' + fx(p.z) + ' m', a: pc((s / mx) * 100), b: pc((p.ds / mx) * 100), t: '', r: f1(s + p.ds) + ' kPa' },
-  );
-  let z10 = null;
-  const H = T[T.length - 1][0];
-  for (let z = 0.05; z <= H; z += 0.05)
-    if (delta(K, 0, 0, z, 60) <= 0.1 * sigEf(T, z)) {
-      z10 = z;
-      break;
-    }
-  return {
-    l,
-    obs:
-      z10 !== null
-        ? 'Sob o centro da carga, o acréscimo fica abaixo de 10% da tensão do solo a partir de ' +
-          fm(z10, 1) +
-          ' m. Muitos projetos usam esse limite para saber até onde calcular o recalque.'
-        : 'Sob o centro da carga, o acréscimo ainda passa de 10% da tensão do solo no fim do perfil. O recalque pode vir de camadas mais fundas.',
-  };
-}
 export const LUGAR = ['Centro', 'Borda', 'Borda lateral', 'Canto', 'Externo', 'Fora da área'];
 export function inicio(p) {
   const e = p.exemplo || 'ret',
@@ -359,8 +333,7 @@ export function inicio(p) {
     P: b.pts,
     sel: Number(p.ponto) || 0,
     vt: 'pt',
-    ver: { b: true, d: true },
-    pf: 0,
+    ver: { b: true, d: false },
     meus: [],
     nomeEx: '',
     ex: p.janela === 'exemplos',

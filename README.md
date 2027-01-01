@@ -1,104 +1,122 @@
-> **Documento em revisão (dez/2026).** A descrição técnica abaixo é do app antigo e será reescrita ao fim da Fase 1. Hoje são 16 ensaios e 13 tópicos no Aprender. Veja `planejamento/7-plano-implementacao-redesign.md`.
-
 <p align="center">
-  <img src="./public/favicon.svg" alt="EduSolos Logo" width="100" />
+  <img src="./public/favicon.svg" alt="Logo do EduSolos" width="96" />
 </p>
 
 <h1 align="center">EduSolos</h1>
 
 <p align="center">
-  <strong>Plataforma educacional para análise e aprendizado em Engenharia Geotécnica.</strong>
+  <strong>Mecânica dos Solos para aprender, calcular e ensaiar.</strong><br />
+  Uma plataforma educacional gratuita, feita na UFCA para estudantes de Engenharia Civil.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versão-2.0.0-blue?style=flat-square" alt="Versão">
-  <img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-orange?style=flat-square" alt="Status">
-  <img src="https://img.shields.io/badge/Licença-PolyForm%20NC-green?style=flat-square" alt="Licença">
+  <img src="https://img.shields.io/badge/versão-2.0.0-14213d?style=for-the-badge" alt="Versão 2.0.0" />
+  <img src="https://img.shields.io/badge/aprender-14_tópicos-1d4fc4?style=for-the-badge" alt="14 tópicos" />
+  <img src="https://img.shields.io/badge/calcular-6_ferramentas-ffc83d?style=for-the-badge&labelColor=14213d" alt="6 ferramentas" />
+  <img src="https://img.shields.io/badge/ensaiar-laboratório_3D-ff8a5c?style=for-the-badge&labelColor=14213d" alt="Laboratório 3D" />
+</p>
+
+<p align="center">
+  <a href="https://edusolos.pages.dev"><strong>Abrir o EduSolos</strong></a>
+</p>
+
+<p align="center">
+  <img src="./docs/prints/inicio.png" alt="Tela inicial do EduSolos, com uma pergunta para mexer e os três modos" width="880" />
 </p>
 
 ---
 
-## Visão Geral
+## O que é
 
-<div align="justify">
-O <strong>EduSolos</strong> é uma plataforma digital desenvolvida para auxiliar estudantes, professores e profissionais de Engenharia Civil e Geotecnia na realização de cálculos e análises de Mecânica dos Solos. O projeto combina rigor técnico-científico com uma interface moderna e intuitiva, visando otimizar o fluxo de trabalho acadêmico e profissional.
-</div>
+O EduSolos ajuda quem está estudando Mecânica dos Solos a ver o assunto, e não só decorar fórmulas. Cada conceito vem com uma figura para mexer, cada cálculo mostra o passo a passo com a norma da ABNT, e os ensaios podem ser feitos num laboratório em 3D.
 
-<div align="justify">
-Fundamentado nas normas da Associação Brasileira de Normas Técnicas (ABNT) e nas principais bibliografias da área, o sistema garante precisão na obtenção de resultados e na geração de representações gráficas fundamentais para a prática geotécnica.
-</div>
+Tudo roda no navegador, no computador ou no celular; só o laboratório 3D pede um computador ou notebook. Nenhum dado sai do aparelho de quem usa.
 
-## Principais Funcionalidades
+## Três modos
 
-Atualmente, o sistema dispõe dos seguintes módulos operacionais baseados em normas técnicas vigentes:
+### 📖 Aprender
 
-- **Índices Físicos e Limites de Consistência**: Avaliação completa de relações entre fases (índice de vazios, porosidade, teor de umidade, grau de saturação) e determinação dos Limites de Atterberg (LL e LP). Inclui geração de diagrama de fases em tempo real.
-- **Granulometria**: Processamento de dados granulométricos com geração automática da curva de distribuição e extração de parâmetros como D10, D30, D60, Coeficiente de Uniformidade (Cu) e Curvatura (Cc).
-- **Compactação**: Ferramenta para análise de ensaios de compactação, permitindo a determinação da umidade ótima e do peso específico aparente seco máximo.
+São 14 tópicos em três partes: formação e caracterização, comportamento do solo e obras de terra. Cada tópico tem texto, figuras que mudam com o toque, fotos de campo e de obra, teste rápido e referências.
 
-### Expansões Planejadas
+<p align="center">
+  <img src="./docs/prints/aprender.png" alt="Tópico Origem dos solos, com o destaque Você sabia e o sumário da página" width="880" />
+</p>
 
-O projeto encontra-se em desenvolvimento contínuo, com implementações previstas para:
-- Tensões Geostáticas e Acréscimo de Tensões;
-- Recalque por Adensamento;
-- Resistência ao Cisalhamento.
+### 🧮 Calcular
 
-## Diferenciais Técnicos
+São seis ferramentas que trabalham com os seus dados. Todas trazem exemplos prontos, a dica da norma em cada campo, avisos quando um valor não faz sentido e gráficos que podem ser ampliados e baixados.
 
-<div align="justify">
-<ul>
-  <li><strong>Processamento Local:</strong> Todo o processamento de dados é executado no navegador do usuário, garantindo agilidade e privacidade das informações.</li>
-  <li><strong>Conformidade Normativa:</strong> Cálculos e procedimentos estruturados de acordo com as normas técnicas brasileiras vigentes.</li>
-  <li><strong>Ferramentas Didáticas:</strong> Inclusão de dados de exemplo para facilitar o aprendizado e familiarização com os módulos laboratoriais.</li>
-  <li><strong>Exportação de Resultados:</strong> Geração de relatórios e gráficos em alta qualidade, prontos para uso em trabalhos acadêmicos ou relatórios técnicos.</li>
-</ul>
-</div>
+| Ferramenta | O que faz |
+|---|---|
+| Índices e limites | Índices físicos e limites de consistência |
+| Granulometria | Peneiramento e sedimentação, com classificação USCS e HRB |
+| Compactação | Curva de compactação, umidade ótima e peso específico máximo |
+| Tensões geostáticas | Tensões total, neutra e efetiva ao longo do perfil |
+| Acréscimo de tensões | Quanto da carga de uma fundação chega a cada profundidade |
+| Recalque | Recalque por adensamento, no passado, no presente e no futuro |
 
-## Tecnologias Utilizadas
+<p align="center">
+  <img src="./docs/prints/granulometria.png" alt="Granulometria com a tabela de peneiras e a curva granulométrica" width="880" />
+</p>
 
-A aplicação foi desenvolvida utilizando tecnologias modernas de desenvolvimento web:
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/prints/recalque.png" alt="Recalque com o perfil do terreno e o terreno afundando no tempo" /></td>
+    <td width="50%"><img src="./docs/prints/tensoes.png" alt="Tensões geostáticas no tema escuro, com o perfil do solo e as camadas" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Recalque: o terreno afunda com o tempo</sub></td>
+    <td align="center"><sub>Tensões geostáticas, no tema escuro</sub></td>
+  </tr>
+</table>
 
-- **Core**: React e TypeScript;
-- **Build System**: Vite;
-- **Estilização**: Tailwind CSS e Radix UI;
-- **Visualização de Dados**: Recharts;
-- **Exportação**: jsPDF e html2canvas.
+### 🧪 Ensaiar
 
-## Execução Local
+Um laboratório em 3D, em primeira pessoa, com cinco salas e 16 ensaios na ordem em que o solo chega: do preparo da amostra até os ensaios de campo. Os números de cada ensaio podem seguir para o Calcular.
 
-Para executar o projeto em ambiente de desenvolvimento, certifique-se de possuir o [Node.js](https://nodejs.org/) (versão 18 ou superior) instalado.
+<p align="center">
+  <img src="./docs/prints/ensaiar.png" alt="Laboratório de ensaios visto de cima, com as cinco salas numeradas" width="880" />
+</p>
 
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/[seu-usuario]/edusolos.git
-   ```
+### 📱 No celular
 
-2. Acesse o diretório do projeto:
-   ```bash
-   cd edusolos
-   ```
+<p align="center">
+  <img src="./docs/prints/celular.png" alt="Aprender no celular, com o terreno ilustrado e os tópicos" width="300" />
+</p>
 
-3. Instale as dependências:
-   ```bash
-   npm install
-   ```
+## Para quem é
 
-4. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   ```
+- Estudantes de Engenharia Civil nas disciplinas de Mecânica dos Solos e Geotecnia.
+- Professores que querem mostrar o assunto em sala com figuras que se mexem.
+- Quem precisa conferir uma conta de lista ou de relatório de laboratório.
 
-5. Acesse a aplicação em: `http://localhost:5173`
+> O EduSolos é uma ferramenta de ensino. Os resultados não substituem a análise de um profissional habilitado em projeto.
 
-## Contribuição
+## Quem fez
 
-Interessados em contribuir com o desenvolvimento do EduSolos devem consultar o guia detalhado em [CONTRIBUTING.md](./CONTRIBUTING.md).
+O EduSolos foi desenvolvido por **Samuel Sousa Santos** e **Danilo Ferreira da Silva**, discentes de Engenharia Civil da **Universidade Federal do Cariri (UFCA)**, com orientação da **Profa. Dra. Ana Patrícia Nunes Bandeira**.
+
+---
+
+## Rodar no computador
+
+Precisa do [Node.js](https://nodejs.org/) 18 ou mais novo.
+
+```bash
+npm install
+npm run dev        # abre em http://localhost:8080
+npm test           # confere as contas
+npm run lint       # padrão de código
+npm run build      # gera a versão de publicação em dist/
+```
+
+Feito com React 18, React Router e Vite. As figuras e os gráficos são SVG feitos à mão, e o laboratório usa Three.js. A organização do código está em [docs/arquitetura.md](./docs/arquitetura.md), e o resto da documentação começa em [docs/README.md](./docs/README.md). Para contribuir, veja [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Licença
 
-Este projeto está licenciado sob a **PolyForm Noncommercial 1.0.0**. Consulte o arquivo [LICENSE](./LICENSE) para mais detalhes sobre os termos de uso.
+[PolyForm Noncommercial 1.0.0](./LICENSE): livre para estudar, ensinar e adaptar, sem uso comercial.
 
----
 <p align="center">
-  Desenvolvido por <strong>Samuel Sousa Santos</strong>
+  <img src="./public/favicon.svg" alt="" width="32" /><br />
+  <sub>EduSolos · UFCA · Engenharia Civil</sub>
 </p>

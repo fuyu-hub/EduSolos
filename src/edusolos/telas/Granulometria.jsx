@@ -225,7 +225,7 @@ class GranulometriaBase extends Component {
         mc: ruim || ok || on ? '#14213d' : 'var(--tx)',
       };
     });
-    const linha = (lista, chave, al) =>
+    const linha = (lista, chave) =>
       lista.map((r, i) => ({
         n: r.n,
         d: String(r.d).replace('.', ','),
@@ -1034,7 +1034,7 @@ class GranulometriaBase extends Component {
                           </ul>
                         </section>
                       </div>
-                      <div className="dir" style={{ flex: '1 1 420px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div className="dir col-fixa" style={{ flex: '1 1 420px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <section
                           className="en"
                           aria-live="polite"
@@ -1233,7 +1233,7 @@ class GranulometriaBase extends Component {
                       ))}
                     </nav>
                     {tela.ePen ? (
-                      <div className="en" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div className="en gr-par" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <section
                           style={{
                             minWidth: '0',
@@ -1768,7 +1768,7 @@ class GranulometriaBase extends Component {
                                 type="checkbox"
                                 checked={tela.semSed}
                                 onChange={tela.trocaSed}
-                                style={{ flex: '1 1 auto', width: '24px', height: '24px', margin: '0', accentColor: 'var(--lk)' }}
+                                style={{ flex: 'none', width: '24px', height: '24px', margin: '0', accentColor: 'var(--lk)' }}
                               />
                               <span>Não fiz a sedimentação (quase não há finos)</span>
                             </label>

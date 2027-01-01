@@ -1,19 +1,17 @@
 import Marca from './Marca.jsx';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ASSUNTOS, PARTES } from '../logica/aprenderAssuntos.js';
 import { ROTAS } from '../rotas.js';
 import { useCasca } from './ContextoCasca.jsx';
+
+const GAVETA = '(max-width: 900px)';
 
 const MODOS = [
   ['inicio', ROTAS.inicio, 'Início', 'M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5'],
   ['aprender', ROTAS.aprender, 'Aprender', 'M12 6c-2-1.5-5-2-8-1.5V18c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v13.5'],
   ['calcular', ROTAS.calcular, 'Calcular', 'M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1'],
   ['ensaiar', ROTAS.ensaiar, 'Ensaiar', 'M10 3h4M11 3v6l-5.5 9.5A1.7 1.7 0 0 0 7 21h10a1.7 1.7 0 0 0 1.5-2.5L13 9V3M8 15h8'],
-];
-
-const PARTES_APRENDER = [
-  ['1', 'Formação e caracterização', `${ROTAS.aprender}?parte=1`],
-  ['2', 'Comportamento do solo', `${ROTAS.aprender}?parte=2`],
-  ['3', 'Obras de terra', `${ROTAS.aprender}?parte=3`],
 ];
 
 const IconeLua = () => (
@@ -58,6 +56,21 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
   const c = useCasca();
   const item = (classe, rota) => classe + (pathname === rota ? ' at' : '');
   const emAprender = modoAtual === 'aprender';
+
+  // na gaveta do celular as partes do Aprender viram sanfona, com a parte de agora aberta
+  const [gaveta, setGaveta] = useState(() => typeof window !== 'undefined' && window.matchMedia(GAVETA).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(GAVETA);
+    const muda = () => setGaveta(mq.matches);
+    mq.addEventListener('change', muda);
+    return () => mq.removeEventListener('change', muda);
+  }, []);
+  const parteAtual =
+    ASSUNTOS.find((a) => ROTAS.assunto(a.id) === pathname)?.parte ??
+    (Number(new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('parte')) || 1);
+  const [grupo, setGrupo] = useState(null);
+  useEffect(() => setGrupo(null), [pathname, c.mc]);
+  const aberto = grupo ?? parteAtual;
 
   return (
     <>
@@ -107,60 +120,43 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
           })}
 
           {emAprender ? (
-            <>
-              <p className="tt">Trilha do Aprender</p>
-              {PARTES_APRENDER.map(([n, nome, to]) => {
-                return (
-                  <Link
-                    key={n}
-                    to={to}
-                    className="it it-trilha"
-                    title={`Parte ${n}: ${nome}`}
-                    onClick={c.fechaMenu}
+            PARTES.map((p, i) => (
+              <Fragment key={p.nome}>
+                {gaveta ? (
+                  <button
+                    type="button"
+                    className="tt tt-acc"
+                    aria-expanded={aberto === i + 1}
+                    onClick={() => setGrupo(aberto === i + 1 ? 0 : i + 1)}
                   >
-                    <span className="sb-num" aria-hidden="true">
-                      {n}
-                    </span>
-                    <span className="lb">{nome}</span>
-                  </Link>
-                );
-              })}
-              <p className="tt">Tópicos prontos</p>
-              <Link
-                to={ROTAS.aprenderIndices}
-                className="it"
-                title="Índices físicos"
-                onClick={c.fechaMenu}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{ flex: 'none', width: '30px', height: '30px', borderRadius: '9px', overflow: 'hidden', background: '#c9421a' }}
-                >
-                  <svg viewBox="0 0 120 120" style={{ display: 'block', width: '30px', height: '30px' }}>
-                    <circle cx="60" cy="60" r="42" fill="#ffc83d" />
-                    <path d="M54 30A31 31 0 0 0 54 90ZM66 30A31 31 0 0 1 66 90Z" fill="#14213d" />
-                  </svg>
-                </span>
-                <span className="lb">Índices físicos</span>
-              </Link>
-              <Link
-                to={`${ROTAS.aprenderIndices}?parte=consist`}
-                className="it"
-                title="Consistência e plasticidade"
-                onClick={c.fechaMenu}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{ flex: 'none', width: '30px', height: '30px', borderRadius: '9px', overflow: 'hidden', background: '#2563eb' }}
-                >
-                  <svg viewBox="0 0 120 120" style={{ display: 'block', width: '30px', height: '30px' }}>
-                    <rect x="20" y="34" width="80" height="52" rx="14" fill="#ffc83d" />
-                    <path d="M20 60h80" stroke="#14213d" strokeWidth="7" />
-                  </svg>
-                </span>
-                <span className="lb">Consistência</span>
-              </Link>
-            </>
+                    {p.nome}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+                ) : (
+                  <p className="tt">{p.nome}</p>
+                )}
+                {gaveta && aberto !== i + 1 ? null : ASSUNTOS.filter((a) => a.parte === i + 1).map((a) => {
+                  const rota = ROTAS.assunto(a.id);
+                  return (
+                    <Link
+                      key={a.id}
+                      to={rota}
+                      className={item('it it-trilha', rota)}
+                      aria-current={pathname === rota ? 'page' : undefined}
+                      title={a.titulo}
+                      onClick={c.fechaMenu}
+                    >
+                      <span className="sb-num" aria-hidden="true">
+                        {a.n}
+                      </span>
+                      <span className="lb">{a.titulo}</span>
+                    </Link>
+                  );
+                })}
+              </Fragment>
+            ))
           ) : (
             <>
               <p className="tt">Ferramentas</p>
