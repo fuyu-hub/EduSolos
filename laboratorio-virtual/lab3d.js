@@ -319,6 +319,7 @@ function start() {
       const one = function (m) {
         if (!map[m.uuid]) {
           const c = m.clone();
+          if (c.userData) delete c.userData.shared;
           c.userData.op = m.opacity; c.userData.tr = m.transparent; c.userData.dw = m.depthWrite;
           map[m.uuid] = c; f.mats.push(c);
         }
@@ -564,8 +565,10 @@ function start() {
       if (env) S.scene.environment = env;
     }
     idle = true;
-    resize();
-    kick();
+    if (!paused) {
+      resize();
+      kick();
+    }
   }
   renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
   renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
@@ -773,10 +776,13 @@ function start() {
       fazer.focus({ preventScroll: true });
     });
   }
+  let loadingAssay = null;
   function openAssayById(k) {
-    if (gone || !REG || !REG.has(k)) return;
+    if (gone || !REG || !REG.has(k) || loadingAssay === k) return;
     if (REG.ready(k)) { enterTest(k); return; }
+    loadingAssay = k;
     REG.load(k, function (ok) {
+      if (loadingAssay === k) loadingAssay = null;
       if (gone) return;
       if (ok) enterTest(k);
       else { msg.hidden = false; msg.textContent = 'Não foi possível abrir este ensaio agora.'; setTimeout(function () { if (!gone) msg.hidden = true; }, 3000); }

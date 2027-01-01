@@ -11,7 +11,7 @@
   // a mesma umidade, mais solta, resiste menos. k: massa específica seca obtida sobre a da energia normal
   function comEnergia(q, k) { return Object.assign({}, q, { isc: q.isc * Math.pow(k, 9), exp: q.exp * (1 + (1 - k) * 2) }); }
   // pressão real, em MPa, para a penetração em mm: começa macia, porque o pistão ainda se ajusta à face, e depois segue uma hipérbole
-  function pressao(q) { const p1 = q.isc / 100 * 6.90, g = function (s) { return s / (q.a + s); }; return function (x) { if (x <= 0) return 0; const s = x - q.c * (1 - Math.exp(-x / q.c * 1.05)); return p1 * g(Math.max(0, s)) / g(2.54); }; }
+  function pressao(q) { const p1 = q.isc / 100 * 6.90, g = function (s) { return s / (q.a + s); }; return function (x) { if (x <= 0) return 0; const s = q.c > 1e-6 ? x - q.c * (1 - Math.exp(-x / q.c * 1.05)) : x; return p1 * g(Math.max(0, s)) / g(2.54); }; }
   function carga(q) { const f = pressao(q); return function (x) { return f(x) * AREA; }; }   // N
   // curva suave pelas leituras [mm, MPa], sem ondular (Hermite monótona), a partir da origem
   function curva(l) {

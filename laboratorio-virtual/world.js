@@ -66,6 +66,7 @@
       if (m.side === THREE.DoubleSide) return m;
       if (_dsMatCache && _dsMatCache.has(m)) return _dsMatCache.get(m);
       const dm = m.clone(); dm.side = THREE.DoubleSide;
+      if (dm.userData) delete dm.userData.shared;
       if (_dsMatCache) _dsMatCache.set(m, dm);
       return dm;
     }
@@ -360,9 +361,8 @@
       return o;
     }
     // textura de alta resolução do manômetro graduado (0-100 PSI + escala vermelha interna)
-    let _speedyDialMat = null;
     function getSpeedyDialMat() {
-      if (_speedyDialMat) return _speedyDialMat;
+      if (build._speedyDialMat) return build._speedyDialMat;
       if (typeof document === 'undefined' || !document.createElement) {
         return new THREE.MeshLambertMaterial({ color: '#f2f4f5' });
       }
@@ -415,9 +415,9 @@
       c.fillStyle = '#475569'; c.font = 'bold 19px sans-serif'; c.fillText('SPEEDY', cx, cy - 58);
       const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
       tex.userData = { shared: true };
-      _speedyDialMat = new THREE.MeshLambertMaterial({ map: tex });
-      _speedyDialMat.userData = { shared: true };
-      return _speedyDialMat;
+      build._speedyDialMat = new THREE.MeshLambertMaterial({ map: tex });
+      build._speedyDialMat.userData = { shared: true };
+      return build._speedyDialMat;
     }
     // manômetro com o mostrador graduado para cima; devolve o ponteiro (gira em torno da vertical)
     function dialUp(p, cx, cy, cz, r) {
@@ -717,12 +717,14 @@
     // piso do laboratório: cerâmica de 60 cm com rejunte (textura tex.piso de engine/mats.js)
     const room = group(scene, 'sala');
     box(room, LB, -TW, -2, LW, LY1 + TW, 2, MM ? MT.lam('#ffffff', MT.tiled(MT.tex.piso || MT.tex.concrete, LW / 240, (LY1 + TW) / 240)) : '#33424a', false).castShadow = false;
-    const lines = [];
-    for (let xx = 60; xx < LX1; xx += 60) lines.push(xx, 0.05, 0, xx, 0.05, LY1);
-    for (let yy = 60; yy < LY1; yy += 60) lines.push(0, 0.05, yy, LX1, 0.05, yy);
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-    if (!MM) room.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#2c3940' })));
+    if (!MM) {
+      const lines = [];
+      for (let xx = 60; xx < LX1; xx += 60) lines.push(xx, 0.05, 0, xx, 0.05, LY1);
+      for (let yy = 60; yy < LY1; yy += 60) lines.push(0, 0.05, yy, LX1, 0.05, yy);
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+      room.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#2c3940' })));
+    }
 
     // paredes: baixam quando a câmera vai para o campo
     const walls = group(scene, 'paredes');
@@ -1108,13 +1110,15 @@
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     return { l: cx - w / 2, r: cx + w / 2, t: cy + h / 2, b: cy - h / 2, az: az, c: [c.x, c.y, c.z] };
   }
+  let _applyC = null, _applyDir = null;
   function apply(THREE, cam, v) {
     const e = 30 * Math.PI / 180, a = v.az * Math.PI / 180;
-    const c = new THREE.Vector3(v.c[0], v.c[1], v.c[2]);
-    const dir = new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
-    cam.position.copy(c).addScaledVector(dir, 3000);
+    if (!_applyC) { _applyC = new THREE.Vector3(); _applyDir = new THREE.Vector3(); }
+    _applyC.set(v.c[0], v.c[1], v.c[2]);
+    _applyDir.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+    cam.position.copy(_applyC).addScaledVector(_applyDir, 3000);
     cam.up.set(0, 1, 0);
-    cam.lookAt(c);
+    cam.lookAt(_applyC);
     cam.left = v.l; cam.right = v.r; cam.top = v.t; cam.bottom = v.b;
     cam.near = 1; cam.far = 7000;
     cam.updateProjectionMatrix();

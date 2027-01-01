@@ -27,7 +27,8 @@
     // de mão vazia, no molde virado: a folha descola e vem para a mão
     function acaoMol() { return S.papel === 'molde' && virado() ? { label: 'Tirar o papel-filtro', faz: function () { const p = sc.posOf(mol); S.papel = null; mostraMolde(); PF.tiraFolha([p[0], p[1], p[2] + 0.1]); hud.toast('Agora rase esta face também, com a régua.', 'info'); } } : null; }
     // de ponta-cabeça, a face de baixo fica para cima. O molde gira em torno do meio dele
-    function virado() { return !mol.slot && !naMao(mol) && mol.g.visible && new sc.T.Vector3(0, 1, 0).applyQuaternion(mol.g.quaternion).y < -0.99; }
+    const _upV = new sc.T.Vector3();
+    function virado() { return !mol.slot && !naMao(mol) && mol.g.visible && _upV.set(0, 1, 0).applyQuaternion(mol.g.quaternion).y < -0.99; }
     function gira(p, a, alto) { const H = CIL.H; mol.g.rotation.set(0, 0, a); sc.setPos(mol, p[0] + Math.sin(a) * H / 2, p[1], p[2] + H / 2 + alto - Math.cos(a) * H / 2); }
     function vira(done) { const p = sc.posOf(mol); an.anim(0.7, function (u) { gira(p, Math.PI * an.sm(u), 7 * Math.sin(Math.PI * u)); }, function () { cb.sound('put', 'molde'); if (done) done(); }); }
     function apertar() { S.porcas = true; cb.sound('rosca', 'fechar'); an.anim(1.1, function (u) { prato.ref.porcas(an.sm(u)); }, function () { hud.toast('Conjunto montado. Ponha a primeira camada aqui mesmo.', 'ok'); }); }

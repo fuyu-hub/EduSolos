@@ -109,7 +109,7 @@
     cunha.rotateX(Math.PI / 2); cunha.rotateY(-Math.PI / 2); cunha.translate(0.4, 0, 0);
 
     // solo: o topo da pasta (lev, em cm acima do fundo) numa grade, recortada em círculo para não sobrar canto fora da concha
-    const N = 61, L = 4.4, PASSO = 2 * L / (N - 1), geo = new T.PlaneGeometry(L * 2, L * 2, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
+    const N = 41, L = 4.4, PASSO = 2 * L / (N - 1), geo = new T.PlaneGeometry(L * 2, L * 2, N - 1, N - 1); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position, RM = L - PASSO, ix = [], g0 = geo.index.array, raios = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) raios[i] = Math.hypot(pos.getX(i), pos.getZ(i));
     for (let i = 0; i < g0.length; i += 3) if (raios[g0[i]] <= RM && raios[g0[i + 1]] <= RM && raios[g0[i + 2]] <= RM) ix.push(g0[i], g0[i + 1], g0[i + 2]);

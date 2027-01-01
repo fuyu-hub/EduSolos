@@ -15,7 +15,18 @@
     const t = TEX[k] = new T.CanvasTexture(cv); if (T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.userData = { shared: true }; return t;
   }
   function mesh(T, g, geo, m, x, y, z) { const q = new T.Mesh(geo, m); q.position.set(x || 0, y || 0, z || 0); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; }
-  function vidro(T, op) { return new T.MeshPhongMaterial({ color: 0xe2f2f8, transparent: true, opacity: op || 0.24, shininess: 170, specular: 0xffffff, depthWrite: false, side: T.DoubleSide }); }
+  const _vidroCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function vidro(T, op) {
+    const k = String(op || 0.24);
+    let bag = _vidroCache && _vidroCache.get(T);
+    if (!bag) { bag = {}; if (_vidroCache) _vidroCache.set(T, bag); }
+    if (!bag[k]) {
+      const m = new T.MeshPhongMaterial({ color: 0xe2f2f8, transparent: true, opacity: op || 0.24, shininess: 170, specular: 0xffffff, depthWrite: false, side: T.DoubleSide });
+      m.userData = { shared: true };
+      bag[k] = m;
+    }
+    return bag[k];
+  }
   function semSombra(m, ordem) { m.castShadow = false; m.renderOrder = ordem; return m; }
   function perfil(T, g, p, m, seg) { return mesh(T, g, new T.LatheGeometry(p.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 40), m); }
 
@@ -34,25 +45,29 @@
     });
     if (tx) { const hs = D.H1 / (1 - 60 / 1536), m = semSombra(mesh(T, g, new T.CylinderGeometry(D.RE + 0.03, D.RE + 0.03, hs, 24, 1, true, -0.62, 1.24), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })), 6); m.position.y = D.Y0 - 12 / 1536 * hs + hs / 2; }
     // líquido: miolo translúcido e a suspensão em faixas, cada uma com a sua turbidez
-    const agM = new T.MeshPhongMaterial({ color: 0xbfe2f2, transparent: true, opacity: 0.38, shininess: 150, specular: 0xffffff, depthWrite: false }), agua = semSombra(mesh(T, g, new T.CylinderGeometry(D.R - 0.03, D.R - 0.03, 1, 36), agM), 1);
-    const FX = 48, geo = new T.CylinderGeometry(D.R - 0.05, D.R - 0.05, 1, 36, FX, true), n = geo.attributes.position.count, cor = new Float32Array(n * 4).fill(1); geo.setAttribute('color', new T.BufferAttribute(cor, 4));
-    const suM = new T.MeshLambertMaterial({ color: o.cor || 0x9a6b48, vertexColors: true, transparent: true, depthWrite: false }), susp = semSombra(mesh(T, g, geo, suM), 2);
-    const topM = new T.MeshPhongMaterial({ color: o.cor || 0x9a6b48, transparent: true, opacity: 0.9, shininess: 120, specular: 0x99aabb, depthWrite: false }), topo = semSombra(mesh(T, g, new T.CircleGeometry(D.R - 0.05, 36).rotateX(-Math.PI / 2), topM), 3);
-    const men = semSombra(mesh(T, g, new T.TorusGeometry(D.R - 0.08, 0.07, 8, 40).rotateX(Math.PI / 2), new T.MeshPhongMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.6, shininess: 180, depthWrite: false })), 3);
-    const sed = o.solo ? mesh(T, g, new T.CylinderGeometry(D.R - 0.04, D.R - 0.04, 1, 36), o.solo) : null; if (sed) sed.castShadow = false;
+    const agM = new T.MeshPhongMaterial({ color: 0xbfe2f2, transparent: true, opacity: 0.38, shininess: 150, specular: 0xffffff, depthWrite: false }), agua = semSombra(mesh(T, g, new T.CylinderGeometry(D.R - 0.03, D.R - 0.03, 1, 28), agM), 1);
+    const suM = new T.MeshLambertMaterial({ color: o.cor || 0x9a6b48, vertexColors: true, transparent: true, depthWrite: false });
+    let geo = null, n = 0, cor = null, susp = null;
+    if (!o.parada) {
+      const FX = 24; geo = new T.CylinderGeometry(D.R - 0.05, D.R - 0.05, 1, 28, FX, true); n = geo.attributes.position.count; cor = new Float32Array(n * 4).fill(1); geo.setAttribute('color', new T.BufferAttribute(cor, 4));
+      susp = semSombra(mesh(T, g, geo, suM), 2);
+    }
+    const topM = new T.MeshPhongMaterial({ color: o.cor || 0x9a6b48, transparent: true, opacity: 0.9, shininess: 120, specular: 0x99aabb, depthWrite: false }), topo = semSombra(mesh(T, g, new T.CircleGeometry(D.R - 0.05, 28).rotateX(-Math.PI / 2), topM), 3);
+    const men = semSombra(mesh(T, g, new T.TorusGeometry(D.R - 0.08, 0.07, 8, 32).rotateX(Math.PI / 2), new T.MeshPhongMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.6, shininess: 180, depthWrite: false })), 3);
+    const sed = o.solo ? mesh(T, g, new T.CylinderGeometry(D.R - 0.04, D.R - 0.04, 1, 28), o.solo) : null; if (sed) sed.castShadow = false;
     const rolha = new T.Group(); g.add(rolha); mesh(T, rolha, new T.CylinderGeometry(3.15, 2.8, 2.6, 28), d.M.rubber || new T.MeshLambertMaterial({ color: 0x3a3f44 }), 0, D.TOPO + 0.35, 0); rolha.visible = false;
     let h = 0, conc = null;
-    function pinta() { const p = geo.attributes.position; for (let i = 0; i < n; i++) cor[i * 4 + 3] = conc ? Math.max(0, Math.min(1, conc((0.5 - p.getY(i)) * h))) : 0; geo.attributes.color.needsUpdate = true; topM.opacity = conc ? 0.25 + 0.65 * Math.max(0, Math.min(1, conc(0.2))) : 0.2; }
+    function pinta() { if (geo && cor) { const p = geo.attributes.position; for (let i = 0; i < n; i++) cor[i * 4 + 3] = conc ? Math.max(0, Math.min(1, conc((0.5 - p.getY(i)) * h))) : 0; geo.attributes.color.needsUpdate = true; } topM.opacity = conc ? 0.25 + 0.65 * Math.max(0, Math.min(1, conc(0.2))) : 0.2; }
     const api = {
       g: g, rolha: rolha, altura: function () { return h; },
       // nível em cm acima do fundo da água
-      nivel: function (cm) { h = cm; const v = h > 0.05; [agua, susp, topo, men].forEach(function (m) { m.visible = v; }); if (!v) return; agua.scale.y = susp.scale.y = h; agua.position.y = susp.position.y = D.Y0 + h / 2; topo.position.y = men.position.y = D.Y0 + h; pinta(); },
+      nivel: function (cm) { h = cm; const v = h > 0.05; [agua, susp, topo, men].forEach(function (m) { if (m) m.visible = v; }); if (!v) return; agua.scale.y = h; agua.position.y = D.Y0 + h / 2; if (susp) { susp.scale.y = h; susp.position.y = D.Y0 + h / 2; } topo.position.y = men.position.y = D.Y0 + h; pinta(); },
       // f(profundidade em cm) de 0 (clara) a 1 (barrenta); null é água limpa
-      turva: function (f) { conc = f; topM.color.copy(f ? suM.color : agM.color); susp.visible = !!f && h > 0.05; pinta(); },
+      turva: function (f) { conc = f; topM.color.copy(f ? suM.color : agM.color); if (susp) susp.visible = !!f && h > 0.05; pinta(); },
       fundo: function (cm) { if (!sed) return; sed.visible = cm > 0.03; if (cm > 0.03) { sed.scale.y = cm; sed.position.y = D.Y0 + cm / 2; } }
     };
     if (o.parada) { topM.color.copy(suM.color); topM.opacity = 0.92; agM.color.copy(suM.color); agM.opacity = 0.86; }
-    api.nivel(0); api.fundo(0); if (o.parada) { api.nivel(D.H1); susp.visible = false; } return api;
+    api.nivel(0); api.fundo(0); if (o.parada) { api.nivel(D.H1); if (susp) susp.visible = false; } return api;
   };
 
   // ---- densímetro de bulbo simétrico, graduado de 0,995 a 1,050. O traço L fica a queda(L) do meio do bulbo
@@ -60,8 +75,15 @@
     const T = d.T, D = DIM, meio = D.BULBO / 2, alto = meio + D.A0 + D.KA * 0.005 + 2.6, vg = vidro(T, 0.5);
     semSombra(perfil(T, g, [[0.01, 0], [0.55, 0.12], [1.05, 0.7], [1.42, 1.9], [D.RB, 3.6], [D.RB, D.BULBO - 3.6], [1.42, D.BULBO - 1.9], [0.95, D.BULBO - 0.7], [0.5, D.BULBO - 0.12], [D.HASTE + 0.02, D.BULBO + 0.5], [D.HASTE, D.BULBO + 1.2], [D.HASTE, alto - 0.35], [0.2, alto - 0.05], [0.01, alto]], vg, 32), 3);
     // lastro de chumbo no fundo, preso por uma camada de cera
-    const chumbo = new T.MeshPhongMaterial({ color: 0x4a5056, shininess: 60 }); const esf = new T.SphereGeometry(0.27, 10, 8);
-    for (let k = 0; k < 46; k++) { const y = 0.55 + (k / 46) * 2.3, r = Math.min(1.12, 0.28 + y * 0.42) * Math.sqrt(((k * 7) % 10) / 10), a = k * 2.4; mesh(T, g, esf, chumbo, Math.cos(a) * r, y, Math.sin(a) * r).castShadow = false; }
+    const chumbo = d.MT && d.MT.phoShared ? d.MT.phoShared('#4a5056', 60) : new T.MeshPhongMaterial({ color: 0x4a5056, shininess: 60 }); const esf = new T.SphereGeometry(0.27, 8, 6);
+    if (T.InstancedMesh) {
+      const im = new T.InstancedMesh(esf, chumbo, 46), mx = new T.Matrix4();
+      im.position.y = 1.7;
+      for (let k = 0; k < 46; k++) { const y = 0.55 + (k / 46) * 2.3, r = Math.min(1.12, 0.28 + y * 0.42) * Math.sqrt(((k * 7) % 10) / 10), a = k * 2.4; mx.makeTranslation(Math.cos(a) * r, y - 1.7, Math.sin(a) * r); im.setMatrixAt(k, mx); }
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = true; g.add(im);
+    } else {
+      for (let k = 0; k < 46; k++) { const y = 0.55 + (k / 46) * 2.3, r = Math.min(1.12, 0.28 + y * 0.42) * Math.sqrt(((k * 7) % 10) / 10), a = k * 2.4; mesh(T, g, esf, chumbo, Math.cos(a) * r, y, Math.sin(a) * r).castShadow = false; }
+    }
     mesh(T, g, new T.CylinderGeometry(1.36, 1.3, 0.35, 24), new T.MeshLambertMaterial({ color: 0xd8b06a }), 0, 3.15, 0).castShadow = false;
     // papel da escala dentro da haste
     const y1 = meio + SED.queda(D.LMIN), y0 = meio + SED.queda(D.LMAX), hs = y1 - y0 + 0.8;
@@ -95,7 +117,16 @@
     mesh(T, g, new T.CylinderGeometry(3.5, 3.5, 9.6, 30), new T.MeshPhongMaterial({ color: 0xe9f3f6, transparent: true, opacity: 0.5, shininess: 90 }), 0, 5.2, 0).castShadow = false;
     perfil(T, g, [[0.01, 0], [3.7, 0], [4, 0.4], [4, 12.2], [3.7, 13.6], [2.6, 15], [1.75, 15.8], [1.6, 16.4], [1.6, 18], [1.8, 18.1], [1.8, 18.5], [1.45, 18.5]], am, 36);
     const rt = d.MT.plateTex(['DEFLOCULANTE', 'Hexametafosfato de sódio', '45,7 g em 1.000 cm³', 'pH 8 a 9'], { w: 512, h: 300, bg: '#fbf8ee', fg: '#14213d', weight: 700 }); const r = mesh(T, g, new T.CylinderGeometry(4.04, 4.04, 7, 28, 1, true, -1, 2), new T.MeshLambertMaterial({ map: rt }), 0, 7, 0); r.castShadow = false;
-    const tampa = new T.Group(); tampa.position.y = 17; g.add(tampa); mesh(T, tampa, new T.CylinderGeometry(1.95, 2, 2.2, 28), d.M.plasticDark, 0, 1.1, 0); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; mesh(T, tampa, new T.BoxGeometry(0.16, 1.9, 0.16), d.M.plasticDark, Math.cos(a) * 2, 1.1, Math.sin(a) * 2).castShadow = false; }
+    const tampa = new T.Group(); tampa.position.y = 17; g.add(tampa); mesh(T, tampa, new T.CylinderGeometry(1.95, 2, 2.2, 28), d.M.plasticDark, 0, 1.1, 0);
+    const rGeo = new T.BoxGeometry(0.16, 1.9, 0.16);
+    if (T.InstancedMesh) {
+      const im = new T.InstancedMesh(rGeo, d.M.plasticDark, 20), mx = new T.Matrix4();
+      im.position.y = 1.1;
+      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; mx.makeTranslation(Math.cos(a) * 2, 0, Math.sin(a) * 2); im.setMatrixAt(i, mx); }
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; tampa.add(im);
+    } else {
+      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; mesh(T, tampa, rGeo, d.M.plasticDark, Math.cos(a) * 2, 1.1, Math.sin(a) * 2).castShadow = false; }
+    }
     return { g: g, tampa: tampa };
   };
 

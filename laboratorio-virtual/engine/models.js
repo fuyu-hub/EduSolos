@@ -30,6 +30,7 @@
         return;
       }
       const c = t.userData.c;
+      if (!c) return;
       t.userData.draw(c.getContext('2d'), c.width, c.height, arg);
       t.needsUpdate = true;
     }

@@ -42,8 +42,8 @@
       '<div class="ens-focus" hidden><p></p><button type="button">Voltar</button></div>' +
       '<div class="ens-dose" hidden role="status"><b></b><span></span><i aria-hidden="true"><u></u></i></div>' +
       '<div class="ens-gauge" hidden role="status"><svg viewBox="0 0 160 190" width="160" height="190" aria-hidden="true"><g class="g-fx"></g><path class="g-liq"/><path class="g-cur"/><path class="g-vid" d="M40 6V184M120 6V184"/><path class="g-tr" d="M26 110H134"/></svg><b></b><span></span></div>' +
-      '<div class="ens-read" hidden role="dialog" aria-modal="true"><div><h2></h2><div class="mo"><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg></div><p hidden></p><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
-      '<div class="ens-read ens-perg" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><button type="button" class="ok"></button><button type="button" class="out"></button></div></div>' +
+      '<div class="ens-read" hidden role="dialog" aria-modal="true" aria-label="Leitura do instrumento"><div><h2></h2><div class="mo"><svg viewBox="0 0 220 220" width="260" height="260" aria-hidden="true"></svg></div><p hidden></p><div class="rd"><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="-0.02">−0,02</button><output></output><button type="button" data-d="0.02">+0,02</button><button type="button" data-d="0.1">+0,1</button></div><button type="button" class="ok">Anotar a leitura</button></div></div>' +
+      '<div class="ens-read ens-perg" hidden role="dialog" aria-modal="true" aria-label="Pergunta do ensaio"><div><h2></h2><p></p><button type="button" class="ok"></button><button type="button" class="out"></button></div></div>' +
       '<div class="ens-edge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 4l8 8-8 8"/></svg></div>' +
       '<div class="ens-fade" hidden role="status"><b></b><span></span></div>' +
       '<div class="ens-info" hidden role="status"></div>' +
@@ -59,7 +59,7 @@
       '<div class="pre"><button type="button" data-dh="0.1667">+10 min</button><button type="button" data-dh="0.5">+30 min</button><button type="button" data-dh="1">+1 h</button><button type="button" data-dh="6">+6 h</button><button type="button" data-dh="16">+16 h</button><button type="button" data-dh="24">+24 h</button></div>' +
       '<form class="cus"><label>Horas <input type="number" min="0" max="240" step="1" value="0" name="h"></label><label>Minutos <input type="number" min="0" max="59" step="5" value="0" name="m"></label><button type="submit">Avançar</button></form>' +
       '<p class="k">Atalhos: <kbd>T</kbd> acelera · <kbd>1</kbd>–<kbd>4</kbd> (+10m, 1h, 6h, 24h)</p></div></div>' +
-      '<div class="ens-intro" hidden role="dialog" aria-modal="true"><div class="ens-in-b">' +
+      '<div class="ens-intro" hidden role="dialog" aria-modal="true" aria-label="Controles do ensaio"><div class="ens-in-b">' +
       '<div class="ens-in-hd"><div><h2>Controles</h2><p>' + esc(opt.title || '') + '</p></div><button type="button" class="ens-in-go">Começar ensaio</button></div>' +
       '<section class="ens-m-list" aria-label="Controles"><ul class="keys">' + (opt.controls || KEYS).map(keyLi).join('') + '</ul></section>' +
       '<p class="ens-in-tip">Pressione <kbd>Esc</kbd> a qualquer momento para abrir o Menu.</p>' +
@@ -302,7 +302,7 @@
     function setCursor(on, x, y) {
       elCur.hidden = !on;
       if (!on) { if (curHover) curHover.classList.remove('vh'); curHover = null; return; }
-      elCur.style.left = Math.round(x) + 'px'; elCur.style.top = Math.round(y) + 'px';
+      elCur.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
       const b = uiAt(x, y);
       const bt = b && b.closest ? b.closest('button,input,label') : null;
       if (bt !== curHover) { if (curHover) curHover.classList.remove('vh'); curHover = bt; if (bt) bt.classList.add('vh'); }
@@ -497,6 +497,7 @@
       box.querySelector('[data-a=cad]').addEventListener('click', function () { elRes.hidden = true; if (opt.onResultClose) opt.onResultClose(); if (elCad.hidden && opt.onCad) opt.onCad(); });
       box.querySelector('[data-a=ver]').addEventListener('click', function () { elRes.hidden = true; if (opt.onResultClose) opt.onResultClose(); });
       elRes.hidden = false;
+      const rh = box.querySelector('h2'); if (rh && rh.focus) rh.focus();
     }
 
     // mostradores. O menisco ({ dy: cm acima do traço, tol }) e a proveta ({ bands }) vêm ampliados ao lado; o resto
@@ -576,7 +577,7 @@
       const u = Math.max(0, Math.min(1, (s.top + y - r.top) / (r.height || 1))) * HH; rd.v = meio(rd.c + (u - HH / 2) / (HH / 2 - 6) * JAN); showRd(); return true;
     }
     function passoLeitura(n) { if (!rd || !rd.o.haste) return false; rd.v = meio(rd.v + n * 0.0005); showRd(); return true; }
-    ['pointerdown', 'pointermove', 'pointerup'].forEach(function (ev, i) { elMo.addEventListener(ev, function (e) { if (doc.pointerLockElement) return; arrasta(e.clientY - stage.getBoundingClientRect().top, i === 0 ? true : i === 2 ? false : undefined, e.clientX - stage.getBoundingClientRect().left); if (e.preventDefault) e.preventDefault(); }); });
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (ev, i) { elMo.addEventListener(ev, function (e) { if (doc.pointerLockElement) return; if (i === 0 && elMo.setPointerCapture && e.pointerId != null) try { elMo.setPointerCapture(e.pointerId); } catch (x) {} const sr = stage.getBoundingClientRect(); arrasta(e.clientY - sr.top, i === 0 ? true : i >= 2 ? false : undefined, e.clientX - sr.left); if (e.preventDefault) e.preventDefault(); }); });
     function askReading(o) {
       const hs = !!o.haste; elRdP.hidden = !hs; elMo.classList.toggle('haste', hs); elRdS.setAttribute('viewBox', hs ? '0 0 320 300' : '0 0 220 220'); RB.forEach(function (b) { const d = parseFloat(b.getAttribute('data-d')); b.textContent = (d > 0 ? '+' : '−') + (hs ? (Math.abs(d) > 0.05 ? '0,0025' : '0,0005') : Math.abs(d) > 0.05 ? '0,1' : '0,02'); });
       if (hs) {
@@ -624,8 +625,12 @@
 
     // alvo fora da tela: um círculo verde encosta na borda, na direção dele. a em radianos, para cima positivo
     const elEdge = q('.ens-edge'), elEdgeS = q('.ens-edge svg');
+    let lastEdgeKey = '';
     function setEdge(a) {
       if (a != null && !isFinite(a)) a = null;
+      const key = a == null ? '' : Math.round(a * 57.3);
+      if (key === lastEdgeKey) return;
+      lastEdgeKey = key;
       elEdge.classList.toggle('on', a != null);
       if (a == null) return;
       const c = Math.cos(a), s = Math.sin(a), m = Math.max(Math.abs(c), Math.abs(s));

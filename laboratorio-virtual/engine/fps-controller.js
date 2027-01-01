@@ -183,10 +183,12 @@
 
     function clearKeys() {
       Object.keys(keys).forEach(function (k) { delete keys[k]; });
+      dragLook = false;
     }
 
     function update(dt) {
       if (!state.enabled) return;
+      dt = Math.min(0.1, Math.max(0, dt || 0));
       let fwd = 0, str = 0;
       if (keys['w'] || keys['arrowup']) fwd += 1;
       if (keys['s'] || keys['arrowdown']) fwd -= 1;
@@ -283,6 +285,7 @@
     }
 
     function destroy() {
+      exitLock();
       doc.removeEventListener('pointerlockchange', onLockChange);
       doc.removeEventListener('mousemove', onMouseMove);
       cv.removeEventListener('pointerdown', onPointerDownFallback);

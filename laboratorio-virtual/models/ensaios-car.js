@@ -185,13 +185,25 @@
     // 2 hastes roscadas verticais laterais fixas na base
     const ROD_H = 44.0;
     const ROD_Z0 = 13.8;
+    const rodRingGeo = new T.CylinderGeometry(0.94, 0.94, 0.22, 10);
+    const rodRingZs = [];
+    for (let rz = ROD_Z0 + 12; rz < ROD_Z0 + ROD_H; rz += 1.6) rodRingZs.push(rz);
     [-13.5, 13.5].forEach(function (dx) {
       cyl(g, dx, -1.0, ROD_Z0, 1.55, 1.4, DARK, 14);
       cyl(g, dx, -1.0, ROD_Z0 + 0.4, 0.82, ROD_H + 1.0, STEEL2, 12);
-      for (let rz = ROD_Z0 + 12; rz < ROD_Z0 + ROD_H; rz += 1.6) {
-        cyl(g, dx, -1.0, rz, 0.94, 0.22, STEEL, 10);
-      }
     });
+    if (T.InstancedMesh && rodRingZs.length) {
+      const im = new T.InstancedMesh(rodRingGeo, STEEL, rodRingZs.length * 2), mx = new T.Matrix4();
+      const yMid = ROD_Z0 + 12 + (ROD_H - 12) / 2;
+      im.position.set(0, yMid, -1.0);
+      let idx = 0;
+      [-13.5, 13.5].forEach(function (dx) {
+        rodRingZs.forEach(function (rz) { mx.makeTranslation(dx, rz + 0.11 - yMid, 0); im.setMatrixAt(idx++, mx); });
+      });
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = true; g.add(im);
+    } else {
+      [-13.5, 13.5].forEach(function (dx) { rodRingZs.forEach(function (rz) { cyl(g, dx, -1.0, rz, 0.94, 0.22, STEEL, 10); }); });
+    }
 
     // Travessa deslizante com buchas laterais + 2 fusos centrais com manípulos estrelados e sapatas circulares
     const clamp = new T.Group();
@@ -218,8 +230,16 @@
       clamp.add(scr);
       // fuso roscado vertical descendo até a sapata e subindo até o manípulo
       cyl(scr, 0, 0, -PAD_DROP + 0.55, 0.62, 11.4, STEEL2, 12);
-      for (let sz = -PAD_DROP + 1.0; sz < 8.0; sz += 1.0) {
-        cyl(scr, 0, 0, sz, 0.72, 0.16, STEEL, 10);
+      const scrZs = [];
+      for (let sz = -PAD_DROP + 1.0; sz < 8.0; sz += 1.0) scrZs.push(sz);
+      if (T.InstancedMesh && scrZs.length) {
+        const im = new T.InstancedMesh(new T.CylinderGeometry(0.72, 0.72, 0.16, 10), STEEL, scrZs.length), mx = new T.Matrix4();
+        const syMid = 3.0;
+        im.position.y = syMid;
+        scrZs.forEach(function (sz, i) { mx.makeTranslation(0, sz + 0.08 - syMid, 0); im.setMatrixAt(i, mx); });
+        im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = true; scr.add(im);
+      } else {
+        scrZs.forEach(function (sz) { cyl(scr, 0, 0, sz, 0.72, 0.16, STEEL, 10); });
       }
       // sapata circular cromada com base de borracha que pressiona a tampa
       cyl(scr, 0, 0, -PAD_DROP, 2.25, 0.30, RUBBER, 18);

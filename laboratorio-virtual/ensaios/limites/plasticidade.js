@@ -27,7 +27,7 @@
       const no = semPasta(); if (no) { hud.toast(no); return null; }
       const a = ST.porcP.anchor, p = S.porc.LP;
       b.st = { w: x.w('LP'), d: D0, quebrou: false, cedo: false, voltas: 0, limite: LP * (1.03 + (S.rnd() * 2 - 1) * 0.012) }; 
-      const ms = 10 / (1 + b.st.w); p.mw *= (p.ms - ms) / p.ms; p.ms -= ms; x.mostraPorc('LP');
+      const ms = Math.min(p.ms, 10 / (1 + b.st.w)); b.st.ms = ms; if (p.ms > 1e-6) { p.mw *= (p.ms - ms) / p.ms; p.ms -= ms; } else { p.ms = 0; p.mw = 0; } x.mostraPorc('LP');
       b.r.set(D0, 0); pinta(); b.name = 'Bolinha de solo'; b.g.position.set(a[0], a[2] + 3, a[1]); b.g.rotation.set(0, 0, 0); b.g.visible = true; naPalma();
       return b;
     }
@@ -35,7 +35,7 @@
     function devolveBola(done) {
       const a = ST.porcP.anchor, p0 = sc.posOf(b), p = S.porc.LP;
       an.anim(0.32, function (u) { const e = an.sm(u); sc.setPos(b, an.lerp(p0[0], a[0], e), an.lerp(p0[1], a[1], e), an.lerp(p0[2], a[2], e) + 5 * Math.sin(Math.PI * u)); }, function () {
-        const ms = 10 / (1 + b.st.w); p.ms += ms; p.mw += ms * b.st.w; if (b.st.quebrou) p.mexido = false; x.mostraPorc('LP'); some(); cb.sound('pasta'); if (done) done();
+        const ms = b.st.ms != null ? b.st.ms : 10 / (1 + b.st.w); p.ms += ms; p.mw += ms * b.st.w; if (b.st.quebrou) p.mexido = false; x.mostraPorc('LP'); some(); cb.sound('pasta'); if (done) done();
       });
     }
     function rolar() {

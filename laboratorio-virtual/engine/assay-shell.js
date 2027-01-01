@@ -637,8 +637,8 @@
       stopTimers();
       if (SND) SND.paraTudo();
       if (H.close) H.close();
-      hold = null; hud.setEdge(null); arrow.reset();
-      if (gone) { ghost.destroy(); if (arrow.destroy) arrow.destroy(); } else ghost.hide();
+      hold = null; fps.state.paused = false; hud.setEdge(null); arrow.reset();
+      if (gone) { if (coffee && coffee.destroy) coffee.destroy(); ghost.destroy(); if (arrow.destroy) arrow.destroy(); } else ghost.hide();
       open = false;
     }
     const lc = AR.createLifecycle({

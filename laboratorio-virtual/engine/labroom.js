@@ -248,7 +248,7 @@
     // via EduSolosSceneComposer + scenes/labroom.layout.js usando modelos canônicos refinados
     // do EduSolosCatalog (sem copiar lab.zones.prep do world.js).
     const useExtra = o.extraBench !== undefined ? !!o.extraBench : (o.zone !== false);
-    const _validEnsaio = { amo: 1, tat: 1, umi: 1, pic: 1, geral: 1 };
+    const _validEnsaio = { amo: 1, tat: 1, umi: 1, pic: 1, lim: 1, pen: 1, sed: 1, pc: 1, cbr: 1, geral: 1 };
     const activeAssayKey = (o.ensaio && _validEnsaio[o.ensaio]) ? o.ensaio : ((o.active && _validEnsaio[o.active[0]]) ? o.active[0] : 'geral');
     let leftBenchComposed = null;
     if (useExtra) {
@@ -565,6 +565,7 @@
     const all = merger.finish().concat(extAll);
     // libera geometrias já mescladas e materiais/texturas não usados do lab temporário (evita vazamento de GPU)
     const usedMats = new Set();
+    if (M) Object.keys(M).forEach(function (k) { if (M[k]) usedMats.add(M[k]); });
     all.forEach(function (m) { if (m.material) usedMats.add(m.material); });
     keptDynamic.forEach(function (rec) {
       if (rec.mesh.material) [].concat(rec.mesh.material).forEach(function (m) { if (m) usedMats.add(m); });
@@ -593,9 +594,9 @@
     all.forEach(function (m) {
       (extAll.indexOf(m) >= 0 ? outExt : out).add(m);
       if (m.material === ceu.material) { m.renderOrder = -1; m.frustumCulled = false; return; }
-      // faz sombra tudo o que é opaco (o vidro deixa a luz passar; o chão e a grama só recebem)
+      // faz sombra tudo o que é opaco (o vidro deixa a luz passar; o chão, a grama e folhagens alphaTest distantes só recebem)
       const mt = m.material;
-      m.castShadow = !(m.userData.ns || mt.transparent || mt === GRAMA || mt.isMeshBasicMaterial);
+      m.castShadow = !(m.userData.ns || mt.transparent || mt.alphaTest > 0 || mt === GRAMA || mt.isMeshBasicMaterial);
       m.receiveShadow = true;
     });
     g.add(out);
@@ -715,7 +716,7 @@
       if (skyDome) skyDome.visible = see;
     }
     function tickShadow(busy) {
-      if (keyLight && (busy || ++shN % 3 === 0)) keyLight.shadow.needsUpdate = true;
+      if (keyLight && (busy || ++shN % 12 === 0)) keyLight.shadow.needsUpdate = true;
     }
 
     // a porta abre e fecha com um clique (a casca do ensaio põe o alvo); sozinha, ela abria em cima de quem passava
@@ -784,7 +785,7 @@
       setTime(0);
       return { key: key, sun: sun, hemi: hemi };
     }
-    const R0 = { g: g, room: out, lab: lab, C: C, FRONT: FRONT, meshes: all.length, door: door, porta: porta, update: update, env: env,
+    const R0 = { g: g, room: out, C: C, FRONT: FRONT, meshes: all.length, door: door, porta: porta, update: update, env: env,
       setTime: setTime, setBoardDone: setBoardDone, tickShadow: tickShadow, patio: outExt,
       DOOR: [d0, d1], YARD: YD, roomRect: { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y1 },
       // andar: a sala e o pátio até a grade (a grade e as paredes estão marcadas na grade de ocupação)

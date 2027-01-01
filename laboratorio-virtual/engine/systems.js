@@ -144,16 +144,25 @@
 
   // ---- balança: o = { read(st) massa, over(st)?, show(st, valor, oscilando), done(st, item) }
   function balance(o) {
-    const cur = {};
-    function show(st) { const b = cur[st]; o.show(st, b ? b.disp : o.read(st), !!b); }
+    const cur = {}, last = {};
+    function show(st) {
+      const b = cur[st], v = b ? b.disp : o.read(st), osc = !!b;
+      const sig = (typeof v === 'number' && isFinite(v) ? v.toFixed(3) : String(v)) + '|' + (osc ? 1 : 0);
+      if (last[st] === sig) return;
+      last[st] = sig;
+      o.show(st, v, osc);
+    }
     return {
       start: function (st, item) {
         const g = o.read(st);
-        if (o.over && o.over(st)) { delete cur[st]; show(st); return; }
+        if (o.over && o.over(st)) { delete cur[st]; delete last[st]; show(st); return; }
         cur[st] = { t: 0, target: g, disp: g * 0.88, item: item };
         show(st);
       },
-      cancel: function (st) { if (st == null) Object.keys(cur).forEach(function (k) { delete cur[k]; }); else delete cur[st]; },
+      cancel: function (st) {
+        if (st == null) { Object.keys(cur).forEach(function (k) { delete cur[k]; }); Object.keys(last).forEach(function (k) { delete last[k]; }); }
+        else { delete cur[st]; delete last[st]; }
+      },
       moving: function (st) { return !!cur[st]; },
       disp: function (st) { return cur[st] ? cur[st].disp : o.read(st); },
       show: show,
@@ -594,7 +603,16 @@
       tira: function (it) { if (l[l.length - 1] !== it) return null; l.pop(); it.com = null; return it; },
       // põe sem animação (reinício e testes)
       ja: function (it) { l.push(it); it.com = base; }, limpa: function () { l.forEach(function (i) { i.com = null; }); l.length = 0; indo = null; },
-      tick: function () { l.forEach(function (it, i) { if (it === indo) return; const p = onde(i); sc.setPos(it, p[0], p[1], p[2]); it.g.quaternion.copy(base.g.quaternion); }); }
+      tick: function () {
+        if (!l.length) return;
+        base.g.updateMatrixWorld(false);
+        const mw = base.g.matrixWorld, bq = base.g.quaternion;
+        for (let i = 0; i < l.length; i++) {
+          const it = l[i]; if (it === indo) continue;
+          V.set(0, h(i), 0).applyMatrix4(mw);
+          sc.setPos(it, V.x, V.z, V.y); it.g.quaternion.copy(bq);
+        }
+      }
     };
   }
 
@@ -602,7 +620,16 @@
   function vagas(o) {
     const V = new o.T.Vector3(), base = o.base, sc = o.sc;
     function onde(c) { const q = base.vagas[c.vaga]; base.g.updateMatrixWorld(true); V.set(q[0], q[2], q[1]).applyMatrix4(base.g.matrixWorld); return [V.x, V.z, V.y]; }
-    return { onde: onde, tick: function () { o.itens.forEach(function (c) { if (c.com !== base) return; const p = onde(c); sc.setPos(c, p[0], p[1], p[2]); c.g.quaternion.copy(base.g.quaternion); }); },
+    return { onde: onde, tick: function () {
+      let updated = false;
+      for (let i = 0; i < o.itens.length; i++) {
+        const c = o.itens[i]; if (c.com !== base) continue;
+        if (!updated) { base.g.updateMatrixWorld(false); updated = true; }
+        const q = base.vagas[c.vaga];
+        V.set(q[0], q[2], q[1]).applyMatrix4(base.g.matrixWorld);
+        sc.setPos(c, V.x, V.z, V.y); c.g.quaternion.copy(base.g.quaternion);
+      }
+    },
       guarda: function (c, done) { o.an.arcGlide(c, onde(c), [0, 0, 0], 0.36, function () { c.com = base; if (o.som) o.som(c); if (done) done(); }); } };
   }
 
@@ -697,7 +724,7 @@
   // ---- gráfico para o caderno. o = { w, h, x: { min, max, log, ticks, t }, y: { min, max, ticks, t }, pts: [[x, y, rótulo]], linha: fn(x), marca: [x, y, texto],
   // vazios: pontos provisórios, linhas: [{ f: fn(x), x0, x1, t: nome na ponta, tr: true tracejada }]; y.d: casas decimais }
   function grafico(o) {
-    const W = o.w || 300, H = o.h || 190, x0 = 40, x1 = W - 10, y0 = H - 34, y1 = 12, L = function (v, e) { return e.log ? Math.log(v) : v; };
+    const W = o.w || 300, H = o.h || 190, x0 = 40, x1 = W - 10, y0 = H - 34, y1 = 12, L = function (v, e) { return e.log ? Math.log(Math.max(1e-9, v)) : v; };
     const X = function (v) { return x0 + (L(v, o.x) - L(o.x.min, o.x)) / (L(o.x.max, o.x) - L(o.x.min, o.x)) * (x1 - x0); }, Y = function (v) { return y0 - (L(v, o.y) - L(o.y.min, o.y)) / (L(o.y.max, o.y) - L(o.y.min, o.y)) * (y0 - y1); };
     const f = function (v) { return v.toFixed(1); }, txt = function (x, y, t, a, x2) { return '<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + a + '"' + (x2 || '') + '>' + t + '</text>'; };
     let h = '<svg class="cad-gr' + (o.arrasta ? ' cad-puxa" data-arrasta="' + o.arrasta : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.alt || o.y.t + ' por ' + o.x.t) + '">';

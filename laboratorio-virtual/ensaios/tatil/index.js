@@ -96,10 +96,10 @@
         sendHome: function (it, done) { return sh.rules.putBack(it, done); },
         hover: function (tg) { glow(tg); return null; },
         reset: function () {
-          LUPA.close(); glow(null);
+          LUPA.close(); sh.fps.state.paused = false; glow(null);
           Object.keys(sh.sc.IT).forEach(function (k) { const m = sh.sc.IT[k].mesh; if (m) { m.position.set(0, 0, 0); m.scale.setScalar(1); } });
         },
-        close: function () { LUPA.close(); }
+        close: function () { LUPA.close(); sh.fps.state.paused = false; }
       }
     });
   };

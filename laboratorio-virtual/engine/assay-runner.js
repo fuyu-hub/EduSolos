@@ -161,8 +161,8 @@
       setas.push(g); return g;
     }
 
-    const bb = new T.Box3(), mb = new T.Box3();
-    let phase = 0;
+    const bb = new T.Box3(), mb = new T.Box3(), _posOut = [], _tCache = {};
+    let phase = 0, _cacheClock = 0;
     function visChain(o, root) {
       let c = o;
       while (c) { if (!c.visible) return false; if (c === root) return true; c = c.parent; }
@@ -193,11 +193,16 @@
       }
       const t = tg && sc && ((sc.IT && sc.IT[tg]) || (sc.ST && sc.ST[tg]));
       if (!t || !t.g || !t.g.visible) return null;
+      const gp = t.g.position, gr = t.g.rotation, sig = gp.x.toFixed(1) + ',' + gp.y.toFixed(1) + ',' + gp.z.toFixed(1) + ',' + gr.x.toFixed(2) + ',' + gr.y.toFixed(2) + ',' + gr.z.toFixed(2);
+      const cached = _tCache[tg];
+      if (cached && cached.sig === sig && (_cacheClock - cached.t) < 0.25) return cached.p;
       t.g.updateMatrixWorld(true);
       visibleBounds(t.g);
-      if (bb.isEmpty() || bb.min.y < -40) return null;
+      if (bb.isEmpty() || bb.min.y < -40) { _tCache[tg] = { sig: sig, t: _cacheClock, p: null }; return null; }
       const px = (bb.min.x + bb.max.x) / 2, py = bb.max.y + 15, pz = (bb.min.z + bb.max.z) / 2;
-      return isFinite(px) && isFinite(py) && isFinite(pz) ? [px, py, pz] : null;
+      const res = isFinite(px) && isFinite(py) && isFinite(pz) ? [px, py, pz] : null;
+      _tCache[tg] = { sig: sig, t: _cacheClock, p: res };
+      return res;
     }
     function hide() { setas.forEach(function (g) { g.visible = false; g.userData.alvoKey = ''; }); }
 
@@ -210,13 +215,18 @@
     return {
       isOn: function () { return on; },
       // onde estão as setas à vista
-      positions: function () { return setas.filter(function (g) { return g.visible; }).map(function (g) { return g.position; }); },
+      positions: function () {
+        _posOut.length = 0;
+        for (let i = 0; i < setas.length; i++) if (setas[i].visible) _posOut.push(setas[i].position);
+        return _posOut;
+      },
       setOn: setOn,
       toggle: function () { setOn(!on); return on; },
-      reset: hide,
+      reset: function () { hide(); Object.keys(_tCache).forEach(function (k) { delete _tCache[k]; }); },
       // alvos: lista de peças ou estações, ou null
       update: function (dt, alvos) {
         const step = Math.min(0.1, Math.max(0, dt || 0.016));
+        _cacheClock += step;
         const l = on && alvos ? alvos : [];
         phase = (phase + step * 3.2) % (Math.PI * 20);
         const bob = Math.sin(phase) * 3.2, k = 1 - Math.exp(-14 * step);
@@ -258,6 +268,7 @@
       L.push({ o: o, fixa: fixa, w: w + 2.6, d: d + 2.6, dx: (b.min.x + b.max.x) / 2 - v.x, dz: (b.min.z + b.max.z) / 2 - v.z, y: b.min.y - v.y });
     }
     Object.keys(sc.IT).forEach(function (k) { mede(sc.IT[k], false); }); Object.keys(sc.ST).forEach(function (k) { if (sc.ST[k].g !== sc.scene) mede(sc.ST[k], true); });
+    if (!L.length) return { tick: function () {} };
     const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const m = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, L.length));
     m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.ns = true; m.raycast = function () {}; m.renderOrder = 1; sc.scene.add(m);
@@ -377,13 +388,18 @@
       return true;
     }
 
+    let _lastMinYKey = '', _lastMinY = 0;
     function placeGrounded(px, py, pz, rot) {
-      host.position.set(0, 0, 0);
+      const k = (curItem ? curItem.id : '') + '|' + rot[0].toFixed(3) + '|' + rot[1].toFixed(3) + '|' + rot[2].toFixed(3);
       host.rotation.set(rot[0], rot[1], rot[2]);
-      host.updateMatrixWorld(true);
-      bb.setFromObject(host);
-      const minY = bb.isEmpty() ? 0 : bb.min.y;
-      host.position.set(px, py - minY + 0.15, pz);
+      if (k !== _lastMinYKey) {
+        host.position.set(0, 0, 0);
+        host.updateMatrixWorld(true);
+        bb.setFromObject(host);
+        _lastMinY = bb.isEmpty() ? 0 : bb.min.y;
+        _lastMinYKey = k;
+      }
+      host.position.set(px, py - _lastMinY + 0.15, pz);
       host.visible = true;
     }
 
@@ -486,18 +502,41 @@
       if (envTex) sc.scene.environment = envTex;
     }
 
+    const domEl = cfg.renderer && cfg.renderer.domElement;
+    function onCtxLost() {
+      if (!open || gone) return;
+      stopRaf();
+    }
+    function onCtxRestored() {
+      if (!open || gone) return;
+      if (cfg.renderer && sc && sc.scene && sc.mats && sc.mats.labEnv) {
+        const envTex = sc.mats.labEnv(cfg.renderer);
+        if (envTex) sc.scene.environment = envTex;
+      }
+      invalidateRoomShadow(sc);
+      if (io && io.resize) io.resize();
+      lastT = 0;
+      if (!raf) raf = reqFrame(frame);
+    }
+    if (domEl && domEl.addEventListener) {
+      domEl.addEventListener('webglcontextlost', onCtxLost, false);
+      domEl.addEventListener('webglcontextrestored', onCtxRestored, false);
+    }
+
     function enter(onBack) {
+      if (gone) return;
       back = onBack;
       if (cfg.goFull) cfg.goFull(); else if (io.goFull) io.goFull();
       fps.enable(true);
       hud.curtain(cfg.enterText || 'Preparando a bancada…', function () {
+        if (gone) return;
         stage.classList.add('ens-on');
         hud.ui.hidden = false;
         open = true; lastT = 0; stepN = 0;
         if (cfg.onReset) cfg.onReset();
         if (io.resize) io.resize();
         if (io.setRender) io.setRender(true);
-        if (io.resize) reqFrame(function () { if (open) io.resize(); });
+        if (io.resize) reqFrame(function () { if (open && !gone) io.resize(); });
         invalidateRoomShadow(sc);
         fps.enable(true);
         if (SND) SND.enter();
@@ -508,8 +547,10 @@
     }
 
     function exit(after) {
+      if (gone) return;
       if (cfg.onBeforeExit) cfg.onBeforeExit();
       hud.curtain(after ? 'Abrindo próximo ensaio…' : 'Voltando ao laboratório…', function () {
+        if (gone) return;
         open = false;
         stopRaf();
         if (cfg.onLeaveFocus) cfg.onLeaveFocus();
@@ -530,6 +571,10 @@
     function destroy() {
       if (gone) return;
       gone = true;
+      if (domEl && domEl.removeEventListener) {
+        domEl.removeEventListener('webglcontextlost', onCtxLost, false);
+        domEl.removeEventListener('webglcontextrestored', onCtxRestored, false);
+      }
       if (cfg.onBeforeDestroy) cfg.onBeforeDestroy();
       if (open) {
         open = false;

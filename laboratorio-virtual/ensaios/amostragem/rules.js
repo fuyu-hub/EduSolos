@@ -397,7 +397,10 @@
         if (c.coolH >= 0.49) { c.hot = false; c.show(); hud.toast('A cápsula C-' + c.n + ' esfriou no dessecador.', 'ok'); }
       });
       readouts();
-      if (cb && cb.onCad && S.sacoH != null) cb.onCad();
+      if (cb && cb.onCad && S.sacoH != null) {
+        const cadMin = Math.floor((S.h - S.sacoH) * 60);
+        if (cadMin !== S._cadMin) { S._cadMin = cadMin; cb.onCad(); }
+      }
     }
     function tickReal(dt) {
       bal.tick(dt); session.tick(dt); x.pinca.tick(IT.pegador); x.forno.tick(dt);

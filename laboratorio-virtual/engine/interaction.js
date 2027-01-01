@@ -50,13 +50,7 @@
       return [W, H];
     }
     function size() {
-      const r = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
-      if (r && r.width > 1 && r.height > 1 && (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1)) {
-        W = r.width; H = r.height;
-        renderer.setSize(W, H, false);
-        cam.aspect = W / H;
-        cam.updateProjectionMatrix();
-      }
+      if (W <= 1 || H <= 1) return resize();
       return [W, H];
     }
     let ro = null;

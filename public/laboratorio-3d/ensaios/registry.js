@@ -32,12 +32,22 @@
     // todos de uma vez: o navegador baixa em paralelo e executa na ordem (async=false)
     if (!files.length) { done(ready(id)); return; }
     let left = files.length, failed = false;
+    const els = [];
+    function cleanup() { els.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); }); els.length = 0; }
     files.forEach(function (f) {
       const sEl = document.createElement('script');
       sEl.src = f;
       sEl.async = false;
-      sEl.onload = function () { if (--left === 0 && !failed) done(ready(id)); };
-      sEl.onerror = function () { if (!failed) { failed = true; done(false); } };
+      sEl.onload = function () {
+        if (failed) return;
+        if (--left === 0) {
+          const ok = ready(id);
+          if (!ok) cleanup();
+          done(ok);
+        }
+      };
+      sEl.onerror = function () { if (!failed) { failed = true; cleanup(); done(false); } };
+      els.push(sEl);
       document.head.appendChild(sEl);
     });
   }
@@ -56,6 +66,9 @@
     n: 'Amostragem e preparação',
     files: [
       'ensaios/amostragem/scene.js',
+      'ensaios/amostragem/estufa.js',
+      'ensaios/amostragem/preparo.js',
+      'ensaios/amostragem/guia.js',
       'ensaios/amostragem/rules.js',
       'ensaios/amostragem/notebook.js',
       'ensaios/amostragem/index.js'
@@ -81,6 +94,10 @@
     n: 'Umidade por métodos rápidos',
     files: [
       'ensaios/umidade/scene.js',
+      'ensaios/umidade/espatula.js',
+      'ensaios/umidade/speedy.js',
+      'ensaios/umidade/fogo.js',
+      'ensaios/umidade/guia.js',
       'ensaios/umidade/rules.js',
       'ensaios/umidade/notebook.js',
       'ensaios/umidade/index.js'
@@ -89,9 +106,75 @@
     // a mesma areia argilosa úmida nos três métodos; a referência é a umidade em estufa dela (W0)
     soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
   });
-  // os próximos, quando existirem:
-  // register('lim', { n: 'Limites de liquidez e plasticidade', files: ['ensaios/limites/...'], factory: 'EduSolosEnsaioLim', ... });
+  register('pic', {
+    n: 'Massa específica dos grãos',
+    files: [
+      'ensaios/picnometro/scene.js',
+      'ensaios/picnometro/rules.js',
+      'ensaios/picnometro/notebook.js',
+      'ensaios/picnometro/index.js'
+    ],
+    factory: 'EduSolosEnsaioPic',
+    // amostra seca ao ar passante na peneira 2,0 mm (ABNT NBR 17212:2025)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+  register('lim', {
+    n: 'Limites de liquidez e plasticidade',
+    files: [
+      'ensaios/limites/scene.js',
+      'ensaios/limites/liquidez.js',
+      'ensaios/limites/plasticidade.js',
+      'ensaios/limites/umidade.js',
+      'ensaios/limites/guia.js',
+      'ensaios/limites/rules.js',
+      'ensaios/limites/notebook.js',
+      'ensaios/limites/index.js'
+    ],
+    factory: 'EduSolosEnsaioLim',
+    // a parte do ensaio 1 que passou em 0,42 mm (LL 32, LP 19)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  register('pen', {
+    n: 'Granulometria por peneiramento',
+    files: ['scene', 'lote', 'pesagem', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/peneiramento/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioPen',
+    // 1 kg da amostra seca ao ar do ensaio 1, com a curva do perfil
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  register('sed', {
+    n: 'Sedimentação',
+    files: ['contas', 'scene', 'leituras', 'preparo', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/sedimentacao/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioSed',
+    // o que passou em 2,0 mm no ensaio 6; a parte fina da curva está em soil.js (fina)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  register('pc', {
+    n: 'Compactação Proctor',
+    files: ['contas', 'scene', 'molde', 'solo', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/compactacao/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioPc',
+    // 3 kg do ensaio 1, passados em 4,8 mm e secos ao ar; a curva de exemplo está em soil.js (comp)
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  register('cbr', {
+    n: 'Índice de Suporte Califórnia',
+    files: ['contas', 'scene', 'molde', 'expansao', 'penetracao', 'guia', 'rules', 'notebook', 'index'].map(function (f) { return 'ensaios/cbr/' + f + '.js'; }),
+    factory: 'EduSolosEnsaioCbr',
+    // o mesmo solo do ensaio 8, na umidade ótima dele; a resistência dos cinco corpos de prova está em ensaios/cbr/contas.js
+    soilConfig: { modo: 'padrao', solo: 'areia_argilosa', opcoes: ['areia_argilosa'] }
+  });
+
+  const ORDER = ['amo', 'tat', 'umi', 'pic', 'lim', 'pen', 'sed', 'pc', 'cbr'];
+  function nextOf(id) {
+    const idx = ORDER.indexOf(id);
+    if (idx < 0 || idx >= ORDER.length - 1) return null;
+    const nxt = REG[ORDER[idx + 1]];
+    return nxt ? { id: nxt.id, n: nxt.n } : null;
+  }
 
   root.EduSolosAssays = { register: register, has: has, get: get, list: list, ready: ready, load: load, preload: preload,
-    create: create };
+    create: create, nextOf: nextOf };
 })(this);

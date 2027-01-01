@@ -212,7 +212,7 @@
   function buildLuminariaLED(ctx, g) {
     const T = ctx.T, B = ctx.K.box, MT = ctx.MT;
     const aluM = MT.phoShared('#d4dae0', 95, '#ffffff');
-    const ledM = MT.basicShared('#fffef7', { toneMapped: false });
+    const ledM = ctx.ledMat || MT.basicShared('#d0d5d9', { map: MT.tex && MT.tex.ledDiffuser ? MT.tex.ledDiffuser : null, toneMapped: false });
     const clipM = MT.lamShared('#7b858e');
 
     // carcaça de alumínio chanfrada (y = 0.65..4.35) + difusor acrílico inferior (y = 0.0..0.55) sem sobreposição

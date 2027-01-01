@@ -58,6 +58,7 @@
         cls: { A: null, B: null, C: null }, warnLow: false
       });
       sc.applySlots(S.slots);
+      faixa = null; tLav = 0;
       IT.concha.load = null; IT.concha.show();
       IT.torrao.g.visible = false; IT.torrao.tor = null; IT.punhado.g.visible = false;
       if (esp.inC) espat.tira(); espat.reset(); session.reset(); carrega(null); L.forEach(function (k) { showCap(k); showRastro(k); }); showPro();

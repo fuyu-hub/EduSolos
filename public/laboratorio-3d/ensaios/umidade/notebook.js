@@ -15,7 +15,7 @@
     sp.reads.forEach(function (r, i) {
       h += row('Leitura ' + (i + 1) + (r.ok ? '' : ' (fora da faixa)'), '<td>' + esc(fmt(r.m, 2)) + ' g · ' + esc(fmt(r.p, 2)) + ' kgf/cm²</td>');
     });
-    h += row('Umidade (curva do aparelho)', v(sr ? sr.w * 100 : null, 1, '%'));
+    h += row('Umidade (curva do aparelho)', v(sr && sr.w != null ? sr.w * 100 : null, 1, '%'));
     h += '</tbody></table>';
     h += '<h4 class="umi-h">Álcool · DNER-ME 088/94 (cancelada, usada como base)</h4><table class="tat-mx umi-t"><tbody>';
     h += row('P1, pote vazio', v(a.P1, 2, 'g'));
@@ -32,7 +32,7 @@
     h += row('Umidade', v(f.w != null ? f.w * 100 : null, 1, '%'));
     h += '</tbody></table>';
     h += '<p class="cad-nt">Referência: umidade em estufa do mesmo solo, ' + esc(fmt(rules.W0 * 100, 1)) + ' %.</p>';
-    h += S.done ? '<p class="tat-ok">Comparação concluída.</p>' : '<button type="button" class="tat-fim" data-umi-fim="1">Comparar com a estufa</button>';
+    h += S.done ? '<p class="tat-ok">Comparação concluída.</p>' : '<button type="button" class="tat-fim" data-cad="fim">Comparar com a estufa</button>';
     // sem a lista de anotações (pedido do Samuel, 20/12): o caderno mostra só as tabelas
     return h;
   }

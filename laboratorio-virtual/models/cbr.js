@@ -66,7 +66,7 @@
     // bucha com o parafuso de aperto, canhão, corpo e mostrador
     cil(T, g, 1.7, 1.5, m, 0, YB - 1, 0, 26); const pf = deitado(T, g, 0.32, 2, a, 1, YB - 0.2, 1.7, 'z', 12); pf.castShadow = false; [-1, 1].forEach(function (k) { const q = caixa(T, g, 0.9, 1.2, 0.25, a, 1 + k * 0.6, YB - 0.2, 2.8); q.rotation.z = -k * 0.5; q.castShadow = false; }); cil(T, g, 0.42, 4.2, a, 0, YB - 1.6, 0, 16); const YC = YB + 4.7, D = new T.Group(); D.position.set(0, YC, 0); g.add(D);
     const cx = mesh(T, D, new T.CylinderGeometry(2.85, 2.85, 1.5, leve ? 24 : 44), a); cx.rotation.x = Math.PI / 2; const aro = mesh(T, D, new T.TorusGeometry(2.78, 0.2, leve ? 6 : 10, leve ? 24 : 44), d.MT.stdShared({ color: '#2a2f33', roughness: 0.5, metalness: 0.4 }), 0, 0, 0.78); aro.castShadow = false;
-    const tx = CB._face || (CB._face = mostradorTex(d)); if (tx) tx.userData.shared = true; const fc = mesh(T, D, new T.CircleGeometry(2.62, 40), tx ? d.MT.lamShared ? new T.MeshLambertMaterial({ map: tx }) : null : d.MT.lam('#f8f8f3'), 0, 0, 0.79); fc.castShadow = false;
+    const tx = CB._face || (CB._face = mostradorTex(d)); if (tx) tx.userData.shared = true; const fc = mesh(T, D, new T.CircleGeometry(2.62, 40), tx ? (d.MT.lamShared ? d.MT.lamShared('#ffffff', tx) : new T.MeshLambertMaterial({ map: tx })) : d.MT.lam('#f8f8f3'), 0, 0, 0.79); fc.castShadow = false;
     const vm = d.MT.lam('#c0392b'), P1 = new T.Group(), P2 = new T.Group(); P1.position.z = 0.86; P2.position.set(0, -0.9, 0.82); D.add(P1); D.add(P2); [[P1, 0.12, 2.75, 0.85], [P2, 0.07, 0.4, 0.12]].forEach(function (p) { const n = mesh(T, p[0], new T.BoxGeometry(p[1], p[2], 0.03), vm, 0, p[3], 0); n.castShadow = false; }); const cu = mesh(T, P1, new T.CircleGeometry(0.24, 16), d.MT.lam('#14213d'), 0, 0, 0.03); cu.castShadow = false;
     const ap = new T.Group(); g.add(ap); cil(T, ap, 0.22, YC + 2.6 - ponta, a, 0, 0.25, 0, 12); mesh(T, ap, new T.SphereGeometry(0.3, 14, 10), a, 0, 0.3, 0); cil(T, ap, 0.45, 0.35, a, 0, YC + 3.3 - ponta, 0, 14); const ha = cil(T, ap, 0.2, 1.3, a, 0, YC + 2.4 - ponta, 0, 10); ha.castShadow = false;
     function le(mm) { ap.position.y = ponta + mm * 0.1; P1.rotation.z = -(mm % 1) * Math.PI * 2; P2.rotation.z = -mm / 10 * Math.PI * 2; }
@@ -77,14 +77,14 @@
   // incha(cm) sobe tudo o que está em cima do solo; alturas em CB.CJ
   CB.CJ = { solo: 0, borda: 0 };
   CB.conjunto = function (d, g, c, o) {
-    const T = d.T, HM = c.H + c.disco, Y0 = CO.BASE_H - 0.06, leve = !!o.leve, b = CO.base(d, g, c, { furada: true, leve: leve }), M = {}; CB.CJ = { solo: Y0 + c.H, borda: Y0 + HM, base: Y0 };
+    const T = d.T, HM = c.H + c.disco, Y0 = CO.BASE_H - 0.06, leve = !!o.leve, b = CO.base(d, g, c, { furada: true, leve: leve }), M = {}; const cjSolo = Y0 + c.H; CB.CJ = { solo: cjSolo, borda: Y0 + HM, base: Y0 };
     const papel = mesh(T, g, new T.CylinderGeometry(c.R - 0.05, c.R - 0.05, 0.05, 44), d.MT.lam('#f2efe6'), 0, Y0 + 0.02, 0); M.papel = papel;
     const mv = new T.Group(); mv.position.y = Y0 + HM; mv.rotation.z = Math.PI; g.add(mv); const mo = CO.molde(d, mv, c, { solo: o.solo, leve: leve }); if (mo.solo) mo.solo(c.H, 'lisa', null); M.molde = mv;
-    const so = mesh(T, g, new T.CylinderGeometry(c.R - 0.03, c.R - 0.03, 1, 44), o.solo, 0, 0, 0); function incha(h) { so.scale.y = Math.max(0.02, h + 0.02); so.position.y = CB.CJ.solo + h - so.scale.y / 2; hv.position.y = CB.CJ.solo + h; sv.position.y = CB.CJ.solo + h + (M.haste.visible ? 0.62 : 0); }
+    const so = mesh(T, g, new T.CylinderGeometry(c.R - 0.03, c.R - 0.03, 1, 44), o.solo, 0, 0, 0); function incha(h) { so.scale.y = Math.max(0.02, h + 0.02); so.position.y = cjSolo + h - so.scale.y / 2; hv.position.y = cjSolo + h; sv.position.y = cjSolo + h + (M.haste.visible ? 0.62 : 0); }
     const hv = new T.Group(); g.add(hv); CB.haste(d, hv, { leve: leve && !o.abre }); M.haste = hv; const sv = new T.Group(); g.add(sv); const sb = CB.sobrecarga(d, sv, { leve: leve && !o.abre }); M.sobre = sv; const rv = new T.Group(); rv.position.y = Y0 + HM; g.add(rv); const rl = CB.relogio(d, rv, c, { leve: leve }); M.relogio = rv;
     function mostra(q) { Object.keys(q).forEach(function (k) { M[k].visible = q[k]; }); so.visible = M.molde.visible; }
     if (o.n) { const pl = mesh(T, g, new T.CylinderGeometry(c.R + 0.8, c.R + 0.8, 3, 18, 1, true, -0.26, 0.52), new T.MeshLambertMaterial({ map: d.MT.plateTex(['CP ' + o.n], { w: 192, h: 128, bg: '#ffffff', fg: '#14213d', weight: 800 }) }), 0, Y0 + HM - 4.6, 0); pl.castShadow = false; M.placa = pl; }
-    if (leve) mesh(T, g, new T.CylinderGeometry(c.R - 0.04, c.R - 0.04, 0.1, 28), o.solo, 0, CB.CJ.solo - 0.06, 0); incha(0); return { g: g, partes: M, mostra: mostra, porcas: b.porcas, incha: incha, relogio: rl, sobre: sb, mov: { haste: hv, sobre: sv, relogio: rv }, H: Y0 + HM };
+    if (leve) mesh(T, g, new T.CylinderGeometry(c.R - 0.04, c.R - 0.04, 0.1, 28), o.solo, 0, cjSolo - 0.06, 0); incha(0); return { g: g, partes: M, mostra: mostra, porcas: b.porcas, incha: incha, relogio: rl, sobre: sb, mov: { haste: hv, sobre: sv, relogio: rv }, H: Y0 + HM };
   };
 
   // ---- tanque de imersão, azul, aberto em cima, com a grelha no fundo. vagas: 6 lugares [x, z]; piso: altura da grelha; agua: o nível

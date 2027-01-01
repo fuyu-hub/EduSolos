@@ -39,7 +39,16 @@
   };
   Object.keys(CAT).forEach(function (k) { CAT[k].id = k; });
 
-  function get(id) { return CAT[id] ? Object.assign({}, CAT[id], { pass: Object.assign({}, CAT[id].pass) }) : null; }
+  function get(id) {
+    const s = CAT[id];
+    if (!s) return null;
+    const c = Object.assign({}, s, { pass: Object.assign({}, s.pass) });
+    if (s.curva) c.curva = Object.assign({}, s.curva);
+    if (s.fina) c.fina = Array.isArray(s.fina) ? s.fina.map(function (q) { return Array.isArray(q) ? q.slice() : q; }) : Object.assign({}, s.fina);
+    if (s.comp) c.comp = Object.assign({}, s.comp);
+    if (s.tat) c.tat = Object.assign({}, s.tat);
+    return c;
+  }
   function list(ids) { return (ids || Object.keys(CAT)).map(get).filter(Boolean); }
   function plastico(s) { return !!s && s.LL != null && s.LP != null; }
   // config de solo de um ensaio (do registro):
@@ -67,7 +76,8 @@
   }
   // tira m kg (massa úmida) do lote l; devolve a parte tirada
   function take(l, m) {
-    const f = Math.min(1, m / Math.max(1e-9, mass(l)));
+    if (!l) return lot(0, 0);
+    const f = Math.max(0, Math.min(1, m / Math.max(1e-9, mass(l))));
     const p = Object.assign({}, l, { md: l.md * f });
     l.md -= p.md;
     return p;

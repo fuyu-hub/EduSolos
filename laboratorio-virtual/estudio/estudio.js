@@ -60,7 +60,7 @@
   // ================================================= abrir uma entrada
   let volta = null;   // objetos vivos (da vista geral) voltam para onde estavam
   function fecha() {
-    escolhe(null); abre(0); corta(null); mostraModo('normal'); medindo = null; cv.classList.remove('mede'); limpaMedida(); SND.desliga('mesa'); tocando = null;
+    escolhe(null); abre(0); corta(null); mostraModo('normal'); medindo = null; cv.classList.remove('mede'); limpaMedida(); SND.desliga('mesa'); SND.paraPeca(); tocando = null;
     if (volta) { volta(); volta = null; } if (feito && feito.tex && feito.tex.dispose) feito.tex.dispose();
     if (feito && feito.cena) root.EduSolosAssayRunner.disposeScene(feito.cena);
     else if (feito && !feito.vivo && raiz && root.EduSolosAssayRunner) root.EduSolosAssayRunner.disposeScene(raiz);
@@ -164,7 +164,7 @@
   let destaque = null; const escondidas = new Set();
   function nomeDe(o) { if (o.name) return o.name.replace(/_/g, ' '); const g = (o.geometry && o.geometry.type || '').replace(/(Buffer)?Geometry$/, ''); return GEO[g] || GEO.Buffer; }
   function pecaDe(o) { if (feito && feito.pecas) for (let p = o; p; p = p.parent) { const q = feito.pecas.filter(function (x) { return x.g === p; })[0]; if (q) return q; } return null; }
-  function escolhe(o) { if (destaque) { if (destaque.parent) destaque.parent.remove(destaque); destaque = null; } sel = o || null; if (o) { destaque = new T.BoxHelper(o, 0xffc83d); destaque.material.depthTest = false; destaque.material.transparent = true; destaque.raycast = function () {}; (feito.cena || cena).add(destaque); } }
+  function escolhe(o) { if (destaque) { if (destaque.parent) destaque.parent.remove(destaque); if (destaque.geometry) destaque.geometry.dispose(); if (destaque.material) destaque.material.dispose(); destaque = null; } sel = o || null; if (o) { destaque = new T.BoxHelper(o, 0xffc83d); destaque.material.depthTest = false; destaque.material.transparent = true; destaque.raycast = function () {}; (feito.cena || cena).add(destaque); } }
   function esconde(o, v) { o.visible = !v; if (v) escondidas.add(o); else escondidas.delete(o); }
   function todasVisiveis() { escondidas.forEach(function (o) { o.visible = true; }); escondidas.clear(); }
   function isola(o) { todasVisiveis(); malhas(function (m) { for (let p = m; p; p = p.parent) if (p === o) return; if (m.visible) esconde(m, true); }); }
@@ -206,7 +206,7 @@
     if (feito && feito.falta) el('p', { texto: 'Esta peça só existe dentro do ensaio; não há modelo avulso para mostrar.' }, s);
     [['Para a direita', -25, 32], ['Para cima', -32, 5], ['Distância', -72, -14]].forEach(function (q, i) { regua(s, q[0], q[1], q[2], 0.5, pose[0][i], f, function (v) { pose[0][i] = v; muda(); }); }); ['Inclinar', 'Girar', 'Rolar'].forEach(function (n, i) { regua(s, n, -3.14, 3.14, 0.02, pose[1][i], g, function (v) { pose[1][i] = v; muda(); }); }); regua(s, 'Olhar', -1, 0.3, 0.02, olhar, g, function (v) { olhar = v; ajeitaMao(); });
     el('p', { texto: 'O que mudar aqui vale só nesta tela. Copie a linha para guardar no jogo.' }, s);
-    el('button', { type: 'button', texto: 'Copiar a linha', on: { click: function () { const t = k + ': { offset: [' + pose[0].map(function (v) { return +v.toFixed(1); }).join(', ') + '], rot: [' + pose[1].map(function (v) { return +v.toFixed(2); }).join(', ') + '] }'; if (root.navigator.clipboard) root.navigator.clipboard.writeText(t); aviso('Copiado: ' + t, 4000); } } }, el('div', { classe: 'bt' }, s));
+    el('button', { type: 'button', texto: 'Copiar a linha', on: { click: function () { const t = k + ': { offset: [' + pose[0].map(function (v) { return +v.toFixed(1); }).join(', ') + '], rot: [' + pose[1].map(function (v) { return +v.toFixed(2); }).join(', ') + '] }'; if (root.navigator.clipboard && root.navigator.clipboard.writeText) root.navigator.clipboard.writeText(t).then(function () { aviso('Copiado: ' + t, 4000); }).catch(function () { aviso('Não foi possível copiar automaticamente: ' + t, 6000); }); else aviso('Linha: ' + t, 6000); } } }, el('div', { classe: 'bt' }, s));
   }
 
   // ================================================= barra de baixo
@@ -220,7 +220,7 @@
     const d = g(); if (atual.tipo === 'peca') { if (!atual.grande) { bt(d, 'Cotas', function () { op.cotas = !op.cotas; cotas(); luz(); }, op.cotas); bt(d, 'Comparar', function () { op.escala = !op.escala; escala(); luz(); }, op.escala, 'Moeda ou pessoa ao lado'); } bt(d, 'Grade', function () { op.grade = !op.grade; luz(); }, op.grade, 'Tecla G'); }
     if (atual.tipo !== 'mao') bt(d, 'Régua', function () { medindo = medindo ? null : []; limpaMedida(); cv.classList.toggle('mede', !!medindo); if (medindo) aviso('Clique em dois pontos.', 4000); }, !!medindo, 'Mede entre dois pontos'); bt(d, 'Foto', foto, null, 'Salva a vista em PNG');
   }
-  function foto() { desenha(); cv.toBlob(function (b) { const a = el('a', { href: URL.createObjectURL(b), download: (atual.id + '.png').replace(/[^\w.-]/g, '_') }); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }); }
+  function foto() { desenha(); cv.toBlob(function (b) { if (!b) return; const a = el('a', { href: URL.createObjectURL(b), download: (atual.id + '.png').replace(/[^\w.-]/g, '_') }); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }); }
 
   // ================================================= sons: a onda, ou as notas da música
   let tocando = null;
@@ -238,23 +238,31 @@
   $('bOuve').addEventListener('click', ouve);
 
   // ================================================= lista, busca, favoritos e galeria
-  const mini = {}, fila = [], RT = new T.WebGLRenderTarget(256, 192), camM = new T.PerspectiveCamera(36, 4 / 3, 0.5, 9000); RT.texture.encoding = T.sRGBEncoding;
+  const mini = {}, fila = [], RT = new T.WebGLRenderTarget(256, 192), camM = new T.PerspectiveCamera(36, 4 / 3, 0.5, 9000), miniPx = new Uint8Array(256 * 192 * 4), miniCn = doc.createElement('canvas'); miniCn.width = 256; miniCn.height = 192; RT.texture.encoding = T.sRGBEncoding;
   // uma miniatura por vez, nos intervalos, com a mesma luz do estúdio
   function miniatura() {
-    const e = fila.shift(); if (!e || mini[e.chave]) return; mini[e.chave] = 'x'; let a = null;
+    const e = fila.shift(); if (!e || mini[e.chave]) return; mini[e.chave] = 'x';
+    let a = null, g = null, r = null;
+    const some = [palco, grade, gCota, gEsc, fundoMao, chao].filter(function (o) { return o.visible; }), f = cena.background, p = renderer.clippingPlanes;
     try {
-      const r = e.monta(), g = new T.Group(), some = [palco, grade, gCota, gEsc, fundoMao, chao].filter(function (o) { return o.visible; }), f = cena.background, p = renderer.clippingPlanes; a = assenta(r, g); cena.add(g); some.forEach(function (o) { o.visible = false; });
+      r = e.monta(); g = new T.Group(); a = assenta(r, g); cena.add(g); some.forEach(function (o) { o.visible = false; });
       const b = new T.Box3().setFromObject(a.h), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), d = Math.max(s.length() * 1.55, 3); camM.position.set(c.x + d * 0.52, c.y + d * 0.42, c.z + d * 0.74); camM.near = d / 50; camM.far = d * 6; camM.lookAt(c); camM.updateProjectionMatrix();
-      renderer.clippingPlanes = []; cena.background = new T.Color('#22304b'); renderer.setRenderTarget(RT); renderer.render(cena, camM); const px = new Uint8Array(256 * 192 * 4); renderer.readRenderTargetPixels(RT, 0, 0, 256, 192, px); renderer.setRenderTarget(null); renderer.clippingPlanes = p; cena.background = f; some.forEach(function (o) { o.visible = true; });
-      const cn = doc.createElement('canvas'); cn.width = 256; cn.height = 192; const q = cn.getContext('2d'), im = q.createImageData(256, 192); for (let y = 0; y < 192; y++) im.data.set(px.subarray((191 - y) * 1024, (192 - y) * 1024), y * 1024); q.putImageData(im, 0, 0); mini[e.chave] = cn.toDataURL('image/jpeg', 0.82);
-      cena.remove(g); a.solta();
-      if (!r.vivo && r.g && root.EduSolosAssayRunner && root.EduSolosAssayRunner.disposeScene) root.EduSolosAssayRunner.disposeScene(r.g);
-      if (r.tex && r.tex.dispose) r.tex.dispose(); const i = doc.querySelector('[data-chave="' + e.chave + '"] i'); if (i) { const n = el('img', { src: mini[e.chave], alt: '' }); i.parentNode.replaceChild(n, i); }
-    } catch (x) { renderer.setRenderTarget(null); if (a) a.solta(); }
+      renderer.clippingPlanes = []; cena.background = new T.Color('#22304b'); renderer.setRenderTarget(RT); renderer.render(cena, camM); renderer.readRenderTargetPixels(RT, 0, 0, 256, 192, miniPx);
+      const q = miniCn.getContext('2d'), im = q.createImageData(256, 192); for (let y = 0; y < 192; y++) im.data.set(miniPx.subarray((191 - y) * 1024, (192 - y) * 1024), y * 1024); q.putImageData(im, 0, 0); mini[e.chave] = miniCn.toDataURL('image/jpeg', 0.82);
+      const i = doc.querySelector('[data-chave="' + e.chave + '"] i'); if (i) { const n = el('img', { src: mini[e.chave], alt: '' }); i.parentNode.replaceChild(n, i); }
+    } catch (x) { /* mantém placeholder em caso de falha */ }
+    finally {
+      renderer.setRenderTarget(null); renderer.clippingPlanes = p; cena.background = f; some.forEach(function (o) { o.visible = true; });
+      if (g) cena.remove(g);
+      if (a) a.solta();
+      if (r && !r.vivo && r.g && root.EduSolosAssayRunner && root.EduSolosAssayRunner.disposeScene) root.EduSolosAssayRunner.disposeScene(r.g);
+      if (r && r.tex && r.tex.dispose) r.tex.dispose();
+    }
   }
   function lista() {
-    const L = $('lista'), t = V.limpa($('q').value.trim()), ja = {}; L.textContent = ''; fila.length = 0; let n = 0, onde = null;
-    aba.itens.filter(function (e) { return (!t || t.split(/\s+/).every(function (p) { return e.busca.indexOf(p) >= 0; })) && (!soFav || fav.indexOf(e.chave) >= 0); }).sort(function (a, b) { return aba.itens.findIndex(function (x) { return x.grupo === a.grupo; }) - aba.itens.findIndex(function (x) { return x.grupo === b.grupo; }); }).forEach(function (e) {
+    const L = $('lista'), t = V.limpa($('q').value.trim()), ja = {}, grpOrd = {}; L.textContent = ''; fila.length = 0; let n = 0, onde = null;
+    aba.itens.forEach(function (x, idx) { if (!(x.grupo in grpOrd)) grpOrd[x.grupo] = idx; });
+    aba.itens.filter(function (e) { return (!t || t.split(/\s+/).every(function (p) { return e.busca.indexOf(p) >= 0; })) && (!soFav || fav.indexOf(e.chave) >= 0); }).sort(function (a, b) { return grpOrd[a.grupo] - grpOrd[b.grupo]; }).forEach(function (e) {
       if (!ja[e.grupo]) { const h = el('h2', {}, L); el('span', { texto: e.grupo }, h); ja[e.grupo] = el('span', { texto: '0' }, h); onde = el('div', { classe: 'grade' }, L); }
       ja[e.grupo].textContent = String(+ja[e.grupo].textContent + 1); n++;
       const b = el('button', { type: 'button', classe: 'it', 'data-chave': e.chave, on: { click: function () { if (larga) galeria(false); mostra(e); } } }, onde), m = mini[e.chave];
@@ -286,16 +294,17 @@
   const TECLA = { arrowdown: function () { passo(1); }, arrowright: function () { passo(1); }, arrowup: function () { passo(-1); }, arrowleft: function () { passo(-1); }, 1: function () { lado('frente'); }, 2: function () { lado('direita'); }, 3: function () { lado('topo'); }, 4: function () { lado('canto'); }, f: function () { copia(alvo, casa); }, g: function () { op.grade = !op.grade; luz(); barra(); }, h: function () { if (sel) { esconde(sel, true); escolhe(null); ficha(); } }, i: function () { if (sel) { isola(sel); ficha(); } }, escape: function () { escolhe(null); todasVisiveis(); medindo = null; cv.classList.remove('mede'); limpaMedida(); ficha(); barra(); }, ' ': function () { if (atual && atual.tipo === 'som') ouve(); else { anda = !anda; barra(); } }, '/': function () { $('q').focus(); } };
   doc.addEventListener('keydown', function (e) { if (e.ctrlKey || e.metaKey || e.altKey || (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return; const f = TECLA[e.key.toLowerCase()]; if (!f || (e.key === ' ' && e.target && e.target.tagName === 'BUTTON')) return; e.preventDefault(); f(); });
 
+  function safeDecode(s) { try { return decodeURIComponent(s || ''); } catch (x) { return ''; } }
   function medeTela() { const r = $('palco').getBoundingClientRect(), w = Math.max(1, Math.floor(r.width)), h = Math.max(1, Math.floor(r.height)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  root.addEventListener('resize', medeTela); root.addEventListener('hashchange', function () { const c = decodeURIComponent(root.location.hash.slice(1)); if (!atual || c !== atual.chave) vai(c); });
+  root.addEventListener('resize', medeTela); root.addEventListener('hashchange', function () { const c = safeDecode(root.location.hash.slice(1)); if (!atual || c !== atual.chave) vai(c); });
   function desenha() { if (ctxLost) return; renderer.render(feito && feito.cena ? feito.cena : cena, cam); }
   let ant = 0;
   function quadro(t) {
-    root.requestAnimationFrame(quadro); const dt = Math.min(0.05, (t - ant) / 1000 || 0.016); ant = t; if (ctxLost) return; if (doc.hidden || !atual || atual.tipo === 'som') { miniatura(); return; }
+    root.requestAnimationFrame(quadro); const dt = Math.min(0.05, (t - ant) / 1000 || 0.016); ant = t; if (ctxLost || doc.hidden) return; if (!atual || atual.tipo === 'som') { miniatura(); return; }
     if (feito && feito.anima && anda && !aberto) { tempo += dt * veloz; feito.anima(tempo, dt * veloz); }
     if (atual.tipo !== 'mao') { if (gira && !arr) alvo.a += dt * 0.45; const k = 1 - Math.exp(-dt * 11); orb.a += (alvo.a - orb.a) * k; orb.p += (alvo.p - orb.p) * k; orb.d += (alvo.d - orb.d) * k; orb.t.lerp(alvo.t, k); cam.fov = 40; poeCam(); }
     if (destaque) destaque.update(); desenha(); if (!arr) miniatura();
   }
-  medeTela(); if (!vai(decodeURIComponent((root.location.hash || '').slice(1)))) vaiAba('modelos'); root.requestAnimationFrame(quadro);
+  medeTela(); if (!vai(safeDecode((root.location.hash || '').slice(1)))) vaiAba('modelos'); root.requestAnimationFrame(quadro);
   root.EduSolosEstudio = { V: V, vai: vai, atual: function () { return atual; }, feito: function () { return feito; }, abre: abre, corta: corta, modo: mostraModo, quadro: quadro, escolhe: escolhe, isola: isola, todas: todasVisiveis, ficha: ficha, op: op, cotas: cotas, escala: escala, caixa: caixa, malhas: malhas, mede: function (a, b) { medindo = []; mede(a); mede(b); return medindo[0].distanceTo(medindo[1]); } };
 })(window);
