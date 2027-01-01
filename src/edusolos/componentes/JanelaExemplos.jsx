@@ -38,13 +38,17 @@ export function JanelaExemplos({ tela }) {
   const salvos = tela.salvos || [];
 
   useEffect(() => {
+    document.documentElement.classList.add('modal-aberto');
     const f = (e) => {
       if (e.key !== 'Escape') return;
       if (form) setForm(null);
       else tela.fechaEx();
     };
     document.addEventListener('keydown', f);
-    return () => document.removeEventListener('keydown', f);
+    return () => {
+      document.documentElement.classList.remove('modal-aberto');
+      document.removeEventListener('keydown', f);
+    };
   }, [form, tela]);
 
   const guarda = () => {

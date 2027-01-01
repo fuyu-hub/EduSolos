@@ -451,14 +451,14 @@ class AcrescimoBase extends Component {
                           style={{
                             minWidth: '0',
                             minHeight: '64px',
-                            padding: '8px 12px',
+                            padding: '8px 10px',
                             border: `2px solid ${k.bd}`,
                             borderRadius: '18px',
                             background: k.bg,
                             color: 'var(--tx)',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '10px',
+                            gap: '8px',
                             textAlign: 'left',
                           }}
                         >
@@ -648,8 +648,8 @@ class AcrescimoBase extends Component {
                                 left: pt.l,
                                 top: pt.t,
                                 transform: 'translate(-50%, -50%)',
-                                minWidth: '44px',
-                                height: '44px',
+                                minWidth: '34px',
+                                height: '34px',
                                 padding: '0',
                                 border: '0',
                                 background: 'transparent',
@@ -658,7 +658,7 @@ class AcrescimoBase extends Component {
                                 justifyContent: 'center',
                                 touchAction: 'none',
                                 cursor: 'grab',
-                                zIndex: pt.zi,
+                                zIndex: pt.on ? 6 : pt.zi,
                               }}
                             >
                               <span

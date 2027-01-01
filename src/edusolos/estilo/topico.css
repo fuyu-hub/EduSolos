@@ -150,7 +150,7 @@
 /* Teste rápido */
 .topico .tp-quiz { display: grid; gap: 18px; }
 .topico fieldset { margin: 0; min-width: 0; padding: 18px 20px; border: 1px solid var(--ln); border-radius: 18px; background: var(--sf); display: grid; gap: 8px; }
-.topico legend { padding: 0 6px; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.topico legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 18px; font-weight: 700; line-height: 1.4; }
 .topico fieldset button { min-height: 48px; padding: 10px 14px; border: 2px solid var(--ln); border-radius: 12px; background: var(--sf); color: var(--tx); font-size: 17px; line-height: 1.35; text-align: left; }
 .topico fieldset button:hover { border-color: var(--bd); }
 .topico fieldset button.certa { border-color: #1f7a4d; background: #e6f4ec; color: #14213d; }
@@ -174,9 +174,13 @@
 @media (max-width: 900px) {
   .topico .tp-corpo { display: block; }
   .topico .tp-sum { position: static; max-height: none; margin-bottom: 30px; padding: 0 0 12px; border-left: 0; border-bottom: 2px solid color-mix(in srgb, var(--tx) 18%, transparent); }
+  .topico .tp-sec { scroll-margin-top: 84px; }
   .topico .tp-sec > p,
   .topico .tp-sec > ul { font-size: 18px; }
   .topico .tp-fig { padding: 14px; }
+  .topico .tp-tab table { font-size: 15px; line-height: 1.38; }
+  .topico .tp-tab th,
+  .topico .tp-tab td { padding: 7px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .topico * { transition: none !important; }
@@ -231,6 +235,8 @@
 }
 @container (max-width: 400px) {
   .topico .ga .ga-fases span { top: var(--ym); }
+  .topico .ga-plano > .ga-tx,
+  .topico .ga-plano > .ga-ty { font-size: 12px; }
 }
 
 /* diagrama de fases */
@@ -257,7 +263,8 @@
 .topico .tp-ab-img .tp-amp-b { position: absolute; top: 14px; right: 14px; z-index: 1; margin: 0; background: #ffffffe6; color: #14213d; box-shadow: 0 2px 0 #14213d1f; }
 
 .amp { box-sizing: border-box; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; }
-html:has(.amp[open]) { overflow: hidden; }
+html:has(.amp[open]),
+html:has(.amp[open]) body { overflow: hidden !important; overscroll-behavior: none; }
 .amp::backdrop { background: #0a1020; }
 .edusolos-app .es.amp-cx { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; background: var(--fu); color: var(--tx); font-family: 'Outfit', 'Segoe UI', sans-serif; }
 .amp-topo,

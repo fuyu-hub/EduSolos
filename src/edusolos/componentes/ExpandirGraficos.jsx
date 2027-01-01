@@ -54,12 +54,17 @@ export function ExpandirGraficos() {
         grupo.className = 'gc-grupo';
         if (card.classList.contains('gc-ext')) grupo.append(baixa);
         else grupo.append(amplia, baixa);
-        // com uma linha de título própria, os botões entram nela, à direita do título
+        // com uma linha de título própria, os botões entram nela, à direita do título;
+        // nos demais cartões, ficam logo após o título (no celular vêm abaixo dele, no desktop no canto superior direito)
         const cab = card.querySelector(':scope > div > h2')?.parentNode;
         if (cab && card.classList.contains('gc-ext')) {
           grupo.classList.add('gc-grupo-cab');
           cab.append(grupo);
-        } else card.prepend(grupo);
+        } else {
+          const topo = cab || card.querySelector(':scope > h2');
+          if (topo) topo.after(grupo);
+          else card.prepend(grupo);
+        }
       });
     };
     const agenda = () => {

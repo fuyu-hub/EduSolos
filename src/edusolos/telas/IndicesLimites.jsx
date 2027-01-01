@@ -581,8 +581,8 @@ class IndicesLimitesBase extends Component {
       lp: q(LP || 0),
       ll: q(LL || 0),
       ip: q(IP || 0),
-      n0: LP / mxr > 0.15 ? 'Semissólido' : '',
-      n1: IP / mxr > 0.13 ? 'Plástico' : '',
+      n0: LP / mxr > 0.2 ? 'Semissólido' : '',
+      n1: IP / mxr > 0.22 ? 'Plástico' : '',
       n2: 'Líquido',
       lpt: 'LP ' + LP + '%',
       llt: 'LL ' + LL + '%',
@@ -872,7 +872,7 @@ class IndicesLimitesBase extends Component {
                         }}
                       >
                         <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700' }}>Amostra</h2>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(136px, 30%), 1fr))', gap: '14px 16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(136px, 30%), 1fr))', gap: '14px 16px', alignItems: 'end' }}>
                           {(tela.camposA || []).map((c, i) => (
                             <div key={i} style={{ minWidth: '0' }}>
                               <label
@@ -940,7 +940,7 @@ class IndicesLimitesBase extends Component {
                             <h3 style={{ margin: '0', fontSize: '19px', fontWeight: '700' }}>Compacidade relativa</h3>
                             <span style={{ fontSize: '15px', color: 'var(--tx2)' }}>Só para areias e pedregulhos. Pode deixar em branco.</span>
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(136px, 30%), 1fr))', gap: '14px 16px' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(136px, 30%), 1fr))', gap: '14px 16px', alignItems: 'end' }}>
                             {(tela.camposB || []).map((c, i) => (
                               <div key={i} style={{ minWidth: '0' }}>
                                 <label

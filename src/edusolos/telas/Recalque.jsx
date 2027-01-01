@@ -435,7 +435,7 @@ class RecalqueBase extends Component {
                 <div className="en" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
                   <CartaoPerfil tela={tela} />
                   <section
-                    className="gc"
+                    className="gc dir"
                     style={{
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -448,8 +448,6 @@ class RecalqueBase extends Component {
                       gap: '14px',
                       flex: '1 1 440px',
                       alignSelf: tela.alR,
-                      position: 'sticky',
-                      top: '16px',
                     }}
                   >
                     <h2 style={{ margin: '0', fontSize: '24px', lineHeight: '1.15', fontWeight: '700', color: 'var(--ypt)' }}>O terreno no tempo</h2>

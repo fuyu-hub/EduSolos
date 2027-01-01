@@ -392,6 +392,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding: 10px 16px;
+  line-height: 1.25;
+}
+.edusolos-app .jx .jx-novo svg {
+  flex: none;
 }
 @media (max-width: 640px) {
   .edusolos-app .jx-grade,
@@ -436,7 +444,7 @@
 .edusolos-app .gc-exp[data-acao='ampliar'] {
   margin-left: auto;
 }
-/* Cartão sem botões próprios: os dois vão para a linha do título, à direita */
+/* Cartão sem botões próprios: no desktop os dois vão para a linha do título, à direita */
 @media (min-width: 601px) {
   .edusolos-app .gc-solto:not(.gc-amp) {
     position: relative;
@@ -448,17 +456,30 @@
     margin: 0;
     z-index: 1;
   }
-  .edusolos-app .gc-solto > .gc-grupo + * {
+  .edusolos-app .gc-solto:has(> .gc-grupo) > :first-child {
     min-height: 44px;
     padding-right: 290px;
     box-sizing: border-box;
   }
+}
+/* Trava a rolagem do fundo quando um gráfico ampliado, modal ou gaveta está aberto */
+html.gc-amp-aberto,
+html.gc-amp-aberto body,
+html.modal-aberto,
+html.modal-aberto body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.edusolos-app .jx-fundo,
+.edusolos-app .gc-amp {
+  overscroll-behavior: contain;
 }
 .edusolos-app .gc-fundo {
   position: fixed;
   inset: 0;
   z-index: 75;
   background: #14213dcc;
+  touch-action: none;
 }
 .edusolos-app .gc-amp {
   position: fixed !important;
@@ -523,6 +544,7 @@
 .edusolos-app .gc-amp > .pfs {
   flex: 1 1 0 !important;
   min-height: 0;
+  overflow-y: auto !important;
 }
 .edusolos-app .gc-amp .gf-claro {
   height: calc(var(--vh100, 100vh) * 0.94 - 120px);
@@ -589,6 +611,7 @@
   margin-left: 6px;
 }
 .edusolos-app .dica > button {
+  position: relative;
   width: 24px;
   height: 24px;
   min-height: 24px;
@@ -602,15 +625,19 @@
   line-height: 1;
   cursor: help;
 }
+/* área de toque mínima de 44×44 px sem alterar o tamanho visual do ícone */
+.edusolos-app .dica > button::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
 .edusolos-app .dica > .dica-t {
   display: none;
-  position: absolute;
-  z-index: 40;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
+  position: fixed;
+  z-index: 95;
   width: max-content;
-  max-width: 300px;
+  max-width: min(300px, calc(100vw - 16px));
+  box-sizing: border-box;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--tx);
@@ -620,9 +647,9 @@
   line-height: 1.4;
   text-align: left;
   white-space: normal;
+  box-shadow: 0 6px 20px #0004;
 }
-.edusolos-app .dica:hover > .dica-t,
-.edusolos-app .dica:focus-within > .dica-t {
+.edusolos-app .dica.dica-aberta > .dica-t {
   display: block;
 }
 .edusolos-app .dica .dica-n {

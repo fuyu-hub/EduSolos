@@ -224,6 +224,12 @@
   border-bottom: 1px solid var(--ln);
   z-index: 12;
 }
+@media (max-width: 900px) {
+  .edusolos-app .bto-bar {
+    position: sticky;
+    top: 0;
+  }
+}
 .edusolos-app .bto-in {
   box-sizing: border-box;
   padding: 0 30px;

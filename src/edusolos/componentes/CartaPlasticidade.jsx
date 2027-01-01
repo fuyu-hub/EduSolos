@@ -242,8 +242,23 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
         {/* Moldura dos eixos */}
         <rect x={ml} y={mt} width={pw} height={ph} fill="none" stroke={pal.eixo} strokeWidth="2" />
 
+        {/* Linhas tracejadas do ponto (abaixo dos rótulos das regiões para não riscar o texto) */}
+        {temPt ? (
+          <g>
+            <line x1={px} y1={mt + ph} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.7" />
+            <line x1={ml} y1={py} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.7" />
+          </g>
+        ) : null}
+
         {/* Rótulos dentro das regiões */}
-        <g fontFamily={FONTE} fontWeight="800" fill={pal.rotulo} textAnchor="middle" dominantBaseline="central">
+        <g
+          fontFamily={FONTE}
+          fontWeight="800"
+          fill={pal.rotulo}
+          textAnchor="middle"
+          dominantBaseline="central"
+          style={{ paintOrder: 'stroke', stroke: pal.fundo, strokeOpacity: 0.78, strokeWidth: 5, strokeLinejoin: 'round' }}
+        >
           <text x={X(31)} y={Y(24)} fontSize={estreito ? 20 : 22}>
             CL
           </text>
@@ -251,13 +266,13 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
           <text x={X(xCH)} y={Y(yCH)} fontSize={estreito ? 20 : 22}>
             CH
           </text>
-          <text x={X(37)} y={Y(8)} fontSize={estreito ? 14 : 15}>
+          <text x={X(estreito ? 38.5 : 37)} y={Y(estreito ? 5.2 : 8)} fontSize={estreito ? 12.5 : 15}>
             ML ou OL
           </text>
           <text x={X(xMHo)} y={Y(18)} fontSize={estreito ? 15 : 17}>
             MH ou OH
           </text>
-          <text x={X(13.5)} y={Y(5.5)} fontSize="13">
+          <text x={X(13.5)} y={Y(5.5)} fontSize={estreito ? 10 : 13}>
             CL-ML
           </text>
         </g>
@@ -322,8 +337,6 @@ export function CartaPlasticidade({ ll, ip, np = false, falta = '', sobe = 0 }) 
         {/* Ponto do solo */}
         {temPt ? (
           <g>
-            <line x1={px} y1={mt + ph} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
-            <line x1={ml} y1={py} x2={px} y2={py} stroke={pal.ponto} strokeWidth="1.6" strokeDasharray="5 4" opacity="0.8" />
             <circle cx={px} cy={py} r="7.5" fill={pal.ponto} stroke={pal.pontoBorda} strokeWidth="3" />
             {estreito ? null : (
               <g transform={`translate(${bx}, ${by})`}>

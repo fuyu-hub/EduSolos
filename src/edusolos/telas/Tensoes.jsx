@@ -15,8 +15,14 @@ class TensoesBase extends Component {
     };
     document.addEventListener('keydown', this._esc);
   }
+  componentDidUpdate(_prevProps, prevState) {
+    if (!!prevState.form !== !!this.state.form) {
+      document.documentElement.classList.toggle('modal-aberto', !!this.state.form);
+    }
+  }
   componentWillUnmount() {
     document.removeEventListener('keydown', this._esc);
+    document.documentElement.classList.remove('modal-aberto');
   }
   state = {};
   renderVals() {
@@ -423,7 +429,7 @@ class TensoesBase extends Component {
                 </div>
                 <div className="en" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
                   <section
-                    className="gc"
+                    className="gc dir"
                     style={{
                       minWidth: '0',
                       boxSizing: 'border-box',
@@ -435,8 +441,6 @@ class TensoesBase extends Component {
                       flexDirection: 'column',
                       gap: '16px',
                       alignSelf: tela.alP,
-                      position: 'sticky',
-                      top: '16px',
                       flex: '1.25 1 560px',
                     }}
                   >

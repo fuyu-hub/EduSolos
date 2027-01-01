@@ -1,4 +1,5 @@
 // Recalque: o perfil do terreno em três períodos (passado, presente e futuro) e a janela que edita cada camada.
+import { useEffect } from 'react';
 import { Dica } from '../componentes/Dica.jsx';
 import { PerfilSolo } from '../componentes/PerfilSolo.jsx';
 
@@ -254,6 +255,18 @@ export function CartaoPerfil({ tela }) {
 
 export function JanelaCamada({ tela }) {
   const F = tela.F || {};
+  const cancela = F.cancela;
+  useEffect(() => {
+    document.documentElement.classList.add('modal-aberto');
+    const esc = (e) => {
+      if (e.key === 'Escape' && cancela) cancela();
+    };
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.documentElement.classList.remove('modal-aberto');
+      document.removeEventListener('keydown', esc);
+    };
+  }, [cancela]);
   return (
     <div
       onClick={F.cancela}

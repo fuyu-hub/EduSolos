@@ -264,8 +264,8 @@
    no lugar de cada tópico, as partes numa barra embaixo e o deslizar do dedo trocando de parte */
 @media (max-width: 999px) {
   .edusolos-aprender { height: auto; flex: 1 0 auto; background: #7fc6ee; }
-  .edusolos-aprender .ap-cel { color: #1c2733; font-family: 'Outfit', 'Segoe UI', sans-serif; padding-bottom: 8px; }
-  .edusolos-aprender .ap-cel-palco { position: relative; display: block; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 390 / 780; overflow: hidden; touch-action: pan-y; }
+  .edusolos-aprender .ap-cel { color: #1c2733; font-family: 'Outfit', 'Segoe UI', sans-serif; padding-bottom: 0; }
+  .edusolos-aprender .ap-cel-palco { position: relative; display: block; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 390 / 780; min-height: calc(var(--vh100, 100vh) - 68px); overflow: hidden; touch-action: pan-y; }
   .edusolos-aprender .ap-cel-palco .ap-camada { position: absolute; inset: 0; }
   .edusolos-aprender .ap-cel-tit { position: absolute; left: 16px; right: 16px; top: 16px; }
   .edusolos-aprender .ap-cel .ap-rotulo { margin: 0 0 4px; font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #173f9e; }
@@ -278,10 +278,10 @@
   .edusolos-aprender .ap-cel-tag .ap-tag-tx strong { font-size: 16px; line-height: 1.2; }
   .edusolos-aprender .ap-cel-tag .ap-tag-tx span { font-size: 14px; line-height: 1.25; color: #4b5966; }
   .edusolos-aprender .ap-cel-partes { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; justify-content: space-between; gap: 4px; max-width: 448px; margin: -78px auto 16px; box-sizing: border-box; width: calc(100% - 32px); padding: 5px; border-radius: 28px; background: #ffffff; box-shadow: 0 3px 0 #00000030; white-space: nowrap; }
-  .edusolos-aprender .ap-cel-partes .pg { min-height: 46px; min-width: 46px; padding: 0 7px; border: 0; border-radius: 23px; display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 15px; font-weight: 600; background: transparent; color: #14213d; overflow: hidden; }
+  .edusolos-aprender .ap-cel-partes .pg { min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; border-radius: 22px; display: flex; align-items: center; gap: 7px; font-family: inherit; font-size: 14px; font-weight: 600; background: transparent; color: #14213d; overflow: hidden; }
   .edusolos-aprender .ap-cel-partes .pgn { flex: none; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 700; background: #eef2fb; }
   .edusolos-aprender .ap-cel-partes .pg:hover { background: #fff6dc; }
-  .edusolos-aprender .ap-cel-partes .pg[aria-current='true'] { background: #14213d; color: #ffffff; }
+  .edusolos-aprender .ap-cel-partes .pg[aria-current='true'] { background: #14213d; color: #ffffff; padding: 0 12px 0 6px; }
   .edusolos-aprender .ap-cel-partes .pg[aria-current='true'] .pgn { background: #ffc83d; color: #14213d; }
   .edusolos-aprender .ap-cel a:focus-visible, .edusolos-aprender .ap-cel button:focus-visible { outline: 3px solid #14213d; outline-offset: 3px; }
 }

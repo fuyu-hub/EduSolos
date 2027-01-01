@@ -606,8 +606,8 @@
   .edusolos-app .tc td[data-l]::before {
     content: attr(data-l);
     display: block;
-    font-size: 14px;
-    line-height: 1.25;
+    font-size: 13px;
+    line-height: 1.2;
     color: var(--tx2);
     margin-bottom: 3px;
   }

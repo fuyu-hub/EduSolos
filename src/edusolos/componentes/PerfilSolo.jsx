@@ -59,7 +59,13 @@ function useCaixa() {
     mede();
     const obs = new ResizeObserver(mede);
     obs.observe(el);
-    return () => obs.disconnect();
+    const card = el.closest('.gc');
+    const mo = card ? new MutationObserver(mede) : null;
+    if (mo && card) mo.observe(card, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      obs.disconnect();
+      mo?.disconnect();
+    };
   }, []);
   return [ref, m[0], m[1], m[2]];
 }
@@ -72,14 +78,17 @@ function useCaixa() {
 export function PerfilSolo({ d: fixo, gera, escolhe }) {
   const [caixa, larg, alto, amp] = useCaixa();
   if (!gera) return fixo && fixo.cam.length ? <Desenho d={fixo} escolhe={escolhe} estilo={{ display: 'block', width: '100%', height: 'auto', maxHeight: '420px' }} /> : null;
-  // ampliado, desenha numa escala maior para o texto crescer junto (até 1,6 vez)
-  const k = amp && alto ? Math.max(1, Math.min(1.6, alto / 560)) : 1;
+  const W0 = Math.min(larg || 440, 1000);
+  const base0 = gera(W0);
+  if (!base0.cam.length) return null;
+  // ampliado, ajusta a escala para caber na caixa sem cortar a camada de baixo
+  const k = amp && alto && base0.H ? Math.max(0.7, Math.min(1.6, alto / base0.H, alto / 560)) : 1;
   const W = Math.min((larg || 440) / k, 1000);
-  const base = gera(W);
+  const base = k === 1 ? base0 : gera(W);
   if (!base.cam.length) return null;
   const d = alto / k > base.H ? gera(W, alto / k - (base.H - (base.yf - base.y0))) : base;
   return (
-    <div ref={caixa} style={{ position: 'relative', flex: '1 1 auto', minHeight: base.H + 'px' }}>
+    <div ref={caixa} style={{ position: 'relative', flex: '1 1 auto', minHeight: Math.ceil(d.H * k) + 'px' }}>
       <Desenho d={d} escolhe={escolhe} estilo={{ position: 'absolute', top: 0, left: '50%', translate: '-50% 0', display: 'block', width: d.W * k + 'px', height: d.H * k + 'px' }} />
     </div>
   );
@@ -126,16 +135,21 @@ function Desenho({ d, escolhe, estilo }) {
       <rect x={x0} y={d.y0} width={x1 - x0} height={d.yf - d.y0} fill="none" stroke={T} strokeWidth="3" pointerEvents="none" />
       {/* franja capilar e nível d'água */}
       {d.na && d.na.temF ? <rect x={x0} y={d.na.fy} width={x1 - x0} height={d.na.y - d.na.fy} fill="url(#pf-cap)" opacity="0.9" pointerEvents="none" /> : null}
-      {d.na ? (
-        <g pointerEvents="none">
-          <path d={`M${x0 - 14} ${d.na.y}H${x1}`} stroke="#1f6fb8" strokeWidth="3.5" strokeDasharray="12 7" />
-          <path d={`M${x1 - 50} ${d.na.y - 18}h26l-13 16z`} fill="#1f6fb8" stroke="#ffffff" strokeWidth="2" />
-          <path d={`M${x1 - 58} ${d.na.y + 6}h42M${x1 - 51} ${d.na.y + 12}h28M${x1 - 44} ${d.na.y + 18}h14`} stroke="#1f6fb8" strokeWidth="3" strokeLinecap="round" />
-          <text x={x1 - 60} y={d.na.y - 6} textAnchor="end" fontFamily={FONTE} fontSize="17" fontWeight="700" fill="#14588f" style={Halo}>
-            NA {d.na.n}
-          </text>
-        </g>
-      ) : null}
+      {d.na ? (() => {
+        // evita que "NA ..." cubra o nome de uma camada na mesma altura
+        const colideNa = d.cam.some((c) => c.nivel >= 1 && Math.abs(c.ty + 20 - (d.na.y - 6)) < 26);
+        const yNa = colideNa && d.na.y + 24 < d.yf ? d.na.y + 22 : d.na.y - 6;
+        return (
+          <g pointerEvents="none">
+            <path d={`M${x0 - 14} ${d.na.y}H${x1}`} stroke="#1f6fb8" strokeWidth="3.5" strokeDasharray="12 7" />
+            <path d={`M${x1 - 50} ${d.na.y - 18}h26l-13 16z`} fill="#1f6fb8" stroke="#ffffff" strokeWidth="2" />
+            <path d={`M${x1 - 58} ${d.na.y + 6}h42M${x1 - 51} ${d.na.y + 12}h28M${x1 - 44} ${d.na.y + 18}h14`} stroke="#1f6fb8" strokeWidth="3" strokeLinecap="round" />
+            <text x={x1 - 60} y={yNa} textAnchor="end" fontFamily={FONTE} fontSize="17" fontWeight="700" fill="#14588f" style={Halo}>
+              NA {d.na.n}
+            </text>
+          </g>
+        );
+      })() : null}
       {/* nível piezométrico: linha no quadro e tubo do piezômetro do lado de fora, entrando na camada confinada */}
       {d.piez.map((p, i) => {
         // tubo em pé ao lado do quadro: sai acima do terreno e desce até o meio da camada confinada;

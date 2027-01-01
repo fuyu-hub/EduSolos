@@ -72,6 +72,20 @@ export function BarraLateral({ pathname = '/', modoAtual = '' }) {
   useEffect(() => setGrupo(null), [pathname, c.mc]);
   const aberto = grupo ?? parteAtual;
 
+  const { aberto: menuAberto, fechaMenu } = c;
+  useEffect(() => {
+    if (!menuAberto) return undefined;
+    document.documentElement.classList.add('modal-aberto');
+    const esc = (e) => {
+      if (e.key === 'Escape') fechaMenu();
+    };
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.documentElement.classList.remove('modal-aberto');
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuAberto, fechaMenu]);
+
   return (
     <>
       <button type="button" className={`ve ${c.mc}`} aria-label="Fechar menu" onClick={c.fechaMenu} />
